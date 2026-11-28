@@ -475,6 +475,7 @@ func test_vigilante() -> void:
 	check(GS.count("chatarra") == 3 and car.storage[0] == null, "la chatarra del coche pasa a la mochila")
 	check(Engine.get_process_frames() - f0 > 30 and GS.hangs == h + 1, "y el juego sigue andando después (guarda y no se para)")
 	check(FileAccess.get_file_as_string(GS.save_path).contains("chatarra"), "lo sacado del coche queda guardado")
+	check(w.health_line().begins_with("estado: ") and w.health_line().contains("fps"), "cada minuto se apuntan fps y memoria en el registro")
 	w.queue_free()
 	await _frames(3)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
@@ -2695,6 +2696,29 @@ func test_dodge_audio() -> void:
 	check(st._log.visible and st._log_body.text.length() > 0, "Ajustes: se puede ver el registro de errores")
 	var copied: String = st.copy_log()
 	check(copied.begins_with("Versión ") and copied.contains("prueba del registro") and st.controls.has("log_copy"), "el registro se puede COPIAR (con la versión del juego)")
+	# una partida vieja con un cuelgue se guarda aparte aunque se abra el juego varias veces
+	var had_hang := FileAccess.file_exists(GS.HANG_LOG)
+	var old_hang := FileAccess.get_file_as_string(GS.HANG_LOG) if had_hang else ""
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.HANG_LOG))
+	var fake := "user://logs/godot2099-01-01T00.00.00.log"
+	var fw := FileAccess.open(fake, FileAccess.WRITE)
+	fw.store_string("[10:00:00] cambio de zona -> pedregal\n[10:00:09] CUELGUE: el juego lleva 4 s parado en: ventana de recetas\n")
+	fw.close()
+	var fw2 := FileAccess.open("user://logs/godot2099-01-01T00.10.00.log", FileAccess.WRITE)
+	fw2.store_string("[10:10:00] zona refugio lista en 900 ms\n")
+	fw2.close()
+	var kept := GS.keep_hang_log()
+	var lt: String = st.log_text()
+	check(kept == "godot2099-01-01T00.00.00.log", "se busca la última partida que se colgó (%s)" % kept)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(fake))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://logs/godot2099-01-01T00.10.00.log"))
+	if kept != "":
+		check(lt.contains("ÚLTIMO CUELGUE") and lt.contains("parado en: ventana de recetas"), "el registro enseña el último cuelgue aunque ya no sea la partida anterior")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.HANG_LOG))
+	if had_hang:
+		var fr := FileAccess.open(GS.HANG_LOG, FileAccess.WRITE)
+		fr.store_string(old_hang)
+		fr.close()
 	st._log.visible = false
 	world.hud.show_loading("El Pedregal")
 	check(world.hud.loading.visible and world.hud.loading.get_node("Texto").text == "Cargando El Pedregal…", "al cambiar de zona sale «Cargando…»")

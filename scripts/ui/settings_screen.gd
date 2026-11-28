@@ -406,6 +406,15 @@ static func log_text(lines_each := 40) -> String:
 		order.append(files[files.size() - 1])
 	if current:
 		order.append("godot.log")
+	if FileAccess.file_exists(GS.HANG_LOG):
+		var hl := FileAccess.get_file_as_string(GS.HANG_LOG).split("\n")
+		var keep_h := PackedStringArray()
+		for l in hl.slice(1):
+			if l.strip_edges() != "" and not l.begins_with("Godot Engine v") and not l.begins_with("OpenGL API"):
+				keep_h.append(l)
+		if not order.has(hl[0].trim_prefix("# ")):
+			out.append("=== ÚLTIMO CUELGUE (%s) ===" % hl[0].trim_prefix("# "))
+			out.append_array(keep_h.slice(maxi(0, keep_h.size() - lines_each)))
 	for f in order:
 		var keep := PackedStringArray()
 		for l in FileAccess.get_file_as_string("%s/%s" % [dir, f]).split("\n"):

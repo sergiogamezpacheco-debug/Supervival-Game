@@ -82,6 +82,7 @@ func _ready() -> void:
 	RenderingServer.frame_post_draw.connect(func(): mark(STEP_FRAME))
 	_watchdog = Thread.new()
 	_watchdog.start(_watch)
+	keep_hang_log()
 
 
 # ------------------------------------------------------------ vigilante de cuelgues
@@ -114,6 +115,7 @@ var _step_t := 0
 var _watchdog: Thread
 var _watch_run := true
 var _away := false          # app en segundo plano: no avanza y no es un cuelgue
+var hitch_ms := 700         # a partir de cuánto se apunta un tirón
 var loading := false        # montando una zona (world._ready / cambio de zona)
 
 
@@ -124,11 +126,42 @@ func mark(code: int) -> void:
 		_step_t = t
 		return
 	var took := (t - _step_t) / 1000
-	if _step_t > 0 and took >= 700 and not _away:
+	if _step_t > 0 and took >= hitch_ms and not _away:
 		last_hitch = "tirón de %d ms en: %s" % [took, STEP_NAMES[step]]
 		trace(last_hitch)
 	step = code
 	_step_t = t
+
+
+## Godot solo guarda unas pocas partidas en el registro y al abrir el juego dos veces la que se
+## quedó pillada deja de salir. Si una partida anterior apuntó un cuelgue o un tirón, se copia aparte
+## (user://logs/cuelgue.txt) y se queda ahí hasta que haya otro más nuevo.
+const HANG_LOG := "user://logs/cuelgue.txt"
+
+func keep_hang_log() -> String:
+	var dir := "user://logs"
+	if not DirAccess.dir_exists_absolute(dir):
+		return ""
+	var files: Array = []
+	for f in DirAccess.get_files_at(dir):
+		if f.ends_with(".log") and f != "godot.log":
+			files.append(f)
+	files.sort()
+	var saved := ""
+	if FileAccess.file_exists(HANG_LOG):
+		saved = FileAccess.get_file_as_string(HANG_LOG).get_slice("\n", 0).trim_prefix("# ")
+	for i in range(files.size() - 1, -1, -1):
+		var f: String = files[i]
+		if f <= saved:
+			break
+		var txt := FileAccess.get_file_as_string("%s/%s" % [dir, f])
+		if txt.contains("CUELGUE") or txt.contains("tirón de"):
+			var out := FileAccess.open(HANG_LOG, FileAccess.WRITE)
+			if out:
+				out.store_string("# %s\n%s" % [f, txt])
+				out.close()
+			return f
+	return ""
 
 
 func loaded() -> void:

@@ -90,6 +90,9 @@
   `world._change_zone()` (pantalla «Cargando…» y apunte en el registro). Vigilante de cuelgues: `GS.mark(GS.STEP_*)` en cada
   parte del bucle; un paso de ≥0,7 s apunta «tirón de N ms en: …» y un hilo aparte apunta «CUELGUE: … parado en: …» si no
   avanza un fotograma en 4 s (y «vuelve a moverse tras N s»). Mientras carga una zona `GS.loading` (lo cierra `GS.loaded()`).
+  Una partida con cuelgue se copia a `user://logs/cuelgue.txt` (`GS.keep_hang_log()`) y el visor la enseña aunque se abra el
+  juego varias veces; cada minuto `world.health_line()` apunta fps/memoria. Partida larga simulada:
+  `godot --headless --fixed-fps 60 res://tools/soak.tscn -- <mapa> <minutos>`.
 - Casas de los caminos (`RouteBuilder.house(..., layout)`, `LAYOUTS`): se entra por la puerta; dentro, `world._update_houses()`
   esconde "Tejado" y "Alto" (van aparte del `Builder.merge`, meta `no_merge`). Muebles = Marker3D con meta "tipo"
   (contenedores de `containers.json`); su contenido se recuerda en `GS.route_loot` un día (`house_refill_seconds`).

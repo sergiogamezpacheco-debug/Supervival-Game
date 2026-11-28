@@ -17,6 +17,7 @@ const StationScript := preload("res://scripts/world/station.gd")
 
 signal travelled(to_map: String)
 
+var _health_t := 0.0   # cada minuto apunta fps y memoria en el registro
 var SPAWN := Vector3(1, 0, 1)
 
 var map_id := "refugio"
@@ -583,9 +584,20 @@ func _process(delta: float) -> void:
 		_autosave = 0.0
 		save()
 
+	_health_t += delta
+	if _health_t >= 60.0:   # una línea por minuto en el registro: si algo va a peor con el tiempo, se ve
+		_health_t = 0.0
+		GS.trace(health_line())
 	GS.mark(GS.STEP_CAMERA)
 	_update_camera(delta)
 	GS.mark(GS.STEP_UI)
+
+
+func health_line() -> String:
+	return "estado: %d fps · memoria %.0f MB · vídeo %.0f MB · %d nodos · %d objetos dibujados · %d criaturas" % [
+		Engine.get_frames_per_second(), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
+		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+		Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), get_tree().get_nodes_in_group("creature").size()]
 
 
 func find_target() -> Node3D:
