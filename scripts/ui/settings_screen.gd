@@ -30,6 +30,7 @@ var _sys_values := {}
 var _wipe_btn: Button
 var _log: PanelContainer
 var _log_body: Label
+var _log_title: Label
 var _legal: PanelContainer
 var _cond: FontVariation
 var _knob: ImageTexture
@@ -382,35 +383,57 @@ func _open_social(sname: String, url: String) -> void:
 
 
 ## Últimas líneas de los registros de Godot (user://logs): la partida anterior y la actual.
-static func log_text(lines_each := 70) -> String:
+## Texto del registro para enseñar o copiar: primero la partida anterior (la que se cerró o se quedó
+## pillada, que es la que interesa) y luego la actual, sin líneas vacías ni la cabecera de Godot repetida.
+static func log_text(lines_each := 40) -> String:
 	var dir := "user://logs"
 	var files: Array = []
 	if DirAccess.dir_exists_absolute(dir):
 		for f in DirAccess.get_files_at(dir):
 			if f.ends_with(".log"):
 				files.append(f)
+	var out := PackedStringArray()
+	out.append("Versión %s · %s" % [ProjectSettings.get_setting("application/config/version", "?"), OS.get_model_name()])
 	if files.is_empty():
-		return "Todavía no hay registro."
+		out.append("Todavía no hay registro.")
+		return "\n".join(out)
 	# godot.log es la partida actual; las otras llevan la fecha en el nombre (la más reciente, la anterior)
 	files.sort()
 	var order: Array = []
-	if files.has("godot.log"):
-		order.append("godot.log")
-		files.erase("godot.log")
+	var current := files.has("godot.log")
+	files.erase("godot.log")
 	if not files.is_empty():
 		order.append(files[files.size() - 1])
-	var out := PackedStringArray()
+	if current:
+		order.append("godot.log")
 	for f in order:
-		var txt := FileAccess.get_file_as_string("%s/%s" % [dir, f])
-		var ls := txt.split("\n")
-		out.append("=== %s ===" % ("Partida actual" if f == "godot.log" else "Partida anterior (%s)" % f))
-		out.append("\n".join(ls.slice(maxi(0, ls.size() - lines_each))))
+		var keep := PackedStringArray()
+		for l in FileAccess.get_file_as_string("%s/%s" % [dir, f]).split("\n"):
+			if l.strip_edges() == "" or l.begins_with("Godot Engine v") or l.begins_with("OpenGL API"):
+				continue
+			keep.append(l)
+		var last := keep.slice(maxi(0, keep.size() - lines_each))
+		if f == "godot.log":
+			out.append("=== PARTIDA ACTUAL ===")
+			out.append_array(last)
+		else:
+			out.append("=== PARTIDA ANTERIOR (lo último antes de cerrarse) ===")
+			out.append_array(last)
+			out.append("--- aquí se cortó la partida anterior ---")
 	return "\n".join(out)
 
 
 func open_log() -> void:
 	_log_body.text = log_text()
+	_log_title.text = "REGISTRO (captura o COPIAR y pégamelo)"
 	_log.visible = true
+
+
+func copy_log() -> String:
+	var txt := log_text(200)
+	DisplayServer.clipboard_set(txt)
+	_log_title.text = "Copiado: pégalo en el chat"
+	return txt
 
 
 func _build_log() -> void:
@@ -424,9 +447,14 @@ func _build_log() -> void:
 	v.add_theme_constant_override("separation", 10)
 	_log.add_child(v)
 	var h := HBoxContainer.new()
-	var t := _lbl("REGISTRO (haz una captura y envíamela)", 26, PAPER)
+	var t := _lbl("REGISTRO (captura o COPIAR y pégamelo)", 26, PAPER)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(t)
+	_log_title = t
+	var cp := _btn("COPIAR", 22, 150, 50)
+	cp.pressed.connect(copy_log)
+	h.add_child(cp)
+	controls["log_copy"] = cp
 	var x := _btn("X", 26, 54, 50)
 	x.pressed.connect(func(): _log.visible = false)
 	h.add_child(x)

@@ -425,6 +425,7 @@ func _fuel_entries(out: Array, tab_name: String, desc: String) -> void:
 
 
 func refresh() -> void:
+	GS.mark(GS.STEP_RECIPES)
 	if station == null or not is_instance_valid(station):
 		visible = false
 		return
@@ -453,6 +454,7 @@ func refresh() -> void:
 
 
 func _build_tabs() -> void:
+	GS.mark(GS.STEP_RECIPES)
 	for c in _tabs_box.get_children():
 		c.queue_free()
 	_tabs_box.visible = tabs.size() > 1
@@ -509,6 +511,7 @@ func _locked_text(e: Dictionary) -> String:
 
 
 func _build_rows() -> void:
+	GS.mark(GS.STEP_RECIPES)
 	for c in _list.get_children():
 		c.queue_free()
 	_rows.clear()
@@ -584,6 +587,7 @@ func _cost_line(row: Control, cost: Dictionary, at: Vector2) -> void:
 
 
 func _select(i: int) -> void:
+	GS.mark(GS.STEP_RECIPES)
 	selected = clampi(i, 0, maxi(entries.size() - 1, 0))
 	for j in _rows.size():
 		var on := j == selected
@@ -616,6 +620,7 @@ func _select(i: int) -> void:
 
 
 func _show_preview(e: Dictionary) -> void:
+	GS.mark(GS.STEP_RECIPES)
 	for c in _model_holder.get_children():
 		c.queue_free()
 	var icon_id := str(e.get("icon", ""))
@@ -803,6 +808,7 @@ func _scroll_box() -> ScrollContainer:
 func _input(ev: InputEvent) -> void:
 	if not visible:
 		return
+	GS.mark(GS.STEP_RECIPES)
 	var sc := _scroll_box()
 	if sc == null or not sc.is_visible_in_tree():
 		return
@@ -827,6 +833,7 @@ func _input(ev: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if not visible:
 		return
+	GS.mark(GS.STEP_RECIPES)
 	_t += delta
 	_pedestal.rotation.y = _t * 0.5
 	_model_holder.rotation.y = _t * 0.5

@@ -124,6 +124,7 @@ func _scroll_box() -> ScrollContainer:
 
 
 func open_craft() -> void:
+	GS.mark(GS.STEP_RECIPES)
 	sel = 0
 	visible = true
 	refresh()
@@ -164,6 +165,7 @@ static func card_tab(r: Dictionary) -> String:
 
 
 func refresh() -> void:
+	GS.mark(GS.STEP_RECIPES)
 	cards = blueprints().filter(func(e): return ctab == "Todo" or card_tab(e["r"]) == ctab)
 	sel = clampi(sel, 0, maxi(cards.size() - 1, 0))
 	for i in _ctab_btns.size():
@@ -238,6 +240,7 @@ func _card(i: int) -> Control:
 
 
 func _show(i: int) -> void:
+	GS.mark(GS.STEP_RECIPES)
 	if i != sel and i < _grid.get_child_count():
 		var old := sel
 		sel = i

@@ -102,9 +102,10 @@ const STEP_INVENTORY := 10
 const STEP_ZONE := 11
 const STEP_MINIMAP := 12
 const STEP_CREATURES := 13
+const STEP_RECIPES := 14
 const STEP_NAMES := ["física y scripts", "dibujar la pantalla", "reloj, hambre y sed", "buscar con qué interactuar",
 	"día y noche", "guardar la partida", "cámara", "jugador", "física (criaturas y choques)", "interfaz",
-	"interfaz: mochila y ventanas", "cambio de zona", "minimapa", "criaturas"]
+	"interfaz: mochila y ventanas", "cambio de zona", "minimapa", "criaturas", "ventana de recetas"]
 
 var step := STEP_FRAME
 var last_hitch := ""        # último tirón apuntado (lo miran los tests)

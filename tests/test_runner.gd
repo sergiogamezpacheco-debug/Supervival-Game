@@ -2693,6 +2693,8 @@ func test_dodge_audio() -> void:
 	GS.trace("prueba del registro")
 	st.controls["log"].pressed.emit()
 	check(st._log.visible and st._log_body.text.length() > 0, "Ajustes: se puede ver el registro de errores")
+	var copied: String = st.copy_log()
+	check(copied.begins_with("Versión ") and copied.contains("prueba del registro") and st.controls.has("log_copy"), "el registro se puede COPIAR (con la versión del juego)")
 	st._log.visible = false
 	world.hud.show_loading("El Pedregal")
 	check(world.hud.loading.visible and world.hud.loading.get_node("Texto").text == "Cargando El Pedregal…", "al cambiar de zona sale «Cargando…»")
