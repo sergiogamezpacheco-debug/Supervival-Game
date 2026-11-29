@@ -19,8 +19,9 @@ const PANEL_BG := Color(0.1, 0.09, 0.07, 0.8)
 const QUALITY := ["bajo", "medio", "alto"]
 const RENDERERS := ["opengl", "vulkan"]
 const OVERRIDE := "user://override.cfg"   # project_settings_override: lo lee Godot al arrancar
-const TABS := ["general", "graficos", "audio"]
-const TAB_NAMES := {"general": "General", "graficos": "Gráficos", "audio": "Audio"}
+const TABS := ["general", "graficos", "audio", "dev"]
+const TAB_NAMES := {"general": "General", "graficos": "Gráficos", "audio": "Audio", "dev": "Desarrollo"}
+const TAB_W := {"general": 112, "graficos": 118, "audio": 92, "dev": 150}
 
 var tab := "general"
 var controls := {}               # clave de ajuste -> control (los tests los usan)
@@ -192,10 +193,10 @@ func _build_header() -> void:
 	pill.add_child(ph)
 	add_child(pill)
 	var tabs := HBoxContainer.new()
-	tabs.position = Vector2(704, 22)
-	tabs.add_theme_constant_override("separation", 8)
+	tabs.position = Vector2(696, 22)
+	tabs.add_theme_constant_override("separation", 6)
 	for t in TABS:
-		var b := _btn(str(TAB_NAMES[t]).to_upper(), 23, 128, 58)
+		var b := _btn(str(TAB_NAMES[t]).to_upper(), 20, TAB_W[t], 58)
 		var tid: String = t
 		b.pressed.connect(func(): select_tab(tid))
 		tabs.add_child(b)
@@ -204,7 +205,7 @@ func _build_header() -> void:
 	var close := _btn("X", 30, 62, 58)
 	close.add_theme_stylebox_override("normal", _box(Color(0.03, 0.03, 0.03, 0.95), Color("3a3a36"), 12, 2))
 	close.add_theme_color_override("font_color", Color.WHITE)
-	close.position = Vector2(1190, 20)
+	close.position = Vector2(1198, 20)
 	close.pressed.connect(close_screen)
 	add_child(close)
 	_close_btn = close
@@ -312,17 +313,6 @@ func _build_system() -> void:
 	contact.pressed.connect(_contact)
 	help.add_child(contact)
 	v.add_child(help)
-	# Registro: lo que ha pasado en las últimas partidas (errores, cargas de zona), para cuando
-	# el juego se queda colgado y hay que saber dónde
-	var logrow := HBoxContainer.new()
-	var ll := _lbl("REGISTRO DE ERRORES", 24)
-	ll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	logrow.add_child(ll)
-	var see := _btn("VER", 22, 186, 50)
-	see.pressed.connect(open_log)
-	logrow.add_child(see)
-	controls["log"] = see
-	v.add_child(logrow)
 	var terms := _lbl("TÉRMINOS DE SERVICIO / POLÍTICA DE PRIVACIDAD", 24)
 	terms.autowrap_mode = TextServer.AUTOWRAP_WORD
 	terms.custom_minimum_size.x = 520
@@ -654,14 +644,19 @@ func _fill_list() -> void:
 			_slider_row("Brillo", "brightness", 0.6, 1.4)
 			_toggle_row("Números de daño", "damage_numbers")
 			_toggle_row("Minimapa", "minimap")
-			_toggle_row("Mostrar FPS", "show_fps")
-			_option_row("Motor gráfico (al reiniciar)", "renderer", RENDERERS)
 		"audio":
 			_toggle_row("Silenciar todo", "mute")
 			_slider_row("Volumen general", "master")
 			_slider_row("Volumen música", "music")
 			_slider_row("Volumen efectos", "sfx")
 			_slider_row("Volumen ambiente", "ambience")
+		"dev":
+			# Para probar el juego: desbloqueos, nivel y detección de fallos
+			_toggle_row("Desbloquear todo (sin mirar el nivel)", "dev_unlock")
+			_level_row()
+			_log_row()
+			_toggle_row("Mostrar FPS", "show_fps")
+			_option_row("Motor gráfico (al reiniciar)", "renderer", RENDERERS)
 
 
 ## Se aplica al momento pero no se guarda hasta pulsar GUARDAR.
@@ -672,6 +667,43 @@ func _change(key: String, value: Variant) -> void:
 	SFX.apply()
 	apply_graphics(world)
 	_set_dirty(true)
+
+
+## Registro: lo que ha pasado en las últimas partidas (errores, cargas de zona, cuelgues).
+func _log_row() -> void:
+	var h := _hrow("Registro de errores")
+	var see := _btn("VER", 22, 160, 48)
+	see.pressed.connect(open_log)
+	h.add_child(see)
+	controls["log"] = see
+
+
+## Nivel del jugador para probar: se cambia al momento y se guarda con la partida.
+func _level_row() -> void:
+	var h := _hrow("Nivel del jugador")
+	var val := _lbl(str(GS.level), 26, PAPER)
+	val.custom_minimum_size.x = 64
+	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	val.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	controls["level_value"] = val
+	for d in [-10, -1, 0, 1, 10]:
+		if d == 0:
+			h.add_child(val)
+			continue
+		var b := _btn(("%+d" % d), 21, 62, 46)
+		var dd: int = d
+		b.pressed.connect(func():
+			set_level(GS.level + dd)
+			val.text = str(GS.level))
+		h.add_child(b)
+		controls["level%+d" % d] = b
+
+
+static func set_level(n: int) -> void:
+	GS.level = clampi(n, 1, DB.max_level())
+	GS.xp = 0
+	GS.stats_changed.emit()
+	GS.inventory_changed.emit()   # refresca bloqueos de fabricar y construir, y guarda la partida
 
 
 func _id_row() -> void:

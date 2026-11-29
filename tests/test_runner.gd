@@ -2831,8 +2831,24 @@ func test_dodge_audio() -> void:
 	world.set_zoom(0.85)
 	hud.settings_btn.pressed.emit()
 	await _pframes(2)
-	st.select_tab("graficos")
+	st.select_tab("dev")
 	await _pframes(2)
+	# Desarrollo: desbloquear todo y elegir nivel para probar
+	var lv0: int = GS.level
+	GS.level = 1
+	check(DB.station_unlock("horno") > 1 and DB.recipe_unlock(DB.recipe("hacha_hierro")) > 1, "sin el ajuste, el horno y el hacha de hierro piden nivel")
+	(st.controls["dev_unlock"] as Button).button_pressed = true
+	check(DB.station_unlock("horno") == 1 and DB.recipe_unlock(DB.recipe("hacha_hierro")) == 1 and DB.tier_unlock(str(DB.structures.keys()[0]), 2) == 1, "Desarrollo > Desbloquear todo quita los bloqueos por nivel")
+	(st.controls["dev_unlock"] as Button).button_pressed = false
+	check(DB.station_unlock("horno") > 1, "y al quitarlo vuelven")
+	st.controls["level+10"].pressed.emit()
+	st.controls["level+1"].pressed.emit()
+	check(GS.level == 12 and st.controls["level_value"].text == "12", "se puede elegir el nivel del jugador (%d)" % GS.level)
+	st.controls["level-10"].pressed.emit()
+	st.controls["level-10"].pressed.emit()
+	check(GS.level == 1, "sin bajar de 1")
+	GS.level = lv0
+	check(st.controls.has("show_fps") and st.controls.has("renderer") and st.controls.has("log"), "Desarrollo también tiene el registro, los FPS y el motor gráfico")
 	GS.trace("prueba del registro")
 	st.controls["log"].pressed.emit()
 	check(st._log.visible and st._log_body.text.length() > 0, "Ajustes: se puede ver el registro de errores")
@@ -2873,6 +2889,8 @@ func test_dodge_audio() -> void:
 	check(world.hud.loading.visible and world.hud.loading.get_node("Texto").text == "Cargando El Pedregal…", "al cambiar de zona sale «Cargando…»")
 	world.hud.loading.visible = false
 	# arrastrar la lista empezando encima de un interruptor: se desplaza y el interruptor no cambia
+	st.select_tab("graficos")
+	await _pframes(2)
 	var sw: Control = st.controls["shadows"]
 	var sh0: bool = sw.button_pressed
 	st._scroll.scroll_vertical = 0

@@ -31,7 +31,7 @@ func _ready() -> void:
 	world.hud.settings_btn.pressed.emit()
 	var st: Control = world.hud._settings_panel
 	var sc: ScrollContainer = st._list.get_parent()
-	for t in ["general", "graficos", "audio"]:
+	for t in ["general", "graficos", "audio", "dev"]:
 		st.select_tab(t)
 		sc.scroll_vertical = 0
 		await _shot(out + "/ajustes_%s_1.png" % t)

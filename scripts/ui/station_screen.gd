@@ -798,7 +798,7 @@ func tick() -> void:
 				action_btn.disabled = not GS.has_cost(StationScript().cost_times(e["r"], qty))
 		"upgrade":
 			action_btn.text = "MEJORAR"
-			var need := int(DB.station_level(station.id, station.level + 1).get("unlock", 0))
+			var need := DB.station_level_unlock(station.id, station.level + 1)
 			action_btn.disabled = GS.level < need or not GS.has_cost(e["cost"])
 		"phase":
 			action_btn.text = "AÑADIR"

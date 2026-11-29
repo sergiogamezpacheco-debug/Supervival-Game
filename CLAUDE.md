@@ -41,7 +41,9 @@
 - Ajustes: `scripts/ui/settings_screen.gd` (diseño `docs/diseno_ajustes.jpg`); valores en `SFX.settings`
   (`SFX.DEFAULTS`), gráficos con `apply_graphics(world)`. Los cambios se aplican al momento pero solo se guardan con
   GUARDAR (`save()`). Zoom de cámara: `world.zoom()`/`set_zoom()` (ajuste `zoom`, pellizco con dos dedos).
-  Redes, soporte y textos legales en `data/info.json`.
+  Redes, soporte y textos legales en `data/info.json`. Pestaña DESARROLLO: «Desbloquear todo» (`SFX.settings.dev_unlock`;
+  `DB.recipe_unlock/station_unlock/tier_unlock/map_unlock/station_level_unlock` devuelven 1/0), nivel del jugador
+  (`set_level`), registro de errores, mostrar FPS y motor gráfico.
 - Estaciones: `scripts/ui/station_screen.gd` (diseños `docs/diseno_est_*.jpg`): pestañas por categoría
   (`"cat"` en la receta o según el tipo), cantidad (`station.start(id, n)`), obras por fases, generador,
   recolector y reparar. Posiciones fijas: no usar HFlowContainer (sospechoso de colgar el móvil).

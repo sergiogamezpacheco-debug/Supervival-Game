@@ -269,7 +269,7 @@ func upgrade() -> String:
 	if not is_built() or level >= max_level():
 		return "Ya está al máximo"
 	var nxt := DB.station_level(id, level + 1)
-	var need := int(nxt.get("unlock", 0))
+	var need := DB.station_level_unlock(id, level + 1)
 	if GS.level < need:
 		return "Se desbloquea en el nivel %d" % need
 	if not GS.pay(nxt.get("cost", {})):
