@@ -79,7 +79,10 @@ func now() -> float:
 func _ready() -> void:
 	new_game()
 	RenderingServer.frame_pre_draw.connect(func(): mark(STEP_DRAW))
-	RenderingServer.frame_post_draw.connect(func(): mark(STEP_FRAME))
+	RenderingServer.frame_post_draw.connect(func():
+		draws += 1
+		mark(STEP_FRAME))
+	message.connect(func(t: String): event("aviso: " + t))
 	_watchdog = Thread.new()
 	_watchdog.start(_watch)
 	keep_hang_log()
@@ -170,33 +173,81 @@ func loaded() -> void:
 	_step_t = Time.get_ticks_usec()
 
 
+## Últimas cosas que han pasado (avisos, ventanas, acciones, lluvia…). Si el vigilante ve algo raro
+## las vuelca en el registro para saber qué se estaba haciendo justo antes.
+var _events := PackedStringArray()
+var _ev_lock := Mutex.new()
+var draws := 0     # fotogramas dibujados (frame_post_draw)
+var ticks := 0     # vueltas de la lógica del mundo (world._process)
+
+
+func event(text: String) -> void:
+	_ev_lock.lock()
+	_events.append("[%s] %s" % [Time.get_time_string_from_system(), text])
+	if _events.size() > 25:
+		_events.remove_at(0)
+	_ev_lock.unlock()
+
+
+func _dump_events() -> void:
+	_ev_lock.lock()
+	var copy := _events.duplicate()
+	_ev_lock.unlock()
+	print("   lo último que pasó:")
+	for e in copy:
+		print("     " + e)
+
+
 func _watch() -> void:
-	var last := Engine.get_process_frames()
-	var still := 0
-	var reported := false
+	print("[%s] vigilante en marcha" % Time.get_time_string_from_system())
+	var last_f := Engine.get_process_frames()
+	var last_d := draws
+	var last_t := ticks
+	var still_f := 0
+	var still_d := 0
+	var still_t := 0
+	var bad := ""
 	while _watch_run:
 		OS.delay_msec(250)
 		var f := Engine.get_process_frames()
-		if f != last or _away:
-			if reported:
-				print("[%s] el juego vuelve a moverse tras %.1f s parado" % [Time.get_time_string_from_system(), still * 0.25])
-			last = f
-			still = 0
-			reported = false
-			continue
-		still += 1
-		if still == 16:   # 4 s sin un solo fotograma
-			reported = true
+		var d := draws
+		var t := ticks
+		still_f = 0 if f != last_f else still_f + 1
+		still_d = 0 if d != last_d or d == 0 else still_d + 1   # sin pantalla (tests) no cuenta
+		still_t = 0 if t != last_t or loading or t == 0 else still_t + 1
+		last_f = f
+		last_d = d
+		last_t = t
+		var now_bad := ""
+		var secs := 0.0
+		if still_f >= 16:
+			now_bad = "CUELGUE: el juego no avanza (parado en: %s)" % STEP_NAMES[step]
+			secs = still_f * 0.25
+		elif still_d >= 12:
+			now_bad = "PANTALLA CONGELADA: el juego sigue pero no se dibuja (último paso: %s)" % STEP_NAMES[step]
+			secs = still_d * 0.25
+		elif still_t >= 12:
+			now_bad = "LÓGICA PARADA: se dibuja pero el mundo no avanza (último paso: %s)" % STEP_NAMES[step]
+			secs = still_t * 0.25
+		if now_bad != "" and bad == "":
 			hangs += 1
-			print("[%s] CUELGUE: el juego lleva 4 s parado en: %s" % [Time.get_time_string_from_system(), STEP_NAMES[step]])
+			print("[%s] %s%s" % [Time.get_time_string_from_system(), now_bad, " · app en segundo plano" if _away else ""])
+			_dump_events()
+		elif now_bad == "" and bad != "":
+			print("[%s] vuelve a ir bien" % Time.get_time_string_from_system())
+		bad = now_bad
+		if secs > 0.0 and int(secs * 4) % 40 == 0:   # cada 10 s sigue apuntando que sigue mal
+			print("[%s]   sigue igual tras %.0f s" % [Time.get_time_string_from_system(), secs])
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
 		_away = true
+		event("la app pierde el foco" if what == NOTIFICATION_APPLICATION_FOCUS_OUT else "la app pasa a segundo plano")
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_APPLICATION_RESUMED:
 		_away = false
 		_step_t = 0
+		event("la app vuelve")
 	elif what == NOTIFICATION_PREDELETE or what == NOTIFICATION_EXIT_TREE:
 		_watch_run = false
 		if _watchdog and _watchdog.is_started():

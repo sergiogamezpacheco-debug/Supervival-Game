@@ -16,6 +16,7 @@ var lantern: OmniLight3D
 var rain: CPUParticles3D
 var light := 1.0           # luz efectiva (día y lluvia), 0..1
 var rain_amount := 0.0
+var _lantern_on := false
 var _day_bg: Color
 var _day_fog: Color
 var _day_amb: Color
@@ -87,6 +88,13 @@ func update(delta: float, instant := false) -> void:
 
 	lantern.light_energy = (1.0 - smoothstep(0.15, 0.65, light)) * 2.2
 
-	rain.emitting = rain_amount > 0.4
+	var wet_now := rain_amount > 0.4
+	if wet_now != rain.emitting:
+		GS.event("empieza a llover" if wet_now else "deja de llover")
+	rain.emitting = wet_now
+	var lit := lantern.light_energy > 0.01
+	if lit != _lantern_on:
+		_lantern_on = lit
+		GS.event("se enciende la linterna (anochece)" if lit else "se apaga la linterna (amanece)")
 	if player:
 		rain.global_position = player.global_position + Vector3(-1.5, 12.0, 0.0)

@@ -272,6 +272,7 @@ func _face(dir: Vector3) -> void:
 func _swing(kind := "") -> void:
 	_swing_t = 0.0
 	_swing_kind = kind
+	GS.event("acción: %s" % (kind if kind != "" else "golpe"))
 
 
 ## Agarre de la herramienta en la mano (0 = llevarla, 1 = golpeando con ella).

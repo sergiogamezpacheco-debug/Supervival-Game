@@ -447,6 +447,10 @@ func test_vigilante() -> void:
 	OS.delay_msec(4700)   # el hilo vigilante ve el juego parado
 	check(GS.hangs == h + 1, "si el juego se queda parado unos segundos el vigilante lo apunta")
 	await _frames(2)
+	OS.delay_msec(400)
+	GS.event("prueba de evento")
+	check(GS._events[GS._events.size() - 1].ends_with("prueba de evento"), "el vigilante guarda lo último que ha pasado")
+	h = GS.hangs
 	GS.last_hitch = ""
 	# El coche abandonado del Pedregal: sacar la chatarra no deja el juego pillado
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
@@ -473,7 +477,7 @@ func test_vigilante() -> void:
 	while Time.get_ticks_msec() - t0 < 4000:
 		await get_tree().process_frame
 	check(GS.count("chatarra") == 3 and car.storage[0] == null, "la chatarra del coche pasa a la mochila")
-	check(Engine.get_process_frames() - f0 > 30 and GS.hangs == h + 1, "y el juego sigue andando después (guarda y no se para)")
+	check(Engine.get_process_frames() - f0 > 30 and GS.hangs == h, "y el juego sigue andando después (guarda y no se para)")
 	check(FileAccess.get_file_as_string(GS.save_path).contains("chatarra"), "lo sacado del coche queda guardado")
 	check(w.health_line().begins_with("estado: ") and w.health_line().contains("fps"), "cada minuto se apuntan fps y memoria en el registro")
 	w.queue_free()

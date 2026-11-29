@@ -23,6 +23,7 @@ const JoystickScript := preload("res://scripts/ui/joystick.gd")
 const TouchButtonScript := preload("res://scripts/ui/touch_button.gd")
 const InventoryScript := preload("res://scripts/ui/inventory_screen.gd")
 
+var _open_seen := ""   # ventana abierta (para el registro del vigilante)
 var joystick: Control
 var action_button: Control
 var _bars: Dictionary = {}
@@ -693,6 +694,15 @@ func show_death(v: bool) -> void:
 
 func _process(delta: float) -> void:
 	GS.mark(GS.STEP_UI)
+	var open_now := ""
+	var panels := [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel]
+	var names := ["mochila", "fabricar", "construir", "estación", "cofre", "mapa", "gimnasio", "ajustes", "niveles"]
+	for k in panels.size():
+		if panels[k] and panels[k].visible:
+			open_now = names[k]
+	if open_now != _open_seen:
+		_open_seen = open_now
+		GS.event("ventana: %s" % (open_now if open_now != "" else "cerrada"))
 	_refresh_stamina()
 	# Con cualquier ventana abierta (también cofre, gimnasio, construir o niveles) se ocultan los
 	# controles: si no, el botón de acción tapaba la ventana y la volvía a abrir sin parar.

@@ -147,6 +147,7 @@ func open_creator() -> void:
 	creator = CreatorScript.new()
 	add_child(creator)
 	get_tree().paused = true
+	GS.ticks = 0   # el mundo espera: que el vigilante no lo tome por un cuelgue
 	creator.finished.connect(func():
 		get_tree().paused = false
 		creator.queue_free()
@@ -518,6 +519,7 @@ func spawn_bag(pos: Vector3, items: Array, is_player: bool) -> Node3D:
 
 func _process(delta: float) -> void:
 	GS.mark(GS.STEP_TICK)
+	GS.ticks += 1
 	GS.tick(delta)
 
 	if GS.dead:
@@ -1069,6 +1071,7 @@ func _change_zone() -> void:
 	GS.mark(GS.STEP_ZONE)
 	GS.loading = true
 	GS.trace("cambio de zona -> %s" % GS.current_map)
+	GS.event("cambio de zona -> %s" % GS.current_map)
 	set_process(false)
 	set_physics_process(false)
 	if hud:
@@ -1265,3 +1268,7 @@ func _notification(what: int) -> void:
 			hud.close_panels()
 		elif build_mode != "":
 			exit_build()
+
+
+func _exit_tree() -> void:
+	GS.ticks = 0   # sin mundo no hay lógica que vigilar
