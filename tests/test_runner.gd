@@ -2698,6 +2698,11 @@ func test_dodge_audio() -> void:
 	GS.trace("prueba del registro")
 	st.controls["log"].pressed.emit()
 	check(st._log.visible and st._log_body.text.length() > 0, "Ajustes: se puede ver el registro de errores")
+	check(st.graphics_line().begins_with("gráficos: gl_compatibility"), "el registro apunta el motor y los ajustes gráficos")
+	st.write_renderer("vulkan")
+	check(FileAccess.get_file_as_string(st.OVERRIDE).contains('rendering_method.mobile="mobile"') and str(ProjectSettings.get_setting("application/config/project_settings_override")) == st.OVERRIDE, "elegir Vulkan deja el cambio listo para el próximo arranque")
+	st.write_renderer("opengl")
+	check(not FileAccess.file_exists(st.OVERRIDE), "volver a OpenGL lo quita")
 	var copied: String = st.copy_log()
 	check(copied.begins_with("Versión ") and copied.contains("prueba del registro") and st.controls.has("log_copy"), "el registro se puede COPIAR (con la versión del juego)")
 	# una partida vieja con un cuelgue se guarda aparte aunque se abra el juego varias veces

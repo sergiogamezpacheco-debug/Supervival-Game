@@ -137,6 +137,7 @@ func _ready() -> void:
 	GS.message.emit(str(map.get("name", "")))
 	GS.visit(map_id)
 	GS.trace("zona %s lista en %d ms" % [map_id, Time.get_ticks_msec() - t0])
+	GS.trace(load("res://scripts/ui/settings_screen.gd").graphics_line())
 	GS.loaded()
 	if not GS.created and not GS.testing:
 		open_creator()

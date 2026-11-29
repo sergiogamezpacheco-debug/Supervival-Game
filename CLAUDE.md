@@ -93,6 +93,9 @@
   Una partida con cuelgue se copia a `user://logs/cuelgue.txt` (`GS.keep_hang_log()`) y el visor la enseña aunque se abra el
   juego varias veces; cada minuto `world.health_line()` apunta fps/memoria. Partida larga simulada:
   `godot --headless --fixed-fps 60 res://tools/soak.tscn -- <mapa> <minutos>`.
+  En el Adreno 735 del usuario la imagen se congela (el juego sigue: se oye andar; el vigilante no ve nada porque Godot
+  sigue «dibujando»). Pruebas: calidad BAJO (sin MSAA) y Ajustes > Gráficos > Motor gráfico VULKAN, que escribe
+  `user://override.cfg` (`application/config/project_settings_override`) y vale al reiniciar (si falla, Godot vuelve a OpenGL).
 - Casas de los caminos (`RouteBuilder.house(..., layout)`, `LAYOUTS`): se entra por la puerta; dentro, `world._update_houses()`
   esconde "Tejado" y "Alto" (van aparte del `Builder.merge`, meta `no_merge`). Muebles = Marker3D con meta "tipo"
   (contenedores de `containers.json`); su contenido se recuerda en `GS.route_loot` un día (`house_refill_seconds`).

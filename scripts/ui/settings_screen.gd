@@ -17,6 +17,8 @@ const ROW_LINE := Color("5a503e")
 const PANEL_BG := Color(0.1, 0.09, 0.07, 0.8)
 
 const QUALITY := ["bajo", "medio", "alto"]
+const RENDERERS := ["opengl", "vulkan"]
+const OVERRIDE := "user://override.cfg"   # project_settings_override: lo lee Godot al arrancar
 const TABS := ["general", "graficos", "audio"]
 const TAB_NAMES := {"general": "General", "graficos": "Gráficos", "audio": "Audio"}
 
@@ -234,6 +236,7 @@ func _differs() -> bool:
 
 
 func save() -> void:
+	write_renderer(str(SFX.settings.get("renderer", "opengl")))
 	SFX.save_settings()
 	_saved = SFX.settings.duplicate()
 	_set_dirty(false)
@@ -652,6 +655,7 @@ func _fill_list() -> void:
 			_toggle_row("Números de daño", "damage_numbers")
 			_toggle_row("Minimapa", "minimap")
 			_toggle_row("Mostrar FPS", "show_fps")
+			_option_row("Motor gráfico (al reiniciar)", "renderer", RENDERERS)
 		"audio":
 			_toggle_row("Silenciar todo", "mute")
 			_slider_row("Volumen general", "master")
@@ -663,6 +667,8 @@ func _fill_list() -> void:
 ## Se aplica al momento pero no se guarda hasta pulsar GUARDAR.
 func _change(key: String, value: Variant) -> void:
 	SFX.settings[key] = value
+	if key == "renderer":
+		GS.message.emit("Motor gráfico: pulsa GUARDAR y vuelve a abrir el juego para cambiarlo")
 	SFX.apply()
 	apply_graphics(world)
 	_set_dirty(true)
@@ -819,6 +825,26 @@ func _slider_row(title: String, key: String, lo := 0.0, hi := 1.0) -> void:
 # --------------------------------------------------------------- gráficos
 
 ## Aplica los ajustes de gráficos al mundo (sombras, antialias, resolución, FPS, brillo, minimapa).
+## Motor gráfico: OpenGL (el de siempre) o Vulkan (de prueba). Solo cambia al volver a abrir el juego;
+## si el móvil no puede con Vulkan, Godot vuelve solo a OpenGL.
+static func write_renderer(r: String) -> void:
+	if r == "vulkan":
+		var f := FileAccess.open(OVERRIDE, FileAccess.WRITE)
+		if f:
+			f.store_string('[rendering]\n\nrenderer/rendering_method="mobile"\nrenderer/rendering_method.mobile="mobile"\n')
+			f.close()
+	elif FileAccess.file_exists(OVERRIDE):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(OVERRIDE))
+
+
+static func graphics_line() -> String:
+	var s: Dictionary = SFX.settings
+	return "gráficos: %s (%s) · calidad %s · sombras %s · resolución %d%% · minimapa %s · límite %s fps" % [
+		RenderingServer.get_current_rendering_method(), RenderingServer.get_current_rendering_driver_name(),
+		str(s.get("quality", "medio")), "sí" if s.get("shadows", true) else "no", int(float(s.get("render_scale", 1.0)) * 100),
+		"sí" if s.get("minimap", true) else "no", str(s.get("fps", 60))]
+
+
 static func apply_graphics(w: Node3D) -> void:
 	var s: Dictionary = SFX.settings
 	var q := str(s.get("quality", "medio"))
