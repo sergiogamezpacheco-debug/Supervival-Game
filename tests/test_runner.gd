@@ -515,6 +515,7 @@ func test_misiones() -> void:
 	await _pframes(1)
 	var hud: CanvasLayer = w.hud
 	check(hud._dialog_panel.visible and hud.any_panel_open(), "al hablar se abre la ventana de la misión")
+	check(hud._portrait_model != null and hud._portrait_model.get_parent() == hud._portrait_vp and hud._portrait_name.text == ines.display_name(), "la ventana lleva el retrato de quien te habla")
 	var b := _dialog_button(hud)
 	check(b != null and b.text == "ACEPTAR", "botón ACEPTAR")
 	b.pressed.emit()

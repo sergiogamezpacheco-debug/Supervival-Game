@@ -49,8 +49,9 @@
 - Estados (`GS.mission_state`): `available`, `locked`, `active`, `ready`, `cooldown` y `done`.
 - Con una misión `fetch` aceptada, al entrar en el sitio aparece un bulto con bengala
   (`world.spawn_mission_items`, grupo `mission_item`) que contiene el objeto. Si ya lo llevas, no sale.
-- Ventana: `hud.open_dialog(npc)` muestra la confianza, la historia, lo que pide, dónde, la recompensa y los
-  botones ACEPTAR y ENTREGAR. Las misiones en curso aparecen a la izquierda, bajo las barras
+- Ventana: `hud.open_dialog(npc)` lleva a la izquierda el retrato (cara y torso del vecino en 3D: `_portrait_vp`, mismo
+  aspecto que en el mundo, `Npc.LOOKS`) con su nombre y la confianza. A la derecha, lo que dice en un bocadillo (cambia con el estado),
+  lo que pide, dónde, la recompensa con iconos y AHORA NO / ACEPTAR / ENTREGAR. Las misiones en curso aparecen a la izquierda, bajo las barras
   (`hud.mission_label`).
 - Lo que no quepa de la recompensa cae en una bolsa a tu lado.
 - Mapa: en la ficha de cada zona, bajo «Estás aquí», sale el apartado «Misiones» (`hud.missions_for_zone`).

@@ -15,6 +15,8 @@ const LOOKS := {
 		"outfit": {"torso": "chaqueta_piel", "piernas": "pantalon_tela", "pies": "zapatillas"}},
 	"vecina": {"look": {"sex": "f", "skin": 1, "hair": 3, "hair_color": 3, "mouth": 1},
 		"outfit": {"torso": "camiseta", "piernas": "pantalon_tela", "pies": "zapatillas"}},
+	"abuela": {"look": {"sex": "f", "skin": 0, "hair": 3, "hair_color": 4, "mouth": 4, "eyes": 4},
+		"outfit": {"torso": "chaqueta_piel", "piernas": "pantalon_tela", "pies": "zapatillas"}},
 	"lenador": {"look": {"sex": "m", "skin": 2, "hair": 1, "hair_color": 2, "mouth": 3},
 		"outfit": {"torso": "chaleco", "piernas": "pantalon_cargo", "pies": "botas", "manos": "guantes"}},
 	"cocinera": {"look": {"sex": "f", "skin": 2, "hair": 0, "hair_color": 2, "mouth": 1},

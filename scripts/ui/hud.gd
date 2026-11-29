@@ -1592,17 +1592,113 @@ func _update_map_info() -> void:
 
 # ------------------------------------------------------------- hablar (misiones)
 
+## Ventana de hablar: a la izquierda el retrato (cara y torso del vecino en 3D, en un marco de madera),
+## a la derecha lo que dice en un bocadillo, lo que pide, dónde, la recompensa y ACEPTAR / ENTREGAR.
+var _portrait_vp: SubViewport
+var _portrait_model: Node3D
+var _portrait_name: Label
+var _portrait_trust: Label
+
+
 func _build_dialog_panel() -> void:
-	var parts := _panel("Hablar", Vector2(430, 300))
-	_dialog_panel = parts[0]
-	_dialog_title = (parts[1] as VBoxContainer).get_child(0).get_child(0)
+	_dialog_panel = PanelContainer.new()
+	_dialog_panel.anchor_left = 0.5
+	_dialog_panel.anchor_right = 0.5
+	_dialog_panel.anchor_top = 0.5
+	_dialog_panel.anchor_bottom = 0.5
+	_dialog_panel.offset_left = -490
+	_dialog_panel.offset_right = 490
+	_dialog_panel.offset_top = -290
+	_dialog_panel.offset_bottom = 290
+	var ps := StyleBoxFlat.new()
+	ps.bg_color = Color(0.1, 0.11, 0.1, 0.92)
+	ps.set_corner_radius_all(14)
+	ps.set_content_margin_all(18)
+	_dialog_panel.add_theme_stylebox_override("panel", ps)
+	_dialog_panel.visible = false
+	_root.add_child(_dialog_panel)
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 22)
+	_dialog_panel.add_child(cols)
+	# retrato
+	var frame := PanelContainer.new()
+	var fr := StyleBoxFlat.new()
+	fr.bg_color = Color("3a2a1c")
+	fr.border_color = Color("8a6440")
+	fr.set_border_width_all(6)
+	fr.set_corner_radius_all(10)
+	fr.set_content_margin_all(6)
+	frame.add_theme_stylebox_override("panel", fr)
+	cols.add_child(frame)
+	var pv := VBoxContainer.new()
+	frame.add_child(pv)
+	var svc := SubViewportContainer.new()
+	svc.custom_minimum_size = Vector2(300, 400)
+	svc.stretch = true
+	svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pv.add_child(svc)
+	_portrait_vp = SubViewport.new()
+	_portrait_vp.own_world_3d = true
+	_portrait_vp.msaa_3d = GS.msaa(Viewport.MSAA_2X)
+	svc.add_child(_portrait_vp)
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("6f8a6a")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("c8c0b0")
+	env.ambient_light_energy = 0.45
+	var we := WorldEnvironment.new()
+	we.environment = env
+	_portrait_vp.add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-30, 150, 0)
+	sun.light_energy = 1.3
+	_portrait_vp.add_child(sun)
+	var rim := DirectionalLight3D.new()
+	rim.rotation_degrees = Vector3(-10, -20, 0)
+	rim.light_energy = 0.5
+	rim.light_color = Color("ffd9a0")
+	_portrait_vp.add_child(rim)
+	var cam := Camera3D.new()
+	cam.fov = 24
+	_portrait_vp.add_child(cam)
+	cam.transform = Transform3D(Basis(), Vector3(0.1, 1.42, -2.3)).looking_at(Vector3(0, 1.3, 0), Vector3.UP)
+	_portrait_name = Label.new()
+	_portrait_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_portrait_name.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_portrait_name.custom_minimum_size.x = 300
+	_portrait_name.add_theme_font_size_override("font_size", 22)
+	_portrait_name.add_theme_color_override("font_color", Color("f3ead2"))
+	pv.add_child(_portrait_name)
+	_portrait_trust = Label.new()
+	_portrait_trust.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_portrait_trust.add_theme_font_size_override("font_size", 16)
+	_portrait_trust.add_theme_color_override("font_color", Color("8fe36a"))
+	pv.add_child(_portrait_trust)
+	# derecha: X arriba y las misiones de este vecino
+	var right := VBoxContainer.new()
+	right.custom_minimum_size.x = 610
+	right.add_theme_constant_override("separation", 8)
+	cols.add_child(right)
+	var top := HBoxContainer.new()
+	_dialog_title = Label.new()
+	_dialog_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_dialog_title.add_theme_font_size_override("font_size", 16)
+	_dialog_title.add_theme_color_override("font_color", Color(0.91, 0.86, 0.72, 0.7))
+	top.add_child(_dialog_title)
+	var x := Button.new()
+	x.text = "  X  "
+	x.pressed.connect(func(): _dialog_panel.visible = false)
+	top.add_child(x)
+	right.add_child(top)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(800, 470)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	parts[1].add_child(scroll)
+	right.add_child(scroll)
 	_dialog_box = VBoxContainer.new()
 	_dialog_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_dialog_box.add_theme_constant_override("separation", 10)
+	_dialog_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_dialog_box.add_theme_constant_override("separation", 18)
 	scroll.add_child(_dialog_box)
 
 
@@ -1610,6 +1706,14 @@ func _build_dialog_panel() -> void:
 func open_dialog(npc: Node3D) -> void:
 	close_panels()
 	dialog_npc = npc
+	# retrato: el mismo aspecto que el vecino, respirando
+	if _portrait_model:
+		_portrait_model.queue_free()
+	var d: Dictionary = Npc.LOOKS.get(str(npc.get("role")), Npc.LOOKS["vecina"])
+	_portrait_model = CharacterModel.new(d["look"], {}, d["outfit"])
+	_portrait_model.auto_idle = true
+	_portrait_model.rotation.y = 0.35
+	_portrait_vp.add_child(_portrait_model)
 	_refresh_dialog()
 	_dialog_panel.visible = true
 
@@ -1630,13 +1734,10 @@ func _refresh_dialog() -> void:
 	var ids: Array = dialog_npc.missions()
 	if not ids.is_empty():
 		town = str(DB.missions.get(str(ids[0]), {}).get("town", ""))
-	_dialog_title.text = str(dialog_npc.display_name())
 	var town_name := str(DB.world_map.get(town, {}).get("name", DB.maps.get(town, {}).get("name", town)))
-	var head := Label.new()
-	head.text = "Confianza con %s: %d" % [town_name, GS.trust_of(town)]
-	head.add_theme_font_size_override("font_size", 20)
-	head.add_theme_color_override("font_color", Color("8fe36a"))
-	_dialog_box.add_child(head)
+	_portrait_name.text = str(dialog_npc.display_name())
+	_portrait_trust.text = "Confianza con %s: %d" % [town_name, GS.trust_of(town)]
+	_dialog_title.text = town_name
 	for raw in ids:
 		_dialog_box.add_child(_mission_card(str(raw)))
 
@@ -1644,20 +1745,15 @@ func _refresh_dialog() -> void:
 func _mission_card(id: String) -> Control:
 	var m: Dictionary = DB.missions.get(id, {})
 	var st := GS.mission_state(id)
-	var card := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.2, 0.19, 0.15, 0.9)
-	sb.set_corner_radius_all(10)
-	sb.set_content_margin_all(12)
-	card.add_theme_stylebox_override("panel", sb)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
-	card.add_child(v)
+	v.add_theme_constant_override("separation", 10)
+	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var top := HBoxContainer.new()
 	var t := Label.new()
 	t.text = str(m.get("title", id))
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	t.add_theme_font_size_override("font_size", 24)
+	t.add_theme_font_size_override("font_size", 28)
+	t.add_theme_color_override("font_color", Color("f3ead2"))
 	top.add_child(t)
 	var stl := Label.new()
 	stl.text = MISSION_STATE_TEXT.get(st, st)
@@ -1665,44 +1761,117 @@ func _mission_card(id: String) -> Control:
 	stl.add_theme_color_override("font_color", Color("8fe36a") if st == "ready" else Color("f3c33a"))
 	top.add_child(stl)
 	v.add_child(top)
-	var lines: Array = []
-	if st == "locked":
-		lines.append("Aún no se fía de ti (confianza %d de %d)." % [GS.trust_of(str(m.get("town", ""))), int(m.get("min_trust", 0))])
-	else:
-		lines.append(str(m.get("text", "")))
+	# bocadillo con lo que te dice (según cómo vaya la misión)
+	var say := str(m.get("text", ""))
+	match st:
+		"locked":
+			say = "Aún no te conozco lo bastante. Ayuda a la gente de %s y luego hablamos. (Confianza %d de %d)" % [
+				str(DB.world_map.get(str(m.get("town", "")), {}).get("name", "")), GS.trust_of(str(m.get("town", ""))), int(m.get("min_trust", 0))]
+		"active":
+			say = "¿Lo tienes ya? " + (("Está en: %s." % str(m["where"])) if m.has("where") else "Te espero aquí.")
+		"ready":
+			say = "¡Lo has conseguido! Dámelo y te pagaré lo prometido."
+		"cooldown":
+			var left := float(m.get("repeat", 0)) - (GS.now() - float(GS.missions.get(id, {}).get("t", 0.0)))
+			say = "Gracias por lo de antes. Vuelve dentro de %d min, que me hará falta más." % ceili(maxf(left, 0.0) / 60.0)
+		"done":
+			say = "Gracias otra vez. No lo olvidaré."
+	var bubble := PanelContainer.new()
+	var bs := StyleBoxFlat.new()
+	bs.bg_color = Color("efe4c8")
+	bs.set_corner_radius_all(14)
+	bs.set_content_margin_all(16)
+	bubble.add_theme_stylebox_override("panel", bs)
+	var sl := Label.new()
+	sl.text = "«%s»" % say
+	sl.autowrap_mode = TextServer.AUTOWRAP_WORD
+	sl.custom_minimum_size.x = 570
+	sl.add_theme_font_size_override("font_size", 19)
+	sl.add_theme_color_override("font_color", Color("2b2418"))
+	bubble.add_child(sl)
+	v.add_child(bubble)
+	# lo que pide, dónde y la recompensa (con iconos)
+	var info := GridContainer.new()
+	info.columns = 2
+	info.add_theme_constant_override("h_separation", 14)
+	info.add_theme_constant_override("v_separation", 8)
 	var need := GS.mission_needs(id)
-	var asks: Array = []
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
 	for k in need:
+		row.add_child(_dialog_icon(str(k)))
 		var n := int(need[k])
-		asks.append("%s %d/%d" % [DB.item_name(str(k)), mini(GS.count(str(k)), n), n] if str(m.get("type", "")) == "bring" else DB.item_name(str(k)))
-	lines.append("Te pide: " + ", ".join(asks))
+		var txt := DB.item_name(str(k))
+		if str(m.get("type", "")) == "bring":
+			txt += " %d/%d" % [mini(GS.count(str(k)), n), n]
+		row.add_child(_dialog_text(txt))
+	_dialog_info_row(info, "Te pide", row)
 	if m.has("where"):
-		lines.append("Dónde: " + str(m["where"]))
-	var rw: Array = []
+		var wr := HBoxContainer.new()
+		var wl := _dialog_text(str(m["where"]))
+		wl.autowrap_mode = TextServer.AUTOWRAP_WORD
+		wl.custom_minimum_size.x = 440
+		wr.add_child(wl)
+		_dialog_info_row(info, "Dónde", wr)
+	var rr := HBoxContainer.new()
+	rr.add_theme_constant_override("separation", 8)
 	var reward: Dictionary = m.get("reward", {})
 	for k in reward:
-		rw.append("%s ×%d" % [DB.item_name(str(k)), int(reward[k])])
-	lines.append("Recompensa: %s · confianza +%d" % [", ".join(rw), int(m.get("trust", 0))])
-	if st == "cooldown":
-		var left := float(m.get("repeat", 0)) - (GS.now() - float(GS.missions.get(id, {}).get("t", 0.0)))
-		lines.append("Podrás repetirla en %d min." % ceili(maxf(left, 0.0) / 60.0))
-	var body := Label.new()
-	body.text = "\n".join(lines)
-	body.autowrap_mode = TextServer.AUTOWRAP_WORD
-	body.custom_minimum_size.x = 740
-	body.add_theme_font_size_override("font_size", 18)
-	body.add_theme_color_override("font_color", Color(0.95, 0.91, 0.8))
-	v.add_child(body)
+		rr.add_child(_dialog_icon(str(k)))
+		rr.add_child(_dialog_text("×%d" % int(reward[k])))
+	var tl := _dialog_text("  +%d confianza" % int(m.get("trust", 0)))
+	tl.add_theme_color_override("font_color", Color("8fe36a"))
+	rr.add_child(tl)
+	_dialog_info_row(info, "Recompensa", rr)
+	v.add_child(info)
+	var btns := HBoxContainer.new()
+	btns.alignment = BoxContainer.ALIGNMENT_END
+	btns.add_theme_constant_override("separation", 12)
+	var later := Button.new()
+	later.text = "AHORA NO" if st == "available" else "CERRAR"
+	later.custom_minimum_size = Vector2(200, 60)
+	later.pressed.connect(func(): _dialog_panel.visible = false)
+	btns.add_child(later)
 	if st == "available" or st == "ready":
 		var b := Button.new()
 		b.name = "Boton"
 		b.text = "ACEPTAR" if st == "available" else "ENTREGAR"
-		b.custom_minimum_size = Vector2(220, 56)
-		b.size_flags_horizontal = Control.SIZE_SHRINK_END
+		b.custom_minimum_size = Vector2(240, 60)
+		var oks := StyleBoxFlat.new()
+		oks.bg_color = Color("4f7a2e")
+		oks.set_corner_radius_all(8)
+		b.add_theme_stylebox_override("normal", oks)
 		b.pressed.connect(func(): _mission_pressed(id, st))
-		v.add_child(b)
-	card.set_meta("mission", id)
-	return card
+		btns.add_child(b)
+	v.add_child(btns)
+	v.set_meta("mission", id)
+	return v
+
+
+func _dialog_info_row(grid: GridContainer, title: String, value: Control) -> void:
+	var l := Label.new()
+	l.text = title
+	l.add_theme_font_size_override("font_size", 18)
+	l.add_theme_color_override("font_color", Color(0.91, 0.86, 0.72, 0.7))
+	grid.add_child(l)
+	grid.add_child(value)
+
+
+func _dialog_icon(id: String) -> TextureRect:
+	var ic := TextureRect.new()
+	ic.texture = DB.item_icon(id)
+	ic.custom_minimum_size = Vector2(44, 44)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	return ic
+
+
+func _dialog_text(t: String) -> Label:
+	var l := Label.new()
+	l.text = t
+	l.add_theme_font_size_override("font_size", 19)
+	l.add_theme_color_override("font_color", Color("f3ead2"))
+	return l
 
 
 func _mission_pressed(id: String, st: String) -> void:
