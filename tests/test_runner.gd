@@ -768,6 +768,23 @@ func test_base() -> void:
 	check(wbench.recipe_unlocked(DB.recipe("cofre_reforzado")), "y ya se puede fabricar el cofre reforzado")
 	world.hud.close_panels()
 	base.demolish(wbench)
+	# Banco de armas: las pestañas no tapan la X (la caja no recoge toques y la X va por encima)
+	var bag_before: Array = GS.slots.duplicate(true)
+	var gun_bench := _build_full(base, "banco_armas", pp)
+	world.hud.open_station(gun_bench)
+	await _frames(3)
+	var gsts: Control = world.hud._station_panel
+	for i in 4:   # cambiar varias veces de pestaña no hace crecer la caja de pestañas
+		gsts.tab = gsts.tabs[i % gsts.tabs.size()]
+		gsts.refresh()
+	await _frames(2)
+	check(gsts._tabs_box.mouse_filter == Control.MOUSE_FILTER_IGNORE and gsts._close.get_index() > gsts._tabs_box.get_index() and not gsts._tabs_box.get_global_rect().intersects(gsts._close.get_global_rect()), "en el banco de armas nada tapa la X")
+	gsts._close.pressed.emit()
+	check(not gsts.visible, "y la X cierra la ventana")
+	world.hud.close_panels()
+	base.demolish(gun_bench)
+	for i in GS.slots.size():   # la mochila como estaba (construir y desmontar la llenan)
+		GS.slots[i] = bag_before[i]
 	# Fabricar → Estaciones: CONSTRUIR abre el modo construir con esa estación
 	world.hud.craft_btn.pressed.emit()
 	await _pframes(2)
@@ -2840,7 +2857,7 @@ func test_dodge_audio() -> void:
 	(st.controls["dev_free_build"] as Button).button_pressed = true
 	var wood0 := GS.count("madera")
 	check(GS.build_has(big) and GS.build_pay({"madera": 5}) and GS.count("madera") == wood0, "Desarrollo > Construir sin materiales: no pide ni gasta nada")
-	check(not GS.has_cost(big), "pero fabricar sigue pidiendo materiales")
+	check(GS.can_craft({"cost": big}) and GS.craft("cuerda") and GS.count("cuerda") > 0, "y fabricar tampoco pide materiales (a mano y en los bancos)")
 	GS.level = 1
 	check(DB.station_unlock("horno") > 1 and world.base.check_place("cofre", Vector2i(0, 0), 0, world.player.global_position).begins_with("Se desbloquea"), "y los niveles se respetan")
 	GS.level = lv0

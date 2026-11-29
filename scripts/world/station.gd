@@ -392,7 +392,7 @@ func start(recipe_id: String, count := 1) -> String:
 			return "Al generador le falta combustible"
 	if burns() and fuel < t:
 		return "Echa troncos o carbón: al fuego le falta para esto"
-	if not GS.pay(cost_times(r, count)):
+	if not GS.build_pay(cost_times(r, count)):
 		return "Faltan materiales"
 	var real_t := cook_time(r, count)
 	if gen:

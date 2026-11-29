@@ -174,8 +174,8 @@ func msaa(want: int, mobile_gl := -1) -> int:
 	return Viewport.MSAA_DISABLED if m else want
 
 
-## Ajustes > Desarrollo > «Construir sin materiales»: construir, colocar, obras y mejoras no gastan nada
-## (para probar). Fabricar en los bancos sigue pidiendo sus materiales y los niveles se respetan.
+## Ajustes > Desarrollo > «Construir y fabricar sin materiales»: construir, colocar, obras, mejoras y fabricar
+## (a mano y en los bancos) no gastan nada, para probar. Los niveles se respetan; comerciar y el fuego no cambian.
 func free_build() -> bool:
 	return bool(SFX.settings.get("dev_free_build", false))
 
@@ -526,7 +526,7 @@ func free_slots() -> int:
 
 
 func can_craft(r: Dictionary) -> bool:
-	return has_cost(r.get("cost", {}))
+	return build_has(r.get("cost", {}))
 
 
 func has_cost(cost: Dictionary) -> bool:
@@ -561,9 +561,7 @@ func craft(recipe_id: String) -> bool:
 		message.emit("Inventario lleno")
 		return false
 	SFX.play("fabricar", -4.0)
-	var cost: Dictionary = r["cost"]
-	for id in cost:
-		remove_item(str(id), int(cost[id]))
+	build_pay(r["cost"])
 	var left := add_item(result, qty)
 	if left > 0:
 		message.emit("Inventario lleno: se perdió parte del objeto")

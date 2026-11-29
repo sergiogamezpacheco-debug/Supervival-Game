@@ -36,6 +36,7 @@ var _level_pill: PanelContainer
 var _level_label: Label
 var _tabs_box: HBoxContainer
 var _tabs_box2: HBoxContainer   # segunda fila de pestañas si no caben en una (banco de trabajo)
+var _close: Button
 var _list: VBoxContainer
 var _scroll: ScrollContainer
 var _rows: Array = []
@@ -200,8 +201,14 @@ func _build_header() -> void:
 	_tabs_box2.add_theme_constant_override("separation", 6)
 	_content.add_child(_tabs_box2)
 	var close := _btn("X", Rect2(1186, 16, 64, 58), false, 30)
+	_close = close
 	close.add_theme_stylebox_override("normal", _box(Color(0.02, 0.02, 0.02, 0.95), Color("3a3a36"), 12, 2))
-	close.pressed.connect(func(): visible = false)
+	close.pressed.connect(func():
+		GS.trace("estación: X pulsada (%s)" % (station.id if station else "?"))
+		visible = false)
+	visibility_changed.connect(func():
+		if station:
+			GS.trace("estación %s: %s" % [station.id, "abierta" if visible else "cerrada"]))
 
 
 # --------------------------------------------------------------- izquierda
@@ -479,7 +486,9 @@ func _build_tabs() -> void:
 	GS.mark(GS.STEP_RECIPES)
 	for box in [_tabs_box, _tabs_box2]:
 		for c in box.get_children():
+			box.remove_child(c)   # fuera ya: si no, la caja sigue midiendo lo de antes y crece hasta tapar la X
 			c.queue_free()
+		box.size = Vector2.ZERO
 	_tabs_box.visible = tabs.size() > 1
 	_tabs_box2.visible = false
 	var ws: Array = []
@@ -526,8 +535,13 @@ func _build_tabs() -> void:
 			qty = 1
 			refresh())
 		(_tabs_box if i < row1 else _tabs_box2).add_child(b)
+	# por encima del panel (si no se ven apagadas), pero sin tapar la X: la caja no recoge toques y la X va encima
+	_tabs_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tabs_box2.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_content.move_child(_tabs_box, -1)
 	_content.move_child(_tabs_box2, -1)
+	if _close and _close.get_parent() == _content:
+		_content.move_child(_close, -1)
 	if beside:
 		_tabs_box.position = Vector2(1172 - widths, 18)
 		_scroll.position = Vector2(656, 104)
@@ -588,7 +602,7 @@ func _build_rows() -> void:
 		var icon_id := str(e.get("icon", ""))
 		ic.texture = recipe_icon(icon_id) if icon_id != "" else (_station_icon(station.id) if e["kind"] != "water" else DB.ui_icon("agua"))
 		row.add_child(ic)
-		var ok := (GS.build_has(e["cost"]) if e["kind"] in ["upgrade", "phase"] else GS.has_cost(e["cost"])) and _locked_text(e) == ""
+		var ok := (GS.build_has(e["cost"]) if e["kind"] in ["upgrade", "phase"] or (e["kind"] == "recipe" and not station.is_trader()) else GS.has_cost(e["cost"])) and _locked_text(e) == ""
 		var name_col := PAPER if ok or e.get("done", false) else RED
 		var nm := _lbl(str(e["name"]).to_upper(), 27, name_col, Vector2(114, 10), row)
 		nm.size = Vector2(440, 34)
@@ -784,7 +798,7 @@ func tick() -> void:
 			var lock := _locked_text(e)
 			if station.is_trader():
 				action_btn.text = "CAMBIAR" if lock == "" else ("CONF. %d" % int(e["r"].get("trust", 0)))
-				action_btn.disabled = lock != "" or not GS.has_cost(StationScript().cost_times(e["r"], qty))
+				action_btn.disabled = lock != "" or not (GS.has_cost(StationScript().cost_times(e["r"], qty)) if station.is_trader() else GS.build_has(StationScript().cost_times(e["r"], qty)))
 			elif station.is_done():
 				action_btn.text = "RECOGER"
 			elif lock != "":
@@ -795,7 +809,7 @@ func tick() -> void:
 				action_btn.disabled = true
 			else:
 				action_btn.text = "FABRICAR"
-				action_btn.disabled = not GS.has_cost(StationScript().cost_times(e["r"], qty))
+				action_btn.disabled = not (GS.has_cost(StationScript().cost_times(e["r"], qty)) if station.is_trader() else GS.build_has(StationScript().cost_times(e["r"], qty)))
 		"upgrade":
 			action_btn.text = "MEJORAR"
 			var need := DB.station_level_unlock(station.id, station.level + 1)
@@ -870,6 +884,14 @@ func _input(ev: InputEvent) -> void:
 	if not visible:
 		return
 	GS.mark(GS.STEP_RECIPES)
+	# La X cierra al tocarla aunque el botón no llegue a recibir el toque (en el banco de armas no cerraba)
+	if ev is InputEventScreenTouch and not ev.pressed and _close and _close.is_visible_in_tree():
+		var lp: Vector2 = _close.get_global_transform_with_canvas().affine_inverse() * ev.position
+		if Rect2(Vector2.ZERO, _close.size).has_point(lp):
+			GS.trace("estación: X tocada (%s)" % (station.id if station else "?"))
+			visible = false
+			get_viewport().set_input_as_handled()
+			return
 	var sc := _scroll_box()
 	if sc == null or not sc.is_visible_in_tree():
 		return
