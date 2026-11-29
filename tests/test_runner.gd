@@ -660,9 +660,30 @@ func test_base() -> void:
 	check(DB.item_icon("lingote_cobre") != DB.item_icon("lingote_hierro"), "el cobre tiene su propio icono")
 
 	var fire: Node3D = base.place("hoguera", Vector2i(-2, 6), 0, 0, pp)
-	GS.add_item("carne_cruda", 1)
+	GS.add_item("carne_cruda", 3)
+	check(fire != null and fire.burns() and fire.start("carne_asada") != "", "la hoguera sin leña no cocina")
+	GS.add_item("madera", 8)
+	GS.add_item("carbon", 1)
+	for i in 3:
+		fire.add_fuel("madera")
+	check(fire.start("carne_asada") != "", "con 3 troncos no llega para una carne")
+	fire.add_fuel("madera")
 	var fmsg: String = fire.start("carne_asada") if fire else "sin hoguera"
-	check(fmsg == "", "la hoguera cocina carne (%s)" % fmsg)
+	check(fmsg == "" and fire.fuel < 0.01, "4 troncos asan una carne (%s)" % fmsg)
+	GS.time_offset += 11.0
+	fire.collect()
+	fire.add_fuel("carbon")
+	check(fire.start("carne_asada", 2) == "" and fire.fuel < 0.01, "1 de carbón asa dos carnes")
+	check(float(fire.fuel_table()["lena"]) == 2.0 * float(fire.fuel_table()["madera"]) and DB.recipe("lena").get("station", "") == "carpinteria", "la leña (de la carpintería) dura el doble que los troncos")
+	GS.time_offset += 21.0
+	fire.collect()
+	GS.remove_item("carne_asada", GS.count("carne_asada"))
+	GS.add_item("carne_cruda", 1)
+	GS.add_item("lena", 2)
+	fire.add_fuel("lena")
+	fire.add_fuel("lena")
+	fmsg = fire.start("carne_asada")
+	check(fmsg == "", "2 de leña asan una carne (%s)" % fmsg)
 	GS.time_offset += 11.0
 	fire.collect()
 	check(GS.count("carne_asada") == 1, "carne asada recogida")
@@ -688,7 +709,7 @@ func test_base() -> void:
 		var r := DB.recipe(fid)
 		check(str(r.get("station", "")) == "banco_trabajo" and str(DB.item(fid).get("type", "")) == "storage", "%s se fabrica en el banco de trabajo" % fid)
 		check(int(DB.station_level(fid, 1).get("storage", 0)) == int(furn[fid]), "%s guarda %d" % [fid, furn[fid]])
-	check(str(DB.recipe("baul_madera").get("cat", "")) == "Baúles" and str(DB.recipe("estanteria_madera").get("cat", "")) == "Estanterías" and str(DB.recipe("armario_madera").get("cat", "")) == "Armarios", "pestañas Baúles, Estanterías y Armarios")
+	check(str(DB.recipe("baul_madera").get("cat", "")) == "Almacenamiento" and str(DB.recipe("estanteria_madera").get("cat", "")) == "Almacenamiento" and str(DB.recipe("armario_madera").get("cat", "")) == "Almacenamiento", "baúles, estanterías y armarios juntos en Almacenamiento")
 	GS.add_item("baul_madera", 1)
 	world.place_furniture("baul_madera")
 	check(world.build_mode == "place" and world.build_id == "baul_madera", "Colocar el baúl desde la mochila abre el modo construir")
@@ -730,8 +751,9 @@ func test_base() -> void:
 	world.hud.open_station(wbench)
 	await _pframes(2)
 	var sts: Control = world.hud._station_panel
-	check(sts.tabs.has("Baúles") and sts.tabs.has("Estanterías") and sts.tabs.has("Armarios") and sts.tabs.has("Mejorar"), "el banco tiene Baúles, Estanterías, Armarios y Mejorar (%s)" % str(sts.tabs))
-	sts.tab = "Baúles"
+	check(sts.tabs.has("Almacenamiento") and not sts.tabs.has("Baúles") and sts.tabs.has("Mejorar"), "el banco tiene Almacenamiento y Mejorar (%s)" % str(sts.tabs))
+	check(sts._tabs_box.get_index() > sts._scroll.get_index() and sts._tabs_box.get_index() > 2, "las pestañas van por encima del panel (no se ven apagadas)")
+	sts.tab = "Almacenamiento"
 	sts.refresh()
 	var ri := -1
 	for i in sts.entries.size():
@@ -1684,6 +1706,22 @@ func test_crafting_tree() -> void:
 			gi = i
 	cs._show(gi)
 	check(not cs.cards[gi]["manual"] and cs.craft_btn.disabled and "Banco de trabajo" in cs._where.text, "el garrote dice en qué banco se hace")
+	# Tocar un material: ventanita con lo que es y de dónde sale
+	var mi: int = cs._slot_ids.find("mango")
+	cs.show_tip(mi)
+	check(cs._tip.visible and cs._tip_name.text == DB.item_name("mango") and cs._tip_src.text.contains("Se fabrica"), "tocar un material abre su ventanita (%s)" % cs._tip_src.text)
+	check(cs.sources_text("madera").contains("Árbol") and cs.sources_text("carbon").contains("Hoguera"), "la ventanita dice de dónde sale (%s)" % cs.sources_text("madera"))
+	cs._show(0)
+	check(not cs._tip.visible, "al elegir otro plano se cierra")
+	cs.ctab = "Almacenamiento"
+	cs.refresh()
+	check(cs.cards.size() == 9 and cs.cards.all(func(e): return str(DB.item(str(e["r"]["result"])).get("type", "")) == "storage"), "pestaña Almacenamiento con baúles, estanterías y armarios (%d)" % cs.cards.size())
+	cs.ctab = "Todo"
+	cs.refresh()
+	gi = -1
+	for i in cs.cards.size():
+		if cs.cards[i].has("r") and cs.cards[i]["r"]["result"] == "garrote":
+			gi = i
 	GS.clear_inventory() if GS.has_method("clear_inventory") else null
 	cs.ctab = "Herramientas"
 	cs.sel = 0

@@ -9,7 +9,7 @@ const IDS := ["hacha_hierro", "pico_hierro", "machete", "casco_obra", "chaqueta_
 	"pantalon_cargo", "zapatillas", "botas", "guantes", "fibra", "piel", "baya", "carne_cruda",
 	"carne_asada", "seta", "carbon", "clavos", "tela_resistente", "botella_vacia", "lata_vacia", "cantimplora_vacia",
 	"conserva_bayas", "acido", "cable_cobre", "circuito", "bateria", "sal", "tarro_cristal", "tarro_esterilizado", "comida_podrida", "hortalizas", "tierra", "madera_pino", "trozo_mapa_2", "trozo_mapa_3",
-	"placa_metal", "tornillos", "vale_atalaya", "traje_buzo"]
+	"placa_metal", "tornillos", "vale_atalaya", "traje_buzo", "lena"]
 
 var vp: SubViewport
 var cam: Camera3D
@@ -571,6 +571,17 @@ func _madera_pino() -> float:
 	for k in 3:
 		_blob(60 + k, Color("e0a83a"), Vector3(-0.3 + k * 0.3, 0.15 + (k % 2) * 0.2, -0.22), Vector3(0.05, 0.07, 0.04), 0.1)
 	return 1.9
+
+
+func _lena() -> float:
+	# leña: cuñas de tronco partido (prismas de tres caras) apiladas, corteza oscura y cara clara
+	var spots := [Vector3(-0.3, -0.18, 0), Vector3(0.0, -0.2, 0.05), Vector3(0.3, -0.18, 0), Vector3(-0.15, 0.08, 0.02), Vector3(0.15, 0.08, -0.02)]
+	for k in spots.size():
+		var g := _group(spots[k], Vector3(0, -50 + 6 * (k - 2), 90))
+		_p(_cyl(0.19, 0.19, 1.3, 3), Color("6b4428") if k % 2 == 0 else Color("74492b"), Vector3.ZERO, Vector3(0, 30 + 25 * k, 0), Vector3.ONE, g)
+		for yy in [0.66, -0.66]:   # cara clara de la madera partida en los dos extremos
+			_p(_cyl(0.165, 0.165, 0.02, 3), Color("e6c48c"), Vector3(0, yy, 0), Vector3(0, 30 + 25 * k, 0), Vector3.ONE, g)
+	return 1.7
 
 
 func _trozo_mapa() -> float:

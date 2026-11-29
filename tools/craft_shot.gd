@@ -31,6 +31,18 @@ func _ready() -> void:
 		if cs.cards[i].has("r") and cs.cards[i]["r"]["result"] == "garrote":
 			cs._show(i)
 	await _shot(out + "/fabricar_garrote.png")
+	cs.show_tip(cs._slot_ids.find("mango"))
+	await _shot(out + "/fabricar_ventanita.png")
+	cs._show(0)
+	for i in cs.cards.size():
+		if cs.cards[i].has("r") and cs.cards[i]["r"]["result"] == "antorcha":
+			cs._show(i)
+	cs.show_tip(0)
+	await _shot(out + "/fabricar_ventanita2.png")
+	cs.ctab = "Almacenamiento"
+	cs.sel = 0
+	cs.refresh()
+	await _shot(out + "/fabricar_almacenamiento.png")
 	cs.ctab = "Ropa"
 	cs.sel = 0
 	cs.refresh()

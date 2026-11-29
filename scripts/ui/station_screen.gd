@@ -18,7 +18,7 @@ const PANEL_BG := Color(0.07, 0.065, 0.05, 0.8)
 const W := 1280.0
 const TAB_ORDER := ["Obra", "Comprar", "Vender", "Herramientas", "Armas", "Trampas", "Ropa", "Mochilas", "Platos", "Comida", "Conservas",
 	"Medicamentos", "Medicinas", "Explosivos", "Alquimia", "Líquidos", "Circuitos", "Energía", "Dispositivos",
-	"Componentes", "Recursos", "Baúles", "Estanterías", "Armarios", "Compost", "Residuos", "Suelo", "Combustible", "Agua", "Fuego", "Reparar", "Mejorar"]
+	"Componentes", "Recursos", "Almacenamiento", "Baúles", "Estanterías", "Armarios", "Compost", "Residuos", "Suelo", "Combustible", "Agua", "Fuego", "Reparar", "Mejorar"]
 
 var station: Node3D
 var entries: Array = []          # lo que se puede hacer aquí (pestaña actual)
@@ -429,9 +429,20 @@ func _all_entries() -> Array:
 
 func _fuel_entries(out: Array, tab_name: String, desc: String) -> void:
 	var per: Dictionary = station.fuel_table()
+	var meat := DB.recipe("carne_asada")
+	var meat_t: float = station.recipe_time(meat) if str(meat.get("station", "")) == station.id else 0.0
 	for fid in per:
+		var d := desc % _clock(float(per[fid]))
+		if meat_t > 0.0:   # hoguera: se entiende mejor en carnes asadas que en segundos
+			d = "Cada unidad da fuego para asar %s de carne. Cocinar gasta el fuego que dura." % _portion(float(per[fid]) / meat_t)
 		out.append({"kind": "fuel", "id": str(fid), "tab": tab_name, "name": "Echar %s" % DB.item_name(str(fid)).to_lower(),
-			"cost": {str(fid): 1}, "desc": desc % _clock(float(per[fid])), "icon": str(fid)})
+			"cost": {str(fid): 1}, "desc": d, "icon": str(fid)})
+
+
+static func _portion(x: float) -> String:
+	if x >= 1.0:
+		return "%d piezas" % roundi(x) if roundi(x) != 1 else "1 pieza"
+	return "1/%d" % roundi(1.0 / maxf(x, 0.01))
 
 
 func refresh() -> void:
@@ -514,6 +525,8 @@ func _build_tabs() -> void:
 			qty = 1
 			refresh())
 		(_tabs_box if i < row1 else _tabs_box2).add_child(b)
+	_content.move_child(_tabs_box, -1)
+	_content.move_child(_tabs_box2, -1)
 	if beside:
 		_tabs_box.position = Vector2(1172 - widths, 18)
 		_scroll.position = Vector2(656, 104)

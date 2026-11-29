@@ -108,7 +108,7 @@ func _ready() -> void:
 	GS.add_item("clavos", 20)
 	made["banco_trabajo"].set_level(1)
 	world.hud.open_station(made["banco_trabajo"])
-	for t in ["Baúles", "Estanterías", "Armarios", "Mejorar"]:
+	for t in ["Almacenamiento", "Mejorar", "Herramientas"]:
 		sc.tab = t
 		sc.refresh()
 		await _shot(out + "/estacion_almacen_%s.png" % t.to_lower().replace("ú", "u").replace("í", "i"))

@@ -185,12 +185,16 @@ func drink() -> float:
 
 ## Qué se puede echar y cuántos segundos de energía o de fuego da cada unidad.
 func fuel_table() -> Dictionary:
+	if DB.stations.get(id, {}).has("fuel"):   # la hoguera lleva su propia tabla (troncos, leña, carbón)
+		return DB.stations[id]["fuel"]
 	if burns():
 		return DB.bal("stove_fuel", {"madera": 60, "carbon": 180})
 	return DB.bal("generator_fuel", {"carbon": 300, "madera": 90})
 
 
 func fuel_max() -> float:
+	if DB.stations.get(id, {}).has("fuel_max"):
+		return float(DB.stations[id]["fuel_max"])
 	return float(DB.bal("stove_max", 1800)) if burns() else float(DB.bal("generator_max", 3600))
 
 

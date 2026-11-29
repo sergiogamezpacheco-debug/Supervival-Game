@@ -111,7 +111,11 @@
   `build_requested` y el HUD abre el modo construir). Las estaciones con varios niveles se mejoran en su ventana: pestaña
   «Mejorar» (entrada `kind: upgrade`, `station.upgrade()`, `station.unlocks_at(n)`); una receta de nivel superior muestra
   MEJORAR y lleva a esa pestaña.
-- Almacenaje: baúles, estanterías y armarios se fabrican en el banco de trabajo (pestañas Baúles/Estanterías/Armarios;
+- Fabricar: tocar un material abre una ventanita (`craft_screen.show_tip(k)`, `sources_text(id)`: se recoge / se fabrica /
+  lo sueltan / se encuentra). Las tarjetas no llevan icono del banco; las recetas de banco dicen SE HACE EN SU BANCO.
+- Hoguera: arde (`"burns"`) con su propia tabla `"fuel"` en stations.json (troncos 2,5 s, leña 5 s, carbón 20 s; carne
+  asada = 10 s → 4 troncos, 2 leñas o media de carbón) y `"fuel_max"`. La leña se hace en la carpintería.
+- Almacenaje: baúles, estanterías y armarios se fabrican en el banco de trabajo (pestaña «Almacenamiento», también en Fabricar;
   los de madera con nivel 1, los reforzados y metálicos con nivel 2; diseños `docs/diseno_est_almacen_*.jpg`) como objeto
   `type: storage` con `"place"`, y se colocan desde la mochila (`world.place_furniture`, modo construir pagando el mueble).
   En `stations.json` llevan `"item"` (no salen en Estaciones; al desmontar vuelve el mueble entero) y `"storage"` (huecos).

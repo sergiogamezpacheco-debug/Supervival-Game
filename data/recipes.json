@@ -120,7 +120,7 @@
     "qty": 1,
     "station": "hoguera",
     "level": 1,
-    "time": 30,
+    "time": 10,
     "cost": {
       "madera": 3
     },
@@ -1163,7 +1163,7 @@
       "clavos": 4
     },
     "unlock": 4,
-    "cat": "Baúles"
+    "cat": "Almacenamiento"
   },
   {
     "id": "cofre_reforzado",
@@ -1177,7 +1177,7 @@
       "lingote_hierro": 6
     },
     "unlock": 10,
-    "cat": "Baúles"
+    "cat": "Almacenamiento"
   },
   {
     "id": "caja_suministros",
@@ -1191,7 +1191,7 @@
       "cuerda": 3
     },
     "unlock": 5,
-    "cat": "Baúles"
+    "cat": "Almacenamiento"
   },
   {
     "id": "estanteria_madera",
@@ -1205,7 +1205,7 @@
       "clavos": 6
     },
     "unlock": 6,
-    "cat": "Estanterías"
+    "cat": "Almacenamiento"
   },
   {
     "id": "estanteria_industrial",
@@ -1219,7 +1219,7 @@
       "placa_metal": 4
     },
     "unlock": 15,
-    "cat": "Estanterías"
+    "cat": "Almacenamiento"
   },
   {
     "id": "estanteria_taller",
@@ -1233,7 +1233,7 @@
       "lingote_hierro": 4
     },
     "unlock": 9,
-    "cat": "Estanterías"
+    "cat": "Almacenamiento"
   },
   {
     "id": "armario_madera",
@@ -1248,7 +1248,7 @@
       "cuerda": 4
     },
     "unlock": 8,
-    "cat": "Armarios"
+    "cat": "Almacenamiento"
   },
   {
     "id": "armario_metal",
@@ -1263,7 +1263,7 @@
       "tornillos": 10
     },
     "unlock": 18,
-    "cat": "Armarios"
+    "cat": "Almacenamiento"
   },
   {
     "id": "armario_reforzado",
@@ -1278,7 +1278,7 @@
       "cuero": 6
     },
     "unlock": 20,
-    "cat": "Armarios"
+    "cat": "Almacenamiento"
   },
   {
     "id": "vender_madera",
@@ -1724,5 +1724,18 @@
     "cat": "Comprar",
     "trust_gain": 3,
     "trust": 15
+  },
+  {
+    "id": "lena",
+    "result": "lena",
+    "qty": 1,
+    "station": "carpinteria",
+    "level": 1,
+    "time": 8,
+    "cost": {
+      "madera": 1
+    },
+    "unlock": 3,
+    "cat": "Recursos"
   }
 ]

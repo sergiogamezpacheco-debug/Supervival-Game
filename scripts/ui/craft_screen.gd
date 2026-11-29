@@ -6,7 +6,7 @@ extends "res://scripts/ui/station_screen.gd"
 const COLS := 5
 const CARD := Vector2(132, 150)
 const GAP := 10.0
-const CTABS := ["Todo", "Estaciones", "Herramientas", "Armas", "Ropa", "Recursos", "Curas y comida"]
+const CTABS := ["Todo", "Estaciones", "Almacenamiento", "Herramientas", "Armas", "Ropa", "Recursos", "Curas y comida"]
 
 signal build_requested(station_id: String)   # CONSTRUIR una estación: el HUD abre el modo construir
 
@@ -23,6 +23,13 @@ var _stats: Label
 var _bdesc: Label
 var _where: Label
 var _slots: Array = []           # [panel, icono, cantidad]
+var _slot_ids: Array = []        # objeto de cada hueco de materiales (para la ventanita al tocarlo)
+var _tip: Panel                  # ventanita con lo que es un material
+var _tip_icon: TextureRect
+var _tip_name: Label
+var _tip_desc: Label
+var _tip_have: Label
+var _tip_src: Label
 
 
 func _ready() -> void:
@@ -65,11 +72,11 @@ func _ready() -> void:
 	_grid = Control.new()
 	_gscroll.add_child(_grid)
 	for i in CTABS.size():
-		var label: String = CTABS[i].replace("Curas y comida", "Curas y\ncomida")
+		var label: String = CTABS[i].replace("Curas y comida", "Curas y\ncomida").replace("Almacenamiento", "Almacena-\nmiento").replace("Herramientas", "Herra-\nmientas")
 		var fs := 17
-		while fs > 12 and _cond.get_multiline_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 84.0:
+		while fs > 12 and _cond.get_multiline_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 66.0:
 			fs -= 1
-		var b := _btn(label, Rect2(40 + i * 99, 626, 94, 62), false, fs)
+		var b := _btn(label, Rect2(40 + i * 87, 626, 82, 62), false, fs)
 		var t: String = CTABS[i]
 		b.pressed.connect(func(): ctab = t; sel = 0; refresh())
 		_ctab_btns.append(b)
@@ -118,11 +125,112 @@ func _ready() -> void:
 		q.size = Vector2(60, 30)
 		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		_slots.append([p, ti, q])
+		var hit := Button.new()   # tocar el material: ventanita con lo que es y de dónde sale
+		hit.flat = true
+		hit.focus_mode = Control.FOCUS_NONE
+		hit.position = p.position
+		hit.size = p.size
+		for st in ["normal", "hover", "pressed", "focus"]:
+			hit.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+		var kk := k
+		hit.pressed.connect(func(): show_tip(kk))
+		_content.add_child(hit)
 	_where = _lbl("", 20, GOLD, Vector2(784, 604))
 	_where.size = Vector2(452, 26)
 	_where.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	craft_btn = _btn("FABRICAR", Rect2(800, 630, 420, 62), true, 30)
 	craft_btn.pressed.connect(_on_craft)
+	_build_tip()
+
+
+func _build_tip() -> void:
+	_tip = Panel.new()
+	_tip.size = Vector2(420, 196)
+	_tip.add_theme_stylebox_override("panel", _box(Color(0.06, 0.055, 0.045, 0.97), ORANGE, 14, 2))
+	_tip.visible = false
+	_content.add_child(_tip)
+	var ib := Panel.new()
+	ib.position = Vector2(14, 14)
+	ib.size = Vector2(76, 76)
+	ib.add_theme_stylebox_override("panel", _box(ROW_BG, ROW_LINE, 10, 2))
+	ib.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tip.add_child(ib)
+	_tip_icon = TextureRect.new()
+	_tip_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_tip_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_tip_icon.position = Vector2(20, 20)
+	_tip_icon.size = Vector2(64, 64)
+	_tip.add_child(_tip_icon)
+	_tip_name = _lbl("", 24, PAPER, Vector2(104, 12), _tip)
+	_tip_name.size = Vector2(300, 30)
+	_tip_have = _lbl("", 19, GOLD, Vector2(104, 44), _tip)
+	_tip_have.size = Vector2(300, 26)
+	_tip_desc = _lbl("", 18, DESC, Vector2(104, 70), _tip)
+	_tip_desc.size = Vector2(302, 56)
+	_tip_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tip_src = _lbl("", 18, PAPER.darkened(0.15), Vector2(16, 132), _tip)
+	_tip_src.size = Vector2(390, 54)
+	_tip_src.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for c in _tip.get_children():
+		if c is Control:
+			c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+## Ventanita encima del hueco "k" de materiales: qué es, cuánto tienes y de dónde sale.
+func show_tip(k: int) -> void:
+	if k >= _slot_ids.size() or str(_slot_ids[k]) == "":
+		_tip.visible = false
+		return
+	var id := str(_slot_ids[k])
+	if _tip.visible and _tip.get_meta("id", "") == id:
+		_tip.visible = false   # tocar otra vez el mismo la cierra
+		return
+	_tip.set_meta("id", id)
+	_tip_icon.texture = DB.item_icon(id)
+	_tip_name.text = DB.item_name(id)
+	_tip_have.text = "Tienes %d" % GS.count(id)
+	_tip_desc.text = str(DB.item(id).get("desc", ""))
+	_tip_src.text = sources_text(id)
+	var p: Panel = _slots[k][0]
+	_tip.position = Vector2(clampf(p.position.x + p.size.x / 2.0 - _tip.size.x / 2.0, 780.0, 1256.0 - _tip.size.x), p.position.y - _tip.size.y - 8.0)
+	_content.move_child(_tip, -1)
+	_tip.visible = true
+
+
+## De dónde sale un objeto: qué se recoge, en qué banco se fabrica y si lo sueltan animales o se encuentra.
+static func sources_text(id: String) -> String:
+	var parts := PackedStringArray()
+	var gather := PackedStringArray()
+	for rid in DB.resources:
+		if str(DB.resources[rid].get("yield", "")) == id:
+			gather.append(str(DB.resources[rid].get("name", rid)))
+	if not gather.is_empty():
+		parts.append("Se recoge: " + ", ".join(gather))
+	var made := PackedStringArray()
+	for r in DB.recipes:
+		if str(r["result"]) == id:
+			var st := str(r.get("station", ""))
+			if st == "":
+				made.append("a mano")
+			elif not bool(DB.stations.get(st, {}).get("trader", false)):
+				var nm := DB.station_name(st)
+				if not made.has(nm):
+					made.append(nm)
+	if not made.is_empty():
+		parts.append("Se fabrica: " + ", ".join(made))
+	var drop := PackedStringArray()
+	for cid in DB.creatures:
+		if (DB.creatures[cid].get("loot", {}) as Dictionary).has(id):
+			drop.append(str(DB.creatures[cid].get("name", cid)))
+	if not drop.is_empty():
+		parts.append("Lo sueltan: " + ", ".join(drop.slice(0, 3)))
+	if parts.is_empty():
+		for c in DB.containers.values():
+			for l in c.get("loot", []):
+				if str(l.get("id", "")) == id:
+					return "Se encuentra registrando casas, cajas y cofres."
+		return ""
+	return " · ".join(parts)
 
 
 func _scroll_box() -> ScrollContainer:
@@ -175,7 +283,7 @@ func _in_base() -> bool:
 static func card_tab(r: Dictionary) -> String:
 	var c := recipe_cat(r)
 	match c:
-		"Herramientas", "Armas", "Ropa":
+		"Herramientas", "Armas", "Ropa", "Almacenamiento":
 			return c
 		"Mochilas":
 			return "Ropa"
@@ -309,6 +417,8 @@ func _show_station(id: String) -> void:
 	_bdesc.text = str(d.get("desc", ""))
 	var cost := DB.station_build_cost(id)
 	var ids := cost.keys()
+	_slot_ids = ids.map(func(x): return str(x))
+	_tip.visible = false
 	for k in _slots.size():
 		var s: Array = _slots[k]
 		if k < ids.size():
@@ -355,6 +465,8 @@ func _show(i: int) -> void:
 		_bname.text = ""
 		_big.texture = null
 		craft_btn.visible = false
+		_slot_ids = []
+		_tip.visible = false
 		return
 	var e: Dictionary = cards[sel]
 	if e.has("station"):
@@ -369,6 +481,8 @@ func _show(i: int) -> void:
 	_bdesc.text = str(d.get("desc", ""))
 	var cost: Dictionary = r.get("cost", {})
 	var ids := cost.keys()
+	_slot_ids = ids.map(func(x): return str(x))
+	_tip.visible = false
 	for k in _slots.size():
 		var s: Array = _slots[k]
 		if k < ids.size():
@@ -394,7 +508,7 @@ func _show(i: int) -> void:
 		craft_btn.disabled = not GS.can_craft(r)
 	else:
 		_where.text = "Se fabrica en: " + DB.station_name(str(r["station"]))
-		craft_btn.text = "EN EL BANCO"
+		craft_btn.text = "SE HACE EN SU BANCO"
 		craft_btn.disabled = true
 
 
@@ -436,3 +550,15 @@ func _on_craft() -> void:
 
 func _process(_delta: float) -> void:
 	pass
+
+
+## Tocar fuera de la ventanita del material la cierra.
+func _input(ev: InputEvent) -> void:
+	super._input(ev)
+	if not visible or _tip == null or not _tip.visible:
+		return
+	var down: bool = (ev is InputEventScreenTouch and ev.pressed) or (ev is InputEventMouseButton and ev.pressed)
+	if down:
+		var local: Vector2 = _tip.get_global_transform_with_canvas().affine_inverse() * ev.position
+		if not Rect2(Vector2.ZERO, _tip.size).has_point(local):
+			_tip.visible = false
