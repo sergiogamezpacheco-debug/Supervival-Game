@@ -140,3 +140,5 @@
   Casas del poblado de madera (`RouteBuilder.house(..., wood=true)`, `"props"` decorativos en LAYOUTS); casa grande `casa_lider`
   con la jefa y defensores. En La Atalaya no hay armas de fuego: torres con arco/ballesta (`Npc.weapon`), el armero no vende balas.
   Muebles del poblado = contenedores `atalaya|p<n>`; baúl propio `baul_atalaya` (`"keep"`, nunca caduca).
+  Casa grande de dos plantas (`"upper"` en LAYOUTS, `RouteBuilder.floor_at`, nodos `Planta2`/`Alto2`). La moneda se llama
+  «Moneda de La Atalaya» (id `vale_atalaya` por compatibilidad con partidas guardadas).

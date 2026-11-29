@@ -865,10 +865,10 @@
     "weight": 0.02
   },
   "vale_atalaya": {
-    "name": "Vale de La Atalaya",
+    "name": "Moneda de La Atalaya",
     "type": "material",
     "stack": 500,
-    "desc": "Ficha de madera sellada con la torre de La Atalaya. Los comerciantes del poblado la aceptan como pago.",
+    "desc": "Moneda de cobre acuñada con la torre de La Atalaya. Es la moneda del poblado: la ganas vendiendo y con las misiones, y con ella se compra en su mercado.",
     "weight": 0.001
   },
   "traje_buzo": {

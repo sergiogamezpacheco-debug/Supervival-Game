@@ -200,44 +200,44 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 ## Mercader
 | Resultado | Ingredientes | Nivel |
 |---|---|---|
-| Vale de La Atalaya x2 | Troncos 20 | 1 |
-| Vale de La Atalaya x3 | Tablón 10 | 1 |
-| Vale de La Atalaya x2 | Carne cruda 5 | 1 |
-| Vale de La Atalaya x2 | Piel 3 | 1 |
-| Vale de La Atalaya x2 | Tela 10 | 1 |
-| Vale de La Atalaya x2 | Hortalizas 6 | 1 |
-| Vale de La Atalaya x2 | Carbón 10 | 1 |
-| Conserva de carne | Vale de La Atalaya 4 | 1 |
-| Agua purificada x2 | Vale de La Atalaya 3 | 1 |
-| Vendas simples x3 | Vale de La Atalaya 3 | 1 |
-| Cuerda x5 | Vale de La Atalaya 2 | 1 |
-| Sal x5 | Vale de La Atalaya 2 | 1 |
-| Botiquín | Vale de La Atalaya 10 | 1 |
-| Mochila de excursión | Vale de La Atalaya 25 | 1 |
-| Trozo de mapa (III) | Vale de La Atalaya 60 | 1 |
-| Traje de buzo | Vale de La Atalaya 18 | 1 |
+| Moneda de La Atalaya x2 | Troncos 20 | 1 |
+| Moneda de La Atalaya x3 | Tablón 10 | 1 |
+| Moneda de La Atalaya x2 | Carne cruda 5 | 1 |
+| Moneda de La Atalaya x2 | Piel 3 | 1 |
+| Moneda de La Atalaya x2 | Tela 10 | 1 |
+| Moneda de La Atalaya x2 | Hortalizas 6 | 1 |
+| Moneda de La Atalaya x2 | Carbón 10 | 1 |
+| Conserva de carne | Moneda de La Atalaya 4 | 1 |
+| Agua purificada x2 | Moneda de La Atalaya 3 | 1 |
+| Vendas simples x3 | Moneda de La Atalaya 3 | 1 |
+| Cuerda x5 | Moneda de La Atalaya 2 | 1 |
+| Sal x5 | Moneda de La Atalaya 2 | 1 |
+| Botiquín | Moneda de La Atalaya 10 | 1 |
+| Mochila de excursión | Moneda de La Atalaya 25 | 1 |
+| Trozo de mapa (III) | Moneda de La Atalaya 60 | 1 |
+| Traje de buzo | Moneda de La Atalaya 18 | 1 |
 
 ## Armero
 | Resultado | Ingredientes | Nivel |
 |---|---|---|
-| Vale de La Atalaya x2 | Lingote de hierro 3 | 1 |
-| Vale de La Atalaya x2 | Acero forjado 1 | 1 |
-| Vale de La Atalaya x2 | Componentes 3 | 1 |
-| Vale de La Atalaya x3 | Pólvora 5 | 1 |
-| Lanza de madera | Vale de La Atalaya 3 | 1 |
-| Garrote con clavos | Vale de La Atalaya 6 | 1 |
-| Casco de obra | Vale de La Atalaya 8 | 1 |
-| Trampa de pinchos | Vale de La Atalaya 5 | 1 |
-| Machete | Vale de La Atalaya 12 | 1 |
-| Botas de piel | Vale de La Atalaya 10 | 1 |
-| Cóctel molotov x2 | Vale de La Atalaya 6 | 1 |
-| Chaleco táctico | Vale de La Atalaya 20 | 1 |
-| Hacha de hierro | Vale de La Atalaya 15 | 1 |
-| Pico de hierro | Vale de La Atalaya 15 | 1 |
-| Virote x6 | Vale de La Atalaya 4 | 1 |
-| Arco recurvo | Vale de La Atalaya 25 | 1 |
-| Flecha x6 | Vale de La Atalaya 3 | 1 |
-| Ballesta | Vale de La Atalaya 40 | 1 |
+| Moneda de La Atalaya x2 | Lingote de hierro 3 | 1 |
+| Moneda de La Atalaya x2 | Acero forjado 1 | 1 |
+| Moneda de La Atalaya x2 | Componentes 3 | 1 |
+| Moneda de La Atalaya x3 | Pólvora 5 | 1 |
+| Lanza de madera | Moneda de La Atalaya 3 | 1 |
+| Garrote con clavos | Moneda de La Atalaya 6 | 1 |
+| Casco de obra | Moneda de La Atalaya 8 | 1 |
+| Trampa de pinchos | Moneda de La Atalaya 5 | 1 |
+| Machete | Moneda de La Atalaya 12 | 1 |
+| Botas de piel | Moneda de La Atalaya 10 | 1 |
+| Cóctel molotov x2 | Moneda de La Atalaya 6 | 1 |
+| Chaleco táctico | Moneda de La Atalaya 20 | 1 |
+| Hacha de hierro | Moneda de La Atalaya 15 | 1 |
+| Pico de hierro | Moneda de La Atalaya 15 | 1 |
+| Virote x6 | Moneda de La Atalaya 4 | 1 |
+| Arco recurvo | Moneda de La Atalaya 25 | 1 |
+| Flecha x6 | Moneda de La Atalaya 3 | 1 |
+| Ballesta | Moneda de La Atalaya 40 | 1 |
 
 ## Mecánicas
 - **Fuego propio** (cocina de campo y destilería): pestaña *Fuego* para echar troncos (1 min), carbón (3 min) o

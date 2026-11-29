@@ -340,7 +340,7 @@ func test_atalaya() -> void:
 	var merc: Node3D = traders.filter(func(s): return s.id == "puesto_mercader")[0]
 	check(merc.action_label() == "Comerciar", "a los comerciantes se les habla con Comerciar")
 	GS.add_item("madera", 40)
-	check(merc.start("vender_madera") == "" and GS.count("vale_atalaya") == 2 and GS.count("madera") == 20, "vender 20 troncos da 2 vales al momento")
+	check(merc.start("vender_madera") == "" and GS.count("vale_atalaya") == 2 and GS.count("madera") == 20, "vender 20 troncos da 2 monedas al momento")
 	check(GS.trust_of("atalaya") == 1, "comerciar sube la confianza")
 	GS.add_item("vale_atalaya", 20)
 	check(merc.start("comprar_botiquin") != "" and GS.count("botiquin") == 0, "el botiquín pide 10 de confianza")
@@ -436,6 +436,51 @@ func test_misiones() -> void:
 		if hh.x >= 6.0:
 			big = c
 	check(big != null and Vector2(lider.global_position.x - big.global_position.x, lider.global_position.z - big.global_position.z).length() < 6.0, "la casa grande de la guardia con la jefa dentro")
+	# dos plantas: se sube por la escalera y arriba vive la jefa
+	check(big.has_meta("upper") and big.get_node_or_null("Planta2") != null, "la casa grande tiene segunda planta")
+	check(lider.global_position.y > 2.5, "la jefa está arriba")
+	w.player.global_position = Vector3(5.4, 0, -17.3)
+	w.player.floor_y = 0.0
+	w.player.reset_physics_interpolation()
+	for i in 200:
+		w.player.move_input = Vector2(0, -1)
+		await get_tree().physics_frame
+		if w.player.global_position.z < -22.8:
+			break
+	w.player.move_input = Vector2.ZERO
+	await _pframes(2)
+	check(w.player.global_position.z < -22.5 and absf(w.player.global_position.y - 2.8) < 0.05, "subiendo la escalera se llega arriba (%s)" % str(w.player.global_position))
+	check(big.get_node("Planta2").visible and not big.get_node("Tejado").visible and lider.visible, "arriba se ve la planta de arriba (sin tejado) y a la jefa")
+	for i in 25:    # se aparta del hueco de la escalera (tiene barandilla)
+		w.player.move_input = Vector2(-1, 0)
+		await get_tree().physics_frame
+	for i in 120:   # andar por arriba hacia la jefa: no se cae por el hueco
+		w.player.move_input = (Vector2(lider.global_position.x, lider.global_position.z) - Vector2(w.player.global_position.x, w.player.global_position.z)).normalized()
+		await get_tree().physics_frame
+		if Vector2(lider.global_position.x - w.player.global_position.x, lider.global_position.z - w.player.global_position.z).length() < 1.6:
+			break
+	w.player.move_input = Vector2.ZERO
+	await _pframes(2)
+	check(absf(w.player.global_position.y - 2.8) < 0.05 and w.find_target() == lider, "arriba se puede hablar con la jefa")
+	# bajar
+	w.player.global_position = Vector3(5.4, 2.8, -22.6)
+	w.player.floor_y = 2.8
+	w.player.reset_physics_interpolation()
+	for i in 200:
+		w.player.move_input = Vector2(0, 1)
+		await get_tree().physics_frame
+		if w.player.global_position.z > -17.4:
+			break
+	for i in 25:
+		w.player.move_input = Vector2(-1, 0)
+		await get_tree().physics_frame
+	w.player.move_input = Vector2.ZERO
+	await _pframes(2)
+	check(w.player.global_position.y < 0.05 and w.player.global_position.x < 4.8, "y se baja por la escalera al salón (%s)" % str(w.player.global_position))
+	check(not big.get_node("Planta2").visible and not lider.visible, "abajo no se ve el piso de arriba")
+	w.player.global_position = Vector3(0, 0, -10)
+	w.player.reset_physics_interpolation()
+	await _pframes(2)
 	var inside_def := 0
 	for n in get_tree().get_nodes_in_group("npc"):
 		if str(n.info.get("id", "")).begins_with("defensor") and n.weapon in ["arco_recurvo", "ballesta"] and big and n.global_position.distance_to(big.global_position) < 6.5:
@@ -490,7 +535,7 @@ func test_misiones() -> void:
 	var tr := GS.trust_of("atalaya")
 	b.pressed.emit()
 	await _pframes(1)
-	check(GS.count("madera") == 0 and GS.count("vale_atalaya") > vales and GS.trust_of("atalaya") > tr, "al entregar te dan vales y confianza")
+	check(GS.count("madera") == 0 and GS.count("vale_atalaya") > vales and GS.trust_of("atalaya") > tr, "al entregar te dan monedas y confianza")
 	check(GS.mission_state("lena_invierno") == "cooldown", "la de la leña se repite más tarde")
 	hud.close_panels()
 	var baul_key: String = baul.loot_key

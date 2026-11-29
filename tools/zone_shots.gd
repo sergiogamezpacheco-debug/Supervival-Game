@@ -1,7 +1,7 @@
 extends Node
 ## Fotos de una zona para enseñar al usuario cómo queda.
 ##   xvfb-run ... res://tools/zone_shots.tscn -- <dir> <mapa> [x,z ...]
-## Saca: vista desde lo alto, la llegada (cámara del juego) y el jugador en cada punto x,z pedido.
+## (x,z,y para ponerlo en un piso de arriba). Saca: vista desde lo alto, la llegada (cámara del juego) y el jugador en cada punto x,z pedido.
 ## Si la zona tiene puestos de comerciante, también la ventana del primero.
 
 func _shot(path: String) -> void:
@@ -56,7 +56,8 @@ func _ready() -> void:
 	var k := 0
 	for a in args.slice(2):
 		var xz: PackedStringArray = str(a).split(",")
-		w.player.global_position = Vector3(float(xz[0]), 0, float(xz[1]))
+		w.player.global_position = Vector3(float(xz[0]), float(xz[2]) if xz.size() > 2 else 0.0, float(xz[1]))
+		w.player.floor_y = w.player.global_position.y
 		w.player.reset_physics_interpolation()
 		await _shot("%s/%s_%d.png" % [out, map_id, k])
 		k += 1

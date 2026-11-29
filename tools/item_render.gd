@@ -331,17 +331,33 @@ func _placa_metal() -> float:
 
 
 func _vale_atalaya() -> float:
-	# fichas redondas de madera apiladas, la de arriba con la torre de La Atalaya grabada
-	for k in 3:
-		var g := _group(Vector3(0.12 * k - 0.12, 0.13 * k, 0.05 * k), Vector3(0, k * 25, 0))
-		_p(_cyl(0.55, 0.55, 0.12, 16), WOOD.lightened(0.12 * (k % 2)), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, g)
-		_p(_cyl(0.47, 0.47, 0.125, 16), WOOD.darkened(0.15), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, g)
-	var top := _group(Vector3(0.12, 0.27, 0.1), Vector3(0, 50, 0))
-	_p(_box(Vector3(0.16, 0.04, 0.42)), Color("2e1d10"), Vector3(0, 0.08, 0.02), Vector3.ZERO, Vector3.ONE, top)
-	_p(_box(Vector3(0.3, 0.04, 0.1)), Color("2e1d10"), Vector3(0, 0.08, -0.2), Vector3.ZERO, Vector3.ONE, top)
-	for x in [-0.1, 0.0, 0.1]:
-		_p(_box(Vector3(0.05, 0.04, 0.06)), Color("2e1d10"), Vector3(x, 0.08, -0.29), Vector3.ZERO, Vector3.ONE, top)
-	return 1.8
+	# moneda de La Atalaya: cobre acuñado con canto en relieve y la torre en el centro; otra detrás, de canto
+	var back := _group(Vector3(-0.42, 0.42, -0.35), Vector3(70, 30, 0))
+	_coin(back, 0.0)
+	var g := _group(Vector3(0.08, 0.0, 0.1), Vector3(58, 0, 0))
+	_coin(g, 1.0)
+	return 2.1
+
+
+const COPPER := Color("c27a3e")
+
+
+func _coin(g: Node3D, tower: float) -> void:
+	_p(_cyl(0.62, 0.62, 0.12, 24), COPPER.darkened(0.12), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.62, 0.62, 0.02, 24), COPPER.lightened(0.15), Vector3(0, 0.065, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.52, 0.52, 0.025, 24), COPPER, Vector3(0, 0.07, 0), Vector3.ZERO, Vector3.ONE, g)
+	if tower <= 0.0:
+		return
+	# torre: cuerpo, almenas y puerta (en relieve, un poco más clara)
+	var t := COPPER.lightened(0.28)
+	var y := 0.1
+	_p(_box(Vector3(0.24, 0.05, 0.42)), t, Vector3(0, y, 0.04), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.36, 0.05, 0.08)), t, Vector3(0, y, -0.19), Vector3.ZERO, Vector3.ONE, g)
+	for x in [-0.14, 0.0, 0.14]:
+		_p(_box(Vector3(0.08, 0.05, 0.08)), t, Vector3(x, y, -0.27), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.1, 0.055, 0.14)), COPPER.darkened(0.45), Vector3(0, y + 0.004, 0.19), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.05, 0.055, 0.06)), COPPER.darkened(0.45), Vector3(0, y + 0.004, -0.06), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.5, 0.05, 0.05)), t, Vector3(0, y, 0.28), Vector3.ZERO, Vector3.ONE, g)
 
 
 # ---- objetos de misión

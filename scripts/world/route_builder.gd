@@ -447,12 +447,17 @@ const LAYOUTS := {
 		"furniture": [["banco_garaje", -1.0, 1.82, 0], ["bidon", 1.9, 1.75, 0], ["cajas_almacen", -2.1, -0.9, -90]]},
 	# La Atalaya: casa grande (12 x 8) de la guardia; el cuarto del líder al fondo a la derecha
 	"casa_lider": {"size": [12.0, 8.0], "door": [-0.8, 0.8],
-		"walls": [[2.0, 0.0, 6.0, 0.0, [3.4, 4.6]], [2.0, 0.0, 2.0, 4.0, [0.0, 0.0]]],
-		"floor": [["7a5a3a", -6.0, -4.0, 6.0, 4.0], ["6a4a2e", 2.0, 0.0, 6.0, 4.0]],
-		"furniture": [["ropero", 4.6, 3.58, 0], ["mesilla", 5.6, 1.0, 90], ["aparador", 2.9, 3.62, 0],
-			["cajas_almacen", -5.2, 3.3, 0], ["alacena", -5.62, -1.2, -90], ["aparador", -3.3, 3.62, 0]],
-		"props": [["litera", -1.0, 3.45, 0], ["litera", -4.8, 1.0, 90], ["mesa", -2.0, -1.4, 0], ["banco", -2.0, -2.2, 0],
-			["banco", -2.0, -0.6, 0], ["chimenea", 2.9, -3.62, 180], ["armero_arcos", 5.85, -2.2, 90], ["alfombra", 4.0, 1.7, 0]]},
+		"walls": [],
+		"floor": [["7a5a3a", -6.0, -4.0, 6.0, 4.0]],
+		"furniture": [["cajas_almacen", -5.3, 3.3, 0], ["aparador", 3.0, 3.62, 0], ["cajas_almacen", 5.2, 3.3, 0], ["alacena", -3.4, 3.62, 0]],
+		"props": [["litera", 0.2, 3.45, 0], ["litera", 5.5, 0.2, 90], ["mesa", -1.8, -0.4, 0], ["banco", -1.8, -1.2, 0],
+			["banco", -1.8, 0.4, 0], ["chimenea", 2.8, -3.62, 180], ["armero_arcos", 5.85, -2.4, 90]],
+		# planta de arriba: la jefa (despacho a la izquierda, dormitorio a la derecha); escalera pegada a la pared izquierda
+		"upper": {"h": 2.8, "stairs": [-5.95, -3.5, -4.8, 1.6],
+			"walls": [[1.0, -4.0, 1.0, 4.0, [-0.5, 0.5]]],
+			"floor": [["8a6a48", -6.0, -4.0, 1.0, 4.0], ["6e4b2e", 1.0, -4.0, 6.0, 4.0]],
+			"furniture": [["ropero", 3.2, 3.58, 0], ["mesilla", 5.6, 1.2, 90], ["aparador", -2.4, 3.62, 0], ["alacena", 0.62, -2.6, 90]],
+			"props": [["cama", 4.3, -2.2, 0], ["mesa", -2.2, -0.8, 90], ["alfombra", -2.0, 1.4, 0], ["alfombra", 3.6, 0.8, 90]]}},
 	# Base Centinela: barracón (10 x 5) con taquillas y armero; puesto de mando (7 x 5)
 	"barracon": {"size": [10.0, 5.0], "door": [-0.7, 0.7], "walls": [], "floor": [["5f6450", -5.0, -2.5, 5.0, 2.5]],
 		"furniture": [["taquilla_militar", -3.6, 1.98, 0], ["taquilla_militar", -1.6, 1.98, 0], ["taquilla_militar", 1.6, 1.98, 0],
@@ -554,12 +559,143 @@ static func house(r: Node3D, w: float, d: float, wall: Color, roof: Color, broke
 		m.position = Vector3(float(f[1]), 0.06, float(f[2]))
 		m.rotation_degrees.y = float(f[3])
 		c.add_child(m)
+	if lay.has("upper"):
+		_upper_floor(c, body, w, d, lay["upper"], wall, wood)
 	# tejado y parte alta: cada uno en una sola malla, aparte del resto (se esconden al entrar)
 	Builder.merge(alto)
 	Builder.merge(tejado)
 	alto.set_meta("no_merge", true)
 	tejado.set_meta("no_merge", true)
+	if lay.has("upper"):
+		tejado.position.y = float(lay["upper"]["h"])   # el tejado va encima de la segunda planta
 	return c
+
+
+## Segunda planta (casa grande de La Atalaya): forjado con el hueco de la escalera, paredes, muebles y escalera.
+##   "Planta2": suelo, parte baja de las paredes y muebles de arriba (se esconde si estás abajo).
+##   "Alto2": parte alta de las paredes de arriba (se esconde si estás dentro).
+## Subir y bajar: world calcula la altura del jugador con floor_at() (meta "upper").
+## Colisiones: paredes de arriba solo a su altura; la escalera tiene barandilla por el lado del salón
+## y un tope abajo en su extremo alto (por debajo no se pasa).
+static func _upper_floor(c: Node3D, body: StaticBody3D, w: float, d: float, up: Dictionary, wall: Color, wood: bool) -> void:
+	var h := float(up["h"])
+	var st: Array = up["stairs"]          # [x0, z abajo, x1, z arriba]
+	var sx0 := float(st[0])
+	var sx1 := float(st[2])
+	var sz0 := float(st[1])
+	var sz1 := float(st[3])
+	var hw := w / 2.0
+	var hd := d / 2.0
+	c.set_meta("upper", {"h": h, "stairs": [sx0, sz0, sx1, sz1]})
+	var planta := Node3D.new()
+	planta.name = "Planta2"
+	planta.position.y = h
+	c.add_child(planta)
+	var alto2 := Node3D.new()
+	alto2.name = "Alto2"
+	alto2.position.y = h
+	c.add_child(alto2)
+	var body2 := StaticBody3D.new()
+	body2.name = "Muros2"
+	planta.add_child(body2)
+	var zlo := minf(sz0, sz1)
+	var zhi := maxf(sz0, sz1)
+	# forjado: todo menos el hueco de la escalera (y su canto, que se ve desde abajo al entrar)
+	var slab := Color("5e4129")
+	_box(planta, Vector3(w, 0.2, d - (zhi + hd)), Vector3(0, -0.1, (zhi + hd) / 2.0), slab)
+	_box(planta, Vector3(hw - sx1, 0.2, zhi + hd), Vector3((sx1 + hw) / 2.0, -0.1, (zhi - hd) / 2.0), slab)
+	_box(planta, Vector3(sx1 + hw, 0.2, zlo + hd), Vector3((sx1 - hw) / 2.0, -0.1, (zlo - hd) / 2.0), slab)
+	for f in up.get("floor", []):
+		var x0 := float(f[1])
+		var z0 := float(f[2])
+		var x1 := float(f[3])
+		var z1 := float(f[4])
+		# el suelo de tablas no tapa el hueco
+		var cuts: Array = [[x0, z0, x1, z1]]
+		if x0 < sx1 and x1 > sx0:
+			cuts = [[x0, z0, x1, zlo], [x0, zhi, x1, z1], [maxf(x0, sx1), maxf(z0, zlo), x1, minf(z1, zhi)]]
+		for k in cuts:
+			if float(k[2]) - float(k[0]) > 0.05 and float(k[3]) - float(k[1]) > 0.05:
+				_box(planta, Vector3(float(k[2]) - float(k[0]) - 0.04, 0.02, float(k[3]) - float(k[1]) - 0.04),
+					Vector3((float(k[0]) + float(k[2])) / 2.0, 0.01, (float(k[1]) + float(k[3])) / 2.0), Color(str(f[0])))
+	# paredes de arriba (sin puerta) y tabiques
+	_wall(planta, alto2, body2, Vector2(-hw, -hd), Vector2(hw, -hd), [], wall, false)
+	_wall(planta, alto2, body2, Vector2(-hw, hd), Vector2(hw, hd), [], wall, false)
+	_wall(planta, alto2, body2, Vector2(-hw, -hd), Vector2(-hw, hd), [], wall, false)
+	_wall(planta, alto2, body2, Vector2(hw, -hd), Vector2(hw, hd), [], wall, false)
+	for t in up.get("walls", []):
+		_wall(planta, alto2, body2, Vector2(float(t[0]), float(t[1])), Vector2(float(t[2]), float(t[3])), [t[4]], wall.lightened(0.12), false)
+	if wood:
+		_wood_trim(planta, alto2, w, d, [0.0, 0.0], wall)
+	for k in [-1.0, 1.0]:   # ventanas arriba, delante y detrás
+		_box(alto2, Vector3(0.8, 0.6, 0.06), Vector3(k * w * 0.3, 1.5, -hd - WALL_T / 2.0 - 0.01), Color("2a3238"))
+		_box(alto2, Vector3(0.8, 0.6, 0.06), Vector3(k * w * 0.3, 1.5, hd + WALL_T / 2.0 + 0.01), Color("2a3238"))
+	# barandilla del hueco (arriba) y colisiones solo a esa altura
+	var rail := Color("5a3e26")
+	var gap_x := sx1 + 0.06
+	_box(planta, Vector3(0.08, 0.06, zhi - zlo), Vector3(gap_x, 0.95, (zlo + zhi) / 2.0), rail)
+	_box(planta, Vector3(sx1 - sx0, 0.06, 0.08), Vector3((sx0 + sx1) / 2.0, 0.95, zlo - 0.04), rail)
+	var zz := zlo
+	while zz <= zhi + 0.01:
+		_box(planta, Vector3(0.06, 0.95, 0.06), Vector3(gap_x, 0.475, zz), rail)
+		zz += 0.6
+	_coll(body2, Vector3(0.12, 1.0, zhi - zlo), Vector3(gap_x, 0.5, (zlo + zhi) / 2.0))
+	_coll(body2, Vector3(sx1 - sx0, 1.0, 0.12), Vector3((sx0 + sx1) / 2.0, 0.5, zlo - 0.06))
+	for f in up.get("furniture", []):
+		var m := Marker3D.new()
+		m.name = "Mueble"
+		m.set_meta("tipo", str(f[0]))
+		m.position = Vector3(float(f[1]), 0.02, float(f[2]))
+		m.rotation_degrees.y = float(f[3])
+		planta.add_child(m)
+	for pr in up.get("props", []):
+		_prop(planta, str(pr[0]), Vector3(float(pr[1]), 0.02, float(pr[2])), deg_to_rad(float(pr[3])))
+	# escalera: peldaños, zanca y barandilla del lado del salón (abajo se entra por el primer metro)
+	var n_steps := 14
+	var run := (sz1 - sz0) / n_steps
+	var rise := h / n_steps
+	var sw := sx1 - sx0
+	var step_col := Color("8a6440")
+	for i in n_steps:
+		var top := (i + 1) * rise
+		_box(c, Vector3(sw, 0.08, absf(run) + 0.02), Vector3((sx0 + sx1) / 2.0, top - 0.04, sz0 + (i + 0.5) * run), step_col)
+		_box(c, Vector3(sw, rise, 0.04), Vector3((sx0 + sx1) / 2.0, top - rise / 2.0, sz0 + i * run), step_col.darkened(0.25))
+	var slen := sqrt(pow(sz1 - sz0, 2) + h * h)
+	var ang := atan2(h, sz1 - sz0)
+	var stringer := _box(c, Vector3(0.08, 0.35, slen), Vector3(sx1 + 0.04, h / 2.0 - 0.1, (sz0 + sz1) / 2.0), rail)
+	stringer.rotation.x = -ang
+	var hand := _box(c, Vector3(0.07, 0.07, slen), Vector3(sx1 + 0.06, h / 2.0 + 0.9, (sz0 + sz1) / 2.0), rail)
+	hand.rotation.x = -ang
+	for k in 5:
+		var tt := (k + 0.5) / 5.0
+		_box(c, Vector3(0.06, 0.9, 0.06), Vector3(sx1 + 0.06, tt * h + 0.45, sz0 + tt * (sz1 - sz0)), rail)
+	var entry := sz0 + (sz1 - sz0) * 0.22   # el primer tramo queda abierto para subir
+	_coll(body, Vector3(0.12, h + 1.0, absf(sz1 - entry)), Vector3(sx1 + 0.06, (h + 1.0) / 2.0, (entry + sz1) / 2.0))
+	_coll(body, Vector3(sw, 2.0, 0.12), Vector3((sx0 + sx1) / 2.0, 1.0, sz1 + signf(sz1 - sz0) * 0.06))
+	Builder.merge(alto2)
+	alto2.set_meta("no_merge", true)
+	planta.set_meta("no_merge", true)
+
+
+## Altura del suelo para el jugador en una casa con segunda planta (o -1 si no está dentro).
+## En la escalera sube con el peldaño; arriba se queda arriba mientras no vuelva a la escalera.
+static func floor_at(c: Node3D, gp: Vector3) -> float:
+	var up: Dictionary = c.get_meta("upper", {})
+	if up.is_empty():
+		return -1.0
+	var half: Vector2 = c.get_meta("half")
+	var lp := c.to_local(gp)
+	if absf(lp.x) > half.x or absf(lp.z) > half.y:
+		return -1.0
+	var h := float(up["h"])
+	var st: Array = up["stairs"]
+	var x0 := float(st[0])
+	var z0 := float(st[1])
+	var x1 := float(st[2])
+	var z1 := float(st[3])
+	if lp.x >= x0 - 0.05 and lp.x <= x1 + 0.05 and lp.z >= minf(z0, z1) and lp.z <= maxf(z0, z1):
+		return clampf((lp.z - z0) / (z1 - z0), 0.0, 1.0) * h
+	return h if lp.y > h * 0.5 else 0.0
 
 
 ## Casas de madera (La Atalaya): juntas de tablones por fuera, postes en las esquinas y marco en la puerta.
@@ -621,6 +757,12 @@ static func _prop(c: Node3D, kind: String, pos: Vector3, rot: float) -> void:
 			_box(n, Vector3(1.4, 1.1, 0.6), Vector3(0, 0.55, 0), Color("7a776f"))
 			_box(n, Vector3(0.8, 0.6, 0.1), Vector3(0, 0.4, -0.26), Color("2a2620"))
 			_box(n, Vector3(0.6, 0.15, 0.05), Vector3(0, 0.25, -0.3), Color(1.0, 0.5, 0.15))
+		"cama":     # cama grande con cabecero
+			_box(n, Vector3(1.6, 0.35, 2.1), Vector3(0, 0.2, 0), wood)
+			_box(n, Vector3(1.5, 0.15, 2.0), Vector3(0, 0.45, 0), Color("d8d0bc"))
+			_box(n, Vector3(1.52, 0.1, 1.2), Vector3(0, 0.55, 0.35), Color("6f3a2c"))
+			_box(n, Vector3(1.2, 0.12, 0.35), Vector3(0, 0.58, -0.75), Color("ece6d6"))
+			_box(n, Vector3(1.7, 1.0, 0.1), Vector3(0, 0.5, -1.05), wood.darkened(0.2))
 		"alfombra":
 			_box(n, Vector3(2.4, 0.015, 1.6), Vector3(0, 0.01, 0), Color("8a2f2a"))
 			_box(n, Vector3(2.0, 0.018, 1.2), Vector3(0, 0.012, 0), Color("b8893a"))

@@ -37,6 +37,7 @@ var _respawns: Array = []   # [{ "c": criatura, "t": segundos }]
 var _death_timer := 0.0
 var _autosave := 0.0
 var _houses: Array = []      # casas de los caminos (para esconder el tejado al entrar)
+var _upper_houses: Array = []   # las que tienen segunda planta (meta "upper")
 var _dirty := -1.0   # segundos desde que cambió la mochila sin guardar (-1 = nada pendiente)
 var _half := 45.0
 
@@ -119,6 +120,7 @@ func _ready() -> void:
 		_spawn_creatures()
 		GS.trace("  criaturas")
 		_houses = get_tree().get_nodes_in_group("casa")
+		_upper_houses = _houses.filter(func(hh): return hh.has_meta("upper"))
 	else:
 		_build_route()
 		GS.trace("  camino montado")
@@ -557,6 +559,14 @@ func _process(delta: float) -> void:
 			_check_zone_edge(delta)
 		if base:
 			player.floor_y = base.floor_height(player.global_position)
+		elif not _upper_houses.is_empty():
+			# casas de dos plantas: escalera y piso de arriba
+			var fy := 0.0
+			for hh in _upper_houses:
+				var y: float = RouteBuilder.floor_at(hh, player.global_position)
+				if y >= 0.0:
+					fy = y
+			player.floor_y = fy
 		GS.mark(GS.STEP_TARGET)
 		var t := find_target()
 		player.target = t
@@ -641,6 +651,8 @@ func find_target() -> Node3D:
 			continue
 		var d := Vector2(node.global_position.x - player.global_position.x,
 			node.global_position.z - player.global_position.z).length()
+		if absf(node.global_position.y - player.global_position.y) > 1.6:
+			continue   # en otro piso (casa de dos plantas)
 		var extra := 0.0
 		if node.is_in_group("resource"):
 			extra = float(node.data.get("radius", 0.0))
@@ -1470,6 +1482,23 @@ func _update_houses() -> void:
 		if h.get_node("Tejado").visible == inside:
 			h.get_node("Tejado").visible = not inside
 			h.get_node("Alto").visible = not inside
+		if h.has_meta("upper"):
+			# dos plantas: abajo se quita también el piso de arriba; arriba solo el tejado y lo alto de sus paredes
+			var upstairs := inside and lp.y > float(h.get_meta("upper")["h"]) * 0.5
+			h.get_node("Alto2").visible = not inside
+			h.get_node("Planta2").visible = not inside or upstairs
+			h.get_node("Alto").visible = not inside or upstairs
+			# muebles registrables y vecinos de arriba van aparte de la casa: se esconden con su planta
+			if not h.has_meta("up_nodes"):
+				var ups: Array = []
+				for n in get_tree().get_nodes_in_group("container") + get_tree().get_nodes_in_group("npc"):
+					var nl: Vector3 = h.to_local((n as Node3D).global_position)
+					if absf(nl.x) < half.x and absf(nl.z) < half.y and nl.y > float(h.get_meta("upper")["h"]) * 0.5:
+						ups.append(n)
+				h.set_meta("up_nodes", ups)
+			for n in h.get_meta("up_nodes"):
+				if is_instance_valid(n):
+					n.visible = h.get_node("Planta2").visible
 
 
 func _notification(what: int) -> void:

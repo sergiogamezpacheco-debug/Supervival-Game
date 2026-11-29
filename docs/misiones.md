@@ -1,7 +1,7 @@
 # La Atalaya: vecinos, misiones, baúl y moneda
 
-## Moneda: vales de La Atalaya
-- `vale_atalaya` es la moneda del poblado. Se gana vendiendo en los puestos (`puesto_mercader`,
+## Moneda de La Atalaya
+- `vale_atalaya` («Moneda de La Atalaya», cobre con la torre en el centro) es la moneda del poblado. Se gana vendiendo en los puestos (`puesto_mercader`,
   `puesto_armero`, recetas `vender_*` con `time 0`) y con las misiones.
 - Se gasta comprando en esos mismos puestos (`comprar_*`). El género mejor pide confianza (`"trust"`).
 - En La Atalaya no hay armas de fuego: el armero vende arcos, ballestas, flechas y virotes, nunca pistolas
@@ -20,9 +20,15 @@
 - Los que tienen `missions` se pueden tocar con «Hablar». Sobre la cabeza llevan:
   - «!» amarillo cuando tienen una misión nueva;
   - «?» verde cuando ya llevas lo que pidieron.
-- Casa grande de la guardia (`casa_lider`, 12 × 8): dentro están la jefa (`lider`) y tres defensores con
-  arco o ballesta. Literas, mesa, chimenea y armero de arcos son solo decoración (`"props"` en
-  `RouteBuilder.LAYOUTS`).
+- Casa grande de la guardia (`casa_lider`, 12 × 8) de dos plantas.
+  - Abajo, el salón de los tres defensores con arco o ballesta. Arriba, la jefa (`lider`, `"y": 2.8`): despacho y dormitorio.
+  - `"upper"` en el layout: `h`, `stairs` [x0, z abajo, x1, z arriba], `walls`, `floor`, `furniture` y `props`.
+  - Se sube por la escalera: `RouteBuilder.floor_at()` da la altura del jugador (world la pone en `player.floor_y`).
+    La escalera tiene barandilla y colisiones; arriba hay paredes y barandilla del hueco a su altura.
+  - Visibilidad: abajo se esconden `Planta2`, `Alto2` y el tejado, y también los muebles y vecinos de arriba
+    (meta `up_nodes`). Arriba solo se quitan el tejado y lo alto de las paredes.
+  - `find_target` no alcanza a lo que está en otro piso (más de 1,6 m de diferencia de altura).
+  - Literas, mesas, cama, chimenea y armero de arcos son solo decoración (`"props"`).
 - Torres: arqueros con `arco_recurvo` o `ballesta` alternos (`Npc.weapon`). La ballesta hace ×1,5 de daño
   y carga ×1,6 más lenta.
 
@@ -34,7 +40,7 @@
   (clave `atalaya|baul`).
 
 ## Misiones (`data/missions.json`)
-- Campos: `giver`, `town`, `type`, `title`, `text`, `where`, `reward` (objetos, vales incluidos), `trust`,
+- Campos: `giver`, `town`, `type`, `title`, `text`, `where`, `reward` (objetos, monedas incluidas), `trust`,
   `min_trust` y `repeat` (segundos; 0 = una vez).
 - Tipos:
   - `fetch` («ve a… y tráeme…»): `item` (objeto `type: quest`) y `place`. El sitio es un camino
@@ -47,5 +53,6 @@
   botones ACEPTAR y ENTREGAR. Las misiones en curso aparecen a la izquierda, bajo las barras
   (`hud.mission_label`).
 - Lo que no quepa de la recompensa cae en una bolsa a tu lado.
+- Propuestas de misiones en el mapa y ventana con retrato: `tools/propuestas_mision.tscn -- <dir>`.
 - Fotos: `tools/zone_shots.tscn -- <dir> atalaya` (vista, puestos, arqueros, vecino, ventana de hablar y
   misión).

@@ -1,5 +1,5 @@
 {
-  "_doc": "Misiones de los poblados. type fetch: recoger 'item' en 'place' (route+poi+offset o map+pos) y traerlo; type bring: entregar 'items' de la mochila. reward: objetos (vales incluidos); trust: confianza ganada; min_trust: la que hace falta; repeat: segundos hasta poder repetirla (0 = una vez).",
+  "_doc": "Misiones de los poblados. type fetch: recoger 'item' en 'place' (route+poi+offset o map+pos) y traerlo; type bring: entregar 'items' de la mochila. reward: objetos (monedas incluidas); trust: confianza ganada; min_trust: la que hace falta; repeat: segundos hasta poder repetirla (0 = una vez).",
   "medicinas_gasolinera": {
     "giver": "ines",
     "town": "atalaya",
@@ -53,7 +53,7 @@
     "town": "atalaya",
     "type": "bring",
     "title": "Leña para el invierno",
-    "text": "Con tanta gente, la leña vuela. Tráeme troncos y te pago en vales.",
+    "text": "Con tanta gente, la leña vuela. Tráeme troncos y te pago en monedas.",
     "items": {
       "madera": 30
     },

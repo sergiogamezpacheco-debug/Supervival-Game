@@ -73,7 +73,7 @@ static func build(root: Node3D, cfg: Dictionary, markers: Array = []) -> Array:
 	for n in cfg.get("npcs", []):
 		var npc := Npc.new(str(n.get("role", "vecina")), n)
 		var pa: Array = n.get("pos", [0, 0])
-		npc.position = Vector3(float(pa[0]), 0, float(pa[1]))
+		npc.position = Vector3(float(pa[0]), float(n.get("y", 0.0)), float(pa[1]))
 		npc.rotation.y = float(n.get("rot", 0)) * PI / 2.0
 		root.add_child(npc)
 	# huertos con surcos
