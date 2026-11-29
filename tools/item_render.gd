@@ -9,7 +9,10 @@ const IDS := ["hacha_hierro", "pico_hierro", "machete", "casco_obra", "chaqueta_
 	"pantalon_cargo", "zapatillas", "botas", "guantes", "fibra", "piel", "baya", "carne_cruda",
 	"carne_asada", "seta", "carbon", "clavos", "tela_resistente", "botella_vacia", "lata_vacia", "cantimplora_vacia",
 	"conserva_bayas", "acido", "cable_cobre", "circuito", "bateria", "sal", "tarro_cristal", "tarro_esterilizado", "comida_podrida", "hortalizas", "tierra", "madera_pino", "trozo_mapa_2", "trozo_mapa_3",
-	"placa_metal", "tornillos", "vale_atalaya", "traje_buzo"]
+	"placa_metal", "tornillos", "vale_atalaya", "traje_buzo",
+	"cuchillo_combate", "maza_pinchos", "lanza_acero", "hacha_guerra", "espada", "arco_recurvo", "arco_compuesto", "ballesta",
+	"pistola", "revolver", "escopeta_recortada", "escopeta", "subfusil", "fusil_asalto", "rifle_cerrojo",
+	"flecha", "virote", "bala_9mm", "cartucho", "bala_fusil", "bala_rifle", "casquillo_pistola", "cartucho_vacio", "casquillo_fusil", "plomo"]
 
 var vp: SubViewport
 var cam: Camera3D
@@ -53,9 +56,13 @@ func _ready() -> void:
 		for c in stage.get_children():
 			c.queue_free()
 		await get_tree().process_frame
-		if not has_method("_" + id):
+		var size := 0.0
+		if WeaponModels.has(id):
+			size = _weapon(id)
+		elif has_method("_" + id):
+			size = call("_" + id) as float
+		else:
 			continue
-		var size := call("_" + id) as float
 		cam.size = size
 		cam.position = Vector3(1.6, 1.7, 1.9) * 3.0
 		cam.look_at(Vector3.ZERO, Vector3.UP)
@@ -571,6 +578,107 @@ func _madera_pino() -> float:
 	for k in 3:
 		_blob(60 + k, Color("e0a83a"), Vector3(-0.3 + k * 0.3, 0.15 + (k % 2) * 0.2, -0.22), Vector3(0.05, 0.07, 0.04), 0.1)
 	return 1.9
+
+
+# ---------------------------------------------------------------- armas y munición
+
+## Armas del banco de armas: el mismo modelo que se ve en la mano (WeaponModels), tumbado.
+func _weapon(id: String) -> float:
+	var m := WeaponModels.build(id)
+	var aabb := AABB()
+	var first := true
+	for c in m.get_children():
+		if c is MeshInstance3D:
+			var b: AABB = c.transform * c.mesh.get_aabb()
+			aabb = b if first else aabb.merge(b)
+			first = false
+	var g := _group(Vector3.ZERO, Vector3.ZERO)
+	g.add_child(m)
+	if WeaponModels.is_ranged(id):
+		m.rotation_degrees = Vector3(0, -50, 0) if not id.begins_with("arco") else Vector3(0, -50, -20)
+	else:
+		m.rotation_degrees = Vector3(0, -90, -40) if id == "hacha_guerra" else Vector3(0, 0, -40)
+	m.position = -(m.basis * aabb.get_center())
+	var big := maxf(aabb.size.x, maxf(aabb.size.y, aabb.size.z))
+	return big * 1.15
+
+
+func _rounds(color_tip: Color, n: int, length: float, r: float, case_color := Color("c9a042")) -> void:
+	for k in n:
+		var g := _group(Vector3((k - (n - 1) / 2.0) * r * 2.6, 0, (k % 2) * r * 1.2), Vector3(0, 0, 8 * (k - 1)))
+		_p(_cyl(r, r, length * 0.7, 10), case_color, Vector3(0, length * 0.35, 0), Vector3.ZERO, Vector3.ONE, g)
+		_p(_cyl(r * 1.08, r * 1.08, length * 0.06, 10), case_color.darkened(0.25), Vector3(0, 0.0, 0), Vector3.ZERO, Vector3.ONE, g)
+		if color_tip.a > 0.0:
+			_p(_cyl(0.0, r * 0.85, length * 0.32, 10), color_tip, Vector3(0, length * 0.86, 0), Vector3.ZERO, Vector3.ONE, g)
+
+
+func _bala_9mm() -> float:
+	_rounds(Color("b9703f"), 3, 0.5, 0.09)
+	return 1.0
+
+
+func _bala_fusil() -> float:
+	_rounds(Color("b9703f"), 3, 0.95, 0.075)
+	return 1.25
+
+
+func _bala_rifle() -> float:
+	_rounds(Color("9a5a33"), 2, 1.2, 0.09)
+	return 1.4
+
+
+func _cartucho() -> float:
+	_rounds(Color(0, 0, 0, 0), 3, 0.7, 0.13, Color("b23a2e"))
+	for k in 3:   # culote de latón
+		_p(_cyl(0.14, 0.14, 0.12, 10), Color("c9a042"), Vector3((k - 1) * 0.13 * 2.6, 0.04, (k % 2) * 0.13 * 1.2))
+	return 1.3
+
+
+func _casquillo_pistola() -> float:
+	for k in 5:
+		_p(_cyl(0.08, 0.08, 0.32, 10), Color("c9a042"), Vector3((k % 3 - 1) * 0.28, 0.0, (k / 3) * 0.3 - 0.15), Vector3(90, k * 50, 0))
+	return 1.1
+
+
+func _casquillo_fusil() -> float:
+	for k in 4:
+		_p(_cyl(0.065, 0.075, 0.62, 10), Color("c9a042"), Vector3((k % 2) * 0.3 - 0.15, 0.0, (k / 2) * 0.35 - 0.17), Vector3(90, k * 40 + 20, 0))
+	return 1.25
+
+
+func _cartucho_vacio() -> float:
+	for k in 3:
+		var g := _group(Vector3((k - 1) * 0.36, 0, (k % 2) * 0.2), Vector3(90, k * 35, 0))
+		_p(_cyl(0.13, 0.13, 0.5, 10), Color("8f2f26"), Vector3(0, 0.05, 0), Vector3.ZERO, Vector3.ONE, g)
+		_p(_cyl(0.14, 0.14, 0.12, 10), Color("c9a042"), Vector3(0, -0.24, 0), Vector3.ZERO, Vector3.ONE, g)
+	return 1.25
+
+
+func _flechas(short: bool) -> float:
+	var length := 1.1 if short else 1.8
+	for k in 3:
+		var g := _group(Vector3((k - 1) * 0.18, 0, 0), Vector3(0, 0, -40 + k * 6))
+		_p(_cyl(0.025, 0.025, length, 6), Color("8a5a32"), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, g)
+		_p(_cyl(0.0, 0.06, 0.16, 4), Color("8a9094"), Vector3(0, length / 2.0 + 0.08, 0), Vector3.ZERO, Vector3.ONE, g)
+		for sgn in [-1.0, 1.0]:
+			_p(_box(Vector3(0.1, 0.24 if not short else 0.14, 0.01)), Color("d24b3a") if not short else Color("3a3a3a"), Vector3(sgn * 0.05, -length / 2.0 + 0.14, 0), Vector3.ZERO, Vector3.ONE, g)
+	return length * 1.15
+
+
+func _flecha() -> float:
+	return _flechas(false)
+
+
+func _virote() -> float:
+	return _flechas(true)
+
+
+func _plomo() -> float:
+	_p(_box(Vector3(0.9, 0.28, 0.42)), Color("6e7377"), Vector3(0, 0, 0))
+	_p(_box(Vector3(0.8, 0.04, 0.34)), Color("888d91"), Vector3(0, 0.16, 0))
+	_blob(3, Color("5d6266"), Vector3(0.62, -0.05, 0.3), Vector3(0.18, 0.12, 0.16))
+	_blob(5, Color("5d6266"), Vector3(-0.6, -0.06, 0.32), Vector3(0.14, 0.1, 0.14))
+	return 1.6
 
 
 func _trozo_mapa() -> float:

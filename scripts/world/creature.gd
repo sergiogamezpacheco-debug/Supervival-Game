@@ -96,6 +96,8 @@ func interact(by: Node3D) -> void:
 	var sneak: bool = by != null and by.get("crouching") == true and not aware and provoked <= 0.0
 	if sneak:
 		dmg *= stat("sneak_mult", float(DB.bal("sneak_mult", 3.0)))
+		if GS.hand_data().has("sneak_mult"):   # cuchillo de combate: el golpe por sorpresa hace aún más
+			dmg *= float(GS.hand_data()["sneak_mult"]) / float(DB.bal("sneak_mult", 3.0))
 	var blocked := false
 	if data.has("front_armor") and by != null:
 		var to_by := by.global_position - global_position
@@ -108,7 +110,21 @@ func interact(by: Node3D) -> void:
 	if _player and hp > 0.0:
 		var push := global_position - _player.global_position
 		push.y = 0.0
-		global_position += push.normalized() * 0.4
+		global_position += push.normalized() * (0.4 + float(GS.hand_data().get("knock", 0.0)) * 0.6)
+
+
+## Disparo o flecha: el blindaje del frente también para las balas.
+func hit_by_shot(dmg: float, from: Vector3) -> void:
+	if hp <= 0.0:
+		return
+	var blocked := false
+	if data.has("front_armor"):
+		var to_by := from - global_position
+		to_by.y = 0.0
+		if _in_front(to_by, to_by.length()):
+			dmg *= 1.0 - stat("front_armor", 0.7)
+			blocked = true
+	take_damage(dmg, false, blocked)
 
 
 ## Daño de cualquier origen (golpe, fuego del molotov, trampa). Se enfada y va a por ti.

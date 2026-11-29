@@ -70,3 +70,10 @@ for i, f in enumerate(notes):
     s_ = (np.sin(2 * np.pi * f * x) + 0.35 * np.sin(2 * np.pi * 2 * f * x) + 0.15 * np.sin(2 * np.pi * 3 * f * x)) * env(n, 0.004, 4.0 if i == 3 else 7.0)
     lvl[st:st + n] += s_[: len(lvl) - st]
 save('nivel', lvl, 0.6)
+# Armas a distancia
+x = t(0.45); save('disparo', hp(noise(len(x)), 0.5) * env(len(x), a=0.001, decay=16) + 0.9 * lp(noise(len(x)), 0.08) * env(len(x), a=0.001, decay=9) + 0.5 * np.sin(2 * np.pi * 110 * x) * env(len(x), decay=14), 0.9)
+x = t(0.7); save('disparo_escopeta', lp(noise(len(x)), 0.12) * env(len(x), a=0.001, decay=6) + 0.6 * hp(noise(len(x)), 0.4) * env(len(x), a=0.001, decay=20) + 0.6 * np.sin(2 * np.pi * 70 * x) * env(len(x), decay=7), 0.95)
+x = t(0.55); save('disparo_fusil', hp(noise(len(x)), 0.6) * env(len(x), a=0.001, decay=22) + 0.8 * lp(noise(len(x)), 0.1) * env(len(x), a=0.001, decay=8) + 0.4 * np.sin(2 * np.pi * 160 * x) * env(len(x), decay=18), 0.9)
+x = t(0.3); save('arco', 0.7 * np.sin(2 * np.pi * (180 + 60 * np.exp(-x * 30)) * x) * env(len(x), a=0.002, decay=14) + 0.4 * lp(noise(len(x)), 0.35) * np.sin(np.pi * np.minimum(x / 0.2, 1)) * np.exp(-x * 8), 0.6)
+x = t(0.6); save('recargar', sum(hp(noise(len(x)), 0.5) * np.exp(-((x - c) * 60) ** 2) + 0.5 * np.sin(2 * np.pi * 1400 * x) * np.exp(-((x - c) * 70) ** 2) for c in (0.08, 0.3, 0.48)), 0.5)
+x = t(0.25); save('encasquillado', (0.6 * np.sin(2 * np.pi * 900 * x) + hp(noise(len(x)), 0.5)) * np.exp(-((x - 0.05) * 40) ** 2) + 0.3 * np.sign(np.sin(2 * np.pi * 120 * x)) * env(len(x), decay=20), 0.5)

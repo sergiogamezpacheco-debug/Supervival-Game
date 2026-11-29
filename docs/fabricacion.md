@@ -40,6 +40,7 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Lingote de hierro | Chatarra 4, Carbón 1 | 6 |
 | Lingote de cobre | Mena de cobre 3, Carbón 1 | 14 |
 | Acero forjado | Lingote de hierro 2, Carbón 2 | 12 |
+| Plomo x2 | Chatarra 3 | 20 |
 
 ## Banco de trabajo
 | Resultado | Ingredientes | Nivel |
@@ -67,6 +68,31 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 |---|---|---|
 | Machete | Acero forjado 2, Mango de herramienta 1, Cuero curtido 1 | 12 |
 | Pólvora x2 | Carbón 2, Azufre 1 | 20 |
+| Cuchillo de combate | Acero forjado 1, Cuero curtido 1 | 12 |
+| Maza con pinchos | Lingote de hierro 3, Mango de herramienta 1, Clavos 8 | 13 |
+| Lanza de acero | Acero forjado 2, Mango de herramienta 2, Cuerda 1 | 14 |
+| Hacha de guerra | Acero forjado 3, Mango de herramienta 1, Cuero curtido 1 | 15 |
+| Espada artesanal | Acero forjado 4, Cuero curtido 2 | 17 |
+| Arco recurvo (estación nv 2) | Tablón 3, Cuerda 3, Cuero curtido 1 | 14 |
+| Flecha x6 (estación nv 2) | Troncos 2, Fibra vegetal 2, Clavos 2 | 14 |
+| Ballesta (estación nv 2) | Acero forjado 3, Tablón 3, Cuerda 2, Tornillos 6 | 18 |
+| Virote x5 (estación nv 2) | Troncos 2, Clavos 3 | 18 |
+| Arco compuesto (estación nv 2) | Acero forjado 2, Tablón 2, Cuerda 4, Tornillos 4 | 20 |
+| Pistola 9 mm (estación nv 3) | Acero forjado 4, Placas de metal 2, Tornillos 6 | 22 |
+| Balas 9 mm x10 (estación nv 3) | Lingote de cobre 1, Plomo 1, Pólvora 2 | 22 |
+| Balas 9 mm x10 (estación nv 3) | Casquillos de 9 mm 10, Plomo 1, Pólvora 2 | 22 |
+| Revólver (estación nv 3) | Acero forjado 5, Tablón 1, Tornillos 6 | 24 |
+| Escopeta recortada (estación nv 3) | Acero forjado 4, Tablón 2, Tornillos 4 | 25 |
+| Cartuchos de escopeta x6 (estación nv 3) | Lingote de cobre 1, Plomo 2, Pólvora 2 | 25 |
+| Cartuchos de escopeta x6 (estación nv 3) | Cartuchos vacíos 6, Plomo 2, Pólvora 2 | 25 |
+| Escopeta de corredera (estación nv 3) | Acero forjado 6, Tablón 2, Tornillos 8, Placas de metal 2 | 27 |
+| Subfusil (estación nv 3) | Acero forjado 7, Placas de metal 4, Tornillos 10, Componentes 2 | 30 |
+| Fusil de asalto (estación nv 3) | Acero forjado 9, Placas de metal 5, Tornillos 12, Componentes 3 | 34 |
+| Balas de fusil x10 (estación nv 3) | Lingote de cobre 2, Plomo 1, Pólvora 3 | 34 |
+| Balas de fusil x10 (estación nv 3) | Casquillos de fusil 10, Plomo 1, Pólvora 3 | 34 |
+| Rifle de cerrojo (estación nv 3) | Acero forjado 8, Tablón 3, Tornillos 8, Tarro de cristal 1 | 38 |
+| Balas de rifle x5 (estación nv 3) | Lingote de cobre 1, Plomo 1, Pólvora 3 | 38 |
+| Balas de rifle x5 (estación nv 3) | Casquillos de fusil 5, Plomo 1, Pólvora 3 | 38 |
 
 ## Mesa de costura
 | Resultado | Ingredientes | Nivel |
@@ -208,6 +234,10 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Chaleco táctico | Vale de La Atalaya 20 | 1 |
 | Hacha de hierro | Vale de La Atalaya 15 | 1 |
 | Pico de hierro | Vale de La Atalaya 15 | 1 |
+| Balas 9 mm x10 | Vale de La Atalaya 8 | 1 |
+| Cartuchos de escopeta x6 | Vale de La Atalaya 8 | 1 |
+| Flecha x6 | Vale de La Atalaya 3 | 1 |
+| Pistola 9 mm | Vale de La Atalaya 40 | 1 |
 
 ## Mecánicas
 - **Fuego propio** (cocina de campo y destilería): pestaña *Fuego* para echar troncos (1 min), carbón (3 min) o

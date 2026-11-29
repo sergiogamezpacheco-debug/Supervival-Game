@@ -658,6 +658,16 @@ func set_action(label: String, info: Dictionary = {}) -> void:
 	if it != null and it.has("dur"):
 		ring = float(it["dur"]) / maxf(float(DB.item(str(it["id"])).get("durability", 1)), 1.0)
 	action_button.set_ring(ring)
+	action_button.set_badge(ammo_text())
+
+
+## Balas del arma en la mano: "cargador/capacidad  en la mochila" (arcos: flechas que llevas).
+static func ammo_text() -> String:
+	if not GS.hand_ranged():
+		return ""
+	if GS.mag_size() <= 1:
+		return str(GS.mag() + GS.ammo_left())
+	return "%d/%d  %d" % [GS.mag(), GS.mag_size(), GS.ammo_left()]
 
 
 func _toggle(panel: Control) -> void:

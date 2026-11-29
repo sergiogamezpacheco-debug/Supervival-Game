@@ -9,6 +9,7 @@ var held := false
 var base_color := Color(0.95, 0.75, 0.25)
 var icon: Texture2D = null     # si hay icono se dibuja en vez del texto
 var ring := -1.0               # 0..1: estado del objeto en uso (borde); < 0 sin borde
+var badge := ""                # texto pequeño abajo (balas: cargador y mochila)
 var _touch := -1
 
 
@@ -31,6 +32,12 @@ func set_text(t: String) -> void:
 func set_icon(t: Texture2D) -> void:
 	if t != icon:
 		icon = t
+		queue_redraw()
+
+
+func set_badge(t: String) -> void:
+	if t != badge:
+		badge = t
 		queue_redraw()
 
 
@@ -85,6 +92,13 @@ func _draw() -> void:
 			draw_arc(c, r - 4.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(ring, 0.0, 1.0), 64, ring_color(ring), 7.0, true)
 		var s := r * 1.15 * (0.92 if held else 1.0)
 		draw_texture_rect(icon, Rect2(c - Vector2(s, s) / 2.0, Vector2(s, s)), false, Color(1, 1, 1, 1.0 if enabled else 0.55))
+		if badge != "":
+			var f := get_theme_default_font()
+			var bfs := 22
+			var bw := f.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, bfs).x + 20.0
+			var br := Rect2(c.x - bw / 2.0, c.y + r - 30.0, bw, 30.0)
+			draw_rect(br, Color(0.04, 0.04, 0.03, 0.88))
+			draw_string(f, Vector2(br.position.x + 10.0, br.position.y + 22.0), badge, HORIZONTAL_ALIGNMENT_LEFT, -1, bfs, Color("f3d27a"))
 		return
 	draw_circle(c, r, col)
 	draw_arc(c, r, 0, TAU, 48, Color(1, 1, 1, 0.8), 4.0, true)

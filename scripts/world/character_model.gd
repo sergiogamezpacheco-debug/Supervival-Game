@@ -1127,6 +1127,19 @@ func animate_crouch(amount: float) -> void:
 
 ## Golpe (0..1): ataque con arma de la librería, solo de cintura para arriba para
 ## poder golpear andando. Entra y sale mezclándose con la pose de antes.
+## Arma a distancia: brazos apuntando (de cintura para arriba), retroceso al disparar
+## (shot 0..1, < 0 sin disparo) y gesto de recargar (reload 0..1, < 0 sin recargar).
+func animate_aim(w: float, shot: float, reload: float) -> void:
+	if j.is_empty() or w <= 0.001:
+		return
+	if reload >= 0.0:
+		pose("Pistol_Reload", reload * clip_length("Pistol_Reload"), w, UPPER, false)
+		return
+	pose("Pistol_Aim_Neutral", 0.2, w, UPPER)
+	if shot >= 0.0:
+		pose("Pistol_Shoot", shot * clip_length("Pistol_Shoot"), w * (1.0 - shot), UPPER, false)
+
+
 func animate_swing(t: float) -> void:
 	if j.is_empty():
 		return

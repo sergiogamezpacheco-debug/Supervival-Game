@@ -508,9 +508,9 @@ func _spawn_creatures() -> void:
 						_respawns.append({"c": c, "t": left})
 
 
-func spawn_bag(pos: Vector3, items: Array, is_player: bool) -> Node3D:
+func spawn_bag(pos: Vector3, items: Array, is_player: bool, pile := false) -> Node3D:
 	var bag := BagScript.new()
-	bag.setup(items, is_player)
+	bag.setup(items, is_player, pile)
 	bag.position = Vector3(pos.x, 0, pos.z)
 	add_child(bag)
 	return bag
@@ -545,7 +545,15 @@ func _process(delta: float) -> void:
 		GS.mark(GS.STEP_TARGET)
 		var t := find_target()
 		player.target = t
-		hud.set_action("" if t == null else t.action_label(), player.action_info())
+		var label: String = "" if t == null else t.action_label()
+		if GS.hand_ranged() and (t == null or t.is_in_group("creature")):
+			if player.reload_t > 0.0:
+				label = "Recargando"
+			elif t == null and GS.can_reload():
+				label = "Recargar"
+			elif t != null:
+				label = "Disparar"
+		hud.set_action(label, player.action_info())
 		hud.set_status("Envenenado" if GS.poison > 0.0 else "")
 
 	if build_mode != "":
@@ -605,6 +613,7 @@ func health_line() -> String:
 
 func find_target() -> Node3D:
 	var reach := float(DB.bal("interact_range", 2.2))
+	var weapon_reach := float(GS.hand_data().get("reach", 0.0)) if GS.hand != null else 0.0   # lanza de acero: llega más lejos
 	var best: Node3D = null
 	var best_d := INF
 	var best_enemy: Node3D = null
@@ -622,6 +631,8 @@ func find_target() -> Node3D:
 			extra = float(node.data.get("radius", 0.0))
 		elif node is StaticBody3D:
 			extra = 0.8
+		if node.is_in_group("enemy"):
+			extra += weapon_reach
 		if d > reach + extra:
 			continue
 		if node.is_in_group("enemy"):
@@ -631,9 +642,9 @@ func find_target() -> Node3D:
 		elif d < best_d:
 			best_d = d
 			best = node
-	if best_enemy == null and GS.hand_throws():
-		# Con un molotov en la mano se apunta al enemigo más cercano a tiro
-		var rng := float(DB.bal("throw_range", 11.0))
+	if best_enemy == null and (GS.hand_throws() or GS.hand_ranged()):
+		# Con un molotov, un arco o un arma de fuego se apunta al enemigo más cercano a tiro
+		var rng := float(GS.hand_data().get("range", 10.0)) if GS.hand_ranged() else float(DB.bal("throw_range", 11.0))
 		for n in get_tree().get_nodes_in_group("enemy"):
 			var node := n as Node3D
 			if node == null or not node.is_inside_tree() or not node.visible or not node.can_interact():
@@ -664,6 +675,124 @@ func throw_at(t: Node3D) -> Node3D:
 	SFX.play("lanzar")
 	player.make_noise(float(DB.bal("noise_hit", 9.0)))
 	return f
+
+
+# ------------------------------------------------------------- disparar
+
+## Dispara el arma de la mano al objetivo. Devuelve "" si salió el tiro, o "jam" (encasquillada),
+## "empty" (cargador vacío) o "no". El daño de las balas es al momento; las flechas vuelan.
+func shoot(t: Node3D) -> String:
+	if not GS.hand_ranged() or t == null or not is_instance_valid(t):
+		return "no"
+	var d := GS.hand_data()
+	if GS.mag() <= 0:
+		return "empty"
+	if randf() < GS.jam_chance():
+		GS.message.emit("¡Se ha encasquillado!")
+		SFX.play("encasquillado")
+		return "jam"
+	GS.use_round()
+	var fwd := t.global_position - player.global_position
+	fwd.y = 0.0
+	var dist := fwd.length()
+	fwd = fwd.normalized() if dist > 0.01 else Vector3.FORWARD
+	var from := player.global_position + Vector3(0, 1.35, 0) + fwd * 0.55
+	var to := t.global_position + Vector3(0, 1.0, 0)
+	var dmg := GS.hand_damage() * float(d.get("pellets", 1))
+	if bool(d.get("falloff", false)):   # perdigones: de cerca todo, de lejos poco
+		dmg *= lerpf(1.0, float(DB.bal("shot_falloff_min", 0.35)), clampf(dist / maxf(float(d.get("range", 10.0)), 1.0), 0.0, 1.0))
+	var ammo := str(d.get("ammo", ""))
+	var arrow := ammo == "flecha" or ammo == "virote"
+	GS.wear_hand()
+	player.make_noise(float(d.get("noise", 20.0)) * (0.6 if player.crouching else 1.0))
+	if arrow:
+		SFX.play("arco")
+		var fly := _shot_line(from, to, true)
+		var ttime := clampf(dist / 30.0, 0.08, 0.5)
+		var tw := create_tween()
+		tw.tween_property(fly, "position", to, ttime).from(from)
+		tw.tween_callback(func():
+			fly.queue_free()
+			var hit_pos := to
+			if is_instance_valid(t):
+				hit_pos = t.global_position
+				_shot_hit(t, dmg)
+			if randf() < float(d.get("recover", 0.0)):
+				drop_pile(ammo, 1, hit_pos))
+	else:
+		SFX.play("disparo_escopeta" if d.has("pellets") else ("disparo_fusil" if float(d.get("range", 0)) >= 20.0 else "disparo"))
+		var line := _shot_line(from, to, false)
+		get_tree().create_timer(0.06).timeout.connect(line.queue_free)
+		_muzzle_flash(from)
+		_shot_hit(t, dmg)
+		if str(d.get("eject", "")) == "shot" and randf() < float(DB.bal("casing_keep", 0.85)):
+			drop_pile(str(d["casing"]), 1, player.global_position + fwd.cross(Vector3.UP) * 0.6)
+	return ""
+
+
+func _shot_hit(t: Node3D, dmg: float) -> void:
+	if t.has_method("hit_by_shot"):
+		t.hit_by_shot(dmg, player.global_position)
+	elif t.has_method("take_damage"):
+		t.take_damage(dmg)
+
+
+## Al recargar el revólver o la recortada caen los casquillos de los tiros hechos.
+func drop_spent() -> void:
+	if GS.hand == null:
+		return
+	var n := int(GS.hand.get("spent", 0))
+	GS.hand["spent"] = 0
+	var keep := 0
+	for i in n:
+		if randf() < float(DB.bal("casing_keep", 0.85)):
+			keep += 1
+	if keep > 0 and GS.hand_data().has("casing"):
+		drop_pile(str(GS.hand_data()["casing"]), keep, player.global_position + Vector3(0.5, 0, 0.3))
+
+
+## Deja en el suelo casquillos o flechas, juntándolos en el montón más cercano.
+func drop_pile(id: String, n: int, pos: Vector3) -> Node3D:
+	var r := float(DB.bal("pile_radius", 3.0))
+	for b in get_tree().get_nodes_in_group("pile"):
+		if is_instance_valid(b) and not b.is_queued_for_deletion() and Vector2(b.position.x - pos.x, b.position.z - pos.z).length() < r:
+			b.add_items(id, n)
+			return b
+	return spawn_bag(pos, [GS.make_item(id, n)], false, true)
+
+
+func _shot_line(from: Vector3, to: Vector3, arrow: bool) -> Node3D:
+	var m := MeshInstance3D.new()
+	var seg_len := from.distance_to(to)
+	var c := CylinderMesh.new()
+	c.top_radius = 0.015 if arrow else 0.02
+	c.bottom_radius = c.top_radius
+	c.height = 0.7 if arrow else seg_len
+	c.radial_segments = 4
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color("6b4a2b") if arrow else Color(1.0, 0.9, 0.55)
+	c.material = mat
+	m.mesh = c
+	add_child(m)
+	if arrow:
+		m.global_position = from
+	else:
+		m.global_position = (from + to) * 0.5
+	if from.distance_to(to) > 0.01:
+		m.look_at(to, Vector3.UP)
+		m.rotate_object_local(Vector3.RIGHT, PI / 2.0)
+	return m
+
+
+func _muzzle_flash(at: Vector3) -> void:
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.8, 0.45)
+	l.light_energy = 2.5
+	l.omni_range = 5.0
+	add_child(l)
+	l.global_position = at
+	get_tree().create_timer(0.05).timeout.connect(l.queue_free)
 
 
 func spawn_trap(pos: Vector3, uses: int, rot_y := 0.0) -> Node3D:
@@ -1215,7 +1344,7 @@ func _load_world(w: Dictionary) -> void:
 			it["qty"] = int(it["qty"])
 			if it.has("dur"):
 				it["dur"] = int(it["dur"])
-		spawn_bag(Vector3(float(pos[0]), 0, float(pos[1])), items, bool(b.get("player", false)))
+		spawn_bag(Vector3(float(pos[0]), 0, float(pos[1])), items, bool(b.get("player", false)), bool(b.get("pile", false)))
 	if base:
 		base.load_list(w.get("base", []))
 	for t in w.get("traps", []):

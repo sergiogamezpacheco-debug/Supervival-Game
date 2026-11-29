@@ -1,0 +1,73 @@
+# Armas, munición y duración
+
+Todo sale de `data/items.json` (armas y munición), `data/recipes.json` (banco de armas, horno y armero de La Atalaya)
+y `data/balance.json`. Código: `GS.hand_ranged/mag/reload_hand/use_round/jam_chance`, `world.shoot()`,
+`world.drop_pile()`, `player._update_ranged()`, modelos en `scripts/world/weapon_models.gd`.
+
+## Banco de armas (3 niveles, se mejora en su pestaña MEJORAR)
+
+| Nivel | Qué desbloquea | Mejora |
+|---|---|---|
+| 1 | Cuerpo a cuerpo elaborado | obra en 2 fases |
+| 2 | Arcos, ballesta, flechas y virotes | 4 acero, 8 tornillos, 4 cuerdas (nivel 14) |
+| 3 | Armas de fuego y munición | 8 acero, 6 placas de metal, 12 tornillos, 4 lingotes de cobre (nivel 22) |
+
+## Cuerpo a cuerpo
+
+| Arma | Daño | Duración | Especial |
+|---|---|---|---|
+| Cuchillo de combate | 26 | 120 | rápido (×0,7 entre golpes); golpe por sorpresa ×5 |
+| Maza con pinchos | 40 | 110 | empuja más |
+| Lanza de acero | 36 | 90 | +0,9 m de alcance |
+| Hacha de guerra | 48 | 80 | lenta (×1,35) |
+| Espada artesanal | 44 | 100 | algo más rápida (×0,9) |
+
+## A distancia
+
+Con un arma a distancia en la mano se apunta solo al enemigo más cercano dentro de su alcance; mantener
+pulsado dispara a su ritmo. El cargador va dentro del arma (`"mag"` en el objeto de la mano) y la munición
+suelta en la mochila. Al vaciarse recarga sola; sin nadie a tiro el botón dice RECARGAR.
+
+| Arma | Munición | Cargador | Daño | Alcance | Recarga | Ruido | Duración | Casquillos |
+|---|---|---|---|---|---|---|---|---|
+| Arco recurvo | flecha | 1 | 30 | 12 m | al momento | 3 m | 60 | flecha recuperable 60 % |
+| Arco compuesto | flecha | 1 | 42 | 15 m | al momento | 3 m | 90 | flecha 60 % |
+| Ballesta | virote | 1 | 60 | 16 m | 1,6 s | 4 m | 80 | virote 50 % |
+| Pistola 9 mm | 9 mm | 12 | 32 | 14 m | 1,4 s | 22 m | 300 | al disparar |
+| Revólver | 9 mm | 6 | 48 | 15 m | 2,2 s | 26 m | 350 | al recargar |
+| Escopeta recortada | cartucho | 2 | 16 × 7 | 6 m | 1,6 s | 30 m | 150 | al recargar |
+| Escopeta de corredera | cartucho | 6 | 14 × 6 | 9 m | 2,8 s | 30 m | 250 | al disparar |
+| Subfusil (ráfaga) | 9 mm | 25 | 18 | 13 m | 2,0 s | 26 m | 500 | al disparar |
+| Fusil de asalto (ráfaga) | fusil | 30 | 30 | 20 m | 2,4 s | 34 m | 600 | al disparar |
+| Rifle de cerrojo | rifle | 5 | 110 | 28 m | 3,0 s | 36 m | 300 | al disparar |
+
+- Escopetas: el daño baja con la distancia hasta el 35 % al límite de su alcance.
+- El blindaje del frente (acorazados) también para las balas.
+- El ruido atrae a los infectados de alrededor (agachado, un 40 % menos).
+
+## Munición y casquillos
+
+Cada disparo deja caer su casquillo (85 %, `casing_keep`) en un montón junto al jugador; los montones cercanos
+se juntan y se recogen como una bolsa. Revólver y recortada sueltan los casquillos al recargar.
+Las flechas y virotes quedan junto al objetivo según su probabilidad.
+
+| Munición | Nueva (banco de armas 3) | Con casquillos viejos |
+|---|---|---|
+| 10 balas 9 mm | 1 lingote de cobre, 1 plomo, 2 pólvora | 10 casquillos 9 mm, 1 plomo, 2 pólvora |
+| 6 cartuchos | 1 lingote de cobre, 2 plomo, 2 pólvora | 6 cartuchos vacíos, 2 plomo, 2 pólvora |
+| 10 balas de fusil | 2 lingotes de cobre, 1 plomo, 3 pólvora | 10 casquillos de fusil, 1 plomo, 3 pólvora |
+| 5 balas de rifle | 1 lingote de cobre, 1 plomo, 3 pólvora | 5 casquillos de fusil, 1 plomo, 3 pólvora |
+| 6 flechas | 2 troncos, 2 fibra, 2 clavos (nivel 2) | — |
+| 5 virotes | 2 troncos, 3 clavos (nivel 2) | — |
+
+Plomo: 3 de chatarra → 2 en el horno. Pólvora: carbón y azufre en el banco de armas.
+También se encuentran balas y casquillos en la base militar (armero, cajas, taquillas, camiones) y los soldados
+infectados sueltan algunos; el armero de La Atalaya vende balas, cartuchos, flechas y la pistola.
+
+## Duración
+
+- Cada golpe o disparo gasta 1 de duración; a 0 el arma se rompe.
+- Por debajo del 30 % (`jam_below`): las armas cuerpo a cuerpo pegan un 20 % menos (`worn_melee_mult`) y las de
+  fuego pueden encasquillarse (hasta un 15 % al final, `jam_max`), lo que hace perder 1,2 s sin gastar la bala.
+- Se reparan en el banco de armas (solo armas) o en el banco de trabajo, con parte de los materiales de su receta
+  según lo gastadas que estén.

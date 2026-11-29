@@ -279,6 +279,8 @@ static func player_mesh() -> Node3D:
 	return root
 
 
+const GUN_IN_HAND := Vector3(-2, 0, 0)   # armas a distancia: cañón hacia delante con la mano apuntando
+
 static func tool_mesh(item_id: String) -> Node3D:
 	var root := Node3D.new()
 	if item_id == "":
@@ -290,6 +292,15 @@ static func tool_mesh(item_id: String) -> Node3D:
 		root.add_child(part(cyl(0.035, 0.07, 0.12), Color(0.55, 0.75, 0.6, 0.6), Vector3(0, 0.32, 0)))
 		root.add_child(part(box(Vector3(0.1, 0.16, 0.05)), Color("e8dcc0"), Vector3(0.04, 0.42, 0)))
 		root.add_child(part(cyl(0.0, 0.05, 0.1), Color("ffb347"), Vector3(0.04, 0.54, 0), 3.0))
+		return root
+	if WeaponModels.has(item_id):
+		var wm := WeaponModels.build(item_id)
+		if WeaponModels.is_ranged(item_id):
+			wm.rotation_degrees = GUN_IN_HAND
+		else:
+			wm.position = Vector3(0, -0.15, -0.2)
+		root.add_child(wm)
+		root.rotation_degrees = Vector3(-60, 0, 0)
 		return root
 	root.add_child(part(cyl(0.04, 0.04, 0.9), Color("8b5a2b"), Vector3(0, 0, -0.2)))
 	match item_id:
@@ -332,6 +343,20 @@ static func zombie_mesh() -> Node3D:
 	root.get_child(3).rotation_degrees.x = 80
 	root.add_child(part(sphere(0.05), Color("ff3b30"), Vector3(0.09, 1.8, -0.22), 4.0))
 	root.add_child(part(sphere(0.05), Color("ff3b30"), Vector3(-0.09, 1.8, -0.22), 4.0))
+	return root
+
+
+## Montoncito de casquillos o flechas en el suelo.
+static func pile_mesh() -> Node3D:
+	var root := Node3D.new()
+	var brass := Color("c9a042")
+	for k in 7:
+		var a := float(k) * 2.1
+		var r := 0.08 + 0.05 * float(k % 3)
+		var m := part(cyl(0.025, 0.025, 0.09), brass if k % 3 != 2 else Color("8a6a3a"), Vector3(cos(a) * r, 0.03, sin(a) * r))
+		m.rotation_degrees = Vector3(90, a * 57.0, 0)
+		root.add_child(m)
+	root.add_child(part(cyl(0.22, 0.24, 0.015), Color(0, 0, 0, 0.25), Vector3(0, 0.005, 0)))
 	return root
 
 

@@ -748,6 +748,67 @@ func spend_hand() -> void:
 	inventory_changed.emit()
 
 
+# ------------------------------------------------------------ armas a distancia
+# El arma en la mano guarda su cargador en "mag" (balas metidas) y, en las que sueltan los
+# casquillos al recargar (revólver, recortada), los disparados en "spent". La munición suelta
+# va en la mochila; recargar la pasa al cargador. Ver docs/armas.md.
+
+func hand_ranged() -> bool:
+	return hand != null and bool(hand_data().get("ranged", false))
+
+
+func mag_size() -> int:
+	return int(hand_data().get("mag", 0)) if hand_ranged() else 0
+
+
+func mag() -> int:
+	return int(hand.get("mag", 0)) if hand_ranged() else 0
+
+
+func ammo_id() -> String:
+	return str(hand_data().get("ammo", "")) if hand_ranged() else ""
+
+
+func ammo_left() -> int:
+	return count(ammo_id()) if hand_ranged() else 0
+
+
+func can_reload() -> bool:
+	return hand_ranged() and mag() < mag_size() and ammo_left() > 0
+
+
+## Pasa munición de la mochila al cargador. Devuelve cuántas ha metido.
+func reload_hand() -> int:
+	if not can_reload():
+		return 0
+	var n := mini(mag_size() - mag(), ammo_left())
+	remove_item(ammo_id(), n)
+	hand["mag"] = mag() + n
+	inventory_changed.emit()
+	return n
+
+
+## Gasta una bala del cargador (y apunta el casquillo si cae al recargar). false si no quedaba.
+func use_round() -> bool:
+	if mag() <= 0:
+		return false
+	hand["mag"] = mag() - 1
+	if str(hand_data().get("eject", "")) == "reload":
+		hand["spent"] = int(hand.get("spent", 0)) + 1
+	return true
+
+
+## Probabilidad de que se encasquille: solo las armas de fuego gastadas (por debajo del 30 %).
+func jam_chance() -> float:
+	if not hand_ranged() or str(hand_data().get("casing", "")) == "" or not hand.has("dur"):
+		return 0.0
+	var frac := float(hand["dur"]) / maxf(float(hand_data().get("durability", 1)), 1.0)
+	var below := float(DB.bal("jam_below", 0.3))
+	if frac >= below:
+		return 0.0
+	return float(DB.bal("jam_max", 0.15)) * (1.0 - frac / below)
+
+
 func hand_data() -> Dictionary:
 	if hand == null:
 		return {}
@@ -798,6 +859,11 @@ func hand_damage() -> float:
 	var base := float(DB.bal("fist_damage", 6))
 	if not d.is_empty():
 		base = float(d.get("damage", base))
+		# arma cuerpo a cuerpo muy gastada (por debajo del 30 %): pega menos
+		if not bool(d.get("ranged", false)) and hand.has("dur") and float(hand["dur"]) < float(d.get("durability", 1)) * float(DB.bal("jam_below", 0.3)):
+			base *= float(DB.bal("worn_melee_mult", 0.8))
+	if bool(d.get("ranged", false)):
+		return base   # las balas no dependen de la fuerza
 	return base * (1.0 + float(physique["fuerza"]) * float(DB.bal("strength_damage_bonus", 0.4)))
 
 
@@ -982,7 +1048,7 @@ func hit(amount: float) -> void:
 ## Objetos gastados que se reparan en una estación: herramientas y armas en el
 ## banco de trabajo, ropa en la mesa de costura. Cada uno: {"where", "i"/"slot", "item"}.
 func damaged_items(station_id: String) -> Array:
-	var types := ["wear"] if station_id == "mesa_costura" else ["tool", "weapon"]
+	var types := ["wear"] if station_id == "mesa_costura" else (["weapon"] if station_id == "banco_armas" else ["tool", "weapon"])
 	var out: Array = []
 	var check := func(it, ref: Dictionary):
 		if it == null or not it.has("dur"):

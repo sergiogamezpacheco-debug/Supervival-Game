@@ -287,7 +287,7 @@ static func card_tab(r: Dictionary) -> String:
 			return c
 		"Mochilas":
 			return "Ropa"
-		"Trampas", "Explosivos":
+		"Trampas", "Explosivos", "Distancia", "De fuego", "Munición":
 			return "Armas"
 		"Medicinas", "Comida", "Platos", "Conservas", "Agua", "Medicamentos":
 			return "Curas y comida"

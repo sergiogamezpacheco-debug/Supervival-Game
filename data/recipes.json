@@ -319,7 +319,8 @@
       "carbon": 2,
       "azufre": 1
     },
-    "unlock": 20
+    "unlock": 20,
+    "cat": "Munición"
   },
   {
     "id": "tela_resistente",
@@ -1724,5 +1725,456 @@
     "cat": "Comprar",
     "trust_gain": 3,
     "trust": 15
+  },
+  {
+    "id": "cuchillo_combate",
+    "result": "cuchillo_combate",
+    "qty": 1,
+    "station": "banco_armas",
+    "level": 1,
+    "time": 20,
+    "cost": {
+      "acero": 1,
+      "cuero": 1
+    },
+    "unlock": 12,
+    "cat": "Armas"
+  },
+  {
+    "id": "maza_pinchos",
+    "result": "maza_pinchos",
+    "qty": 1,
+    "station": "banco_armas",
+    "level": 1,
+    "time": 25,
+    "cost": {
+      "lingote_hierro": 3,
+      "mango": 1,
+      "clavos": 8
+    },
+    "unlock": 13,
+    "cat": "Armas"
+  },
+  {
+    "id": "lanza_acero",
+    "result": "lanza_acero",
+    "qty": 1,
+    "station": "banco_armas",
+    "level": 1,
+    "time": 25,
+    "cost": {
+      "acero": 2,
+      "mango": 2,
+      "cuerda": 1
+    },
+    "unlock": 14,
+    "cat": "Armas"
+  },
+  {
+    "id": "hacha_guerra",
+    "result": "hacha_guerra",
+    "qty": 1,
+    "station": "banco_armas",
+    "level": 1,
+    "time": 35,
+    "cost": {
+      "acero": 3,
+      "mango": 1,
+      "cuero": 1
+    },
+    "unlock": 15,
+    "cat": "Armas"
+  },
+  {
+    "id": "espada",
+    "result": "espada",
+    "qty": 1,
+    "station": "banco_armas",
+    "level": 1,
+    "time": 45,
+    "cost": {
+      "acero": 4,
+      "cuero": 2
+    },
+    "unlock": 17,
+    "cat": "Armas"
+  },
+  {
+    "id": "arco_recurvo",
+    "result": "arco_recurvo",
+    "qty": 1,
+    "station": "banco_armas",
+    "level": 2,
+    "time": 30,
+    "cost": {
+      "tablon": 3,
+      "cuerda": 3,
+      "cuero": 1
+    },
+    "unlock": 14,
+    "cat": "Distancia"
+  },
+  {
+    "id": "flecha",
+    "result": "flecha",
+    "qty": 6,
+    "station": "banco_armas",
+    "level": 2,
+    "time": 10,
+    "cost": {
+      "madera": 2,
+      "fibra": 2,
+      "clavos": 2
+    },
+    "unlock": 14,
+    "cat": "Munición"
+  },
+  {
+    "id": "ballesta",
+    "result": "ballesta",
+    "qty": 1,
+    "station": "banco_armas",
+    "level": 2,
+    "time": 50,
+    "cost": {
+      "acero": 3,
+      "tablon": 3,
+      "cuerda": 2,
+      "tornillos": 6
+    },
+    "unlock": 18,
+    "cat": "Distancia"
+  },
+  {
+    "id": "virote",
+    "result": "virote",
+    "qty": 5,
+    "station": "banco_armas",
+    "level": 2,
+    "time": 10,
+    "cost": {
+      "madera": 2,
+      "clavos": 3
+    },
+    "unlock": 18,
+    "cat": "Munición"
+  },
+  {
+    "id": "arco_compuesto",
+    "result": "arco_compuesto",
+    "qty": 1,
+    "station": "banco_armas",
+    "level": 2,
+    "time": 45,
+    "cost": {
+      "acero": 2,
+      "tablon": 2,
+      "cuerda": 4,
+      "tornillos": 4
+    },
+    "unlock": 20,
+    "cat": "Distancia"
+  },
+  {
+    "id": "pistola",
+    "result": "pistola",
+    "qty": 1,
+    "station": "banco_armas",
+    "level": 3,
+    "time": 60,
+    "cost": {
+      "acero": 4,
+      "placa_metal": 2,
+      "tornillos": 6
+    },
+    "unlock": 22,
+    "cat": "De fuego"
+  },
+  {
+    "id": "bala_9mm",
+    "result": "bala_9mm",
+    "qty": 10,
+    "station": "banco_armas",
+    "level": 3,
+    "time": 20,
+    "cost": {
+      "lingote_cobre": 1,
+      "plomo": 1,
+      "polvora": 2
+    },
+    "unlock": 22,
+    "cat": "Munición"
+  },
+  {
+    "id": "recargar_9mm",
+    "result": "bala_9mm",
+    "qty": 10,
+    "station": "banco_armas",
+    "level": 3,
+    "time": 15,
+    "cost": {
+      "casquillo_pistola": 10,
+      "plomo": 1,
+      "polvora": 2
+    },
+    "unlock": 22,
+    "cat": "Munición"
+  },
+  {
+    "id": "revolver",
+    "result": "revolver",
+    "qty": 1,
+    "station": "banco_armas",
+    "level": 3,
+    "time": 70,
+    "cost": {
+      "acero": 5,
+      "tablon": 1,
+      "tornillos": 6
+    },
+    "unlock": 24,
+    "cat": "De fuego"
+  },
+  {
+    "id": "escopeta_recortada",
+    "result": "escopeta_recortada",
+    "qty": 1,
+    "station": "banco_armas",
+    "level": 3,
+    "time": 60,
+    "cost": {
+      "acero": 4,
+      "tablon": 2,
+      "tornillos": 4
+    },
+    "unlock": 25,
+    "cat": "De fuego"
+  },
+  {
+    "id": "cartucho",
+    "result": "cartucho",
+    "qty": 6,
+    "station": "banco_armas",
+    "level": 3,
+    "time": 20,
+    "cost": {
+      "lingote_cobre": 1,
+      "plomo": 2,
+      "polvora": 2
+    },
+    "unlock": 25,
+    "cat": "Munición"
+  },
+  {
+    "id": "recargar_cartucho",
+    "result": "cartucho",
+    "qty": 6,
+    "station": "banco_armas",
+    "level": 3,
+    "time": 15,
+    "cost": {
+      "cartucho_vacio": 6,
+      "plomo": 2,
+      "polvora": 2
+    },
+    "unlock": 25,
+    "cat": "Munición"
+  },
+  {
+    "id": "escopeta",
+    "result": "escopeta",
+    "qty": 1,
+    "station": "banco_armas",
+    "level": 3,
+    "time": 80,
+    "cost": {
+      "acero": 6,
+      "tablon": 2,
+      "tornillos": 8,
+      "placa_metal": 2
+    },
+    "unlock": 27,
+    "cat": "De fuego"
+  },
+  {
+    "id": "subfusil",
+    "result": "subfusil",
+    "qty": 1,
+    "station": "banco_armas",
+    "level": 3,
+    "time": 100,
+    "cost": {
+      "acero": 7,
+      "placa_metal": 4,
+      "tornillos": 10,
+      "componentes": 2
+    },
+    "unlock": 30,
+    "cat": "De fuego"
+  },
+  {
+    "id": "fusil_asalto",
+    "result": "fusil_asalto",
+    "qty": 1,
+    "station": "banco_armas",
+    "level": 3,
+    "time": 120,
+    "cost": {
+      "acero": 9,
+      "placa_metal": 5,
+      "tornillos": 12,
+      "componentes": 3
+    },
+    "unlock": 34,
+    "cat": "De fuego"
+  },
+  {
+    "id": "bala_fusil",
+    "result": "bala_fusil",
+    "qty": 10,
+    "station": "banco_armas",
+    "level": 3,
+    "time": 25,
+    "cost": {
+      "lingote_cobre": 2,
+      "plomo": 1,
+      "polvora": 3
+    },
+    "unlock": 34,
+    "cat": "Munición"
+  },
+  {
+    "id": "recargar_fusil",
+    "result": "bala_fusil",
+    "qty": 10,
+    "station": "banco_armas",
+    "level": 3,
+    "time": 20,
+    "cost": {
+      "casquillo_fusil": 10,
+      "plomo": 1,
+      "polvora": 3
+    },
+    "unlock": 34,
+    "cat": "Munición"
+  },
+  {
+    "id": "rifle_cerrojo",
+    "result": "rifle_cerrojo",
+    "qty": 1,
+    "station": "banco_armas",
+    "level": 3,
+    "time": 120,
+    "cost": {
+      "acero": 8,
+      "tablon": 3,
+      "tornillos": 8,
+      "tarro_cristal": 1
+    },
+    "unlock": 38,
+    "cat": "De fuego"
+  },
+  {
+    "id": "bala_rifle",
+    "result": "bala_rifle",
+    "qty": 5,
+    "station": "banco_armas",
+    "level": 3,
+    "time": 25,
+    "cost": {
+      "lingote_cobre": 1,
+      "plomo": 1,
+      "polvora": 3
+    },
+    "unlock": 38,
+    "cat": "Munición"
+  },
+  {
+    "id": "recargar_rifle",
+    "result": "bala_rifle",
+    "qty": 5,
+    "station": "banco_armas",
+    "level": 3,
+    "time": 20,
+    "cost": {
+      "casquillo_fusil": 5,
+      "plomo": 1,
+      "polvora": 3
+    },
+    "unlock": 38,
+    "cat": "Munición"
+  },
+  {
+    "id": "plomo",
+    "result": "plomo",
+    "qty": 2,
+    "station": "horno",
+    "level": 1,
+    "time": 20,
+    "cost": {
+      "chatarra": 3
+    },
+    "unlock": 20,
+    "cat": "Recursos"
+  },
+  {
+    "id": "comprar_bala_9mm",
+    "result": "bala_9mm",
+    "qty": 10,
+    "station": "puesto_armero",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "vale_atalaya": 8
+    },
+    "unlock": 1,
+    "cat": "Comprar",
+    "trust": 20,
+    "trust_gain": 1
+  },
+  {
+    "id": "comprar_cartucho",
+    "result": "cartucho",
+    "qty": 6,
+    "station": "puesto_armero",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "vale_atalaya": 8
+    },
+    "unlock": 1,
+    "cat": "Comprar",
+    "trust": 25,
+    "trust_gain": 1
+  },
+  {
+    "id": "comprar_flecha",
+    "result": "flecha",
+    "qty": 6,
+    "station": "puesto_armero",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "vale_atalaya": 3
+    },
+    "unlock": 1,
+    "cat": "Comprar",
+    "trust": 5,
+    "trust_gain": 1
+  },
+  {
+    "id": "comprar_pistola",
+    "result": "pistola",
+    "qty": 1,
+    "station": "puesto_armero",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "vale_atalaya": 40
+    },
+    "unlock": 1,
+    "cat": "Comprar",
+    "trust": 35,
+    "trust_gain": 1
   }
 ]

@@ -90,5 +90,12 @@
   "archer_damage": 40,
   "trust_max": 100,
   "water_shallow_speed": 0.7,
-  "water_deep_speed": 0.6
+  "water_deep_speed": 0.6,
+  "jam_below": 0.3,
+  "jam_max": 0.15,
+  "jam_time": 1.2,
+  "worn_melee_mult": 0.8,
+  "casing_keep": 0.85,
+  "shot_falloff_min": 0.35,
+  "pile_radius": 3.0
 }

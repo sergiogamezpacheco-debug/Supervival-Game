@@ -124,6 +124,12 @@
   `type: storage` con `"place"`, y se colocan desde la mochila (`world.place_furniture`, modo construir pagando el mueble).
   En `stations.json` llevan `"item"` (no salen en Estaciones; al desmontar vuelve el mueble entero) y `"storage"` (huecos).
   `station.is_chest()` = tiene `storage`. El antiguo taller `almacenamiento` ya no existe: `base.REMOVED` devuelve su coste.
+- Armas (`docs/armas.md`): banco de armas con 3 niveles (cuerpo a cuerpo / arcos / fuego). A distancia: `"ranged"`,
+  `"ammo"`, `"mag"`, `"reload"`, `"rate"`, `"range"`, `"pellets"`+`"falloff"`, `"noise"`, `"casing"`+`"eject"` (shot|reload),
+  `"recover"` (flechas). Cargador en `GS.hand["mag"]`; `world.shoot(t)` ("" / "jam" / "empty"), `world.drop_pile()` (montón
+  de casquillos = bolsa con `pile`), `player._update_ranged()` (apunta, dispara al mantener, recarga sola), animación
+  `CharacterModel.animate_aim` (clips Pistol_*). Modelos: `scripts/world/weapon_models.gd` (mano e iconos);
+  fotos con `tools/gun_shots.tscn` y `tools/character_sheet.tscn -- <dir> aim`.
 - Guardado: cada cambio en la mochila se guarda en <3 s (`world._dirty`) y también al perder el foco (Android cierra
   la app sin dar tiempo a PAUSED).
 - Reaparición lenta: `"respawn": [mín, máx]` (segundos reales) en un grupo de criaturas de `maps.json`; se guarda en

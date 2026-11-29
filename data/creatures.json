@@ -388,6 +388,14 @@
       "componentes": [
         0,
         1
+      ],
+      "bala_9mm": [
+        0,
+        6
+      ],
+      "casquillo_pistola": [
+        0,
+        8
       ]
     },
     "ability": "Chaleco y casco: de frente recibe un 30 % menos. Patrulla la base en grupos."

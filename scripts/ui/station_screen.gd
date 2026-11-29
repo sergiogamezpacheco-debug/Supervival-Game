@@ -16,7 +16,7 @@ const ROW_BG := Color(0.13, 0.12, 0.095, 0.84)
 const ROW_LINE := Color("4d4536")
 const PANEL_BG := Color(0.07, 0.065, 0.05, 0.8)
 const W := 1280.0
-const TAB_ORDER := ["Obra", "Comprar", "Vender", "Herramientas", "Armas", "Trampas", "Ropa", "Mochilas", "Platos", "Comida", "Conservas",
+const TAB_ORDER := ["Obra", "Comprar", "Vender", "Herramientas", "Armas", "Distancia", "De fuego", "Munición", "Trampas", "Ropa", "Mochilas", "Platos", "Comida", "Conservas",
 	"Medicamentos", "Medicinas", "Explosivos", "Alquimia", "Líquidos", "Circuitos", "Energía", "Dispositivos",
 	"Componentes", "Recursos", "Almacenamiento", "Baúles", "Estanterías", "Armarios", "Compost", "Residuos", "Suelo", "Combustible", "Agua", "Fuego", "Reparar", "Mejorar"]
 
@@ -424,7 +424,7 @@ func _all_entries() -> Array:
 		out.append({"kind": "upgrade", "tab": "Mejorar", "name": "Mejorar a nivel %d" % nl, "icon": "",
 			"cost": DB.station_level(station.id, nl).get("cost", {}),
 			"desc": ("Desbloquea: %s." % ", ".join(opens)) if not opens.is_empty() else str(DB.stations[station.id].get("desc", ""))})
-	if station.id == "banco_trabajo" or station.id == "mesa_costura":
+	if station.id in ["banco_trabajo", "banco_armas", "mesa_costura"]:
 		for ref in GS.damaged_items(station.id):
 			var it: Dictionary = ref["item"]
 			var mx := maxi(int(DB.item(str(it["id"])).get("durability", 1)), 1)

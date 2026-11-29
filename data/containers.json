@@ -1416,6 +1416,30 @@
           1
         ],
         "weight": 1
+      },
+      {
+        "id": "bala_9mm",
+        "qty": [
+          4,
+          10
+        ],
+        "weight": 3
+      },
+      {
+        "id": "cartucho",
+        "qty": [
+          2,
+          5
+        ],
+        "weight": 2
+      },
+      {
+        "id": "casquillo_fusil",
+        "qty": [
+          5,
+          15
+        ],
+        "weight": 2
       }
     ]
   },
@@ -1495,6 +1519,22 @@
           2
         ],
         "weight": 2
+      },
+      {
+        "id": "bala_9mm",
+        "qty": [
+          3,
+          8
+        ],
+        "weight": 2
+      },
+      {
+        "id": "casquillo_pistola",
+        "qty": [
+          5,
+          15
+        ],
+        "weight": 3
       }
     ]
   },
@@ -1548,6 +1588,46 @@
         "qty": [
           1,
           2
+        ],
+        "weight": 2
+      },
+      {
+        "id": "pistola",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 1
+      },
+      {
+        "id": "bala_9mm",
+        "qty": [
+          5,
+          12
+        ],
+        "weight": 3
+      },
+      {
+        "id": "cartucho",
+        "qty": [
+          3,
+          6
+        ],
+        "weight": 2
+      },
+      {
+        "id": "bala_fusil",
+        "qty": [
+          5,
+          15
+        ],
+        "weight": 1
+      },
+      {
+        "id": "flecha",
+        "qty": [
+          3,
+          8
         ],
         "weight": 2
       }
@@ -1682,6 +1762,22 @@
         "qty": [
           1,
           1
+        ],
+        "weight": 1
+      },
+      {
+        "id": "casquillo_fusil",
+        "qty": [
+          5,
+          20
+        ],
+        "weight": 2
+      },
+      {
+        "id": "bala_fusil",
+        "qty": [
+          3,
+          10
         ],
         "weight": 1
       }

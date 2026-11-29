@@ -1,4 +1,5 @@
 extends Node
+const CreatureScript := preload("res://scripts/world/creature.gd")
 ## Tests automáticos. Se ejecutan en GitHub Actions antes de compilar el APK:
 ##   godot --headless res://tests/test_runner.tscn
 ## Si algo falla, el proceso sale con código 1 y no se publica el APK.
@@ -55,6 +56,8 @@ func _ready() -> void:
 	await test_refugio_infectados()
 	print("== Vigilante de cuelgues y coche del Pedregal")
 	await test_vigilante()
+	print("== Armas: cuerpo a cuerpo, a distancia, munición y duración")
+	await test_armas()
 	print("== Niveles y peso")
 	await test_levels_weight()
 	await test_crafting_tree()
@@ -432,6 +435,158 @@ func test_marismas() -> void:
 	await _pframes(2)
 	check(w.water_depth(w.player.global_position) == 2 and w.player.terrain_mult < 0.7, "con el traje nadas por lo hondo, despacio")
 	check(DB.recipe("traje_buzo").get("station", "") == "mesa_costura", "el traje se cose en la mesa de costura")
+	w.queue_free()
+	await _frames(3)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+
+
+func test_armas() -> void:
+	# Datos: cada arma a distancia tiene munición que existe, cargador, alcance y duración
+	var bad := []
+	for id in DB.items:
+		var d: Dictionary = DB.items[id]
+		if bool(d.get("ranged", false)):
+			if not DB.items.has(str(d.get("ammo", ""))) or int(d.get("mag", 0)) < 1 or float(d.get("range", 0)) <= 0.0 or int(d.get("durability", 0)) <= 0:
+				bad.append(id)
+			if d.has("casing") and not DB.items.has(str(d["casing"])):
+				bad.append(id + ":casquillo")
+			if not FileAccess.file_exists("res://assets/icons/items/%s.png" % id):
+				bad.append(id + ":icono")
+	check(bad.is_empty(), "armas a distancia con munición, cargador, alcance, duración e icono (%s)" % str(bad))
+	var guns := ["arco_recurvo", "arco_compuesto", "ballesta", "pistola", "revolver", "escopeta_recortada", "escopeta", "subfusil", "fusil_asalto", "rifle_cerrojo"]
+	var melee := ["cuchillo_combate", "maza_pinchos", "lanza_acero", "hacha_guerra", "espada"]
+	var lv_ok := true
+	for g in guns + melee:
+		var r := DB.recipe(g)
+		if str(r.get("station", "")) != "banco_armas":
+			lv_ok = false
+		elif g in melee and int(r.get("level", 1)) != 1 or g.begins_with("arco") and int(r.get("level", 1)) != 2 or g in ["pistola", "fusil_asalto", "rifle_cerrojo"] and int(r.get("level", 1)) != 3:
+			lv_ok = false
+	check(lv_ok and (DB.stations["banco_armas"]["levels"] as Array).size() == 3, "banco de armas: nivel 1 cuerpo a cuerpo, 2 arcos y ballesta, 3 armas de fuego")
+	for pair in [["recargar_9mm", "casquillo_pistola"], ["recargar_cartucho", "cartucho_vacio"], ["recargar_fusil", "casquillo_fusil"], ["recargar_rifle", "casquillo_fusil"]]:
+		check(DB.recipe(pair[0]).get("cost", {}).has(pair[1]), "la munición se recarga con casquillos viejos (%s)" % pair[0])
+	check(str(DB.recipe("plomo").get("station", "")) == "horno", "el plomo se funde en el horno")
+
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	var w := await _new_world()
+	for c in get_tree().get_nodes_in_group("creature"):
+		c.queue_free()
+	await _frames(2)
+	var keep_bal: Dictionary = DB.balance.duplicate()
+	DB.balance["casing_keep"] = 1.0
+	var p: Node3D = w.player
+	p.global_position = Vector3(4, 0, 6)
+	p.reset_physics_interpolation()
+	var z := CreatureScript.new()
+	z.setup("infectado")
+	z.data = z.data.duplicate()
+	z.data["speed"] = 0.0
+	w.add_child(z)
+	z.global_position = p.global_position + Vector3(0, 0, -6)
+	z.hp = 500.0
+	await _pframes(2)
+	# Pistola: alcance, daño, casquillo al suelo, ruido y desgaste
+	GS.hand = GS.make_item("pistola")
+	GS.hand["mag"] = 2
+	GS.add_item("bala_9mm", 5)
+	check(w.find_target() == z, "con la pistola apuntas al infectado a 6 m")
+	check(w.hud.ammo_text() == "2/12  5", "el botón enseña el cargador y las balas (%s)" % w.hud.ammo_text())
+	var dur0 := int(GS.hand["dur"])
+	var r1: String = w.shoot(z)
+	check(r1 == "" and is_equal_approx(z.hp, 500.0 - 32.0) and GS.mag() == 1, "disparar quita su daño y gasta una bala (vida %.0f)" % z.hp)
+	check(int(GS.hand["dur"]) == dur0 - 1 and p.noise_radius() >= 20.0, "cada disparo gasta duración y hace mucho ruido")
+	var piles := get_tree().get_nodes_in_group("pile")
+	check(piles.size() == 1 and str(piles[0].items[0]["id"]) == "casquillo_pistola", "el casquillo cae al suelo")
+	w.shoot(z)
+	check(get_tree().get_nodes_in_group("pile").size() == 1 and int(piles[0].items[0]["qty"]) == 2, "los casquillos se juntan en un montón")
+	check(w.shoot(z) == "empty", "sin balas en el cargador no dispara")
+	p.start_reload()
+	check(p.reload_t > 1.0, "recargar lleva su tiempo")
+	p.reload_t = 0.01
+	await _pframes(3)
+	check(GS.mag() == 5 and GS.count("bala_9mm") == 0, "al recargar pasan las balas de la mochila al cargador (%d)" % GS.mag())
+	piles[0].interact(p)
+	check(GS.count("casquillo_pistola") == 2, "los casquillos se recogen del suelo")
+	# Encasquillarse: solo con el arma muy gastada
+	GS.hand["dur"] = 1
+	DB.balance["jam_max"] = 1.0
+	check(GS.jam_chance() > 0.9 and w.shoot(z) == "jam" and GS.mag() == 5, "un arma de fuego muy gastada se encasquilla (no gasta la bala)")
+	DB.balance["jam_max"] = 0.15
+	GS.hand["dur"] = 300
+	check(GS.jam_chance() == 0.0, "y nueva no se encasquilla")
+	# Revólver: los casquillos caen al recargar
+	for b in get_tree().get_nodes_in_group("pile"):
+		b.queue_free()
+	await _frames(1)
+	GS.hand = GS.make_item("revolver")
+	GS.hand["mag"] = 6
+	GS.add_item("bala_9mm", 6)
+	w.shoot(z)
+	w.shoot(z)
+	check(get_tree().get_nodes_in_group("pile").is_empty() and int(GS.hand.get("spent", 0)) == 2, "el revólver guarda los casquillos en el tambor")
+	p.start_reload()
+	p.reload_t = 0.01
+	await _pframes(3)
+	var rp := get_tree().get_nodes_in_group("pile")
+	check(rp.size() == 1 and int(rp[0].items[0]["qty"]) == 2 and GS.mag() == 6, "y caen al recargar")
+	# Escopeta: de cerca hace mucho más daño que de lejos
+	GS.hand = GS.make_item("escopeta")
+	GS.hand["mag"] = 6
+	z.hp = 500.0
+	z.global_position = p.global_position + Vector3(0, 0, -1.5)
+	w.shoot(z)
+	var near := 500.0 - z.hp
+	z.hp = 500.0
+	z.global_position = p.global_position + Vector3(0, 0, -8.5)
+	w.shoot(z)
+	var far := 500.0 - z.hp
+	check(near > far * 2.0 and near > 70.0, "la escopeta de cerca pega mucho más (%.0f frente a %.0f)" % [near, far])
+	# Arco: la flecha vuela y se puede recuperar
+	for b in get_tree().get_nodes_in_group("pile"):
+		b.queue_free()
+	GS.hand = GS.make_item("arco_recurvo")
+	GS.hand["mag"] = 1
+	GS.add_item("flecha", 3)
+	var keep_rec: float = DB.items["arco_recurvo"]["recover"]
+	DB.items["arco_recurvo"]["recover"] = 1.0
+	z.hp = 500.0
+	z.global_position = p.global_position + Vector3(0, 0, -6)
+	w.shoot(z)
+	check(is_equal_approx(z.hp, 500.0), "la flecha tarda en llegar")
+	await get_tree().create_timer(0.6).timeout
+	check(is_equal_approx(z.hp, 470.0), "y al llegar hace su daño (vida %.0f)" % z.hp)
+	var ap := get_tree().get_nodes_in_group("pile")
+	check(ap.size() == 1 and str(ap[0].items[0]["id"]) == "flecha" and ap[0].global_position.distance_to(z.global_position) < 1.0, "la flecha queda en el suelo junto al objetivo para recogerla")
+	DB.items["arco_recurvo"]["recover"] = keep_rec
+	p.start_reload()
+	check(GS.mag() == 1 and GS.count("flecha") == 2, "el arco se carga al momento con otra flecha")
+	# Cuerpo a cuerpo: lanza de acero llega más lejos; cuchillo, golpe por sorpresa enorme
+	GS.hand = GS.make_item("lanza_acero")
+	z.global_position = p.global_position + Vector3(0, 0, -2.9)
+	check(w.find_target() == z, "la lanza de acero alcanza a 2,9 m")
+	GS.hand = GS.make_item("garrote")
+	check(w.find_target() != z, "el garrote no")
+	GS.hand = GS.make_item("cuchillo_combate")
+	z.global_position = p.global_position + Vector3(0, 0, -1.2)
+	z.hp = 500.0
+	z.aware = false
+	z.provoked = 0.0
+	p.crouching = true
+	z.interact(p)
+	var sneak_dmg := 500.0 - z.hp
+	p.crouching = false
+	check(sneak_dmg >= GS.hand_damage() * 4.5, "el cuchillo por sorpresa hace x5 (%.0f)" % sneak_dmg)
+	GS.hand["dur"] = 10
+	var worn := GS.hand_damage()
+	GS.hand["dur"] = 120
+	check(worn < GS.hand_damage(), "un arma cuerpo a cuerpo muy gastada pega menos")
+	# Reparar en el banco de armas: solo armas
+	GS.hand["dur"] = 50
+	var dmg_list := GS.damaged_items("banco_armas")
+	check(dmg_list.size() >= 1 and dmg_list.all(func(ref): return str(DB.item(str(ref["item"]["id"])).get("type", "")) == "weapon"), "el banco de armas repara armas")
+	DB.balance = keep_bal
+	z.queue_free()
 	w.queue_free()
 	await _frames(3)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
@@ -1694,6 +1849,9 @@ func test_crafting_tree() -> void:
 	for r in DB.recipes:
 		made[str(r["result"])] = true
 	var loot := ["tela", "piel", "chatarra", "carne_cruda", "baya", "seta", "azufre", "mochila", "mochila_excursion"]
+	for id in DB.items:   # casquillos: los sueltan las armas al disparar
+		if bool(DB.items[id].get("ranged", false)) and DB.items[id].has("casing"):
+			loot.append(str(DB.items[id]["casing"]))
 	var bad := []
 	for r in DB.recipes:
 		for id in r["cost"]:
