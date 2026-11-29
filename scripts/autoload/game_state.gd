@@ -167,6 +167,13 @@ func keep_hang_log() -> String:
 	return ""
 
 
+## Suavizado de bordes (MSAA): en el móvil con OpenGL (Compatibility) se apaga siempre. En el Adreno 735 del
+## usuario dejaba la imagen congelada aunque el juego siguiera; con la calidad BAJO (sin MSAA) dejó de pasar.
+func msaa(want: int, mobile_gl := -1) -> int:
+	var m := (OS.has_feature("mobile") and RenderingServer.get_current_rendering_method() == "gl_compatibility") if mobile_gl < 0 else mobile_gl == 1
+	return Viewport.MSAA_DISABLED if m else want
+
+
 func loaded() -> void:
 	loading = false
 	step = STEP_FRAME

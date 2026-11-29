@@ -839,9 +839,9 @@ static func write_renderer(r: String) -> void:
 
 static func graphics_line() -> String:
 	var s: Dictionary = SFX.settings
-	return "gráficos: %s (%s) · calidad %s · sombras %s · resolución %d%% · minimapa %s · límite %s fps" % [
+	return "gráficos: %s (%s) · calidad %s · MSAA %s · sombras %s · resolución %d%% · minimapa %s · límite %s fps" % [
 		RenderingServer.get_current_rendering_method(), RenderingServer.get_current_rendering_driver_name(),
-		str(s.get("quality", "medio")), "sí" if s.get("shadows", true) else "no", int(float(s.get("render_scale", 1.0)) * 100),
+		str(s.get("quality", "medio")), "no" if str(s.get("quality", "medio")) == "bajo" or GS.msaa(Viewport.MSAA_4X) == Viewport.MSAA_DISABLED else "sí", "sí" if s.get("shadows", true) else "no", int(float(s.get("render_scale", 1.0)) * 100),
 		"sí" if s.get("minimap", true) else "no", str(s.get("fps", 60))]
 
 
@@ -852,7 +852,7 @@ static func apply_graphics(w: Node3D) -> void:
 	if w == null or not is_instance_valid(w) or not w.is_inside_tree():
 		return
 	var vp := w.get_viewport()
-	vp.msaa_3d = Viewport.MSAA_DISABLED if q == "bajo" else (Viewport.MSAA_2X if q == "medio" else Viewport.MSAA_4X)
+	vp.msaa_3d = GS.msaa(Viewport.MSAA_DISABLED if q == "bajo" else (Viewport.MSAA_2X if q == "medio" else Viewport.MSAA_4X))
 	vp.scaling_3d_scale = clampf(float(s.get("render_scale", 1.0)), 0.5, 1.0)
 	if w.get("_sun"):
 		w._sun.shadow_enabled = bool(s.get("shadows", true)) and q != "bajo"

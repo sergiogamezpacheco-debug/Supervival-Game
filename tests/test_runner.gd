@@ -2805,6 +2805,8 @@ func test_dodge_audio() -> void:
 	st.controls["log"].pressed.emit()
 	check(st._log.visible and st._log_body.text.length() > 0, "Ajustes: se puede ver el registro de errores")
 	check(st.graphics_line().begins_with("gráficos: gl_compatibility"), "el registro apunta el motor y los ajustes gráficos")
+	check(GS.msaa(Viewport.MSAA_4X, 1) == Viewport.MSAA_DISABLED and GS.msaa(Viewport.MSAA_4X, 0) == Viewport.MSAA_4X, "en el móvil con OpenGL nunca se usa MSAA (congelaba la imagen en el Adreno)")
+	check(int(ProjectSettings.get_setting("rendering/anti_aliasing/quality/msaa_3d", 1)) == 0, "y tampoco al arrancar")
 	st.write_renderer("vulkan")
 	check(FileAccess.get_file_as_string(st.OVERRIDE).contains('rendering_method.mobile="mobile"') and str(ProjectSettings.get_setting("application/config/project_settings_override")) == st.OVERRIDE, "elegir Vulkan deja el cambio listo para el próximo arranque")
 	st.write_renderer("opengl")

@@ -218,7 +218,7 @@ func _build_left() -> void:
 	_vp = SubViewport.new()
 	_vp.own_world_3d = true
 	_vp.transparent_bg = true
-	_vp.msaa_3d = Viewport.MSAA_2X
+	_vp.msaa_3d = GS.msaa(Viewport.MSAA_2X)
 	view.add_child(_vp)
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
