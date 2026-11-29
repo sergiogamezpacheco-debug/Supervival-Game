@@ -1,5 +1,5 @@
 {
-  "_doc": "Misiones de los poblados. type fetch: recoger 'item' en 'place' (route+poi+offset o map+pos) y traerlo; type bring: entregar 'items' de la mochila. reward: objetos (monedas incluidas); trust: confianza ganada; min_trust: la que hace falta; repeat: segundos hasta poder repetirla (0 = una vez).",
+  "_doc": "Misiones de los poblados. type fetch: recoger 'item' en 'place' (route+poi+offset o map+pos) y traerlo; type bring: entregar 'items' de la mochila. reward: objetos (monedas incluidas); trust: confianza ganada; min_trust: la que hace falta; repeat: segundos hasta poder repetirla (0 = una vez). map_pos: dónde se marca en el mapa en papel (0-1 del mapa entero, como world_map.json).",
   "medicinas_gasolinera": {
     "giver": "ines",
     "town": "atalaya",
@@ -22,7 +22,11 @@
     },
     "trust": 6,
     "min_trust": 0,
-    "repeat": 0
+    "repeat": 0,
+    "map_pos": [
+      0.325,
+      0.545
+    ]
   },
   "fotos_familia": {
     "giver": "rosa",
@@ -46,7 +50,11 @@
     },
     "trust": 5,
     "min_trust": 0,
-    "repeat": 0
+    "repeat": 0,
+    "map_pos": [
+      0.71,
+      0.255
+    ]
   },
   "lena_invierno": {
     "giver": "bruno",
@@ -102,7 +110,11 @@
     },
     "trust": 8,
     "min_trust": 5,
-    "repeat": 0
+    "repeat": 0,
+    "map_pos": [
+      0.235,
+      0.42
+    ]
   },
   "radio_pescador": {
     "giver": "ruiz",
@@ -125,7 +137,11 @@
     },
     "trust": 10,
     "min_trust": 15,
-    "repeat": 0
+    "repeat": 0,
+    "map_pos": [
+      0.85,
+      0.5
+    ]
   },
   "empalizada_lider": {
     "giver": "lider",

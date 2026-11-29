@@ -87,6 +87,9 @@ var _map_name: Label
 var _map_level: Label
 var map_buttons: Dictionary = {}
 var _map_info: Label
+var _map_missions: VBoxContainer   # apartado «Misiones» de la ficha de la zona
+var _map_seals: Control            # sellos rojos de las misiones en curso sobre el papel
+var _mission_panel: Control        # ficha de una misión (se abre desde el mapa)
 var _map_travel: Button
 var _map_walk: Button
 var _map_selected := ""
@@ -700,14 +703,14 @@ func _toggle(panel: Control) -> void:
 
 
 func close_panels() -> void:
-	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel]:
+	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel]:
 		if p:
 			p.visible = false
 	station = null
 
 
 func any_panel_open() -> bool:
-	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel]:
+	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel]:
 		if p and p.visible:
 			return true
 	return false
@@ -726,8 +729,8 @@ func show_death(v: bool) -> void:
 func _process(delta: float) -> void:
 	GS.mark(GS.STEP_UI)
 	var open_now := ""
-	var panels := [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel]
-	var names := ["mochila", "fabricar", "construir", "estación", "cofre", "mapa", "gimnasio", "ajustes", "niveles", "hablar"]
+	var panels := [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel]
+	var names := ["mochila", "fabricar", "construir", "estación", "cofre", "mapa", "gimnasio", "ajustes", "niveles", "hablar", "misión"]
 	for k in panels.size():
 		if panels[k] and panels[k].visible:
 			open_now = names[k]
@@ -1360,6 +1363,10 @@ func _build_map_panel() -> void:
 	_map_marks.size = MAP_SIZE
 	_map_marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_map_area.add_child(_map_marks)
+	_map_seals = Control.new()
+	_map_seals.size = MAP_SIZE
+	_map_seals.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_map_area.add_child(_map_seals)
 
 	# Ficha de la zona: una hoja de cuaderno a la derecha
 	var note := PanelContainer.new()
@@ -1388,10 +1395,18 @@ func _build_map_panel() -> void:
 	v.add_child(_map_level)
 	_map_info = Label.new()
 	_map_info.autowrap_mode = TextServer.AUTOWRAP_WORD
-	_map_info.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_map_info.add_theme_font_size_override("font_size", 19)
+	_map_info.add_theme_font_size_override("font_size", 18)
 	_map_info.add_theme_color_override("font_color", Color("3d3222"))
 	v.add_child(_map_info)
+	# debajo de «Estás aquí»: las misiones de esa zona (se tocan para ver la ficha)
+	var ms := ScrollContainer.new()
+	ms.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	ms.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(ms)
+	_map_missions = VBoxContainer.new()
+	_map_missions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_map_missions.add_theme_constant_override("separation", 4)
+	ms.add_child(_map_missions)
 	_map_travel = Button.new()
 	_map_travel.text = "Viajar"
 	_map_travel.custom_minimum_size = Vector2(0, 62)
@@ -1505,6 +1520,7 @@ func _refresh_map() -> void:
 		b.pressed.connect(func(): _select_map(mid))
 		_map_marks.add_child(b)
 		map_buttons[id] = b
+	_refresh_map_seals()
 	if _map_selected == "" or not map_buttons.has(_map_selected):
 		_select_map(here_id)
 	else:
@@ -1571,6 +1587,7 @@ func _update_map_info() -> void:
 	_map_walk.visible = walk
 	_map_info.text = txt
 	_map_travel.disabled = not can
+	_refresh_map_missions()
 
 
 # ------------------------------------------------------------- hablar (misiones)
@@ -1721,3 +1738,398 @@ func _giver_name(m: Dictionary) -> String:
 		if str(n.get("id", "")) == str(m.get("giver", "")):
 			return str(n.get("name", m.get("giver", "")))
 	return str(m.get("giver", ""))
+
+
+# ------------------------------------------------------- misiones en el mapa
+
+const SEAL_RED := Color("8c1c12")
+const SEAL_PAPER := Color("e8d6b0")
+
+
+## Sello rojo de misión (círculo con «!»): en la ficha de la zona, sobre el papel y en la ficha de la misión.
+func _seal(size: float) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(size, size)
+	c.size = Vector2(size, size)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func():
+		var r := size / 2.0
+		c.draw_circle(Vector2(r, r), r, SEAL_RED)
+		c.draw_arc(Vector2(r, r), r - maxf(2.0, size * 0.09), 0, TAU, 24, SEAL_PAPER, maxf(1.5, size * 0.06), true)
+		c.draw_rect(Rect2(r - size * 0.075, r * 0.45, size * 0.15, r * 0.75), SEAL_PAPER)
+		c.draw_circle(Vector2(r, r * 1.5), size * 0.09, SEAL_PAPER))
+	return c
+
+
+## Zona del mapa donde está el objetivo de una misión ("" si no tiene sitio): la zona o los dos
+## extremos del camino.
+func _mission_zones(id: String) -> Array:
+	var m: Dictionary = DB.missions.get(id, {})
+	var place: Dictionary = m.get("place", {})
+	if place.has("map"):
+		return [str(place["map"])]
+	if place.has("route") and DB.routes.has(str(place["route"])):
+		var r: Dictionary = DB.routes[str(place["route"])]
+		return [str(r.get("from", "")), str(r.get("to", ""))]
+	return []
+
+
+## Misiones de una zona: las que dan sus vecinos y las que tienes en curso con el objetivo allí.
+func missions_for_zone(zone: String) -> Array:
+	var out: Array = []
+	for id in DB.missions:
+		if id.begins_with("_"):
+			continue
+		var m: Dictionary = DB.missions[id]
+		var st := GS.mission_state(id)
+		if str(m.get("town", "")) == zone:
+			out.append(id)
+		elif (st == "active" or st == "ready") and zone in _mission_zones(id):
+			out.append(id)
+	return out
+
+
+func _refresh_map_missions() -> void:
+	if _map_missions == null:
+		return
+	for c in _map_missions.get_children():
+		_map_missions.remove_child(c)
+		c.queue_free()
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	head.add_child(_seal(26))
+	var hl := Label.new()
+	hl.text = "Misiones"
+	hl.add_theme_font_size_override("font_size", 22)
+	hl.add_theme_color_override("font_color", MAP_INK)
+	head.add_child(hl)
+	_map_missions.add_child(head)
+	var line := ColorRect.new()
+	line.color = Color(MAP_INK, 0.5)
+	line.custom_minimum_size = Vector2(0, 2)
+	_map_missions.add_child(line)
+	var ids := missions_for_zone(_map_selected)
+	var done := 0
+	var shown := 0
+	# primero las que llevas en curso (tarjeta), luego el resto (una línea)
+	ids.sort_custom(func(a, b): return _mission_order(a) < _mission_order(b))
+	for id in ids:
+		var st := GS.mission_state(id)
+		if st == "done":
+			done += 1
+			continue
+		_map_missions.add_child(_mission_entry(id, st))
+		shown += 1
+	if shown == 0:
+		var none := Label.new()
+		none.text = "No hay misiones aquí." if done == 0 else "Ya no queda nada por hacer aquí."
+		none.add_theme_font_size_override("font_size", 16)
+		none.add_theme_color_override("font_color", Color("5a4a32"))
+		_map_missions.add_child(none)
+	if done > 0:
+		var dl := Label.new()
+		dl.text = "Cumplidas: %d" % done
+		dl.add_theme_font_size_override("font_size", 15)
+		dl.add_theme_color_override("font_color", Color("3f7d3a"))
+		_map_missions.add_child(dl)
+
+
+func _mission_order(id: String) -> int:
+	return {"ready": 0, "active": 1, "available": 2, "cooldown": 3, "locked": 4}.get(GS.mission_state(id), 5)
+
+
+const MAP_MISSION_STATE := {"available": "Nueva", "locked": "Falta confianza", "cooldown": "Más tarde",
+	"active": "En curso", "ready": "Para entregar"}
+
+
+## Una misión en la ficha de la zona: en curso, tarjeta con su icono; si no, una línea con el estado.
+func _mission_entry(id: String, st: String) -> Button:
+	var m: Dictionary = DB.missions[id]
+	var b := Button.new()
+	b.name = "Mision_" + id
+	b.focus_mode = Control.FOCUS_NONE
+	var bs := StyleBoxFlat.new()
+	var active := st == "active" or st == "ready"
+	bs.bg_color = Color("dcc595") if active else Color(0, 0, 0, 0)
+	bs.border_color = SEAL_RED if active else Color(0, 0, 0, 0)
+	bs.set_border_width_all(2)
+	bs.set_corner_radius_all(6)
+	for k in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(k, bs)
+	b.pressed.connect(func(): open_mission_sheet(id))
+	var row := HBoxContainer.new()
+	row.position = Vector2(6, 4)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 8)
+	b.add_child(row)
+	var col := VBoxContainer.new()
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_theme_constant_override("separation", -3)
+	var title := Label.new()
+	title.text = str(m.get("title", id))
+	title.add_theme_font_size_override("font_size", 16 if active else 14)
+	title.add_theme_color_override("font_color", MAP_INK)
+	title.custom_minimum_size.x = 172 if active else 162
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD if active else TextServer.AUTOWRAP_OFF
+	if not active:
+		title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		title.size.x = 162
+	col.add_child(title)
+	if active:
+		var ic := TextureRect.new()
+		ic.texture = DB.item_icon(_mission_icon(id))
+		ic.custom_minimum_size = Vector2(46, 46)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(ic)
+		var sub := Label.new()
+		sub.text = "%s · %s" % [_giver_name(m).split(",")[0], MAP_MISSION_STATE[st]]
+		sub.add_theme_font_size_override("font_size", 13)
+		sub.add_theme_color_override("font_color", Color("5a4a32"))
+		col.add_child(sub)
+		var more := Label.new()
+		more.text = "Toca para ver los detalles  ›"
+		more.add_theme_font_size_override("font_size", 13)
+		more.add_theme_color_override("font_color", SEAL_RED)
+		col.add_child(more)
+		row.add_child(col)
+		b.custom_minimum_size = Vector2(236, 30 + 18 * 2 + (18 if title.text.length() > 20 else 0))
+	else:
+		row.add_child(col)
+		var stl := Label.new()
+		stl.text = MAP_MISSION_STATE.get(st, "")
+		stl.add_theme_font_size_override("font_size", 13)
+		stl.add_theme_color_override("font_color", SEAL_RED if st == "available" else Color("7a6a50"))
+		row.add_child(stl)
+		b.custom_minimum_size = Vector2(236, 28)
+	return b
+
+
+## Icono de la misión: lo que hay que traer.
+func _mission_icon(id: String) -> String:
+	var need := GS.mission_needs(id)
+	return str(need.keys()[0]) if not need.is_empty() else "vale_atalaya"
+
+
+## Sobre el papel: sello rojo en el sitio de cada misión en curso.
+func _refresh_map_seals() -> void:
+	if _map_seals == null:
+		return
+	for c in _map_seals.get_children():
+		_map_seals.remove_child(c)
+		c.queue_free()
+	var v: Rect2 = MAP_VIEWS[clampi(GS.map_pieces, 1, 3)]
+	for id in GS.active_missions():
+		var mp: Array = DB.missions[id].get("map_pos", [])
+		if mp.size() != 2:
+			continue
+		var n := Vector2(float(mp[0]), float(mp[1]))
+		if not v.has_point(n):
+			continue   # aún no tienes ese trozo del mapa
+		var seal := _seal(34)
+		seal.name = "Sello_" + id
+		seal.position = (n - v.position) / v.size * MAP_SIZE - Vector2(17, 40)
+		_map_seals.add_child(seal)
+
+
+## Ficha de una misión: mesa de madera y hoja de papel, como el mapa.
+func open_mission_sheet(id: String) -> void:
+	if _mission_panel:
+		_root.remove_child(_mission_panel)
+		_mission_panel.queue_free()
+	var m: Dictionary = DB.missions[id]
+	var st := GS.mission_state(id)
+	var root := Control.new()
+	root.name = "FichaMision"
+	root.set_meta("mission", id)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_STOP
+	_root.add_child(root)
+	_mission_panel = root
+	var bg := ColorRect.new()
+	bg.color = Color("2b1d13")
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(bg)
+	var sheet := PanelContainer.new()
+	var ss := StyleBoxFlat.new()
+	ss.bg_color = SEAL_PAPER
+	ss.border_color = MAP_INK
+	ss.set_border_width_all(3)
+	ss.set_content_margin_all(24)
+	ss.shadow_color = Color(0, 0, 0, 0.5)
+	ss.shadow_size = 10
+	sheet.add_theme_stylebox_override("panel", ss)
+	sheet.position = Vector2(40, 24)
+	sheet.size = Vector2(1160, 672)
+	root.add_child(sheet)
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 28)
+	sheet.add_child(cols)
+	# izquierda: historia, pasos y recompensa
+	var left := VBoxContainer.new()
+	left.custom_minimum_size.x = 620
+	left.add_theme_constant_override("separation", 9)
+	cols.add_child(left)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 12)
+	head.add_child(_seal(42))
+	head.add_child(_ink(str(m.get("title", id)), 32))
+	left.add_child(head)
+	var town := str(m.get("town", ""))
+	var town_name := str(DB.world_map.get(town, {}).get("name", town))
+	left.add_child(_ink("Te la encargó %s · %s · %s" % [_giver_name(m), town_name, MAP_MISSION_STATE.get(st, MISSION_STATE_TEXT.get(st, ""))], 17, Color("5a4a32")))
+	var story := _ink("«%s»" % str(m.get("text", "")), 18, Color("3d3222"))
+	story.autowrap_mode = TextServer.AUTOWRAP_WORD
+	story.custom_minimum_size.x = 600
+	left.add_child(story)
+	left.add_child(_ink("Qué tienes que hacer", 21))
+	for step in mission_steps(id):
+		left.add_child(_step_row(str(step[0]), bool(step[1])))
+	left.add_child(_ink("Recompensa", 21))
+	var rw := HBoxContainer.new()
+	rw.add_theme_constant_override("separation", 16)
+	var reward: Dictionary = m.get("reward", {})
+	for k in reward:
+		var cell := VBoxContainer.new()
+		var ic := TextureRect.new()
+		ic.texture = DB.item_icon(str(k))
+		ic.custom_minimum_size = Vector2(60, 60)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		cell.add_child(ic)
+		var nl := _ink("×%d" % int(reward[k]), 17)
+		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cell.add_child(nl)
+		rw.add_child(cell)
+	var tr := VBoxContainer.new()
+	tr.add_child(_ink("+%d" % int(m.get("trust", 0)), 28, Color("3f7d3a")))
+	tr.add_child(_ink("confianza", 15, Color("3f7d3a")))
+	rw.add_child(tr)
+	left.add_child(rw)
+	# derecha: recorte del mapa con el sitio
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 10)
+	cols.add_child(right)
+	right.add_child(_ink("Dónde", 21))
+	var mp: Array = m.get("map_pos", DB.world_map.get(town, {}).get("pos", [0.5, 0.5]))
+	var pieces := clampi(GS.map_pieces, 1, 3)
+	var atlas := AtlasTexture.new()
+	atlas.atlas = load("res://assets/ui/mapa_piezas_%d.jpg" % pieces)
+	var ts: Vector2 = atlas.atlas.get_size()
+	var v: Rect2 = MAP_VIEWS[pieces]
+	var at: Vector2 = (Vector2(float(mp[0]), float(mp[1])) - v.position) / v.size * ts
+	var crop_px := Vector2(440, 380)
+	var reg := Rect2(at - crop_px / 2.0, crop_px)
+	reg.position = reg.position.clamp(Vector2.ZERO, ts - crop_px)
+	atlas.region = reg
+	var crop := TextureRect.new()
+	crop.texture = atlas
+	crop.custom_minimum_size = crop_px
+	crop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	right.add_child(crop)
+	var frame := Panel.new()
+	var fs := StyleBoxFlat.new()
+	fs.bg_color = Color(0, 0, 0, 0)
+	fs.border_color = MAP_INK
+	fs.set_border_width_all(3)
+	frame.add_theme_stylebox_override("panel", fs)
+	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	crop.add_child(frame)
+	var spot := at - reg.position
+	var ring := Control.new()
+	ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ring.draw.connect(func():
+		ring.draw_arc(spot, 46, 0, TAU, 32, SEAL_RED, 4.0, true)
+		ring.draw_arc(spot, 52, 0.3, 2.6, 16, SEAL_RED, 2.0, true))
+	crop.add_child(ring)
+	var seal := _seal(32)
+	seal.position = spot - Vector2(16, 62)
+	crop.add_child(seal)
+	var where := _ink(str(m.get("where", "%s (con %s)" % [town_name, _giver_name(m)])), 17, Color("3d3222"))
+	where.autowrap_mode = TextServer.AUTOWRAP_WORD
+	where.custom_minimum_size.x = 440
+	right.add_child(where)
+	var sp := Control.new()
+	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(sp)
+	var back := Button.new()
+	back.name = "Volver"
+	back.text = "Volver al mapa"
+	back.custom_minimum_size = Vector2(440, 60)
+	back.add_theme_font_size_override("font_size", 21)
+	for k in [["normal", Color("7a1d14")], ["hover", Color("8c2419")], ["pressed", Color("5e150e")]]:
+		var bs := StyleBoxFlat.new()
+		bs.bg_color = k[1]
+		bs.set_corner_radius_all(8)
+		back.add_theme_stylebox_override(k[0], bs)
+	back.add_theme_color_override("font_color", Color("f1e2bc"))
+	back.pressed.connect(close_mission_sheet)
+	right.add_child(back)
+	var close := Button.new()
+	close.text = "X"
+	close.position = Vector2(1208, 16)
+	close.size = Vector2(56, 52)
+	close.pressed.connect(close_mission_sheet)
+	root.add_child(close)
+
+
+func close_mission_sheet() -> void:
+	if _mission_panel:
+		_mission_panel.visible = false
+
+
+## Pasos de la misión, con los ya hechos tachados: [texto, hecho].
+func mission_steps(id: String) -> Array:
+	var m: Dictionary = DB.missions[id]
+	var st := GS.mission_state(id)
+	var accepted := st == "active" or st == "ready" or st == "done" or st == "cooldown"
+	var giver := _giver_name(m).split(",")[0]
+	var town := str(DB.world_map.get(str(m.get("town", "")), {}).get("name", ""))
+	var out: Array = []
+	if st == "locked":
+		out.append(["Ganar confianza con %s (necesitas %d, tienes %d)" % [town, int(m.get("min_trust", 0)), GS.trust_of(str(m.get("town", "")))], false])
+	out.append(["Hablar con %s en %s y aceptar el encargo" % [giver, town], accepted])
+	if str(m.get("type", "")) == "fetch":
+		var has := GS.count(str(m["item"])) > 0 or st == "done" or st == "cooldown"
+		out.append(["Ir a: %s" % str(m.get("where", "")), has])
+		out.append(["Coger «%s»: está en un bulto con una bengala roja" % DB.item_name(str(m["item"])), has])
+	else:
+		var need: Dictionary = m.get("items", {})
+		for k in need:
+			var n := int(need[k])
+			out.append(["Reunir %s: %d/%d" % [DB.item_name(str(k)).to_lower(), mini(GS.count(str(k)), n), n], GS.count(str(k)) >= n or st == "done" or st == "cooldown"])
+	out.append(["Volver a %s y entregárselo a %s" % [town, giver], st == "done" or st == "cooldown"])
+	return out
+
+
+func _ink(t: String, size: int, col := MAP_INK) -> Label:
+	var l := Label.new()
+	l.text = t
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", col)
+	return l
+
+
+func _step_row(t: String, done: bool) -> HBoxContainer:
+	var r := HBoxContainer.new()
+	r.add_theme_constant_override("separation", 10)
+	var box := PanelContainer.new()
+	var bs := StyleBoxFlat.new()
+	bs.bg_color = Color(0, 0, 0, 0)
+	bs.border_color = MAP_INK
+	bs.set_border_width_all(2)
+	box.add_theme_stylebox_override("panel", bs)
+	box.custom_minimum_size = Vector2(26, 26)
+	box.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var tick := _ink("x" if done else "", 18, SEAL_RED)
+	tick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(tick)
+	r.add_child(box)
+	var l := _ink(t, 17, MAP_INK if not done else Color(MAP_INK, 0.5))
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD
+	l.custom_minimum_size.x = 570
+	r.add_child(l)
+	return r

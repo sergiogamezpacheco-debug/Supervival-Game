@@ -53,6 +53,11 @@
   botones ACEPTAR y ENTREGAR. Las misiones en curso aparecen a la izquierda, bajo las barras
   (`hud.mission_label`).
 - Lo que no quepa de la recompensa cae en una bolsa a tu lado.
-- Propuestas de misiones en el mapa y ventana con retrato: `tools/propuestas_mision.tscn -- <dir>`.
+- Mapa: en la ficha de cada zona, bajo «Estás aquí», sale el apartado «Misiones» (`hud.missions_for_zone`).
+  - Lista las misiones que dan sus vecinos y las que tienes en curso con el objetivo allí o en uno de sus caminos.
+  - Las que están en curso salen en tarjeta; las demás, en una línea con su estado.
+  - Al tocar una se abre su ficha (`hud.open_mission_sheet`): historia, pasos tachados (`mission_steps`), recompensa y
+    un recorte del mapa con el sitio (`"map_pos"` en missions.json). Sobre el papel, un sello rojo marca cada misión en curso.
+- Capturas del mapa con misiones y propuesta de ventana con retrato y ventana con retrato: `tools/propuestas_mision.tscn -- <dir>`.
 - Fotos: `tools/zone_shots.tscn -- <dir> atalaya` (vista, puestos, arqueros, vecino, ventana de hablar y
   misión).
