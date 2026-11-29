@@ -7,14 +7,6 @@
     "weight": 0.3,
     "tier": "bruto"
   },
-  "lena": {
-    "name": "Leña",
-    "type": "material",
-    "stack": 50,
-    "desc": "Troncos partidos en la carpintería: en la hoguera arden el doble que los troncos enteros.",
-    "weight": 0.3,
-    "tier": "procesado"
-  },
   "piedra": {
     "name": "Piedra bruta",
     "type": "material",

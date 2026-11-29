@@ -669,24 +669,18 @@ func test_base() -> void:
 	check(fire.start("carne_asada") != "", "con 3 troncos no llega para una carne")
 	fire.add_fuel("madera")
 	var fmsg: String = fire.start("carne_asada") if fire else "sin hoguera"
-	check(fmsg == "" and fire.fuel < 0.01, "4 troncos asan una carne (%s)" % fmsg)
-	GS.time_offset += 11.0
-	fire.collect()
-	fire.add_fuel("carbon")
-	check(fire.start("carne_asada", 2) == "" and fire.fuel < 0.01, "1 de carbón asa dos carnes")
-	check(float(fire.fuel_table()["lena"]) == 2.0 * float(fire.fuel_table()["madera"]) and DB.recipe("lena").get("station", "") == "carpinteria", "la leña (de la carpintería) dura el doble que los troncos")
-	GS.time_offset += 21.0
-	fire.collect()
-	GS.remove_item("carne_asada", GS.count("carne_asada"))
-	GS.add_item("carne_cruda", 1)
-	GS.add_item("lena", 2)
-	fire.add_fuel("lena")
-	fire.add_fuel("lena")
-	fmsg = fire.start("carne_asada")
-	check(fmsg == "", "2 de leña asan una carne (%s)" % fmsg)
+	check(fmsg == "" and fire.fuel < 0.01 and is_equal_approx(float(fire.job["time"]), fire.recipe_time(DB.recipe("carne_asada"))), "4 troncos asan una carne, en su tiempo normal (%s)" % fmsg)
 	GS.time_offset += 11.0
 	fire.collect()
 	check(GS.count("carne_asada") == 1, "carne asada recogida")
+	fire.add_fuel("carbon")
+	var ct: float = fire.cook_time(DB.recipe("carne_asada"), 2)
+	check(fire.start("carne_asada", 2) == "" and fire.fuel < 0.01, "1 de carbón asa dos carnes")
+	check(is_equal_approx(float(fire.job["time"]), ct) and is_equal_approx(ct, fire.recipe_time(DB.recipe("carne_asada"))), "y con carbón tardan la mitad (%.0f s las dos)" % ct)
+	check(fire.fuel_table().keys().size() == 2 and float(fire.fuel_table()["carbon"]) == 8.0 * float(fire.fuel_table()["madera"]) and not DB.items.has("lena"), "la hoguera arde con troncos o carbón (sin leña)")
+	GS.time_offset += 11.0
+	fire.collect()
+	check(GS.count("carne_asada") == 3, "las dos carnes con carbón recogidas")
 
 	# Cofre
 	var chest: Node3D = base.place("cofre", Vector2i(-8, 6), 0, 0, pp)
@@ -1101,7 +1095,7 @@ func test_new_stations() -> void:
 	var stove := _build_full(base, "cocina", pp)
 	check(stove != null and stove.is_built() and stove.burns(), "cocina de campo colocada (arde con leña)")
 	_give(DB.recipe("plato_cocinado")["cost"])
-	check(stove.start("plato_cocinado").begins_with("Echa leña"), "sin fuego no cocina")
+	check(stove.start("plato_cocinado").begins_with("Echa troncos o carbón"), "sin fuego no cocina")
 	GS.add_item("madera", 1)
 	check(stove.add_fuel("madera") == "" and int(stove.fuel) == 60, "un tronco da un minuto de fuego")
 	check(stove.add_fuel("piedra") == "Eso no sirve de combustible", "la piedra no arde")

@@ -389,6 +389,7 @@ func load_list(list: Array) -> void:
 			s.water = float(e.get("water", 0.0))
 			s.water_t = float(e.get("water_t", GS.now()))
 			s.fuel = float(e.get("fuel", 0.0))
+			s.coal = float(e.get("coal", 0.0))
 			var job: Dictionary = e.get("job", {})
 			if not job.is_empty():
 				s.job = {"recipe": str(job["recipe"]), "end": float(job["end"]), "time": float(job.get("time", DB.recipe(str(job["recipe"])).get("time", 1))), "count": int(job.get("count", 1))}

@@ -434,7 +434,8 @@ func _fuel_entries(out: Array, tab_name: String, desc: String) -> void:
 	for fid in per:
 		var d := desc % _clock(float(per[fid]))
 		if meat_t > 0.0:   # hoguera: se entiende mejor en carnes asadas que en segundos
-			d = "Cada unidad da fuego para asar %s de carne. Cocinar gasta el fuego que dura." % _portion(float(per[fid]) / meat_t)
+			d = "Cada unidad da fuego para asar %s de carne%s." % [_portion(float(per[fid]) / meat_t),
+				" y en la mitad de tiempo" if DB.stations[station.id].get("fuel_speed", {}).has(fid) else ""]
 		out.append({"kind": "fuel", "id": str(fid), "tab": tab_name, "name": "Echar %s" % DB.item_name(str(fid)).to_lower(),
 			"cost": {str(fid): 1}, "desc": d, "icon": str(fid)})
 
@@ -657,7 +658,7 @@ func _select(i: int) -> void:
 		var need := int(e["r"].get("trust", 0))
 		_time.text = ("Confianza %d" % need) if need > 0 else ("x%d" % int(e["r"].get("qty", 1)))
 	elif e["kind"] == "recipe":
-		_time.text = "Tiempo: %s" % _clock(station.recipe_time(e["r"]))
+		_time.text = "Tiempo: %s" % _clock(station.cook_time(e["r"]))
 	else:
 		_time.text = ""
 	_show_preview(e)
@@ -751,7 +752,7 @@ func tick() -> void:
 		_prog_text.text = "0%"
 		_prog_time.text = "Libre"
 		if kind == "recipe" and str(DB.item(str(e["r"]["result"])).get("type", "")) == "storage":
-			_prog_time.text = "Tiempo: %s" % _clock(station.recipe_time(e["r"]))
+			_prog_time.text = "Tiempo: %s" % _clock(station.cook_time(e["r"]))
 	else:
 		_prog_bar.value = station.progress()
 		_prog_text.text = "%d%%" % int(floor(station.progress() * 100.0))

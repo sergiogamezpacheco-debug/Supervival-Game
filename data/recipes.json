@@ -1724,18 +1724,5 @@
     "cat": "Comprar",
     "trust_gain": 3,
     "trust": 15
-  },
-  {
-    "id": "lena",
-    "result": "lena",
-    "qty": 1,
-    "station": "carpinteria",
-    "level": 1,
-    "time": 8,
-    "cost": {
-      "madera": 1
-    },
-    "unlock": 3,
-    "cat": "Recursos"
   }
 ]

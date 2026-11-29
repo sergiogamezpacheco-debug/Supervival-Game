@@ -24,7 +24,6 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Mango de herramienta | Troncos 2 | 3 |
 | Viga reforzada | Troncos de pino 3, Chatarra 1 | 8 |
 | Trampa de pinchos | Tablón 4, Clavos 10, Cuerda 2 | 8 |
-| Leña | Troncos 1 | 3 |
 
 ## Hoguera · arde con leña, carbón o combustible
 | Resultado | Ingredientes | Nivel |

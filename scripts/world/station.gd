@@ -47,6 +47,7 @@ var stage := 0               # fases de obra hechas (estaciones grandes); comple
 var water := 0.0             # recolector de agua: litros guardados…
 var water_t := 0.0           # …hasta este momento (unix)
 var fuel := 0.0              # generador: segundos de energía; cocina y destilería: segundos de fuego
+var coal := 0.0              # parte del fuego que viene de un combustible rápido (carbón en la hoguera): cocina antes
 var _visual: Node3D
 
 
@@ -208,7 +209,21 @@ func add_fuel(item_id: String) -> String:
 	if not GS.remove_item(item_id, 1):
 		return "No tienes %s" % DB.item_name(item_id)
 	fuel = minf(fuel + float(per[item_id]), fuel_max())
+	if _speeds().has(item_id):
+		coal = minf(coal + float(per[item_id]), fuel)
 	return ""
+
+
+func _speeds() -> Dictionary:
+	return DB.stations.get(id, {}).get("fuel_speed", {})
+
+
+## Lo que tarda de verdad: con el fuego de carbón la hoguera cocina más rápido (con troncos, igual).
+func cook_time(r: Dictionary, count := 1) -> float:
+	var t := recipe_time(r) * count
+	if burns() and not _speeds().is_empty() and coal >= t - 0.001:
+		return t * float(_speeds().values().min())
+	return t
 
 
 ## Generador terminado del refugio (o null).
@@ -376,14 +391,18 @@ func start(recipe_id: String, count := 1) -> String:
 		if gen.fuel < t:
 			return "Al generador le falta combustible"
 	if burns() and fuel < t:
-		return "Echa leña: al fuego le falta para esto"
+		return "Echa troncos o carbón: al fuego le falta para esto"
 	if not GS.pay(cost_times(r, count)):
 		return "Faltan materiales"
+	var real_t := cook_time(r, count)
 	if gen:
 		gen.fuel -= t
 	if burns():
+		if real_t < t:
+			coal -= t
 		fuel -= t
-	job = {"recipe": recipe_id, "end": GS.now() + t, "time": t, "count": count}
+		coal = clampf(coal, 0.0, maxf(fuel, 0.0))
+	job = {"recipe": recipe_id, "end": GS.now() + real_t, "time": real_t, "count": count}
 	return ""
 
 
@@ -491,4 +510,4 @@ func _store(it: Dictionary) -> int:
 
 
 func to_dict() -> Dictionary:
-	return {"id": id, "key": key, "level": level, "rot": rot, "job": job, "storage": storage, "stage": stage, "water": water, "water_t": water_t, "fuel": fuel}
+	return {"id": id, "key": key, "level": level, "rot": rot, "job": job, "storage": storage, "stage": stage, "water": water, "water_t": water_t, "fuel": fuel, "coal": coal}
