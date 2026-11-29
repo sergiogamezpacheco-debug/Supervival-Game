@@ -55,11 +55,20 @@ Plan completo por fases (offline primero, online preparado): **[docs/hoja-de-rut
       confianza), ✅ Base Centinela (campamento militar), ✅ Marismas (agua honda y traje de buzo),
       ✅ al llegar al borde de una zona se abre el mapa. Pendiente: parte III,
       recarga de energía viendo vídeos ([docs/mapa_y_caminos.md](docs/mapa_y_caminos.md)).
-- [ ] **Fase 4 – Combate y equipo:** armas a distancia, munición, armaduras, más enemigos, tablas de botín.
+- [~] **Fase 4 – Combate y equipo:** ✅ banco de armas con 3 niveles, armas cuerpo a cuerpo, arcos, ballestas y de fuego,
+      munición con cargador, casquillos reciclables, encasquillado y durabilidad ([docs/armas.md](docs/armas.md)),
+      ✅ La Atalaya con vecinos, misiones, confianza, moneda propia y casa de dos plantas ([docs/misiones.md](docs/misiones.md)).
+      Pendiente: más enemigos y tablas de botín.
 - [ ] **Fase 5 – Contenido grande:** búnker, granja, vehículos, mascota, eventos.
 - [ ] **Fase 6 – Online (Firebase):** cuentas, nube, asaltos a otras bases, clanes, chat.
 - [ ] **Fase 7 – Monetización:** moneda premium, aceleradores, pase de temporada, AdMob, compras.
 - [ ] **Fase 8 – Publicación** en Google Play.
+
+## Manual técnico
+
+Todo el proyecto explicado (arquitectura, datos, código, guías paso a paso y tests) en
+**[docs/Supervival_manual_tecnico.pdf](docs/Supervival_manual_tecnico.pdf)**. Se regenera con
+`python3 tools/manual/generar_manual.py`.
 
 ## Cómo está organizado
 

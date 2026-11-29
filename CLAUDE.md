@@ -64,7 +64,8 @@
   (46 clips). `CharacterModel.pose(clip, t, peso, solo_estas)`; andar/correr/agacharse/golpe/reposo las mezclan.
 - Fabricación: `docs/fabricacion.md` (tablas generadas de `data/recipes.json` con `python3 tools/fabricacion.py`). A mano solo lo básico (≤6 recetas, hay
   test); lo demás en bancos. Pantalla `scripts/ui/craft_screen.gd` (hereda estilos de `station_screen.gd`).
-- Hoja de ruta y estado: `README.md`.
+- Hoja de ruta y estado: `README.md`. Manual técnico completo en PDF (para otra IA): `docs/Supervival_manual_tecnico.pdf`,
+  se regenera con `python3 tools/manual/generar_manual.py` (hacerlo tras cambios grandes).
 - Fuego y energía de estaciones: `"burns": true` (cocina, destilería) = fuego propio en `station.fuel` (`DB.bal("stove_fuel")`);
   `"power": true` = gasta el del generador. Consumibles con `"empty"` devuelven el envase; `"throw": true` (molotov)
   se lanza con `world.throw_at()` (`scripts/world/fire.gd`); `type: trap` se coloca con `world.place_trap(i)` (`trap.gd`).
