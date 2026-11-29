@@ -48,6 +48,7 @@ func _ready() -> void:
 	await test_phase1()
 	print("== Parte II: La Atalaya")
 	await test_atalaya()
+	await test_misiones()
 	print("== Parte II: Base Centinela")
 	await test_centinela()
 	print("== Parte II: Marismas del Guadal")
@@ -369,6 +370,175 @@ func test_atalaya() -> void:
 	w.hud.close_panels()
 	w.queue_free()
 	await _frames(3)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+
+
+## Recarga la zona: guarda, borra la partida del disco (manda lo que hay en memoria) y abre otra.
+func _reload_zone(w: Node3D, map: String, from := "") -> Node3D:
+	if w:
+		w.save()
+		w.queue_free()
+		await _frames(3)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.current_map = map
+	GS.route_from = from
+	return await _new_world()
+
+
+func _npc(id: String) -> Node3D:
+	for n in get_tree().get_nodes_in_group("npc"):
+		if str(n.info.get("id", "")) == id:
+			return n
+	return null
+
+
+func _dialog_button(hud: CanvasLayer) -> Button:
+	for c in hud._dialog_box.get_children():
+		var b: Node = c.find_child("Boton", true, false)
+		if b:
+			return b
+	return null
+
+
+func test_misiones() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	var keep_slots := GS.slots.duplicate(true)
+	for i in GS.slots.size():
+		GS.slots[i] = null
+	check(DB.missions.size() >= 6, "hay misiones en La Atalaya (%d)" % DB.missions.size())
+	for id in DB.missions:
+		var m: Dictionary = DB.missions[id]
+		var item_ok := DB.items.has(str(m.get("item", ""))) if str(m["type"]) == "fetch" else true
+		var rew_ok := true
+		for k in m.get("reward", {}):
+			rew_ok = rew_ok and DB.items.has(str(k))
+		check(item_ok and rew_ok and m.has("reward") and int(m.get("trust", 0)) > 0, "misión %s bien definida" % id) if not (item_ok and rew_ok) else null
+	check(GS.mission_state("medicinas_gasolinera") == "available" and GS.mission_state("herramientas_centinela") == "locked", "misiones libres y otras que piden confianza")
+
+	var w := await _reload_zone(null, "atalaya")
+	var npcs := get_tree().get_nodes_in_group("npc")
+	check(npcs.size() >= 9, "La Atalaya tiene vecinos trabajando (%d)" % npcs.size())
+	var givers := npcs.filter(func(n): return n.can_interact())
+	check(givers.size() >= 6, "seis vecinos dan misiones")
+	# sin armas de fuego: arcos y ballestas en las torres y en la casa de la guardia; el armero tampoco las vende
+	var archer_w := {}
+	for a in get_tree().get_nodes_in_group("archer"):
+		archer_w[a.weapon] = true
+	check(archer_w.has("arco_recurvo") and archer_w.has("ballesta") and archer_w.size() == 2, "los de las torres llevan arcos y ballestas (%s)" % str(archer_w.keys()))
+	var guns := DB.recipes_for("puesto_armero").filter(func(r): return DB.item(str(r["result"])).get("ammo", "") in ["bala_9mm", "cartucho", "bala_fusil", "bala_rifle"] or str(r["result"]) in ["bala_9mm", "cartucho", "bala_fusil", "bala_rifle"])
+	check(guns.is_empty(), "el armero de La Atalaya no vende armas de fuego")
+	var lider := _npc("lider")
+	check(lider != null and lider.can_interact(), "la jefa de La Atalaya da misiones")
+	var big: Node3D = null
+	for c in get_tree().get_nodes_in_group("casa"):
+		var hh: Vector2 = c.get_meta("half")
+		if hh.x >= 6.0:
+			big = c
+	check(big != null and Vector2(lider.global_position.x - big.global_position.x, lider.global_position.z - big.global_position.z).length() < 6.0, "la casa grande de la guardia con la jefa dentro")
+	var inside_def := 0
+	for n in get_tree().get_nodes_in_group("npc"):
+		if str(n.info.get("id", "")).begins_with("defensor") and n.weapon in ["arco_recurvo", "ballesta"] and big and n.global_position.distance_to(big.global_position) < 6.5:
+			inside_def += 1
+	check(inside_def == 3, "tres defensores con arco o ballesta dentro de la casa grande (%d)" % inside_def)
+	var planks := 0
+	for c in get_tree().get_nodes_in_group("casa"):
+		if c.global_position.distance_to(Vector3(0, 0, -5)) < 30.0 and c.find_children("*", "MeshInstance3D", true, false).size() > 0:
+			planks += 1
+	check(planks >= 5, "las cinco casas de La Atalaya (%d)" % planks)
+	var ines := _npc("ines")
+	check(ines != null and ines.action_label() == "Hablar", "a Inés se le habla")
+	ines.refresh_mark()
+	check(ines._mark.text == "!", "Inés lleva el «!» de misión nueva")
+	# muebles de las casas con botín y baúl propio
+	var boxes := get_tree().get_nodes_in_group("container").filter(func(c): return c.loot_key.begins_with("atalaya|"))
+	var furn := boxes.filter(func(c): return "|p" in c.loot_key)
+	var baul: Node3D = null
+	for c in boxes:
+		if c.loot_key.ends_with("|baul"):
+			baul = c
+	check(furn.size() >= 4, "las casas de La Atalaya tienen muebles registrables (%d)" % furn.size())
+	check(furn.any(func(c): return not c.is_empty()), "y llevan botín")
+	check(baul != null and baul.action_label() == "Abrir", "tu baúl en La Atalaya")
+	GS.add_item("piedra", 7)
+	baul.bag_to_chest(_slot_of("piedra"))
+	check(GS.count("piedra") == 0 and baul.storage[0] != null and baul.storage[0]["id"] == "piedra", "se guardan cosas en el baúl")
+	furn[0].storage[0] = GS.make_item("venda", 1)
+	furn[0].bag_to_chest(0)
+	# hablar y aceptar
+	ines.interact(w.player)
+	await _pframes(1)
+	var hud: CanvasLayer = w.hud
+	check(hud._dialog_panel.visible and hud.any_panel_open(), "al hablar se abre la ventana de la misión")
+	var b := _dialog_button(hud)
+	check(b != null and b.text == "ACEPTAR", "botón ACEPTAR")
+	b.pressed.emit()
+	await _pframes(1)
+	check(GS.mission_state("medicinas_gasolinera") == "active", "misión aceptada")
+	check("Medicinas" in hud.mission_label.text, "la misión sale bajo el nombre de la zona")
+	check(_dialog_button(hud) == null, "en curso ya no hay botón")
+	hud.close_panels()
+	# misión de traer: leña
+	var bruno := _npc("bruno")
+	GS.add_item("madera", 30)
+	check(GS.accept_mission("lena_invierno") and GS.mission_state("lena_invierno") == "ready", "con los troncos en la mochila la de la leña ya se puede entregar")
+	bruno.interact(w.player)
+	await _pframes(1)
+	b = _dialog_button(hud)
+	check(b != null and b.text == "ENTREGAR", "botón ENTREGAR")
+	var vales := GS.count("vale_atalaya")
+	var tr := GS.trust_of("atalaya")
+	b.pressed.emit()
+	await _pframes(1)
+	check(GS.count("madera") == 0 and GS.count("vale_atalaya") > vales and GS.trust_of("atalaya") > tr, "al entregar te dan vales y confianza")
+	check(GS.mission_state("lena_invierno") == "cooldown", "la de la leña se repite más tarde")
+	hud.close_panels()
+	var baul_key: String = baul.loot_key
+
+	# la recompensa: el baúl y los muebles se recuerdan al volver
+	w = await _reload_zone(w, "atalaya")
+	var baul2: Node3D = null
+	for c in get_tree().get_nodes_in_group("container"):
+		if c.loot_key == baul_key:
+			baul2 = c
+	check(baul2 != null and baul2.storage[0] != null and baul2.storage[0]["id"] == "piedra", "lo guardado en el baúl sigue allí")
+
+	# la gasolinera: el botiquín está en la tienda con su bengala
+	w = await _reload_zone(w, "r_refugio_centinela", "refugio")
+	var mi := get_tree().get_nodes_in_group("mission_item")
+	check(mi.size() == 1 and mi[0].get_meta("mission") == "medicinas_gasolinera", "el objeto de la misión aparece en el camino")
+	check(not mi.is_empty() and mi[0].global_position.distance_to(w._route_pois["gasolinera"].origin) < 15.0, "junto a la gasolinera")
+	if not mi.is_empty():
+		mi[0].chest_to_bag(0)
+	check(GS.count("botiquin_ines") == 1 and GS.mission_state("medicinas_gasolinera") == "ready", "cogido: ya se puede entregar")
+	check("vuelve con" in w.hud.mission_label.text, "el aviso dice que vuelvas con quien te la dio")
+	GS.trust["atalaya"] = 5
+	check(GS.accept_mission("herramientas_centinela"), "con confianza se acepta la de Tomás")
+
+	# en otra zona también
+	w = await _reload_zone(w, "centinela")
+	mi = get_tree().get_nodes_in_group("mission_item")
+	check(mi.size() == 1 and Vector2(mi[0].global_position.x, mi[0].global_position.z).distance_to(Vector2(12, -16)) < 0.5, "las herramientas aparecen en la Base Centinela")
+
+	# entregar a Inés
+	w = await _reload_zone(w, "atalaya")
+	ines = _npc("ines")
+	ines.refresh_mark()
+	check(ines._mark.text == "?", "Inés lleva el «?»: tienes lo que pidió")
+	w.hud.open_dialog(ines)
+	await _pframes(1)
+	b = _dialog_button(w.hud)
+	b.pressed.emit()
+	await _pframes(1)
+	check(GS.mission_state("medicinas_gasolinera") == "done" and GS.count("botiquin_ines") == 0 and GS.count("vendas_avanzadas") >= 2, "misión cumplida y recompensa")
+	var d := GS.to_dict()
+	GS.missions = {}
+	GS.from_dict(d)
+	check(GS.mission_state("medicinas_gasolinera") == "done" and GS.mission_state("herramientas_centinela") == "active", "las misiones se guardan en la partida")
+	w.hud.close_panels()
+	w.queue_free()
+	await _frames(3)
+	GS.slots = keep_slots
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
 
 

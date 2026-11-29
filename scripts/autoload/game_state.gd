@@ -41,6 +41,7 @@ var travel_energy := 100.0      # energía de viaje rápido al guardar
 var travel_energy_t := 0.0      # hora (unix) de ese valor: se recarga con el tiempo real
 var route_from := ""            # andando por un camino: de qué zona saliste
 var trust: Dictionary = {}       # confianza con cada poblado (0-100): {"atalaya": 12}
+var missions: Dictionary = {}    # misiones: {id: {"state": "active"|"done", "t": unix de cuando se acabó}}
 var route_loot: Dictionary = {}  # muebles registrados en los caminos: clave -> {"t": unix, "items": [...]}
 var dead_until: Dictionary = {}  # mapa -> {criatura: hora (unix) en que vuelve} (grupos con "respawn")
 var train_ready: Dictionary = {} # ejercicio -> hora (unix) en que se puede volver a entrenar
@@ -55,6 +56,78 @@ var _water_timer := 0.0
 
 
 ## Confianza con un poblado (sube al comerciar; abre mejor género).
+# ------------------------------------------------------------------ misiones
+# Las dan los vecinos de los poblados (Npc con "missions"). fetch: el objeto aparece en el sitio
+# indicado mientras la misión está activa; bring: se entregan cosas de la mochila. Ver docs/misiones.md.
+
+## available | locked | active | ready | cooldown | done
+func mission_state(id: String) -> String:
+	var m: Dictionary = DB.missions.get(id, {})
+	if m.is_empty():
+		return "done"
+	var st: Dictionary = missions.get(id, {})
+	match str(st.get("state", "")):
+		"active":
+			return "ready" if mission_has_items(id) else "active"
+		"done":
+			var rep_s := float(m.get("repeat", 0))
+			if rep_s <= 0.0:
+				return "done"
+			if now() - float(st.get("t", 0.0)) < rep_s:
+				return "cooldown"
+	if trust_of(str(m.get("town", ""))) < int(m.get("min_trust", 0)):
+		return "locked"
+	return "available"
+
+
+func mission_needs(id: String) -> Dictionary:
+	var m: Dictionary = DB.missions.get(id, {})
+	if str(m.get("type", "")) == "fetch":
+		return {str(m["item"]): 1}
+	return m.get("items", {})
+
+
+func mission_has_items(id: String) -> bool:
+	return has_cost(mission_needs(id))
+
+
+func accept_mission(id: String) -> bool:
+	if mission_state(id) != "available":
+		return false
+	missions[id] = {"state": "active"}
+	message.emit("Misión: %s" % str(DB.missions[id].get("title", id)))
+	inventory_changed.emit()   # el mundo pone el objeto en su sitio y se guarda la partida
+	return true
+
+
+## Entrega: quita lo pedido, da la recompensa (lo que no quepa va al suelo) y la confianza.
+func deliver_mission(id: String) -> bool:
+	if mission_state(id) != "ready":
+		return false
+	var m: Dictionary = DB.missions[id]
+	pay(mission_needs(id))
+	var reward: Dictionary = m.get("reward", {})
+	for k in reward:
+		var left := add_item(str(k), int(reward[k]))
+		if left > 0:
+			pending_drop.append(make_item(str(k), left))
+	add_trust(str(m.get("town", "")), int(m.get("trust", 0)))
+	missions[id] = {"state": "done", "t": now()}
+	add_xp(int(DB.xp_value("mission", 40)))
+	message.emit("Misión cumplida: %s" % str(m.get("title", id)))
+	SFX.play("nivel", -6.0)
+	inventory_changed.emit()
+	return true
+
+
+func active_missions() -> Array:
+	var out: Array = []
+	for id in missions:
+		if str(missions[id].get("state", "")) == "active" and DB.missions.has(id):
+			out.append(id)
+	return out
+
+
 func trust_of(town: String) -> int:
 	return int(trust.get(town, 0))
 
@@ -301,6 +374,7 @@ func new_game() -> void:
 	dead_until = {}
 	route_loot = {}
 	trust = {}
+	missions = {}
 	reset_stats()
 	inventory_changed.emit()
 
@@ -1251,6 +1325,7 @@ func to_dict() -> Dictionary:
 		"dead_until": dead_until,
 		"route_loot": route_loot,
 		"trust": trust,
+		"missions": missions,
 	}
 
 
@@ -1318,6 +1393,7 @@ func from_dict(d: Dictionary) -> void:
 	dead_until = d.get("dead_until", {}) if d.get("dead_until") is Dictionary else {}
 	route_loot = d.get("route_loot", {}) if d.get("route_loot") is Dictionary else {}
 	trust = d.get("trust", {}) if d.get("trust") is Dictionary else {}
+	missions = d.get("missions", {}) if d.get("missions") is Dictionary else {}
 	_resize_bag()
 	_sync_outfit()
 	health = float(d.get("health", health))

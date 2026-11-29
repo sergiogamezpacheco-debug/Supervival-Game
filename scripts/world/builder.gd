@@ -466,6 +466,13 @@ static func creature_mesh(kind: String) -> Node3D:
 static func container_mesh(id: String) -> Node3D:
 	var root := Node3D.new()
 	match id:
+		"baul_atalaya":
+			StationModels._baul(root, false)   # el mismo baúl de madera que se fabrica
+		"mision":
+			# bulto con lo que te han pedido: caja atada con una cinta roja (se ve la bengala)
+			root.add_child(part(box(Vector3(0.6, 0.4, 0.45)), Color("8a6a44"), Vector3(0, 0.2, 0)))
+			root.add_child(part(box(Vector3(0.62, 0.05, 0.47)), Color("c43a2e"), Vector3(0, 0.25, 0)))
+			root.add_child(part(box(Vector3(0.05, 0.42, 0.47)), Color("c43a2e"), Vector3(0, 0.2, 0)))
 		"caja_herramientas":
 			root.add_child(part(box(Vector3(0.9, 0.45, 0.5)), Color("b23a2e"), Vector3(0, 0.23, 0)))
 			root.add_child(part(box(Vector3(0.5, 0.08, 0.08)), Color("333333"), Vector3(0, 0.5, 0)))

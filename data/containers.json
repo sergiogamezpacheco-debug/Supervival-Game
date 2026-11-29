@@ -1995,5 +1995,34 @@
         "weight": 2
       }
     ]
+  },
+  "baul_atalaya": {
+    "name": "Tu baúl en La Atalaya",
+    "size": [
+      1.1,
+      0.75,
+      0.65
+    ],
+    "slots": 16,
+    "rolls": [
+      0,
+      0
+    ],
+    "loot": [],
+    "keep": true
+  },
+  "mision": {
+    "name": "Lo que buscabas",
+    "size": [
+      0.8,
+      0.6,
+      0.6
+    ],
+    "slots": 1,
+    "rolls": [
+      0,
+      0
+    ],
+    "loot": []
   }
 }

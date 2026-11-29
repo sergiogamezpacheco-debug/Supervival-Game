@@ -1,0 +1,148 @@
+{
+  "_doc": "Misiones de los poblados. type fetch: recoger 'item' en 'place' (route+poi+offset o map+pos) y traerlo; type bring: entregar 'items' de la mochila. reward: objetos (vales incluidos); trust: confianza ganada; min_trust: la que hace falta; repeat: segundos hasta poder repetirla (0 = una vez).",
+  "medicinas_gasolinera": {
+    "giver": "ines",
+    "town": "atalaya",
+    "type": "fetch",
+    "title": "Medicinas de la gasolinera",
+    "text": "Antes de que cerraran la carretera dejé un botiquín en la tienda de la gasolinera de la Carretera Vieja. Me hace falta para los heridos. ¿Me lo traes?",
+    "item": "botiquin_ines",
+    "place": {
+      "route": "r_refugio_centinela",
+      "poi": "gasolinera",
+      "offset": [
+        9.5,
+        0.5
+      ]
+    },
+    "where": "Tienda de la gasolinera · Carretera Vieja",
+    "reward": {
+      "vale_atalaya": 15,
+      "vendas_avanzadas": 2
+    },
+    "trust": 6,
+    "min_trust": 0,
+    "repeat": 0
+  },
+  "fotos_familia": {
+    "giver": "rosa",
+    "town": "atalaya",
+    "type": "fetch",
+    "title": "Las fotos de mi familia",
+    "text": "Salimos tan deprisa de la casa de labranza del Camino de La Atalaya que me dejé el álbum de fotos. Es lo único que me queda de ellos.",
+    "item": "album_fotos",
+    "place": {
+      "route": "r_pinar_atalaya",
+      "poi": "casa_labranza",
+      "offset": [
+        1.0,
+        0.5
+      ]
+    },
+    "where": "Casa de labranza · Camino de La Atalaya",
+    "reward": {
+      "vale_atalaya": 12,
+      "plato_cocinado": 1
+    },
+    "trust": 5,
+    "min_trust": 0,
+    "repeat": 0
+  },
+  "lena_invierno": {
+    "giver": "bruno",
+    "town": "atalaya",
+    "type": "bring",
+    "title": "Leña para el invierno",
+    "text": "Con tanta gente, la leña vuela. Tráeme troncos y te pago en vales.",
+    "items": {
+      "madera": 30
+    },
+    "reward": {
+      "vale_atalaya": 8
+    },
+    "trust": 3,
+    "min_trust": 0,
+    "repeat": 7200
+  },
+  "carne_olla": {
+    "giver": "marta",
+    "town": "atalaya",
+    "type": "bring",
+    "title": "Carne para la olla",
+    "text": "Hoy no ha habido caza. Si me traes carne cruda, el guiso es para todos y te llevas algo.",
+    "items": {
+      "carne_cruda": 6
+    },
+    "reward": {
+      "vale_atalaya": 10,
+      "conserva_carne": 1
+    },
+    "trust": 3,
+    "min_trust": 0,
+    "repeat": 7200
+  },
+  "herramientas_centinela": {
+    "giver": "tomas",
+    "town": "atalaya",
+    "type": "fetch",
+    "title": "Herramientas de la base",
+    "text": "En el puesto de mando de la Base Centinela había una caja de herramientas de los militares. Con ella arreglo las armas de la guardia.",
+    "item": "caja_herramientas",
+    "place": {
+      "map": "centinela",
+      "pos": [
+        12,
+        -16
+      ]
+    },
+    "where": "Puesto de mando · Base Centinela",
+    "reward": {
+      "vale_atalaya": 20,
+      "tornillos": 10
+    },
+    "trust": 8,
+    "min_trust": 5,
+    "repeat": 0
+  },
+  "radio_pescador": {
+    "giver": "ruiz",
+    "town": "atalaya",
+    "type": "fetch",
+    "title": "La radio del pescador",
+    "text": "El pescador de las Marismas tenía una radio en su palafito. Si la recuperamos podremos oír a otros supervivientes.",
+    "item": "radio_vieja",
+    "place": {
+      "map": "marismas",
+      "pos": [
+        -30,
+        -8
+      ]
+    },
+    "where": "Palafito · Marismas",
+    "reward": {
+      "vale_atalaya": 25,
+      "bala_9mm": 10
+    },
+    "trust": 10,
+    "min_trust": 15,
+    "repeat": 0
+  },
+  "empalizada_lider": {
+    "giver": "lider",
+    "town": "atalaya",
+    "type": "bring",
+    "title": "Reforzar la empalizada",
+    "text": "Cada noche los infectados tantean la empalizada. Si me traes tablones y cuerda, mis defensores la reforzarán. Cuando La Atalaya confíe en ti, aquí siempre tendrás un sitio.",
+    "items": {
+      "tablon": 20,
+      "cuerda": 6
+    },
+    "reward": {
+      "vale_atalaya": 30,
+      "flecha": 20
+    },
+    "trust": 8,
+    "min_trust": 10,
+    "repeat": 0
+  }
+}

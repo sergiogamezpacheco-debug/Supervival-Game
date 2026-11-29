@@ -234,10 +234,10 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Chaleco táctico | Vale de La Atalaya 20 | 1 |
 | Hacha de hierro | Vale de La Atalaya 15 | 1 |
 | Pico de hierro | Vale de La Atalaya 15 | 1 |
-| Balas 9 mm x10 | Vale de La Atalaya 8 | 1 |
-| Cartuchos de escopeta x6 | Vale de La Atalaya 8 | 1 |
+| Virote x6 | Vale de La Atalaya 4 | 1 |
+| Arco recurvo | Vale de La Atalaya 25 | 1 |
 | Flecha x6 | Vale de La Atalaya 3 | 1 |
-| Pistola 9 mm | Vale de La Atalaya 40 | 1 |
+| Ballesta | Vale de La Atalaya 40 | 1 |
 
 ## Mecánicas
 - **Fuego propio** (cocina de campo y destilería): pestaña *Fuego* para echar troncos (1 min), carbón (3 min) o

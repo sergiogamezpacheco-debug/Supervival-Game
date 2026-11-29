@@ -15,6 +15,7 @@ var world_map: Dictionary = {}
 var routes: Dictionary = {}     # tramos de camino entre zonas (se recorren andando)
 var levels: Dictionary = {}
 var info: Dictionary = {}
+var missions: Dictionary = {}   # misiones de los poblados (data/missions.json)
 
 
 func _init() -> void:
@@ -35,6 +36,8 @@ func reload() -> void:
 	routes = _load_json("res://data/routes.json", {})
 	levels = _load_json("res://data/levels.json", {})
 	info = _load_json("res://data/info.json", {})
+	missions = _load_json("res://data/missions.json", {})
+	missions.erase("_doc")
 
 
 func _load_json(path: String, fallback: Variant) -> Variant:

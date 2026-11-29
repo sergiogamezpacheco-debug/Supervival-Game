@@ -12,7 +12,8 @@ const IDS := ["hacha_hierro", "pico_hierro", "machete", "casco_obra", "chaqueta_
 	"placa_metal", "tornillos", "vale_atalaya", "traje_buzo",
 	"cuchillo_combate", "maza_pinchos", "lanza_acero", "hacha_guerra", "espada", "arco_recurvo", "arco_compuesto", "ballesta",
 	"pistola", "revolver", "escopeta_recortada", "escopeta", "subfusil", "fusil_asalto", "rifle_cerrojo",
-	"flecha", "virote", "bala_9mm", "cartucho", "bala_fusil", "bala_rifle", "casquillo_pistola", "cartucho_vacio", "casquillo_fusil", "plomo"]
+	"flecha", "virote", "bala_9mm", "cartucho", "bala_fusil", "bala_rifle", "casquillo_pistola", "cartucho_vacio", "casquillo_fusil", "plomo",
+	"botiquin_ines", "album_fotos", "caja_herramientas", "radio_vieja"]
 
 var vp: SubViewport
 var cam: Camera3D
@@ -341,6 +342,65 @@ func _vale_atalaya() -> float:
 	for x in [-0.1, 0.0, 0.1]:
 		_p(_box(Vector3(0.05, 0.04, 0.06)), Color("2e1d10"), Vector3(x, 0.08, -0.29), Vector3.ZERO, Vector3.ONE, top)
 	return 1.8
+
+
+# ---- objetos de misión
+
+func _botiquin_ines() -> float:
+	# maletín blanco con cruz roja y asa negra
+	var g := _group(Vector3.ZERO, Vector3(0, 25, 0))
+	_p(_box(Vector3(1.2, 0.8, 0.45)), Color("e9e6df"), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(1.22, 0.06, 0.47)), Color("b9b5ab"), Vector3(0, 0.12, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.42, 0.13, 0.02)), Color("c8322b"), Vector3(0, -0.08, 0.235), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.13, 0.42, 0.02)), Color("c8322b"), Vector3(0, -0.08, 0.235), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.5, 0.07, 0.1)), Color("2b2b2b"), Vector3(0, 0.55, 0), Vector3.ZERO, Vector3.ONE, g)
+	for x in [-0.22, 0.22]:
+		_p(_box(Vector3(0.07, 0.17, 0.1)), Color("2b2b2b"), Vector3(x, 0.47, 0), Vector3.ZERO, Vector3.ONE, g)
+	return 2.0
+
+
+func _album_fotos() -> float:
+	# álbum de tapas de cuero granate con una foto asomando
+	var g := _group(Vector3.ZERO, Vector3(0, 30, 0))
+	_p(_box(Vector3(1.1, 0.07, 0.85)), Color("6e1f24"), Vector3(0, 0, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(1.05, 0.14, 0.8)), Color("efe6d0"), Vector3(0.02, 0.1, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(1.1, 0.07, 0.85)), Color("7d2429"), Vector3(0, 0.2, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.08, 0.28, 0.86)), Color("561a1e"), Vector3(-0.55, 0.1, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.44, 0.04, 0.34)), Color("d9c9a3"), Vector3(0.0, 0.245, 0.0), Vector3.ZERO, Vector3.ONE, g)
+	var foto := Node3D.new()
+	foto.position = Vector3(0.45, 0.13, 0.25)
+	foto.rotation_degrees = Vector3(0, -20, 0)
+	g.add_child(foto)
+	_p(_box(Vector3(0.4, 0.02, 0.3)), Color("f4f1ea"), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, foto)
+	_p(_box(Vector3(0.32, 0.025, 0.22)), Color("6f8aa0"), Vector3(0, 0.002, 0), Vector3.ZERO, Vector3.ONE, foto)
+	return 2.0
+
+
+func _caja_herramientas() -> float:
+	# caja metálica roja con bandeja y llave asomando
+	var g := _group(Vector3.ZERO, Vector3(0, 25, 0))
+	_p(_box(Vector3(1.3, 0.55, 0.55)), Color("b8342b"), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(1.32, 0.08, 0.57)), Color("8e2620"), Vector3(0, 0.3, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.7, 0.06, 0.12)), Color("3a3d40"), Vector3(0, 0.55, 0), Vector3.ZERO, Vector3.ONE, g)
+	for x in [-0.32, 0.32]:
+		_p(_box(Vector3(0.07, 0.22, 0.1)), Color("3a3d40"), Vector3(x, 0.44, 0), Vector3.ZERO, Vector3.ONE, g)
+	for x in [-0.5, 0.5]:
+		_p(_box(Vector3(0.1, 0.1, 0.03)), Color("c9c9c4"), Vector3(x, 0.2, 0.285), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.09, 0.62, 0.05)), Color("a9adb1"), Vector3(0.45, 0.55, -0.12), Vector3(0, 0, -20), Vector3.ONE, g)
+	return 2.0
+
+
+func _radio_vieja() -> float:
+	# transistor de baquelita con rejilla, dial y antena
+	var g := _group(Vector3.ZERO, Vector3(0, 25, 0))
+	_p(_box(Vector3(1.1, 0.7, 0.35)), Color("6b4a2c"), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.55, 0.5, 0.02)), Color("d4c7a1"), Vector3(-0.2, 0, 0.18), Vector3.ZERO, Vector3.ONE, g)
+	for k in 5:
+		_p(_box(Vector3(0.5, 0.025, 0.025)), Color("4a3420"), Vector3(-0.2, -0.18 + 0.09 * k, 0.195), Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.12, 0.12, 0.06, 14), Color("e9e2cf"), Vector3(0.32, 0.1, 0.19), Vector3(90, 0, 0), Vector3.ONE, g)
+	_p(_cyl(0.07, 0.07, 0.08, 10), Color("2b2b2b"), Vector3(0.32, -0.18, 0.19), Vector3(90, 0, 0), Vector3.ONE, g)
+	_p(_cyl(0.015, 0.015, 0.9, 6), Color("c9c9c4"), Vector3(0.38, 0.75, -0.05), Vector3(0, 0, -25), Vector3.ONE, g)
+	return 2.1
 
 
 func _traje_buzo() -> float:

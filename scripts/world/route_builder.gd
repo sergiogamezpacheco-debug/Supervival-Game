@@ -68,6 +68,9 @@ static func build(root: Node3D, route: Dictionary, visit_seed: int) -> Dictionar
 		node.position = pos
 		node.rotation.y = 0.0 if side == "center" else (PI / 2.0 if side == "right" else -PI / 2.0)
 		stat.add_child(node)
+		if not out.has("pois"):
+			out["pois"] = {}
+		out["pois"][str(poi.get("type", ""))] = Transform3D(Basis(Vector3.UP, node.rotation.y), pos)
 		keep.append(pos)
 		avoid.append([pos, {"pueblo_abandonado": 14.0, "gasolinera": 13.0, "casa_labranza": 6.5, "casa_playa": 6.5,
 			"tienda_carretera": 6.5}.get(str(poi.get("type", "")), 4.0)])
@@ -442,6 +445,14 @@ const LAYOUTS := {
 		"furniture": [["botiquin_pared", 2.46, 0.6, 90], ["aparador", -1.3, 1.9, 0]]},
 	"p_garaje": {"door": [-0.9, 0.9], "walls": [], "floor": [["6a6a62", -2.75, -2.25, 2.75, 2.25]],
 		"furniture": [["banco_garaje", -1.0, 1.82, 0], ["bidon", 1.9, 1.75, 0], ["cajas_almacen", -2.1, -0.9, -90]]},
+	# La Atalaya: casa grande (12 x 8) de la guardia; el cuarto del líder al fondo a la derecha
+	"casa_lider": {"size": [12.0, 8.0], "door": [-0.8, 0.8],
+		"walls": [[2.0, 0.0, 6.0, 0.0, [3.4, 4.6]], [2.0, 0.0, 2.0, 4.0, [0.0, 0.0]]],
+		"floor": [["7a5a3a", -6.0, -4.0, 6.0, 4.0], ["6a4a2e", 2.0, 0.0, 6.0, 4.0]],
+		"furniture": [["ropero", 4.6, 3.58, 0], ["mesilla", 5.6, 1.0, 90], ["aparador", 2.9, 3.62, 0],
+			["cajas_almacen", -5.2, 3.3, 0], ["alacena", -5.62, -1.2, -90], ["aparador", -3.3, 3.62, 0]],
+		"props": [["litera", -1.0, 3.45, 0], ["litera", -4.8, 1.0, 90], ["mesa", -2.0, -1.4, 0], ["banco", -2.0, -2.2, 0],
+			["banco", -2.0, -0.6, 0], ["chimenea", 2.9, -3.62, 180], ["armero_arcos", 5.85, -2.2, 90], ["alfombra", 4.0, 1.7, 0]]},
 	# Base Centinela: barracón (10 x 5) con taquillas y armero; puesto de mando (7 x 5)
 	"barracon": {"size": [10.0, 5.0], "door": [-0.7, 0.7], "walls": [], "floor": [["5f6450", -5.0, -2.5, 5.0, 2.5]],
 		"furniture": [["taquilla_militar", -3.6, 1.98, 0], ["taquilla_militar", -1.6, 1.98, 0], ["taquilla_militar", 1.6, 1.98, 0],
@@ -464,7 +475,7 @@ const WALL_H := 2.6
 const WALL_LOW := 0.9      # lo que queda de pared al estar dentro
 
 
-static func house(r: Node3D, w: float, d: float, wall: Color, roof: Color, broken := false, layout := "") -> Node3D:
+static func house(r: Node3D, w: float, d: float, wall: Color, roof: Color, broken := false, layout := "", wood := false) -> Node3D:
 	var c := Node3D.new()
 	c.name = "Casa"
 	c.add_to_group("casa")
@@ -519,6 +530,17 @@ static func house(r: Node3D, w: float, d: float, wall: Color, roof: Color, broke
 	var g := _box(gable, Vector3(w - 0.02, d / sqrt(2.0), d / sqrt(2.0)), Vector3.ZERO, wall)
 	g.rotation.x = PI / 4.0
 	tejado.add_child(gable)
+	if wood:
+		_wood_trim(c, alto, w, d, lay["door"], wall)
+		# tejas de madera: listones a lo largo de cada faldón
+		for side in [-1.0, 1.0]:
+			for k in 4:
+				var z: float = side * (d * 0.07 + k * d * 0.115)
+				var y := 2.7 + rise - (absf(z) - d * 0.25) * tan(slope) + 0.12
+				var lt := _box(tejado, Vector3(w + 0.42, 0.04, 0.06), Vector3(0, y, z), roof.darkened(0.3))
+				lt.rotation.x = side * slope
+	for pr in lay.get("props", []):
+		_prop(c, str(pr[0]), Vector3(float(pr[1]), 0.06, float(pr[2])), deg_to_rad(float(pr[3])))
 	if broken:
 		var hole := _box(tejado, Vector3(w * 0.4, 0.25, d * 0.3), Vector3(w * 0.15, 2.75 + rise, -d * 0.2), Color("2a2620"))
 		hole.rotation.x = -slope
@@ -538,6 +560,75 @@ static func house(r: Node3D, w: float, d: float, wall: Color, roof: Color, broke
 	alto.set_meta("no_merge", true)
 	tejado.set_meta("no_merge", true)
 	return c
+
+
+## Casas de madera (La Atalaya): juntas de tablones por fuera, postes en las esquinas y marco en la puerta.
+## Lo de abajo (hasta WALL_LOW) va con la casa y lo de arriba con "alto" (se esconde al entrar).
+static func _wood_trim(c: Node3D, alto: Node3D, w: float, d: float, door: Array, wall: Color) -> void:
+	var hw := w / 2.0
+	var hd := d / 2.0
+	var seam := wall.darkened(0.4)
+	var off := WALL_T / 2.0 + 0.012
+	var y := 0.32
+	while y < WALL_H - 0.1:
+		var tgt := c if y < WALL_LOW else alto
+		# delante (con el hueco de la puerta hasta 2,1 m), detrás y lados
+		if y < 2.1:
+			_box(tgt, Vector3(float(door[0]) + hw, 0.035, 0.02), Vector3((-hw + float(door[0])) / 2.0, y, -hd - off), seam)
+			_box(tgt, Vector3(hw - float(door[1]), 0.035, 0.02), Vector3((hw + float(door[1])) / 2.0, y, -hd - off), seam)
+		else:
+			_box(tgt, Vector3(w, 0.035, 0.02), Vector3(0, y, -hd - off), seam)
+		_box(tgt, Vector3(w, 0.035, 0.02), Vector3(0, y, hd + off), seam)
+		_box(tgt, Vector3(0.02, 0.035, d), Vector3(-hw - off, y, 0), seam)
+		_box(tgt, Vector3(0.02, 0.035, d), Vector3(hw + off, y, 0), seam)
+		y += 0.3
+	var post := wall.darkened(0.3)
+	for x in [-hw, hw]:
+		for z in [-hd, hd]:
+			_box(c, Vector3(0.24, WALL_LOW, 0.24), Vector3(x, WALL_LOW / 2.0, z), post)
+			_box(alto, Vector3(0.24, WALL_H - WALL_LOW + 0.05, 0.24), Vector3(x, WALL_LOW + (WALL_H - WALL_LOW + 0.05) / 2.0, z), post)
+	for x in [float(door[0]), float(door[1])]:
+		_box(c, Vector3(0.12, WALL_LOW, WALL_T + 0.06), Vector3(x, WALL_LOW / 2.0, -hd), post)
+		_box(alto, Vector3(0.12, 2.1 - WALL_LOW, WALL_T + 0.06), Vector3(x, WALL_LOW + (2.1 - WALL_LOW) / 2.0, -hd), post)
+
+
+## Mobiliario que solo decora (no se registra): literas, mesas y bancos de la casa grande.
+static func _prop(c: Node3D, kind: String, pos: Vector3, rot: float) -> void:
+	var n := Node3D.new()
+	n.position = pos
+	n.rotation.y = rot
+	c.add_child(n)
+	var wood := Color("7a5634")
+	match kind:
+		"litera":   # 2 x 0,9 con dos camas
+			for x in [-0.95, 0.95]:
+				for z in [-0.4, 0.4]:
+					_box(n, Vector3(0.08, 1.7, 0.08), Vector3(x, 0.85, z), wood.darkened(0.2))
+			for y in [0.35, 1.25]:
+				_box(n, Vector3(2.0, 0.1, 0.85), Vector3(0, y, 0), wood)
+				_box(n, Vector3(1.85, 0.1, 0.75), Vector3(0, y + 0.1, 0), Color("b8b09a"))
+				_box(n, Vector3(0.45, 0.08, 0.6), Vector3(-0.65, y + 0.19, 0), Color("e2dccb"))
+		"mesa":     # mesa larga de tablones
+			_box(n, Vector3(2.2, 0.08, 0.9), Vector3(0, 0.76, 0), wood)
+			for x in [-0.95, 0.95]:
+				for z in [-0.35, 0.35]:
+					_box(n, Vector3(0.08, 0.72, 0.08), Vector3(x, 0.36, z), wood.darkened(0.2))
+		"banco":
+			_box(n, Vector3(2.0, 0.06, 0.32), Vector3(0, 0.44, 0), wood)
+			for x in [-0.85, 0.85]:
+				_box(n, Vector3(0.06, 0.42, 0.28), Vector3(x, 0.21, 0), wood.darkened(0.2))
+		"chimenea": # hogar de piedra contra la pared
+			_box(n, Vector3(1.4, 1.1, 0.6), Vector3(0, 0.55, 0), Color("7a776f"))
+			_box(n, Vector3(0.8, 0.6, 0.1), Vector3(0, 0.4, -0.26), Color("2a2620"))
+			_box(n, Vector3(0.6, 0.15, 0.05), Vector3(0, 0.25, -0.3), Color(1.0, 0.5, 0.15))
+		"alfombra":
+			_box(n, Vector3(2.4, 0.015, 1.6), Vector3(0, 0.01, 0), Color("8a2f2a"))
+			_box(n, Vector3(2.0, 0.018, 1.2), Vector3(0, 0.012, 0), Color("b8893a"))
+		"armero_arcos":   # soporte de pared con arcos y ballestas
+			_box(n, Vector3(1.6, 1.5, 0.1), Vector3(0, 0.95, 0), wood.darkened(0.15))
+			for k in 3:
+				var bow := Builder.part(Builder.cyl(0.025, 0.025, 1.1), Color("5e3b1f"), Vector3(-0.5 + k * 0.5, 1.0, -0.1))
+				n.add_child(bow)
 
 
 ## Un tramo de pared de a a b (en planta) con huecos [desde, hasta] medidos sobre el eje del tramo.

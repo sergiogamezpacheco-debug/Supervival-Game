@@ -7,9 +7,10 @@ class_name Settlement
 const LOG := Color("7a5634")
 const LOG_D := Color("5a3e26")
 const ROOF := Color("6b4a2c")
+const PLANK := Color("9a6e45")
 
 
-static func build(root: Node3D, cfg: Dictionary) -> Array:
+static func build(root: Node3D, cfg: Dictionary, markers: Array = []) -> Array:
 	var keep: Array = []   # [centro, radio] donde no salen recursos ni bichos
 	var r: Array = cfg.get("rect", [-24, -28, 24, 20])
 	var x0 := float(r[0])
@@ -32,8 +33,11 @@ static func build(root: Node3D, cfg: Dictionary) -> Array:
 	# torres: esquinas y a los lados de la puerta, con un arquero arriba
 	var gx0 := float(gate[0])
 	var gx1 := float(gate[1])
+	var tk := 0
 	for p in [Vector2(x0, z0), Vector2(x1, z0), Vector2(x0, z1), Vector2(x1, z1), Vector2(gx0 - 1.6, z1), Vector2(gx1 + 1.6, z1)]:
-		_tower(root, body, Vector3(p.x, 0, p.y))
+		# en La Atalaya no hay armas de fuego: arcos y ballestas alternos
+		_tower(root, body, Vector3(p.x, 0, p.y), "ballesta" if tk % 2 == 1 else "arco_recurvo")
+		tk += 1
 	# hojas de la puerta abiertas y cartel
 	for k in [-1.0, 1.0]:
 		var leaf := Builder.part(Builder.box(Vector3((gx1 - gx0) / 2.0, 2.6, 0.18)), LOG_D, Vector3.ZERO)
@@ -52,7 +56,7 @@ static func build(root: Node3D, cfg: Dictionary) -> Array:
 	sign_.outline_size = 10
 	sign_.position = Vector3((gx0 + gx1) / 2.0, 3.6, z1 + 0.15)   # se lee desde fuera (sur)
 	deco.add_child(sign_)
-	# casas (por dentro, sin muebles que saquear)
+	# casas por dentro: sus muebles se pueden registrar (el mundo los convierte en contenedores)
 	for h in cfg.get("houses", []):
 		var hn := Node3D.new()
 		hn.position = Vector3(float(h[1]), 0, float(h[2]))
@@ -60,9 +64,18 @@ static func build(root: Node3D, cfg: Dictionary) -> Array:
 		root.add_child(hn)
 		var lay := str(h[0])
 		var hs := RouteBuilder.layout_size(lay)
-		var casa := RouteBuilder.house(hn, hs.x, hs.y, Color("b9a07a"), ROOF, false, lay)
+		# casas de madera (tablones con juntas y postes)
+		var casa := RouteBuilder.house(hn, hs.x, hs.y, PLANK, ROOF, false, lay, true)
 		for m in casa.find_children("*", "Marker3D", true, false):
-			m.queue_free()   # aquí vive gente: no hay nada que registrar
+			if m.has_meta("tipo"):
+				markers.append(m)
+	# vecinos trabajando (y los que dan misiones)
+	for n in cfg.get("npcs", []):
+		var npc := Npc.new(str(n.get("role", "vecina")), n)
+		var pa: Array = n.get("pos", [0, 0])
+		npc.position = Vector3(float(pa[0]), 0, float(pa[1]))
+		npc.rotation.y = float(n.get("rot", 0)) * PI / 2.0
+		root.add_child(npc)
 	# huertos con surcos
 	for f in cfg.get("fields", []):
 		var c := Vector3(float(f[0]), 0, float(f[1]))
@@ -145,7 +158,7 @@ static func _palisade(deco: Node3D, body: StaticBody3D, a: Vector2, b: Vector2, 
 
 
 ## Torre de vigía: cuatro postes, plataforma con barandilla y tejadillo; arriba un arquero.
-static func _tower(root: Node3D, body: StaticBody3D, p: Vector3) -> void:
+static func _tower(root: Node3D, body: StaticBody3D, p: Vector3, weapon := "arco_recurvo") -> void:
 	var t := Node3D.new()
 	t.position = p
 	root.add_child(t)
@@ -169,6 +182,7 @@ static func _tower(root: Node3D, body: StaticBody3D, p: Vector3) -> void:
 	cs.position = p + Vector3(0, 1.5, 0)
 	body.add_child(cs)
 	var archer := Npc.new("arquero")
+	archer.weapon = weapon
 	archer.position = Vector3(0, h + 0.08, 0)
 	t.add_child(archer)
 

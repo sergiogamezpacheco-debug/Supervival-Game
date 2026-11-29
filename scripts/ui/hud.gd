@@ -9,6 +9,7 @@ signal travel_requested(map_id: String)
 signal walk_requested(map_id: String)
 signal edit_look_requested
 signal new_game_requested
+signal missions_changed                         # aceptar/entregar: el mundo pone los objetos y suelta lo que no cabe
 
 const LEVEL_COLORS := {
 	"hogar": Color("e8d36a"), "verde": Color("5fbf4a"), "amarilla": Color("e6b83a"),
@@ -56,6 +57,11 @@ var location_label: Label
 var _clock_label: Label
 var _rain_icon: TextureRect
 var _craft_panel: Control   # scripts/ui/craft_screen.gd
+var _dialog_panel: PanelContainer   # hablar con un vecino (misiones)
+var _dialog_box: VBoxContainer
+var _dialog_title: Label
+var dialog_npc: Node3D = null
+var mission_label: Label           # misiones en curso, bajo el nombre de la zona
 var _craft_list: VBoxContainer
 var _root: Control
 var _build_panel: PanelContainer
@@ -114,6 +120,7 @@ func _ready() -> void:
 	_build_map_panel()
 	_build_gym_panel()
 	_build_levels_panel()
+	_build_dialog_panel()
 	_build_levelup_banner()
 	add_to_group("hud")
 
@@ -150,6 +157,7 @@ func _ready() -> void:
 	_root.move_child(_msg, -1)
 	GS.stats_changed.connect(_refresh_stats)
 	GS.inventory_changed.connect(_refresh_inventory)
+	GS.inventory_changed.connect(refresh_missions)
 	GS.message.connect(show_message)
 	GS.xp_gained.connect(_on_xp)
 	GS.leveled_up.connect(_on_level_up)
@@ -584,6 +592,19 @@ func _build_controls() -> void:
 	location_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(location_label)
 
+	# misiones en curso: a la izquierda, bajo las barras (en el centro tapaban los avisos)
+	mission_label = Label.new()
+	mission_label.position = Vector2(24, 226)
+	mission_label.size = Vector2(430, 90)
+	mission_label.autowrap_mode = TextServer.AUTOWRAP_WORD
+	mission_label.add_theme_font_size_override("font_size", 17)
+	mission_label.add_theme_color_override("font_color", Color("f3c33a"))
+	mission_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	mission_label.add_theme_constant_override("outline_size", 5)
+	mission_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(mission_label)
+	refresh_missions()
+
 	var side := VBoxContainer.new()
 	_side_box = side
 	side.anchor_left = 1.0
@@ -679,14 +700,14 @@ func _toggle(panel: Control) -> void:
 
 
 func close_panels() -> void:
-	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel]:
+	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel]:
 		if p:
 			p.visible = false
 	station = null
 
 
 func any_panel_open() -> bool:
-	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel]:
+	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel]:
 		if p and p.visible:
 			return true
 	return false
@@ -705,8 +726,8 @@ func show_death(v: bool) -> void:
 func _process(delta: float) -> void:
 	GS.mark(GS.STEP_UI)
 	var open_now := ""
-	var panels := [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel]
-	var names := ["mochila", "fabricar", "construir", "estación", "cofre", "mapa", "gimnasio", "ajustes", "niveles"]
+	var panels := [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel]
+	var names := ["mochila", "fabricar", "construir", "estación", "cofre", "mapa", "gimnasio", "ajustes", "niveles", "hablar"]
 	for k in panels.size():
 		if panels[k] and panels[k].visible:
 			open_now = names[k]
@@ -726,7 +747,7 @@ func _process(delta: float) -> void:
 	crouch_button.visible = not inv_open
 	dodge_button.visible = not inv_open
 	# Con una ventana abierta solo se ve el mundo detrás (sin barras ni minimapa encima)
-	for n in [_stats_box, _side_box, settings_btn, location_label]:
+	for n in [_stats_box, _side_box, settings_btn, location_label, mission_label]:
 		if n:
 			n.visible = not inv_open
 	if minimap:
@@ -1550,3 +1571,153 @@ func _update_map_info() -> void:
 	_map_walk.visible = walk
 	_map_info.text = txt
 	_map_travel.disabled = not can
+
+
+# ------------------------------------------------------------- hablar (misiones)
+
+func _build_dialog_panel() -> void:
+	var parts := _panel("Hablar", Vector2(430, 300))
+	_dialog_panel = parts[0]
+	_dialog_title = (parts[1] as VBoxContainer).get_child(0).get_child(0)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(800, 470)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	parts[1].add_child(scroll)
+	_dialog_box = VBoxContainer.new()
+	_dialog_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_dialog_box.add_theme_constant_override("separation", 10)
+	scroll.add_child(_dialog_box)
+
+
+## Lo llama el vecino al tocar «Hablar» (Npc.interact).
+func open_dialog(npc: Node3D) -> void:
+	close_panels()
+	dialog_npc = npc
+	_refresh_dialog()
+	_dialog_panel.visible = true
+
+
+const MISSION_STATE_TEXT := {
+	"available": "Nueva", "active": "En curso", "ready": "Lista para entregar",
+	"locked": "Necesitas más confianza", "cooldown": "Vuelve más tarde", "done": "Cumplida",
+}
+
+
+func _refresh_dialog() -> void:
+	for c in _dialog_box.get_children():
+		_dialog_box.remove_child(c)
+		c.queue_free()
+	if dialog_npc == null:
+		return
+	var town := ""
+	var ids: Array = dialog_npc.missions()
+	if not ids.is_empty():
+		town = str(DB.missions.get(str(ids[0]), {}).get("town", ""))
+	_dialog_title.text = str(dialog_npc.display_name())
+	var town_name := str(DB.world_map.get(town, {}).get("name", DB.maps.get(town, {}).get("name", town)))
+	var head := Label.new()
+	head.text = "Confianza con %s: %d" % [town_name, GS.trust_of(town)]
+	head.add_theme_font_size_override("font_size", 20)
+	head.add_theme_color_override("font_color", Color("8fe36a"))
+	_dialog_box.add_child(head)
+	for raw in ids:
+		_dialog_box.add_child(_mission_card(str(raw)))
+
+
+func _mission_card(id: String) -> Control:
+	var m: Dictionary = DB.missions.get(id, {})
+	var st := GS.mission_state(id)
+	var card := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.2, 0.19, 0.15, 0.9)
+	sb.set_corner_radius_all(10)
+	sb.set_content_margin_all(12)
+	card.add_theme_stylebox_override("panel", sb)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	card.add_child(v)
+	var top := HBoxContainer.new()
+	var t := Label.new()
+	t.text = str(m.get("title", id))
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t.add_theme_font_size_override("font_size", 24)
+	top.add_child(t)
+	var stl := Label.new()
+	stl.text = MISSION_STATE_TEXT.get(st, st)
+	stl.add_theme_font_size_override("font_size", 17)
+	stl.add_theme_color_override("font_color", Color("8fe36a") if st == "ready" else Color("f3c33a"))
+	top.add_child(stl)
+	v.add_child(top)
+	var lines: Array = []
+	if st == "locked":
+		lines.append("Aún no se fía de ti (confianza %d de %d)." % [GS.trust_of(str(m.get("town", ""))), int(m.get("min_trust", 0))])
+	else:
+		lines.append(str(m.get("text", "")))
+	var need := GS.mission_needs(id)
+	var asks: Array = []
+	for k in need:
+		var n := int(need[k])
+		asks.append("%s %d/%d" % [DB.item_name(str(k)), mini(GS.count(str(k)), n), n] if str(m.get("type", "")) == "bring" else DB.item_name(str(k)))
+	lines.append("Te pide: " + ", ".join(asks))
+	if m.has("where"):
+		lines.append("Dónde: " + str(m["where"]))
+	var rw: Array = []
+	var reward: Dictionary = m.get("reward", {})
+	for k in reward:
+		rw.append("%s ×%d" % [DB.item_name(str(k)), int(reward[k])])
+	lines.append("Recompensa: %s · confianza +%d" % [", ".join(rw), int(m.get("trust", 0))])
+	if st == "cooldown":
+		var left := float(m.get("repeat", 0)) - (GS.now() - float(GS.missions.get(id, {}).get("t", 0.0)))
+		lines.append("Podrás repetirla en %d min." % ceili(maxf(left, 0.0) / 60.0))
+	var body := Label.new()
+	body.text = "\n".join(lines)
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD
+	body.custom_minimum_size.x = 740
+	body.add_theme_font_size_override("font_size", 18)
+	body.add_theme_color_override("font_color", Color(0.95, 0.91, 0.8))
+	v.add_child(body)
+	if st == "available" or st == "ready":
+		var b := Button.new()
+		b.name = "Boton"
+		b.text = "ACEPTAR" if st == "available" else "ENTREGAR"
+		b.custom_minimum_size = Vector2(220, 56)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_END
+		b.pressed.connect(func(): _mission_pressed(id, st))
+		v.add_child(b)
+	card.set_meta("mission", id)
+	return card
+
+
+func _mission_pressed(id: String, st: String) -> void:
+	var ok := GS.accept_mission(id) if st == "available" else GS.deliver_mission(id)
+	if ok:
+		missions_changed.emit()
+		if dialog_npc and dialog_npc.has_method("refresh_mark"):
+			dialog_npc.refresh_mark()
+	_refresh_dialog()
+	refresh_missions()
+
+
+## Línea bajo el nombre de la zona con las misiones en curso.
+func refresh_missions() -> void:
+	if mission_label == null:
+		return
+	var parts: Array = []
+	for id in GS.active_missions():
+		var m: Dictionary = DB.missions[id]
+		if GS.mission_state(id) == "ready":
+			parts.append("» %s: vuelve con %s" % [str(m.get("title", id)), _giver_name(m)])
+		elif m.has("where"):
+			parts.append("» %s · %s" % [str(m.get("title", id)), str(m["where"])])
+		else:
+			parts.append("» %s" % str(m.get("title", id)))
+	mission_label.text = "\n".join(parts.slice(0, 3))
+
+
+func _giver_name(m: Dictionary) -> String:
+	var town := str(m.get("town", ""))
+	var npcs: Array = DB.maps.get(town, {}).get("settlement", {}).get("npcs", [])
+	for n in npcs:
+		if str(n.get("id", "")) == str(m.get("giver", "")):
+			return str(n.get("name", m.get("giver", "")))
+	return str(m.get("giver", ""))

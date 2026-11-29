@@ -609,9 +609,9 @@
           2
         ],
         [
-          "tienda",
+          "casa_lider",
           0,
-          -21,
+          -20.5,
           2
         ],
         [
@@ -644,6 +644,204 @@
       "fire": [
         0,
         -6
+      ],
+      "storage": [
+        -17.0,
+        -2.6,
+        3
+      ],
+      "npcs": [
+        {
+          "id": "ines",
+          "name": "Inés, la doctora",
+          "role": "doctora",
+          "pos": [
+            -12,
+            -15
+          ],
+          "rot": 0,
+          "work": "talk",
+          "missions": [
+            "medicinas_gasolinera"
+          ]
+        },
+        {
+          "id": "rosa",
+          "name": "Abuela Rosa",
+          "role": "vecina",
+          "pos": [
+            2.2,
+            -6.5
+          ],
+          "rot": 1,
+          "work": "sit",
+          "missions": [
+            "fotos_familia"
+          ]
+        },
+        {
+          "id": "bruno",
+          "name": "Bruno, el leñador",
+          "role": "lenador",
+          "pos": [
+            -19,
+            10
+          ],
+          "rot": 1,
+          "work": "chop",
+          "missions": [
+            "lena_invierno"
+          ]
+        },
+        {
+          "id": "marta",
+          "name": "Marta, la cocinera",
+          "role": "cocinera",
+          "pos": [
+            -1.6,
+            -7.6
+          ],
+          "rot": 0,
+          "work": "cook",
+          "missions": [
+            "carne_olla"
+          ]
+        },
+        {
+          "id": "tomas",
+          "name": "Tomás, el herrero",
+          "role": "herrero",
+          "pos": [
+            17,
+            8
+          ],
+          "rot": 3,
+          "work": "smith",
+          "missions": [
+            "herramientas_centinela"
+          ]
+        },
+        {
+          "id": "ruiz",
+          "name": "Cabo Ruiz",
+          "role": "guardia",
+          "pos": [
+            -6,
+            12
+          ],
+          "rot": 2,
+          "work": "patrol",
+          "path": [
+            [
+              -14,
+              12
+            ],
+            [
+              14,
+              12
+            ]
+          ],
+          "missions": [
+            "radio_pescador"
+          ]
+        },
+        {
+          "id": "granjero1",
+          "name": "Lucas",
+          "role": "granjero",
+          "pos": [
+            -31,
+            -10
+          ],
+          "rot": 0,
+          "work": "farm"
+        },
+        {
+          "id": "granjera2",
+          "name": "Elena",
+          "role": "granjera",
+          "pos": [
+            34,
+            -14
+          ],
+          "rot": 2,
+          "work": "farm"
+        },
+        {
+          "id": "aguador",
+          "name": "Pablo",
+          "role": "aguador",
+          "pos": [
+            6,
+            -8
+          ],
+          "rot": 0,
+          "work": "carry",
+          "path": [
+            [
+              6,
+              -8
+            ],
+            [
+              -12,
+              -10
+            ],
+            [
+              0,
+              -4
+            ]
+          ]
+        },
+        {
+          "id": "lider",
+          "name": "Elena, la jefa de La Atalaya",
+          "role": "lider",
+          "pos": [
+            -4.0,
+            -22.6
+          ],
+          "rot": 2,
+          "work": "talk",
+          "missions": [
+            "empalizada_lider"
+          ]
+        },
+        {
+          "id": "defensor1",
+          "name": "Defensor",
+          "role": "guardia",
+          "pos": [
+            3.4,
+            -19.1
+          ],
+          "rot": 1,
+          "work": "talk",
+          "weapon": "ballesta"
+        },
+        {
+          "id": "defensor2",
+          "name": "Defensora",
+          "role": "defensora",
+          "pos": [
+            0.6,
+            -19.1
+          ],
+          "rot": 3,
+          "work": "idle",
+          "weapon": "arco_recurvo"
+        },
+        {
+          "id": "defensor3",
+          "name": "Defensor",
+          "role": "guardia",
+          "pos": [
+            -1.7,
+            -17.4
+          ],
+          "rot": 2,
+          "work": "idle",
+          "weapon": "ballesta"
+        }
       ]
     },
     "stations": [

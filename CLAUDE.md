@@ -135,3 +135,8 @@
 - Reaparición lenta: `"respawn": [mín, máx]` (segundos reales) en un grupo de criaturas de `maps.json`; se guarda en
   `GS.dead_until[mapa]` y sigue contando con el juego cerrado. El refugio la usa para que casi no haya infectados;
   su noche lleva `"chance"` (probabilidad de que lleguen).
+- Misiones y vecinos de La Atalaya (`docs/misiones.md`): `data/missions.json` (fetch/bring), `GS.mission_state/accept_mission/
+  deliver_mission`, `hud.open_dialog(npc)` (Npc «Hablar»), objeto `fetch` en un bulto con bengala (`world.spawn_mission_items`).
+  Casas del poblado de madera (`RouteBuilder.house(..., wood=true)`, `"props"` decorativos en LAYOUTS); casa grande `casa_lider`
+  con la jefa y defensores. En La Atalaya no hay armas de fuego: torres con arco/ballesta (`Npc.weapon`), el armero no vende balas.
+  Muebles del poblado = contenedores `atalaya|p<n>`; baúl propio `baul_atalaya` (`"keep"`, nunca caduca).

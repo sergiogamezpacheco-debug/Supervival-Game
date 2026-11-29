@@ -17,6 +17,8 @@ const StationScript := preload("res://scripts/world/station.gd")
 
 signal travelled(to_map: String)
 
+var _route_pois: Dictionary = {}   # tipo de punto de interés del camino -> dónde quedó
+var _houses_n := 0   # casas de zona ya montadas (clave de sus muebles)
 var _health_t := 0.0   # cada minuto apunta fps y memoria en el registro
 var SPAWN := Vector3(1, 0, 1)
 
@@ -94,6 +96,7 @@ func _ready() -> void:
 	hud.walk_requested.connect(walk_to)
 	hud.edit_look_requested.connect(open_creator)
 	hud.new_game_requested.connect(new_game)
+	hud.missions_changed.connect(_on_missions_changed)
 	hud.set_location(map_id)
 
 	player = PlayerScript.new()
@@ -119,6 +122,7 @@ func _ready() -> void:
 	else:
 		_build_route()
 		GS.trace("  camino montado")
+	spawn_mission_items()
 
 	GS.died.connect(_on_player_died)
 	GS.inventory_changed.connect(func(): _dirty = maxf(_dirty, 0.0))
@@ -409,7 +413,18 @@ func _spawn_prefabs() -> void:
 	_build_water()
 	# poblado amurallado (La Atalaya): empalizada, torres con arqueros, casas, huertos
 	if map.has("settlement"):
-		_keepout.append_array(Settlement.build(self, map["settlement"]))
+		var marks: Array = []
+		_keepout.append_array(Settlement.build(self, map["settlement"], marks))
+		var k := 0
+		for m in marks:   # muebles de las casas del poblado: se registran y se rellenan cada día
+			if DB.containers.has(str(m.get_meta("tipo"))):
+				_zone_container(str(m.get_meta("tipo")), (m as Node3D).global_transform, "%s|p%d" % [map_id, k], rng)
+			k += 1
+			m.queue_free()
+		var sto: Array = map["settlement"].get("storage", [])
+		if sto.size() == 3:   # tu baúl en el poblado: lo que guardas se queda para siempre
+			var tf := Transform3D(Basis(Vector3.UP, float(sto[2]) * PI / 2.0), Vector3(float(sto[0]), 0, float(sto[1])))
+			_zone_container("baul_atalaya", tf, "%s|baul" % map_id, rng)
 	if map.has("camp"):   # Base Centinela: valla con un tramo caído, puerta cerrada y torres
 		Settlement.build_camp(self, map["camp"])
 	# casas por dentro con sus muebles registrables (barracones, puesto de mando...)
@@ -423,13 +438,13 @@ func _spawn_prefabs() -> void:
 		var casa := RouteBuilder.house(hn, hs.x, hs.y, Color(str(h[4])) if h.size() > 4 else Color("b9a684"),
 			Color(str(h[5])) if h.size() > 5 else Color("7a3a2a"), false, lay)
 		_keepout.append([hn.position, maxf(hs.x, hs.y) * 0.75])
+		var mk := 0
 		for m in casa.find_children("*", "Marker3D", true, false):
 			if m.has_meta("tipo") and DB.containers.has(str(m.get_meta("tipo"))):
-				var box := ContainerScript.new()
-				box.setup(str(m.get_meta("tipo")), rng)
-				add_child(box)
-				box.global_transform = (m as Node3D).global_transform
+				_zone_container(str(m.get_meta("tipo")), (m as Node3D).global_transform, "%s|h%d.%d" % [map_id, _houses_n, mk], rng)
+			mk += 1
 			m.queue_free()
+		_houses_n += 1
 	# puestos de los comerciantes (estaciones de cambio, fuera de la construcción)
 	for st in map.get("stations", []):
 		var sp: Array = st.get("pos", [0, 0])
@@ -1156,6 +1171,7 @@ func _build_route() -> void:
 	root.name = "Camino"
 	add_child(root)
 	var info := RouteBuilder.build(root, route, randi())
+	_route_pois = info.get("pois", {})
 	# si vienes del final del camino, apareces allí
 	SPAWN = info["exit"] if GS.route_from == str(route["to"]) else info["spawn"]
 	player.position = SPAWN
@@ -1354,10 +1370,78 @@ func _load_world(w: Dictionary) -> void:
 		spawn_trap(tpos, int(t.get("uses", 4)), float(t.get("rot", 0.0)))
 
 
+# ------------------------------------------------------------- misiones
+
+## Pone en su sitio lo que piden las misiones activas de «ir a buscar» (si estás en esa zona o camino
+## y aún no lo llevas). Sale en un bulto con bengala.
+func spawn_mission_items() -> void:
+	for id in GS.active_missions():
+		var m: Dictionary = DB.missions[id]
+		if str(m.get("type", "")) != "fetch" or GS.count(str(m["item"])) > 0:
+			continue
+		var already := false
+		for c in get_tree().get_nodes_in_group("mission_item"):
+			if c.get_meta("mission", "") == id:
+				already = true
+		if already:
+			continue
+		var tf: Variant = mission_spot(m.get("place", {}))
+		if tf == null:
+			continue
+		var box := ContainerScript.new()
+		box.setup("mision", RandomNumberGenerator.new(), [GS.make_item(str(m["item"]))])
+		box.add_to_group("mission_item")
+		box.set_meta("mission", id)
+		add_child(box)
+		box.global_transform = tf
+		GS.trace("misión %s: objeto puesto" % id)
+
+
+## Tras aceptar o entregar en la ventana de hablar: objeto en su sitio, recompensa que no cabe al suelo.
+func _on_missions_changed() -> void:
+	spawn_mission_items()
+	if not GS.pending_drop.is_empty():
+		spawn_bag(player.global_position + Vector3(1.2, 0, 0.6), GS.pending_drop, true)
+		GS.pending_drop = []
+		GS.message.emit("Lo que no cabía en la mochila está en una bolsa a tu lado")
+	for n in get_tree().get_nodes_in_group("npc"):
+		if n.has_method("refresh_mark"):
+			n.refresh_mark()
+	_dirty = maxf(_dirty, 0.0)
+
+
+## Dónde está el sitio de una misión en el mapa o camino cargado (null si no es aquí).
+func mission_spot(place: Dictionary) -> Variant:
+	if place.has("route"):
+		if route.is_empty() or str(place["route"]) != map_id or not _route_pois.has(str(place.get("poi", ""))):
+			return null
+		var off: Array = place.get("offset", [0, 0])
+		var ptf: Transform3D = _route_pois[str(place["poi"])]
+		return Transform3D(ptf.basis, ptf * Vector3(float(off[0]), 0, float(off[1])))
+	if place.has("map") and route.is_empty() and str(place["map"]) == map_id:
+		var pa: Array = place.get("pos", [0, 0])
+		return Transform3D(Basis.IDENTITY, Vector3(float(pa[0]), 0, float(pa[1])))
+	return null
+
+
+## Mueble registrable de una zona: lo que se dejó dentro se recuerda (un día; el baúl propio, siempre).
+func _zone_container(kind: String, tf: Transform3D, key: String, rng: RandomNumberGenerator) -> Node3D:
+	var refill := float(DB.bal("house_refill_seconds", 86400))
+	var saved: Dictionary = GS.route_loot.get(key, {})
+	var keep := bool(DB.containers.get(kind, {}).get("keep", false))
+	var fresh := not saved.is_empty() and (keep or GS.now() - float(saved.get("t", 0.0)) < refill)
+	var box := ContainerScript.new()
+	box.setup(kind, rng, saved.get("items") if fresh else null)
+	box.loot_key = key
+	box.opened_t = float(saved.get("t", 0.0)) if fresh else 0.0
+	add_child(box)
+	box.global_transform = tf
+	return box
+
+
 func save() -> void:
 	GS.mark(GS.STEP_SAVE)
-	if not route.is_empty():
-		_save_route_loot()
+	_save_route_loot()
 	GS.save_game(world_dict() if route.is_empty() else {})
 
 
@@ -1365,11 +1449,13 @@ func save() -> void:
 func _save_route_loot() -> void:
 	var refill := float(DB.bal("house_refill_seconds", 86400))
 	for k in GS.route_loot.keys():
-		if GS.now() - float(GS.route_loot[k].get("t", 0.0)) >= refill:
+		if not GS.route_loot[k].get("keep", false) and GS.now() - float(GS.route_loot[k].get("t", 0.0)) >= refill:
 			GS.route_loot.erase(k)
 	for c in get_tree().get_nodes_in_group("container"):
 		if c.get("loot_key") != null and c.loot_key != "" and c.opened_t > 0.0:
 			GS.route_loot[c.loot_key] = {"t": c.opened_t, "items": c.storage.duplicate(true)}
+			if c.data.get("keep", false):
+				GS.route_loot[c.loot_key]["keep"] = true
 
 
 ## Dentro de una casa se esconden el tejado y lo alto de las paredes para ver las habitaciones.

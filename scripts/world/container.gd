@@ -38,7 +38,7 @@ func setup(p_id: String, rng: RandomNumberGenerator, saved: Variant = null) -> v
 	add_child(shape)
 	_visual = Builder.container_mesh(id)
 	add_child(_visual)
-	if data.has("fixed"):
+	if data.has("fixed") or id == "mision":
 		_build_flare()
 	else:
 		set_process(false)
@@ -74,9 +74,11 @@ func _update_flare() -> void:
 		return
 	var has_piece := false
 	for it in storage:
-		if it != null and str(DB.item(str(it["id"])).get("type", "")) == "map_piece":
+		if it != null and str(DB.item(str(it["id"])).get("type", "")) in ["map_piece", "quest"]:
 			has_piece = true
 	_flare.visible = has_piece
+	if id == "mision" and not has_piece and _visual:
+		_visual.visible = false   # ya cogido: el bulto desaparece
 
 
 func _process(delta: float) -> void:
@@ -137,7 +139,7 @@ func can_interact() -> bool:
 
 
 func action_label() -> String:
-	return "Registrar"
+	return "Abrir" if data.get("keep", false) else "Registrar"
 
 
 var _xp_given := false
@@ -165,5 +167,35 @@ func chest_to_bag(i: int) -> void:
 	GS.inventory_changed.emit()
 
 
-func bag_to_chest(_i: int) -> void:
-	GS.message.emit("Aquí no puedes guardar cosas")
+func bag_to_chest(i: int) -> void:
+	if not data.get("keep", false):
+		GS.message.emit("Aquí no puedes guardar cosas")
+		return
+	# tu baúl del poblado: se guarda como en un cofre (juntando montones iguales)
+	var s = GS.slots[i]
+	if s == null:
+		return
+	var left := int(s["qty"])
+	var stack := int(DB.item(str(s["id"])).get("stack", 1))
+	for k in storage.size():
+		var c = storage[k]
+		if left > 0 and c != null and str(c["id"]) == str(s["id"]) and not c.has("dur") and int(c["qty"]) < stack:
+			var mv := mini(stack - int(c["qty"]), left)
+			c["qty"] = int(c["qty"]) + mv
+			left -= mv
+	for k in storage.size():
+		if left > 0 and storage[k] == null:
+			var it: Dictionary = s.duplicate(true)
+			it["qty"] = left
+			storage[k] = it
+			left = 0
+	if left == int(s["qty"]):
+		GS.message.emit("El baúl está lleno")
+		return
+	if left > 0:
+		s["qty"] = left
+	else:
+		GS.slots[i] = null
+	if opened_t <= 0.0:
+		opened_t = GS.now()
+	GS.inventory_changed.emit()

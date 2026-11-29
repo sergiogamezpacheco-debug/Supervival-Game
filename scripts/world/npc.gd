@@ -1,7 +1,8 @@
 class_name Npc
 extends Node3D
 ## Supervivientes de los poblados (La Atalaya): comerciantes detrás de su puesto y arqueros en las
-## torres. Los arqueros disparan a los infectados que se acercan a la empalizada.
+## torres. Los arqueros disparan a los infectados que se acercan a la empalizada. En La Atalaya no hay
+## armas de fuego: los de las torres llevan arco o ballesta (`weapon`).
 
 const LOOKS := {
 	"mercader": {"look": {"sex": "m", "skin": 2, "hair": 3, "hair_color": 4, "mouth": 1},
@@ -10,20 +11,52 @@ const LOOKS := {
 		"outfit": {"torso": "chaleco", "piernas": "pantalon_cargo", "pies": "botas", "manos": "guantes"}},
 	"arquero": {"look": {"sex": "f", "skin": 1, "hair": 2, "hair_color": 1, "mouth": 0},
 		"outfit": {"torso": "chaqueta_piel", "piernas": "pantalon_cargo", "pies": "botas"}},
+	"doctora": {"look": {"sex": "f", "skin": 0, "hair": 1, "hair_color": 0, "mouth": 2},
+		"outfit": {"torso": "chaqueta_piel", "piernas": "pantalon_tela", "pies": "zapatillas"}},
+	"vecina": {"look": {"sex": "f", "skin": 1, "hair": 3, "hair_color": 3, "mouth": 1},
+		"outfit": {"torso": "camiseta", "piernas": "pantalon_tela", "pies": "zapatillas"}},
+	"lenador": {"look": {"sex": "m", "skin": 2, "hair": 1, "hair_color": 2, "mouth": 3},
+		"outfit": {"torso": "chaleco", "piernas": "pantalon_cargo", "pies": "botas", "manos": "guantes"}},
+	"cocinera": {"look": {"sex": "f", "skin": 2, "hair": 0, "hair_color": 2, "mouth": 1},
+		"outfit": {"torso": "camiseta", "piernas": "pantalon_tela", "pies": "botas"}},
+	"herrero": {"look": {"sex": "m", "skin": 0, "hair": 0, "hair_color": 1, "mouth": 4},
+		"outfit": {"torso": "chaleco", "piernas": "pantalon_cargo", "pies": "botas", "manos": "guantes"}},
+	"guardia": {"look": {"sex": "m", "skin": 1, "hair": 2, "hair_color": 0, "mouth": 0},
+		"outfit": {"torso": "chaqueta_piel", "piernas": "pantalon_cargo", "pies": "botas", "cabeza": "casco_obra"}},
+	"granjero": {"look": {"sex": "m", "skin": 1, "hair": 3, "hair_color": 2, "mouth": 2},
+		"outfit": {"torso": "camiseta", "piernas": "pantalon_tela", "pies": "botas", "cabeza": "gorra"}},
+	"granjera": {"look": {"sex": "f", "skin": 0, "hair": 2, "hair_color": 3, "mouth": 1},
+		"outfit": {"torso": "camiseta", "piernas": "pantalon_cargo", "pies": "botas"}},
+	"lider": {"look": {"sex": "f", "skin": 2, "hair": 1, "hair_color": 2, "mouth": 4},
+		"outfit": {"torso": "chaqueta_piel", "piernas": "pantalon_cargo", "pies": "botas", "manos": "guantes"}},
+	"defensora": {"look": {"sex": "f", "skin": 0, "hair": 0, "hair_color": 1, "mouth": 0},
+		"outfit": {"torso": "chaleco", "piernas": "pantalon_cargo", "pies": "botas", "cabeza": "casco_obra"}},
+	"aguador": {"look": {"sex": "m", "skin": 2, "hair": 2, "hair_color": 1, "mouth": 3},
+		"outfit": {"torso": "camiseta", "piernas": "pantalon_tela", "pies": "zapatillas"}},
 }
+## Qué lleva en la mano según el trabajo.
+const WORK_TOOL := {"chop": "hacha_piedra", "smith": "pico_piedra", "farm": "", "carry": "", "patrol": "lanza"}
 
 var role := "mercader"
+var info: Dictionary = {}      # vecino del poblado: {"id", "name", "work", "path", "missions"} (maps.json)
 var model: CharacterModel
+var _path_i := 0
+var _walk_ph := 0.0
+var _mark: Label3D            # "!" misión que dar, "?" misión que entregar
 var _t := 0.0
 var _shot_cd := 0.0
 var _arrow: Node3D = null
 var _arrow_from := Vector3.ZERO
 var _arrow_to: Node3D = null
 var _arrow_t := 0.0
+var weapon := ""            # arquero: "arco_recurvo" o "ballesta" (en la mano, con el gesto de apuntar)
+var _aim := 0.0
+var _aim_shot := -1.0
 
 
-func _init(p_role := "mercader") -> void:
+func _init(p_role := "mercader", p_info := {}) -> void:
 	role = p_role
+	info = p_info
 
 
 func _ready() -> void:
@@ -33,23 +66,119 @@ func _ready() -> void:
 	_t = randf() * 10.0
 	if role == "arquero":
 		add_to_group("archer")
-		var bow := Node3D.new()
-		var arc := Builder.part(Builder.cyl(0.025, 0.025, 1.2), Color("6b4a2c"), Vector3.ZERO)
-		bow.add_child(arc)
-		var string_ := Builder.part(Builder.cyl(0.006, 0.006, 1.15), Color("e8e2d2"), Vector3(0, 0, 0.12))
-		bow.add_child(string_)
-		bow.rotation_degrees = Vector3(0, 0, 10)
-		model.hand.add_child(bow)
+	if weapon == "" and (role == "arquero" or str(info.get("weapon", "")) != ""):
+		weapon = str(info.get("weapon", "arco_recurvo"))
+	if weapon != "":
+		model.hand.add_child(Builder.tool_mesh(weapon))
+	var tool_id: String = WORK_TOOL.get(str(info.get("work", "")), "")
+	if tool_id != "":
+		var t := Builder.tool_mesh(tool_id)
+		t.rotation_degrees.x = -80.0
+		model.hand.add_child(t)
+	if not info.is_empty():
+		add_to_group("npc")   # vecino del poblado
+	if not (info.get("missions", []) as Array).is_empty():
+		add_to_group("interactable")
+		_mark = Label3D.new()
+		_mark.font_size = 120
+		_mark.pixel_size = 0.006
+		_mark.outline_size = 16
+		_mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_mark.no_depth_test = true
+		_mark.position = Vector3(0, 2.35, 0)
+		add_child(_mark)
+		refresh_mark()
+
+
+# ----------------------------------------------------------- misiones (hablar)
+
+func can_interact() -> bool:
+	return not (info.get("missions", []) as Array).is_empty()
+
+
+func action_label() -> String:
+	return "Hablar"
+
+
+func display_name() -> String:
+	return str(info.get("name", role))
+
+
+func interact(_by: Node3D) -> void:
+	get_tree().call_group("hud", "open_dialog", self)
+
+
+func missions() -> Array:
+	return info.get("missions", [])
+
+
+## "!" si tiene una misión que ofrecer, "?" si le puedes entregar algo; nada si no.
+func refresh_mark() -> void:
+	if _mark == null:
+		return
+	var txt := ""
+	for id in missions():
+		var st := GS.mission_state(str(id))
+		if st == "ready":
+			txt = "?"
+			break
+		if st == "available":
+			txt = "!"
+	_mark.text = txt
+	_mark.modulate = Color("8fe36a") if txt == "?" else Color("f3c33a")
 
 
 func _process(delta: float) -> void:
 	_t += delta
 	if model == null or model.j.is_empty():
 		return
-	model.animate_walk(0.0, 0.0)
-	model.animate_idle(_t, 1.0)
+	var work := str(info.get("work", ""))
+	if work == "patrol" or work == "carry":
+		_walk_path(delta)
+	else:
+		model.animate_walk(0.0, 0.0)
+		model.animate_idle(_t, 1.0)
+	match work:
+		"chop":
+			model.animate_chop(fmod(_t, 1.3) / 1.3, "axe")
+		"smith":
+			model.animate_chop(fmod(_t, 0.9) / 0.9, "pickaxe")
+		"farm":
+			model.pose("Fixing_Kneeling", _t, 1.0)
+		"cook":
+			model.pose("Interact", fmod(_t, 2.4), 0.8, CharacterModel.UPPER)
+		"sit":
+			model.pose("Sitting_Idle_Loop", _t, 1.0)
+		"talk":
+			model.pose("Idle_Talking_Loop", _t, 1.0, CharacterModel.UPPER)
 	if role == "arquero":
 		_archer(delta)
+	if weapon != "":
+		model.animate_aim(_aim, _aim_shot, -1.0)
+	if _mark and Engine.get_process_frames() % 30 == 0:
+		refresh_mark()
+
+
+## Guardia que hace la ronda o aguador que va y viene entre los puntos de su camino.
+func _walk_path(delta: float) -> void:
+	var path: Array = info.get("path", [])
+	if path.size() < 2:
+		model.animate_walk(0.0, 0.0)
+		model.animate_idle(_t, 1.0)
+		return
+	var p: Array = path[_path_i % path.size()]
+	var goal := Vector3(float(p[0]), position.y, float(p[1]))
+	var to := goal - position
+	to.y = 0.0
+	if to.length() < 0.3:
+		_path_i += 1
+	else:
+		var speed := 1.3
+		position += to.normalized() * minf(speed * delta, to.length())
+		model.rotation.y = atan2(-to.x, -to.z)
+		_walk_ph += delta * speed / 1.3 * PI
+	model.animate_walk(_walk_ph, 0.7)
+	model.animate_idle(_t, 0.3)
 
 
 ## Arquero: mira al infectado más cercano dentro del alcance y le dispara cada poco.
@@ -65,11 +194,18 @@ func _archer(delta: float) -> void:
 		if d < bd:
 			bd = d
 			best = e
+	_aim = move_toward(_aim, 1.0 if best else 0.0, delta * 4.0)
+	if _aim_shot >= 0.0:
+		_aim_shot += delta / 0.3
+		if _aim_shot >= 1.0:
+			_aim_shot = -1.0
 	if best:
 		var to := best.global_position - global_position
 		model.rotation.y = atan2(-to.x, -to.z)
 		if _shot_cd <= 0.0:
-			_shot_cd = float(DB.bal("archer_cooldown", 1.8))
+			# la ballesta pega más fuerte pero tarda más en cargar
+			_shot_cd = float(DB.bal("archer_cooldown", 1.8)) * (1.6 if weapon == "ballesta" else 1.0)
+			_aim_shot = 0.0
 			_shoot(best)
 	if _arrow:
 		_arrow_t += delta / 0.35
@@ -98,4 +234,5 @@ func _shoot(target: Node3D) -> void:
 	_arrow_to = target
 	_arrow_t = 0.0
 	if target.has_method("take_damage"):
-		target.take_damage(float(DB.bal("archer_damage", 40.0)), false, false, "golpe")
+		target.take_damage(float(DB.bal("archer_damage", 40.0)) * (1.5 if weapon == "ballesta" else 1.0), false, false, "golpe")
+	SFX.play("arco", -8.0)

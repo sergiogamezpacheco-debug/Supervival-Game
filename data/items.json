@@ -1191,5 +1191,33 @@
     "desc": "Fundido de chatarra en el horno: balas y perdigones.",
     "weight": 0.5,
     "tier": "procesado"
+  },
+  "botiquin_ines": {
+    "name": "Botiquín de Inés",
+    "type": "quest",
+    "stack": 1,
+    "desc": "Para la doctora de La Atalaya.",
+    "weight": 1.0
+  },
+  "album_fotos": {
+    "name": "Álbum de fotos",
+    "type": "quest",
+    "stack": 1,
+    "desc": "Las fotos de la familia de Rosa. Llévaselo a La Atalaya.",
+    "weight": 0.4
+  },
+  "caja_herramientas": {
+    "name": "Caja de herramientas",
+    "type": "quest",
+    "stack": 1,
+    "desc": "Herramientas militares para Tomás, el herrero de La Atalaya.",
+    "weight": 3.0
+  },
+  "radio_vieja": {
+    "name": "Radio vieja",
+    "type": "quest",
+    "stack": 1,
+    "desc": "La radio del pescador. Al cabo Ruiz de La Atalaya le interesa.",
+    "weight": 1.5
   }
 }

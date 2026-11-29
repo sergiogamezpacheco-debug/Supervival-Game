@@ -2118,29 +2118,29 @@
     "cat": "Recursos"
   },
   {
-    "id": "comprar_bala_9mm",
-    "result": "bala_9mm",
-    "qty": 10,
-    "station": "puesto_armero",
-    "level": 1,
-    "time": 0,
-    "cost": {
-      "vale_atalaya": 8
-    },
-    "unlock": 1,
-    "cat": "Comprar",
-    "trust": 20,
-    "trust_gain": 1
-  },
-  {
-    "id": "comprar_cartucho",
-    "result": "cartucho",
+    "id": "comprar_virote",
+    "result": "virote",
     "qty": 6,
     "station": "puesto_armero",
     "level": 1,
     "time": 0,
     "cost": {
-      "vale_atalaya": 8
+      "vale_atalaya": 4
+    },
+    "unlock": 1,
+    "cat": "Comprar",
+    "trust": 15,
+    "trust_gain": 1
+  },
+  {
+    "id": "comprar_arco",
+    "result": "arco_recurvo",
+    "qty": 1,
+    "station": "puesto_armero",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "vale_atalaya": 25
     },
     "unlock": 1,
     "cat": "Comprar",
@@ -2163,8 +2163,8 @@
     "trust_gain": 1
   },
   {
-    "id": "comprar_pistola",
-    "result": "pistola",
+    "id": "comprar_ballesta",
+    "result": "ballesta",
     "qty": 1,
     "station": "puesto_armero",
     "level": 1,

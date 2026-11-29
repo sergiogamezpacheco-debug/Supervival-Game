@@ -67,4 +67,34 @@ func _ready() -> void:
 			w.hud.open_station(s)
 			await _shot("%s/%s_puesto_%s.png" % [out, map_id, s.id])
 			w.hud.close_panels()
+	# arqueros de las torres de cerca (arco o ballesta)
+	var archers := get_tree().get_nodes_in_group("archer")
+	for i in mini(2, archers.size()):
+		var a: Node3D = archers[i]
+		var cam2 := Camera3D.new()
+		cam2.fov = 40
+		add_child(cam2)
+		cam2.global_position = a.global_position + Vector3(0.0, 1.4, 4.6)
+		cam2.look_at(a.global_position + Vector3(0, 1.2, 0), Vector3.UP)
+		cam2.make_current()
+		w.hud.visible = false
+		await _shot("%s/%s_arquero%d.png" % [out, map_id, i])
+		cam2.queue_free()
+	w.camera.make_current()
+	w.hud.visible = true
+	# ventana de hablar del primer vecino con misiones (y la misma tras aceptarla)
+	for n in get_tree().get_nodes_in_group("npc"):
+		if n.can_interact():
+			w.player.global_position = n.global_position + Vector3(0, 0, 2.5)
+			w.player.reset_physics_interpolation()
+			await _shot("%s/%s_vecino.png" % [out, map_id])
+			w.hud.open_dialog(n)
+			await _shot("%s/%s_hablar.png" % [out, map_id])
+			var id := str(n.missions()[0])
+			GS.accept_mission(id)
+			w.hud._refresh_dialog()
+			w.hud.refresh_missions()
+			w.hud.close_panels()
+			await _shot("%s/%s_mision.png" % [out, map_id])
+			break
 	get_tree().quit()
