@@ -16,9 +16,9 @@ const ROW_BG := Color(0.13, 0.12, 0.095, 0.84)
 const ROW_LINE := Color("4d4536")
 const PANEL_BG := Color(0.07, 0.065, 0.05, 0.8)
 const W := 1280.0
-const TAB_ORDER := ["Obra", "Comprar", "Vender", "Baúles", "Estanterías", "Armarios", "Herramientas", "Armas", "Trampas", "Ropa", "Mochilas", "Platos", "Comida", "Conservas",
+const TAB_ORDER := ["Obra", "Comprar", "Vender", "Herramientas", "Armas", "Trampas", "Ropa", "Mochilas", "Platos", "Comida", "Conservas",
 	"Medicamentos", "Medicinas", "Explosivos", "Alquimia", "Líquidos", "Circuitos", "Energía", "Dispositivos",
-	"Componentes", "Recursos", "Compost", "Residuos", "Suelo", "Combustible", "Agua", "Fuego", "Reparar"]
+	"Componentes", "Recursos", "Baúles", "Estanterías", "Armarios", "Compost", "Residuos", "Suelo", "Combustible", "Agua", "Fuego", "Reparar", "Mejorar"]
 
 var station: Node3D
 var entries: Array = []          # lo que se puede hacer aquí (pestaña actual)
@@ -35,6 +35,7 @@ var _title: Label
 var _level_pill: PanelContainer
 var _level_label: Label
 var _tabs_box: HBoxContainer
+var _tabs_box2: HBoxContainer   # segunda fila de pestañas si no caben en una (banco de trabajo)
 var _list: VBoxContainer
 var _scroll: ScrollContainer
 var _rows: Array = []
@@ -195,6 +196,9 @@ func _build_header() -> void:
 	_tabs_box = HBoxContainer.new()
 	_tabs_box.add_theme_constant_override("separation", 6)
 	_content.add_child(_tabs_box)
+	_tabs_box2 = HBoxContainer.new()
+	_tabs_box2.add_theme_constant_override("separation", 6)
+	_content.add_child(_tabs_box2)
 	var close := _btn("X", Rect2(1186, 16, 64, 58), false, 30)
 	close.add_theme_stylebox_override("normal", _box(Color(0.02, 0.02, 0.02, 0.95), Color("3a3a36"), 12, 2))
 	close.pressed.connect(func(): visible = false)
@@ -407,6 +411,12 @@ func _all_entries() -> Array:
 			"cost": r.get("cost", {}), "desc": str(DB.item(str(r["result"])).get("desc", "")), "icon": str(r["result"])})
 	if station.burns():
 		_fuel_entries(out, "Fuego", "Cada unidad da %s de fuego. Lo que fabricas gasta el fuego que dura.")
+	if not station.is_trader() and not station.is_chest() and station.level < station.max_level():
+		var nl: int = station.level + 1
+		var opens: Array = station.unlocks_at(nl)
+		out.append({"kind": "upgrade", "tab": "Mejorar", "name": "Mejorar a nivel %d" % nl, "icon": "",
+			"cost": DB.station_level(station.id, nl).get("cost", {}),
+			"desc": ("Desbloquea: %s." % ", ".join(opens)) if not opens.is_empty() else str(DB.stations[station.id].get("desc", ""))})
 	if station.id == "banco_trabajo" or station.id == "mesa_costura":
 		for ref in GS.damaged_items(station.id):
 			var it: Dictionary = ref["item"]
@@ -455,15 +465,36 @@ func refresh() -> void:
 
 func _build_tabs() -> void:
 	GS.mark(GS.STEP_RECIPES)
-	for c in _tabs_box.get_children():
-		c.queue_free()
+	for box in [_tabs_box, _tabs_box2]:
+		for c in box.get_children():
+			c.queue_free()
 	_tabs_box.visible = tabs.size() > 1
+	_tabs_box2.visible = false
+	var ws: Array = []
 	var widths := 0.0
 	for t in tabs:
+		var w := _cond.get_string_size(str(t).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 34.0
+		ws.append(w)
+		widths += w
+	widths += 6.0 * maxf(tabs.size() - 1, 0)
+	var pill_end := _level_pill.position.x + _level_pill.get_combined_minimum_size().x + 16.0
+	var beside := 1172.0 - widths >= pill_end
+	# Si no caben junto al nombre van dentro del panel derecho; si tampoco caben en una fila, en dos
+	var row1 := tabs.size()
+	if not beside and widths > 584.0:
+		var acc := 0.0
+		for i in tabs.size():
+			acc += ws[i] + (6.0 if i > 0 else 0.0)
+			if acc > 584.0:
+				row1 = i
+				break
+	var h := 56 if row1 == tabs.size() else 48
+	for i in tabs.size():
+		var t = tabs[i]
 		var b := Button.new()
 		b.text = str(t).to_upper()
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(0, 56)
+		b.custom_minimum_size = Vector2(0, h)
 		b.add_theme_font_override("font", _cond)
 		b.add_theme_font_size_override("font_size", 21)
 		var on: bool = t == tab
@@ -482,19 +513,21 @@ func _build_tabs() -> void:
 			selected = 0
 			qty = 1
 			refresh())
-		_tabs_box.add_child(b)
-		widths += _cond.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 34.0
-	widths += 6.0 * maxf(tabs.size() - 1, 0)
-	var pill_end := _level_pill.position.x + _level_pill.get_combined_minimum_size().x + 16.0
-	if 1172.0 - widths >= pill_end:
+		(_tabs_box if i < row1 else _tabs_box2).add_child(b)
+	if beside:
 		_tabs_box.position = Vector2(1172 - widths, 18)
 		_scroll.position = Vector2(656, 104)
 		_scroll.size = Vector2(590, 486)
-	else:
-		# No caben junto al nombre: dentro del panel derecho, encima de la lista
+	elif row1 == tabs.size():
 		_tabs_box.position = Vector2(656, 100)
 		_scroll.position = Vector2(656, 166)
 		_scroll.size = Vector2(590, 424)
+	else:
+		_tabs_box2.visible = true
+		_tabs_box.position = Vector2(656, 100)
+		_tabs_box2.position = Vector2(656, 154)
+		_scroll.position = Vector2(656, 212)
+		_scroll.size = Vector2(590, 378)
 
 
 func _locked_text(e: Dictionary) -> String:
@@ -624,9 +657,9 @@ func _show_preview(e: Dictionary) -> void:
 	for c in _model_holder.get_children():
 		c.queue_free()
 	var icon_id := str(e.get("icon", ""))
-	if e["kind"] == "phase" or e["kind"] == "water" or icon_id == "":
+	if e["kind"] == "phase" or e["kind"] == "water" or e["kind"] == "upgrade" or icon_id == "":
 		_item.texture = null
-		var m := Builder.station_mesh(station.id, station.level)
+		var m := Builder.station_mesh(station.id, station.level + (1 if e["kind"] == "upgrade" else 0))
 		for l in m.find_children("*", "Light3D", true, false):
 			l.queue_free()
 		var size: Vector3 = StationScript().SIZES.get(station.id, Vector3(1.4, 1.0, 1.0))
@@ -704,7 +737,7 @@ func tick() -> void:
 		_prog_bar.value = 0.0
 		_prog_text.text = "0%"
 		_prog_time.text = "Libre"
-		if kind == "recipe" and station.id == "almacenamiento":
+		if kind == "recipe" and str(DB.item(str(e["r"]["result"])).get("type", "")) == "storage":
 			_prog_time.text = "Tiempo: %s" % _clock(station.recipe_time(e["r"]))
 	else:
 		_prog_bar.value = station.progress()
@@ -742,13 +775,17 @@ func tick() -> void:
 				action_btn.text = "RECOGER"
 			elif lock != "":
 				action_btn.text = ("NIVEL %d" % DB.recipe_unlock(e["r"])) if GS.level < DB.recipe_unlock(e["r"]) else "MEJORAR"
-				action_btn.disabled = true
+				action_btn.disabled = GS.level < DB.recipe_unlock(e["r"]) or station.level >= station.max_level()
 			elif not station.job.is_empty():
 				action_btn.text = "OCUPADO"
 				action_btn.disabled = true
 			else:
 				action_btn.text = "FABRICAR"
 				action_btn.disabled = not GS.has_cost(StationScript().cost_times(e["r"], qty))
+		"upgrade":
+			action_btn.text = "MEJORAR"
+			var need := int(DB.station_level(station.id, station.level + 1).get("unlock", 0))
+			action_btn.disabled = GS.level < need or not GS.has_cost(e["cost"])
 		"phase":
 			action_btn.text = "AÑADIR"
 			action_btn.disabled = e.get("done", false) or int(e["i"]) != station.stage or not GS.has_cost(e["cost"])
@@ -778,8 +815,18 @@ func _on_action() -> void:
 		"recipe":
 			if station.is_done():
 				station.collect()
+			elif not station.recipe_unlocked(e["r"]) and not station.is_trader():
+				# receta de un nivel más alto: MEJORAR lleva a la pestaña de mejora con lo que pide
+				tab = "Mejorar"
+				selected = 0
+				refresh()
+				return
 			else:
 				why = station.start(str(e["r"]["id"]), qty)
+		"upgrade":
+			why = station.upgrade()
+			if why == "":
+				tab = ""
 		"phase":
 			why = station.add_phase()
 		"fuel":

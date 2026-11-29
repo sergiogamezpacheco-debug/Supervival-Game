@@ -28,11 +28,18 @@ func _ready() -> void:
 	await _shot(out + "/fabricar_todo.png")
 	var cs: Control = world.hud._craft_panel
 	for i in cs.cards.size():
-		if cs.cards[i]["r"]["result"] == "garrote":
+		if cs.cards[i].has("r") and cs.cards[i]["r"]["result"] == "garrote":
 			cs._show(i)
 	await _shot(out + "/fabricar_garrote.png")
 	cs.ctab = "Ropa"
 	cs.sel = 0
 	cs.refresh()
 	await _shot(out + "/fabricar_ropa.png")
+	cs.ctab = "Estaciones"
+	cs.sel = 0
+	cs.refresh()
+	await _shot(out + "/fabricar_estaciones.png")
+	cs.visible = false
+	world.hud.build_btn.pressed.emit()
+	await _shot(out + "/construir.png")
 	get_tree().quit()

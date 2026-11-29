@@ -100,7 +100,6 @@ static func make(kind: String, level: int) -> Node3D:
 		"destileria": _destileria(root, level)
 		"mesa_quimica": _mesa_quimica(root)
 		"banco_electronica": _banco_electronica(root)
-		"almacenamiento": _almacenamiento(root)
 		"puesto_mercader": _puesto(root, false)
 		"puesto_armero": _puesto(root, true)
 		"caja_suministros": _caja_suministros(root)
@@ -314,31 +313,6 @@ static func _puesto(r: Node3D, armero: bool) -> void:
 const IRON := Color("4a4c4f")
 const RIVET := Color("8c8f92")
 const CARD := Color("c79a62")
-
-
-## Taller de almacenamiento: banco con un baúl a medio hacer, tablones y una estantería detrás.
-static func _almacenamiento(r: Node3D) -> void:
-	_p(r, _box(Vector3(1.75, 0.1, 0.85)), WOOD, Vector3(0, 0.82, 0.02))
-	_legs(r, 1.7, 0.8, 0.8, 0.09, WOOD_D)
-	_p(r, _box(Vector3(1.6, 0.05, 0.7)), WOOD_D, Vector3(0, 0.25, 0.02))
-	# baúl a medio hacer: la caja sin tapa y la tapa curva apoyada al lado
-	_p(r, _box(Vector3(0.62, 0.34, 0.42)), PLANK, Vector3(-0.35, 1.04, 0.05))
-	_p(r, _box(Vector3(0.54, 0.3, 0.34)), WOOD_D.darkened(0.3), Vector3(-0.35, 1.07, 0.05))
-	for x in [-0.6, -0.1]:
-		_p(r, _box(Vector3(0.05, 0.36, 0.44)), IRON, Vector3(x, 1.05, 0.05))
-	_p(r, _cyl(0.22, 0.22, 0.6, 10), PLANK.darkened(0.1), Vector3(0.35, 0.92, -0.2), Vector3(0, 0, 90), Vector3(0.55, 1, 1))
-	# tablones apilados en el suelo y un martillo
-	for k in 3:
-		_p(r, _box(Vector3(0.9, 0.06, 0.16)), WOOD_L if k % 2 == 0 else PLANK, Vector3(0.3, 0.03 + k * 0.065, -0.55 + k * 0.02), Vector3(0, 6 * k, 0))
-	_p(r, _box(Vector3(0.05, 0.05, 0.32)), WOOD_D, Vector3(0.6, 0.9, 0.15), Vector3(0, 30, 0))
-	_p(r, _box(Vector3(0.12, 0.06, 0.05)), IRON, Vector3(0.66, 0.92, 0.04), Vector3(0, 30, 0))
-	# estantería baja detrás con cajas
-	_p(r, _box(Vector3(1.7, 0.06, 0.3)), WOOD, Vector3(0, 1.5, 0.3))
-	for x in [-0.83, 0.83]:
-		_p(r, _box(Vector3(0.06, 0.75, 0.06)), WOOD_D, Vector3(x, 1.25, 0.3))
-	_p(r, _box(Vector3(0.3, 0.24, 0.24)), CARD, Vector3(-0.5, 1.65, 0.3))
-	_p(r, _box(Vector3(0.26, 0.2, 0.22)), CARD.darkened(0.1), Vector3(0.1, 1.63, 0.3))
-	_p(r, _box(Vector3(0.22, 0.18, 0.2)), WOOD_L, Vector3(0.55, 1.62, 0.3))
 
 
 ## Caja de suministros: tablones con travesaños en diagonal y cuerda cruzada.

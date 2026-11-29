@@ -105,10 +105,16 @@
   `"trader": true`, recetas con `time 0`, `"trust"` y `"trust_gain"`; `GS.trust`), `"water"` (círculos de agua honda/poco
   honda e islotes; `world.water_depth`, `GS.can_dive()` = ropa con `"dive"`). Fotos: `tools/zone_shots.tscn -- <dir> <mapa> [x,z…]`.
 - Borde de zona: `world._check_zone_edge` abre el mapa (`hud.open_map`) y aparta al jugador un paso.
-- Almacenaje: cofre en el menú de construir; el resto (baúles, estanterías, armarios) se fabrica en la estación
-  `almacenamiento` (diseños `docs/diseno_est_almacen_*.jpg`) como objeto `type: storage` con `"place"`, y se coloca desde
-  la mochila (`world.place_furniture`, modo construir pagando el mueble). En `stations.json` llevan `"item"` (no salen en
-  el menú; al desmontar vuelve el mueble entero) y `"storage"` (huecos). `station.is_chest()` = tiene `storage`.
+- Construir (botón casa, `hud._refresh_build_menu`) = solo piezas del refugio (`structures.json`). Bancos, estaciones y el
+  cofre se construyen desde Fabricar → pestaña «Estaciones» (`craft_screen.station_cards()`, CONSTRUIR emite
+  `build_requested` y el HUD abre el modo construir). Las estaciones con varios niveles se mejoran en su ventana: pestaña
+  «Mejorar» (entrada `kind: upgrade`, `station.upgrade()`, `station.unlocks_at(n)`); una receta de nivel superior muestra
+  MEJORAR y lleva a esa pestaña.
+- Almacenaje: baúles, estanterías y armarios se fabrican en el banco de trabajo (pestañas Baúles/Estanterías/Armarios;
+  los de madera con nivel 1, los reforzados y metálicos con nivel 2; diseños `docs/diseno_est_almacen_*.jpg`) como objeto
+  `type: storage` con `"place"`, y se colocan desde la mochila (`world.place_furniture`, modo construir pagando el mueble).
+  En `stations.json` llevan `"item"` (no salen en Estaciones; al desmontar vuelve el mueble entero) y `"storage"` (huecos).
+  `station.is_chest()` = tiene `storage`. El antiguo taller `almacenamiento` ya no existe: `base.REMOVED` devuelve su coste.
 - Guardado: cada cambio en la mochila se guarda en <3 s (`world._dirty`) y también al perder el foco (Android cierra
   la app sin dar tiempo a PAUSED).
 - Reaparición lenta: `"respawn": [mín, máx]` (segundos reales) en un grupo de criaturas de `maps.json`; se guarda en

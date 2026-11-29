@@ -873,6 +873,7 @@ func _make_inv_button() -> Button:
 func _build_crafting() -> void:
 	_craft_panel = load("res://scripts/ui/craft_screen.gd").new()
 	_root.add_child(_craft_panel)
+	_craft_panel.build_requested.connect(func(id: String): _pick_build("place", id))
 
 
 func _refresh_crafting() -> void:
@@ -917,14 +918,13 @@ func _refresh_build_menu() -> void:
 	_section(_build_list, "Estructuras")
 	for id in DB.structures:
 		_build_row(str(id), str(DB.structure_tier(str(id), 0).get("name", id)), DB.structure_tier(str(id), 0).get("cost", {}))
-	_section(_build_list, "Estaciones y almacenaje")
-	for id in DB.stations:
-		var d: Dictionary = DB.stations[id]
-		if d.has("item") or d.has("trader"):
-			continue   # baúles, estanterías y armarios: se fabrican en Almacenamiento y se colocan desde la mochila
-		var nph := DB.station_phases(str(id)).size()
-		var extra := ("  (obra en %d fases)" % nph) if nph > 1 else ""
-		_build_row(str(id), "%s%s — %s" % [d.get("name", id), extra, d.get("desc", "")], DB.station_build_cost(str(id)))
+	# Bancos, estaciones y cofres: en Fabricar (pestaña Estaciones); aquí solo las piezas del refugio
+	var hint := Label.new()
+	hint.text = "Bancos de trabajo, estaciones y cofres: en Fabricar → Estaciones."
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD
+	hint.add_theme_font_size_override("font_size", 17)
+	hint.add_theme_color_override("font_color", Color(0.8, 0.75, 0.62))
+	_build_list.add_child(hint)
 
 
 func _section(box: VBoxContainer, title: String) -> void:

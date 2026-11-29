@@ -6,9 +6,11 @@ extends "res://scripts/ui/station_screen.gd"
 const COLS := 5
 const CARD := Vector2(132, 150)
 const GAP := 10.0
-const CTABS := ["Todo", "Herramientas", "Armas", "Ropa", "Recursos", "Curas y comida"]
+const CTABS := ["Todo", "Estaciones", "Herramientas", "Armas", "Ropa", "Recursos", "Curas y comida"]
 
-var cards: Array = []            # [{"r": receta, "manual": bool}] de la pestaña actual
+signal build_requested(station_id: String)   # CONSTRUIR una estación: el HUD abre el modo construir
+
+var cards: Array = []            # [{"r": receta, "manual": bool}] o [{"station": id}] de la pestaña actual
 var ctab := "Todo"
 var sel := 0
 var craft_btn: Button
@@ -63,7 +65,11 @@ func _ready() -> void:
 	_grid = Control.new()
 	_gscroll.add_child(_grid)
 	for i in CTABS.size():
-		var b := _btn(CTABS[i], Rect2(40 + i * 117, 626, 111, 62), false, 17)
+		var label: String = CTABS[i].replace("Curas y comida", "Curas y\ncomida")
+		var fs := 17
+		while fs > 12 and _cond.get_multiline_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 84.0:
+			fs -= 1
+		var b := _btn(label, Rect2(40 + i * 99, 626, 94, 62), false, fs)
 		var t: String = CTABS[i]
 		b.pressed.connect(func(): ctab = t; sel = 0; refresh())
 		_ctab_btns.append(b)
@@ -150,6 +156,22 @@ static func blueprints() -> Array:
 	return out
 
 
+## Bancos, estaciones y cofres que se construyen en el refugio (lo que antes estaba en Construir).
+static func station_cards() -> Array:
+	var out: Array = []
+	for id in DB.stations:
+		var d: Dictionary = DB.stations[id]
+		if d.has("item") or d.has("trader"):
+			continue   # muebles (se fabrican en el banco) y comerciantes
+		out.append({"station": str(id), "manual": false})
+	out.sort_custom(func(a, b): return DB.station_unlock(a["station"]) < DB.station_unlock(b["station"]))
+	return out
+
+
+func _in_base() -> bool:
+	return DB.maps.get(GS.current_map, {}).get("base_half", 0) > 0
+
+
 static func card_tab(r: Dictionary) -> String:
 	var c := recipe_cat(r)
 	match c:
@@ -166,7 +188,12 @@ static func card_tab(r: Dictionary) -> String:
 
 func refresh() -> void:
 	GS.mark(GS.STEP_RECIPES)
-	cards = blueprints().filter(func(e): return ctab == "Todo" or card_tab(e["r"]) == ctab)
+	if ctab == "Estaciones":
+		cards = station_cards()
+	else:
+		cards = blueprints().filter(func(e): return ctab == "Todo" or card_tab(e["r"]) == ctab)
+		if ctab == "Todo":
+			cards.append_array(station_cards())
 	sel = clampi(sel, 0, maxi(cards.size() - 1, 0))
 	for i in _ctab_btns.size():
 		var on: bool = CTABS[i] == ctab
@@ -182,6 +209,8 @@ func refresh() -> void:
 
 func _card(i: int) -> Control:
 	var e: Dictionary = cards[i]
+	if e.has("station"):
+		return _station_card(i, str(e["station"]))
 	var r: Dictionary = e["r"]
 	var res := str(r["result"])
 	var b := Button.new()
@@ -239,6 +268,92 @@ func _card(i: int) -> Control:
 	return b
 
 
+func _station_card(i: int, id: String) -> Control:
+	var b := Button.new()
+	b.position = Vector2((i % COLS) * (CARD.x + GAP), (i / COLS) * (CARD.y + GAP))
+	b.size = CARD
+	b.focus_mode = Control.FOCUS_NONE
+	var on := i == sel
+	var bg := Color(0.16, 0.2, 0.17, 0.95) if on else ROW_BG
+	for k in ["normal", "hover", "pressed"]:
+		b.add_theme_stylebox_override(k, _box(bg, ORANGE if on else ROW_LINE, 12, 3 if on else 2))
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	b.pressed.connect(func():
+		if not dragged:
+			_show(i))
+	var locked := GS.level < DB.station_unlock(id)
+	var ti := TextureRect.new()
+	ti.texture = _station_icon(id)
+	ti.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ti.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ti.position = Vector2(14, 8)
+	ti.size = Vector2(104, 92)
+	ti.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if locked:
+		ti.modulate = Color(0.35, 0.35, 0.35)
+	b.add_child(ti)
+	var n := _lbl("", 17, PAPER if not locked else Color(0.6, 0.56, 0.48), Vector2(4, 98), b)
+	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	n.custom_minimum_size = Vector2(CARD.x - 8, 48)
+	n.size = Vector2(CARD.x - 8, 48)
+	n.text = DB.station_name(id)
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	n.add_theme_constant_override("line_spacing", -6)
+	var hi := TextureRect.new()   # casita en la esquina: se construye en el refugio
+	hi.texture = DB.ui_icon("construir")
+	hi.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	hi.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	hi.position = Vector2(CARD.x - 40, 4)
+	hi.size = Vector2(34, 30)
+	hi.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(hi)
+	if locked:
+		var lv := _lbl("NIVEL %d" % DB.station_unlock(id), 18, ORANGE, Vector2(0, 40), b)
+		lv.size = Vector2(CARD.x, 24)
+		lv.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return b
+
+
+func _show_station(id: String) -> void:
+	var d: Dictionary = DB.stations[id]
+	_bname.text = DB.station_name(id).to_upper()
+	_big.texture = _station_icon(id)
+	var nph := DB.station_phases(id).size()
+	var nlv := (d.get("levels", []) as Array).size()
+	_stats.text = ("Obra en %d fases" % nph) if nph > 1 else (("%d niveles: se mejora desde su ventana" % nlv) if nlv > 1 else "Estación del refugio")
+	_bdesc.text = str(d.get("desc", ""))
+	var cost := DB.station_build_cost(id)
+	var ids := cost.keys()
+	for k in _slots.size():
+		var s: Array = _slots[k]
+		if k < ids.size():
+			var cid := str(ids[k])
+			var have := GS.count(cid)
+			var need := int(cost[cid])
+			s[1].texture = DB.item_icon(cid)
+			s[2].text = "%d/%d" % [have, need]
+			s[2].add_theme_color_override("font_color", PAPER if have >= need else RED)
+			s[0].tooltip_text = DB.item_name(cid)
+		else:
+			s[1].texture = null
+			s[2].text = ""
+	craft_btn.visible = true
+	var lv := DB.station_unlock(id)
+	if GS.level < lv:
+		_where.text = ""
+		craft_btn.text = "NIVEL %d" % lv
+		craft_btn.disabled = true
+	elif not _in_base():
+		_where.text = "Se construye en el refugio"
+		craft_btn.text = "CONSTRUIR"
+		craft_btn.disabled = true
+	else:
+		_where.text = ("Primera fase de la obra" if nph > 1 else "Se coloca en el refugio")
+		craft_btn.text = "CONSTRUIR"
+		craft_btn.disabled = not GS.has_cost(cost)
+
+
 func _show(i: int) -> void:
 	GS.mark(GS.STEP_RECIPES)
 	if i != sel and i < _grid.get_child_count():
@@ -258,6 +373,9 @@ func _show(i: int) -> void:
 		craft_btn.visible = false
 		return
 	var e: Dictionary = cards[sel]
+	if e.has("station"):
+		_show_station(str(e["station"]))
+		return
 	var r: Dictionary = e["r"]
 	var res := str(r["result"])
 	var d := DB.item(res)
@@ -320,6 +438,10 @@ static func item_stats(id: String) -> String:
 
 func _on_craft() -> void:
 	if cards.is_empty():
+		return
+	if cards[sel].has("station"):
+		visible = false
+		build_requested.emit(str(cards[sel]["station"]))
 		return
 	var r: Dictionary = cards[sel]["r"]
 	if GS.craft(str(r["id"])):

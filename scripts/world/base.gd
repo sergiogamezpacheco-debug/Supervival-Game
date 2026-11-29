@@ -12,6 +12,9 @@ const StructureScript := preload("res://scripts/world/structure.gd")
 const StationScript := preload("res://scripts/world/station.gd")
 const FOUNDATION_H := 0.12
 
+## Estaciones quitadas del juego y lo que costaban (se devuelve al cargar una partida que las tenía).
+const REMOVED := {"almacenamiento": {"tablon": 12, "madera": 10, "clavos": 8}}
+
 var cell := 2.0
 var half := 18.0
 var foundations: Dictionary = {}   # "i,j" -> estructura
@@ -375,6 +378,12 @@ func load_list(list: Array) -> void:
 	for e in list:
 		var id := str(e.get("id", ""))
 		var key := str(e.get("key", ""))
+		if str(e.get("type", "")) == "station" and REMOVED.has(id):
+			# estación que ya no existe: sus materiales vuelven a la mochila (y desaparece al guardar)
+			for k in REMOVED[id]:
+				GS.add_item(str(k), int(REMOVED[id][k]))
+			GS.message.emit("El taller de almacenamiento ahora es el banco de trabajo: te devuelvo sus materiales")
+			continue
 		if str(e.get("type", "")) == "station" and DB.stations.has(id):
 			var s := _spawn_station(id, int(e.get("level", 1)), key, int(e.get("rot", 0)), int(e.get("stage", DB.station_phases(id).size())))
 			s.water = float(e.get("water", 0.0))

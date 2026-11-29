@@ -52,6 +52,15 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Componentes (estación nv 2) | Chatarra 4 | 18 |
 | Placas de metal x2 | Lingote de hierro 1 | 8 |
 | Tornillos x8 | Lingote de hierro 1 | 12 |
+| Baúl de madera | Tablón 6, Clavos 4 | 4 |
+| Cofre reforzado (estación nv 2) | Tablón 10, Lingote de hierro 6 | 10 |
+| Caja de suministros | Tablón 8, Cuerda 3 | 5 |
+| Estantería de madera | Tablón 8, Clavos 6 | 6 |
+| Estantería industrial (estación nv 2) | Lingote de hierro 8, Placas de metal 4 | 15 |
+| Estantería de taller (estación nv 2) | Tablón 6, Lingote de hierro 4 | 9 |
+| Armario de madera | Tablón 12, Clavos 8, Cuerda 4 | 8 |
+| Armario de metal (estación nv 2) | Lingote de hierro 15, Placas de metal 8, Tornillos 10 | 18 |
+| Armario reforzado (estación nv 2) | Tablón 20, Lingote de hierro 12, Cuero curtido 6 | 20 |
 
 ## Banco de armas
 | Resultado | Ingredientes | Nivel |
@@ -75,6 +84,7 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Chaleco táctico (estación nv 2) | Tela resistente 3, Acero forjado 2, Cuerda 3 | 18 |
 | Mochila de excursión (estación nv 2) | Mochila de lona 1, Cuero curtido 3, Tela resistente 4, Cuerda 4 | 16 |
 | Mochila táctica (estación nv 3) | Mochila de excursión 1, Tela resistente 6, Cuero curtido 4, Acero forjado 2, Componentes 2 | 25 |
+| Traje de buzo (estación nv 2) | Tela resistente 4, Cuero curtido 4, Cuerda 2 | 12 |
 
 ## Mesa de cantería
 | Resultado | Ingredientes | Nivel |
@@ -161,19 +171,6 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Cóctel molotov | Botella vacía 1, Combustible 1, Tela 1 | 21 |
 | Ácido | Azufre 2, Agua purificada 1 | 21 |
 
-## Almacenamiento
-| Resultado | Ingredientes | Nivel |
-|---|---|---|
-| Baúl de madera | Tablón 6, Clavos 4 | 4 |
-| Cofre reforzado | Tablón 10, Lingote de hierro 6 | 10 |
-| Caja de suministros | Tablón 8, Cuerda 3 | 5 |
-| Estantería de madera | Tablón 8, Clavos 6 | 6 |
-| Estantería industrial | Lingote de hierro 8, Placas de metal 4 | 15 |
-| Estantería de taller | Tablón 6, Lingote de hierro 4 | 9 |
-| Armario de madera | Tablón 12, Clavos 8, Cuerda 4 | 8 |
-| Armario de metal | Lingote de hierro 15, Placas de metal 8, Tornillos 10 | 18 |
-| Armario reforzado | Tablón 20, Lingote de hierro 12, Cuero curtido 6 | 20 |
-
 ## Mercader
 | Resultado | Ingredientes | Nivel |
 |---|---|---|
@@ -192,6 +189,7 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Botiquín | Vale de La Atalaya 10 | 1 |
 | Mochila de excursión | Vale de La Atalaya 25 | 1 |
 | Trozo de mapa (III) | Vale de La Atalaya 60 | 1 |
+| Traje de buzo | Vale de La Atalaya 18 | 1 |
 
 ## Armero
 | Resultado | Ingredientes | Nivel |

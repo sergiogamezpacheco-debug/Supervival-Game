@@ -11,7 +11,6 @@ const SIZES := {
 	"horno": Vector3(1.4, 1.4, 1.2),
 	"mesa_costura": Vector3(1.4, 1.0, 0.8),
 	"cofre": Vector3(1.2, 0.8, 0.7),
-	"almacenamiento": Vector3(1.8, 1.0, 0.9),
 	"puesto_mercader": Vector3(2.6, 1.1, 1.0),
 	"puesto_armero": Vector3(2.6, 1.1, 1.0),
 	"caja_suministros": Vector3(1.0, 0.8, 0.8),
@@ -244,6 +243,31 @@ func display_name() -> String:
 
 func max_level() -> int:
 	return (DB.stations[id]["levels"] as Array).size()
+
+
+## Mejorar la estación al nivel siguiente desde su propia ventana (pestaña MEJORAR). "" si se ha podido.
+func upgrade() -> String:
+	if not is_built() or level >= max_level():
+		return "Ya está al máximo"
+	var nxt := DB.station_level(id, level + 1)
+	var need := int(nxt.get("unlock", 0))
+	if GS.level < need:
+		return "Se desbloquea en el nivel %d" % need
+	if not GS.pay(nxt.get("cost", {})):
+		return "Faltan materiales"
+	set_level(level + 1)
+	GS.add_xp(int(DB.xp_value("upgrade_piece", 4)))
+	GS.message.emit("Mejorado: %s nivel %d" % [DB.station_name(id), level])
+	return ""
+
+
+## Lo que se desbloquea al pasar al nivel "lv" (nombres de lo que se podrá fabricar).
+func unlocks_at(lv: int) -> Array:
+	var out: Array = []
+	for r in DB.recipes_for(id):
+		if int(r.get("level", 1)) == lv:
+			out.append(DB.item_name(str(r["result"])))
+	return out
 
 
 func set_level(l: int) -> void:

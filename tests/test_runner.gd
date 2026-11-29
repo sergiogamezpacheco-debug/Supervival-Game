@@ -624,7 +624,8 @@ func test_base() -> void:
 	GS.add_item("cuerda", 5)
 	GS.add_item("mango", 3)
 	check(bench.start("hacha_hierro") != "", "el hacha de hierro pide banco de nivel 2")
-	GS.add_item("bloque_piedra", 10)
+	GS.remove_item("piedra", GS.count("piedra") - 50)   # hueco en la mochila para las planchas y los tornillos
+	_give(DB.station_level("banco_trabajo", 2).get("cost", {}))
 	check(base.upgrade(bench) and bench.level == 2, "banco mejorado a nivel 2")
 	check(bench.start("hacha_hierro") == "", "con nivel 2 ya fabrica el hacha de hierro")
 	check(bench.start("machete") != "" and DB.recipe("machete")["station"] == "banco_armas", "el machete ahora sale del banco de armas")
@@ -685,7 +686,7 @@ func test_base() -> void:
 		"estanteria_industrial": 40, "armario_madera": 48, "armario_metal": 56, "armario_reforzado": 64}
 	for fid in furn:
 		var r := DB.recipe(fid)
-		check(str(r.get("station", "")) == "almacenamiento" and str(DB.item(fid).get("type", "")) == "storage", "%s se fabrica en Almacenamiento" % fid)
+		check(str(r.get("station", "")) == "banco_trabajo" and str(DB.item(fid).get("type", "")) == "storage", "%s se fabrica en el banco de trabajo" % fid)
 		check(int(DB.station_level(fid, 1).get("storage", 0)) == int(furn[fid]), "%s guarda %d" % [fid, furn[fid]])
 	check(str(DB.recipe("baul_madera").get("cat", "")) == "Baúles" and str(DB.recipe("estanteria_madera").get("cat", "")) == "Estanterías" and str(DB.recipe("armario_madera").get("cat", "")) == "Armarios", "pestañas Baúles, Estanterías y Armarios")
 	GS.add_item("baul_madera", 1)
@@ -706,6 +707,74 @@ func test_base() -> void:
 			if (l as Label).text.begins_with("Baúl de madera"):
 				listed = true
 	check(not listed, "los muebles no salen en el menú de construir (se fabrican)")
+	# Construir (casa) = solo piezas del refugio; bancos, estaciones y cofres van en Fabricar → Estaciones
+	var build_texts := ""
+	for l in world.hud._build_list.find_children("*", "Label", true, false):
+		build_texts += (l as Label).text + "|"
+	check(not build_texts.contains("Banco de trabajo") and not build_texts.contains("Cofre") and not build_texts.contains("Hoguera"), "el menú de construir ya no tiene bancos, estaciones ni cofres")
+	check(build_texts.contains(str(DB.structure_tier(str(DB.structures.keys()[0]), 0).get("name", ""))), "pero sí las piezas del refugio")
+	check(not DB.stations.has("almacenamiento"), "ya no hay taller de almacenamiento aparte: todo en el banco de trabajo")
+	check(int(DB.recipe("baul_madera").get("level", 1)) == 1 and int(DB.recipe("estanteria_madera").get("level", 1)) == 1 and int(DB.recipe("armario_madera").get("level", 1)) == 1, "baúl, estantería y armario de madera con el banco de nivel 1")
+	check(int(DB.recipe("cofre_reforzado").get("level", 1)) == 2 and int(DB.recipe("armario_reforzado").get("level", 1)) == 2 and int(DB.recipe("estanteria_industrial").get("level", 1)) == 2, "los reforzados y metálicos piden mejorar el banco")
+	# Todas las recetas se pueden hacer en su sitio: la estación existe y tiene ese nivel
+	var bad_r := []
+	for r in DB.recipes:
+		var rst := str(r.get("station", ""))
+		if rst != "" and (not DB.stations.has(rst) or int(r.get("level", 1)) > (DB.stations[rst].get("levels", [{}]) as Array).size()):
+			bad_r.append(str(r["id"]))
+	check(bad_r.is_empty(), "todas las recetas tienen su estación y su nivel (%s)" % str(bad_r))
+	# El banco se mejora desde su ventana: pestaña MEJORAR con lo que pide, y entonces salen los reforzados
+	var wbench := _build_full(base, "banco_trabajo", pp)
+	if wbench.level > 1:
+		wbench.set_level(1)
+	world.hud.open_station(wbench)
+	await _pframes(2)
+	var sts: Control = world.hud._station_panel
+	check(sts.tabs.has("Baúles") and sts.tabs.has("Estanterías") and sts.tabs.has("Armarios") and sts.tabs.has("Mejorar"), "el banco tiene Baúles, Estanterías, Armarios y Mejorar (%s)" % str(sts.tabs))
+	sts.tab = "Baúles"
+	sts.refresh()
+	var ri := -1
+	for i in sts.entries.size():
+		if sts.entries[i]["kind"] == "recipe" and str(sts.entries[i]["r"]["id"]) == "cofre_reforzado":
+			ri = i
+	sts._select(ri)
+	check(sts.action_btn.text == "MEJORAR" and not sts.action_btn.disabled, "el cofre reforzado con el banco de nivel 1: botón MEJORAR")
+	sts._on_action()
+	check(sts.tab == "Mejorar" and sts.entries[0]["kind"] == "upgrade" and sts.entries[0]["desc"].contains("Cofre reforzado"), "MEJORAR lleva a la mejora del banco y dice lo que desbloquea")
+	var up_cost: Dictionary = sts.entries[0]["cost"]
+	check(up_cost.has("placa_metal") and up_cost.has("tornillos"), "mejorar el banco pide planchas de metal y tornillos (%s)" % str(up_cost))
+	for k in up_cost:
+		GS.add_item(str(k), int(up_cost[k]))
+	sts._select(0)
+	check(sts.action_btn.text == "MEJORAR" and not sts.action_btn.disabled, "con los materiales se puede mejorar")
+	sts._on_action()
+	check(wbench.level == 2 and not sts.tabs.has("Mejorar"), "el banco pasa a nivel 2 y ya no hay más mejora")
+	check(wbench.recipe_unlocked(DB.recipe("cofre_reforzado")), "y ya se puede fabricar el cofre reforzado")
+	world.hud.close_panels()
+	base.demolish(wbench)
+	# Fabricar → Estaciones: CONSTRUIR abre el modo construir con esa estación
+	world.hud.craft_btn.pressed.emit()
+	await _pframes(2)
+	var csx: Control = world.hud._craft_panel
+	csx.ctab = "Estaciones"
+	csx.sel = 0
+	csx.refresh()
+	var bi := -1
+	for i in csx.cards.size():
+		if csx.cards[i].get("station", "") == "banco_trabajo":
+			bi = i
+	check(bi >= 0 and csx.cards.size() >= 10, "Fabricar tiene la pestaña Estaciones con los bancos (%d)" % csx.cards.size())
+	for k in DB.station_build_cost("banco_trabajo"):
+		GS.add_item(str(k), int(DB.station_build_cost("banco_trabajo")[k]))
+	csx._show(bi)
+	check(csx.craft_btn.text == "CONSTRUIR" and not csx.craft_btn.disabled, "el banco de trabajo se puede CONSTRUIR desde Fabricar")
+	csx._on_craft()
+	check(not csx.visible and world.build_mode == "place" and world.build_id == "banco_trabajo", "CONSTRUIR cierra Fabricar y abre el modo construir con el banco")
+	world.exit_build()
+	# Partidas con el antiguo taller de almacenamiento: desaparece y devuelve sus materiales
+	var tb := GS.count("tablon")
+	base.load_list([{"type": "station", "id": "almacenamiento", "key": "30,30", "level": 1, "rot": 0}])
+	check(GS.count("tablon") == tb + 12, "el taller de almacenamiento antiguo devuelve sus materiales")
 	GS.add_item("piedra", 1)
 	var p_i := -1
 	for i in GS.slots.size():
@@ -1574,7 +1643,7 @@ func test_crafting_tree() -> void:
 	check(cs.visible and cs.cards.size() > 20 and cs.cards[0]["manual"], "la pantalla muestra todos los planos, primero los de a mano")
 	var gi := -1
 	for i in cs.cards.size():
-		if cs.cards[i]["r"]["result"] == "garrote":
+		if cs.cards[i].has("r") and cs.cards[i]["r"]["result"] == "garrote":
 			gi = i
 	cs._show(gi)
 	check(not cs.cards[gi]["manual"] and cs.craft_btn.disabled and "Banco de trabajo" in cs._where.text, "el garrote dice en qué banco se hace")
