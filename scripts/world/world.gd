@@ -865,7 +865,7 @@ func _update_build() -> void:
 		"place":
 			var why: String = base.check_place(build_id, _build_cell, _build_side, player.global_position)
 			var cost: Dictionary = base.place_cost(build_id)
-			_build_ok = why == "" and GS.has_cost(cost)
+			_build_ok = why == "" and GS.build_has(cost)
 			text = "%s — %s" % [base.piece_name(build_id), DB.cost_text(cost)]
 			if why != "":
 				text += "\n" + why
@@ -889,7 +889,7 @@ func _update_build() -> void:
 					_build_ok = false
 					text = "%s ya está al máximo" % n.display_name()
 				else:
-					_build_ok = GS.has_cost(cost)
+					_build_ok = GS.build_has(cost)
 					text = "%s → %s\n%s" % [n.display_name(), base.upgrade_name(n), DB.cost_text(cost)]
 			else:
 				var why: String = base.can_demolish(n)

@@ -2835,12 +2835,23 @@ func test_dodge_audio() -> void:
 	await _pframes(2)
 	# Desarrollo: desbloquear todo y elegir nivel para probar
 	var lv0: int = GS.level
+	var big := {"bloque_piedra": 999, "lingote_hierro": 999}
+	check(not GS.build_has(big), "sin el ajuste, construir pide sus materiales")
+	(st.controls["dev_free_build"] as Button).button_pressed = true
+	var wood0 := GS.count("madera")
+	check(GS.build_has(big) and GS.build_pay({"madera": 5}) and GS.count("madera") == wood0, "Desarrollo > Construir sin materiales: no pide ni gasta nada")
+	check(not GS.has_cost(big), "pero fabricar sigue pidiendo materiales")
 	GS.level = 1
-	check(DB.station_unlock("horno") > 1 and DB.recipe_unlock(DB.recipe("hacha_hierro")) > 1, "sin el ajuste, el horno y el hacha de hierro piden nivel")
-	(st.controls["dev_unlock"] as Button).button_pressed = true
-	check(DB.station_unlock("horno") == 1 and DB.recipe_unlock(DB.recipe("hacha_hierro")) == 1 and DB.tier_unlock(str(DB.structures.keys()[0]), 2) == 1, "Desarrollo > Desbloquear todo quita los bloqueos por nivel")
-	(st.controls["dev_unlock"] as Button).button_pressed = false
-	check(DB.station_unlock("horno") > 1, "y al quitarlo vuelven")
+	check(DB.station_unlock("horno") > 1 and world.base.check_place("cofre", Vector2i(0, 0), 0, world.player.global_position).begins_with("Se desbloquea"), "y los niveles se respetan")
+	GS.level = lv0
+	GS.remove_item("madera", GS.count("madera"))
+	var fb_piece: Node3D = _place_any(world.base, "cofre", world.player.global_position) if world.base else null
+	check(fb_piece != null, "se coloca un cofre sin tener madera")
+	if fb_piece:
+		world.base.demolish(fb_piece)
+	(st.controls["dev_free_build"] as Button).button_pressed = false
+	check(not GS.build_has(big), "y al quitarlo vuelve a pedirlos")
+	GS.level = 1
 	st.controls["level+10"].pressed.emit()
 	st.controls["level+1"].pressed.emit()
 	check(GS.level == 12 and st.controls["level_value"].text == "12", "se puede elegir el nivel del jugador (%d)" % GS.level)

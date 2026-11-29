@@ -128,30 +128,25 @@ func xp_value(key: String, fallback: float = 0.0) -> float:
 	return float(levels.get("xp", {}).get(key, fallback))
 
 
-## Ajustes > Desarrollo > «Desbloquear todo»: los bloqueos por nivel desaparecen (para probar el juego).
-func dev_unlock() -> bool:
-	return bool(SFX.settings.get("dev_unlock", false))
-
-
 func recipe_unlock(r: Dictionary) -> int:
-	return 1 if dev_unlock() else int(r.get("unlock", 1))
+	return int(r.get("unlock", 1))
 
 
 func station_unlock(id: String) -> int:
-	return 1 if dev_unlock() else int(stations.get(id, {}).get("unlock", 1))
+	return int(stations.get(id, {}).get("unlock", 1))
 
 
 func tier_unlock(id: String, tier: int) -> int:
-	return 1 if dev_unlock() else int(structure_tier(id, tier).get("unlock", 1))
+	return int(structure_tier(id, tier).get("unlock", 1))
 
 
 func map_unlock(id: String) -> int:
-	return 1 if dev_unlock() else int(maps.get(id, {}).get("unlock", 1))
+	return int(maps.get(id, {}).get("unlock", 1))
 
 
-## Nivel que pide subir una estación a "lv" (0 si nada o con «Desbloquear todo»).
+## Nivel que pide subir una estación a "lv" (0 si nada).
 func station_level_unlock(id: String, lv: int) -> int:
-	return 0 if dev_unlock() else int(station_level(id, lv).get("unlock", 0))
+	return int(station_level(id, lv).get("unlock", 0))
 
 
 ## Lo que se desbloquea justo al llegar a ese nivel (nombres para enseñar).

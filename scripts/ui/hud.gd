@@ -949,7 +949,7 @@ func _build_row(id: String, title: String, cost: Dictionary) -> void:
 	var b := Button.new()
 	b.text = "Colocar"
 	b.custom_minimum_size = Vector2(140, 56)
-	b.disabled = not GS.has_cost(cost)
+	b.disabled = not GS.build_has(cost)
 	var need_lv := DB.tier_unlock(id, 0) if DB.structures.has(id) else DB.station_unlock(id)
 	if GS.level < need_lv:
 		b.disabled = true

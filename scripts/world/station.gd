@@ -121,7 +121,7 @@ func next_phase() -> Dictionary:
 func add_phase() -> String:
 	if is_built():
 		return "Ya está terminada"
-	if not GS.pay(next_phase().get("cost", {})):
+	if not GS.build_pay(next_phase().get("cost", {})):
 		return "Faltan materiales"
 	stage += 1
 	_rebuild()
@@ -272,7 +272,7 @@ func upgrade() -> String:
 	var need := DB.station_level_unlock(id, level + 1)
 	if GS.level < need:
 		return "Se desbloquea en el nivel %d" % need
-	if not GS.pay(nxt.get("cost", {})):
+	if not GS.build_pay(nxt.get("cost", {})):
 		return "Faltan materiales"
 	set_level(level + 1)
 	GS.add_xp(int(DB.xp_value("upgrade_piece", 4)))

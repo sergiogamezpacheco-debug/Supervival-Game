@@ -588,7 +588,7 @@ func _build_rows() -> void:
 		var icon_id := str(e.get("icon", ""))
 		ic.texture = recipe_icon(icon_id) if icon_id != "" else (_station_icon(station.id) if e["kind"] != "water" else DB.ui_icon("agua"))
 		row.add_child(ic)
-		var ok := GS.has_cost(e["cost"]) and _locked_text(e) == ""
+		var ok := (GS.build_has(e["cost"]) if e["kind"] in ["upgrade", "phase"] else GS.has_cost(e["cost"])) and _locked_text(e) == ""
 		var name_col := PAPER if ok or e.get("done", false) else RED
 		var nm := _lbl(str(e["name"]).to_upper(), 27, name_col, Vector2(114, 10), row)
 		nm.size = Vector2(440, 34)
@@ -799,10 +799,10 @@ func tick() -> void:
 		"upgrade":
 			action_btn.text = "MEJORAR"
 			var need := DB.station_level_unlock(station.id, station.level + 1)
-			action_btn.disabled = GS.level < need or not GS.has_cost(e["cost"])
+			action_btn.disabled = GS.level < need or not GS.build_has(e["cost"])
 		"phase":
 			action_btn.text = "AÑADIR"
-			action_btn.disabled = e.get("done", false) or int(e["i"]) != station.stage or not GS.has_cost(e["cost"])
+			action_btn.disabled = e.get("done", false) or int(e["i"]) != station.stage or not GS.build_has(e["cost"])
 		"fuel":
 			action_btn.text = "ECHAR"
 			action_btn.disabled = GS.count(str(e["id"])) <= 0

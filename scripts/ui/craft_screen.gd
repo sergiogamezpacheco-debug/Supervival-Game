@@ -445,7 +445,7 @@ func _show_station(id: String) -> void:
 	else:
 		_where.text = ("Primera fase de la obra" if nph > 1 else "Se coloca en el refugio")
 		craft_btn.text = "CONSTRUIR"
-		craft_btn.disabled = not GS.has_cost(cost)
+		craft_btn.disabled = not GS.build_has(cost)
 
 
 func _show(i: int) -> void:

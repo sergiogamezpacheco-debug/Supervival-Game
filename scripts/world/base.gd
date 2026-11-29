@@ -183,7 +183,7 @@ func place(id: String, c: Vector2i, side: int, rot: int, player_pos: Vector3) ->
 	if why != "":
 		GS.message.emit(why)
 		return null
-	if not GS.pay(place_cost(id)):
+	if not GS.build_pay(place_cost(id)):
 		GS.message.emit("Faltan materiales")
 		return null
 	var n: Node3D
@@ -280,7 +280,7 @@ func upgrade(n: Node3D) -> bool:
 	if n.is_in_group("structure") and GS.level < DB.tier_unlock(n.id, n.tier + 1):
 		GS.message.emit("Se desbloquea en el nivel %d" % DB.tier_unlock(n.id, n.tier + 1))
 		return false
-	if not GS.pay(cost):
+	if not GS.build_pay(cost):
 		GS.message.emit("Faltan materiales")
 		return false
 	if n.is_in_group("structure"):

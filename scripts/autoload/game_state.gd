@@ -174,6 +174,20 @@ func msaa(want: int, mobile_gl := -1) -> int:
 	return Viewport.MSAA_DISABLED if m else want
 
 
+## Ajustes > Desarrollo > «Construir sin materiales»: construir, colocar, obras y mejoras no gastan nada
+## (para probar). Fabricar en los bancos sigue pidiendo sus materiales y los niveles se respetan.
+func free_build() -> bool:
+	return bool(SFX.settings.get("dev_free_build", false))
+
+
+func build_has(cost: Dictionary) -> bool:
+	return free_build() or has_cost(cost)
+
+
+func build_pay(cost: Dictionary) -> bool:
+	return free_build() or pay(cost)
+
+
 func loaded() -> void:
 	loading = false
 	step = STEP_FRAME

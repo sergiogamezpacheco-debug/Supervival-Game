@@ -652,7 +652,7 @@ func _fill_list() -> void:
 			_slider_row("Volumen ambiente", "ambience")
 		"dev":
 			# Para probar el juego: desbloqueos, nivel y detección de fallos
-			_toggle_row("Desbloquear todo (sin mirar el nivel)", "dev_unlock")
+			_toggle_row("Construir sin materiales", "dev_free_build")
 			_level_row()
 			_log_row()
 			_toggle_row("Mostrar FPS", "show_fps")
