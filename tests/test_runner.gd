@@ -771,6 +771,43 @@ func test_base() -> void:
 	csx._on_craft()
 	check(not csx.visible and world.build_mode == "place" and world.build_id == "banco_trabajo", "CONSTRUIR cierra Fabricar y abre el modo construir con el banco")
 	world.exit_build()
+	# Cada estación de la pestaña (hoguera, secadero…) se puede construir con sus materiales
+	csx.visible = true
+	csx.refresh()
+	var cant := []
+	var bag_keep: Array = GS.slots.duplicate(true)
+	for i in GS.slots.size():
+		GS.slots[i] = null
+	for i in csx.cards.size():
+		var sid := str(csx.cards[i]["station"])
+		var bc := DB.station_build_cost(sid)
+		_give(bc)
+		csx._show(i)
+		if csx.craft_btn.text != "CONSTRUIR" or csx.craft_btn.disabled:
+			cant.append(sid)
+		GS.pay(bc)
+	for i in GS.slots.size():
+		GS.slots[i] = bag_keep[i]
+	check(cant.is_empty(), "todas las estaciones se pueden CONSTRUIR desde Fabricar (%s)" % str(cant))
+	var rest_ids := []
+	for e in csx.station_cards():
+		rest_ids.append(e["station"])
+	var orphan := []
+	for r in DB.recipes:
+		var rst := str(r.get("station", ""))
+		if rst != "" and not rest_ids.has(rst) and not bool(DB.stations.get(rst, {}).get("trader", false)):
+			orphan.append(str(r["id"]))
+	check(orphan.is_empty(), "toda receta de banco tiene su banco en la pestaña Estaciones (%s)" % str(orphan))
+	csx.ctab = "Todo"
+	csx.refresh()
+	var gar := -1
+	for i in csx.cards.size():
+		if csx.cards[i].has("r") and str(csx.cards[i]["r"]["result"]) == "baul_madera":
+			gar = i
+	check(gar >= 0 and csx._grid.get_child(gar).find_children("*", "TextureRect", false, false).size() == 1, "las tarjetas no llevan el icono del banco en la esquina")
+	check(csx.cards[0]["manual"] and csx.cards.any(func(e): return e.get("station", "") == "hoguera"), "en Todo salen también las estaciones")
+	csx.visible = false
+	check(is_equal_approx(float(DB.bal("food_decay_seconds", 0)), 21.0) and is_equal_approx(float(DB.bal("water_decay_seconds", 0)), 15.0), "hambre y sed bajan 3 veces más despacio (1 cada 21 s y 1 cada 15 s)")
 	# Partidas con el antiguo taller de almacenamiento: desaparece y devuelve sus materiales
 	var tb := GS.count("tablon")
 	base.load_list([{"type": "station", "id": "almacenamiento", "key": "30,30", "level": 1, "rot": 0}])

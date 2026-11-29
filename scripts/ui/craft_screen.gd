@@ -192,8 +192,9 @@ func refresh() -> void:
 		cards = station_cards()
 	else:
 		cards = blueprints().filter(func(e): return ctab == "Todo" or card_tab(e["r"]) == ctab)
-		if ctab == "Todo":
-			cards.append_array(station_cards())
+		if ctab == "Todo":   # lo de a mano, luego las estaciones del refugio y luego lo de los bancos
+			var n_manual := cards.filter(func(e): return e["manual"]).size()
+			cards = cards.slice(0, n_manual) + station_cards() + cards.slice(n_manual)
 	sel = clampi(sel, 0, maxi(cards.size() - 1, 0))
 	for i in _ctab_btns.size():
 		var on: bool = CTABS[i] == ctab
@@ -244,17 +245,8 @@ func _card(i: int) -> Control:
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	n.add_theme_constant_override("line_spacing", -6)
-	if not e["manual"]:
-		# en qué banco: su icono en la esquina
-		var si := TextureRect.new()
-		si.texture = _station_icon(str(r["station"]))
-		si.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		si.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		si.position = Vector2(CARD.x - 42, 4)
-		si.size = Vector2(38, 34)
-		si.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b.add_child(si)
-	elif not locked and GS.can_craft(r):
+	# (sin icono del banco en la esquina: dónde se fabrica ya lo dice el plano de la derecha)
+	if e["manual"] and not locked and GS.can_craft(r):
 		var dot := Panel.new()
 		dot.position = Vector2(CARD.x - 22, 8)
 		dot.size = Vector2(14, 14)
@@ -300,14 +292,6 @@ func _station_card(i: int, id: String) -> Control:
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	n.add_theme_constant_override("line_spacing", -6)
-	var hi := TextureRect.new()   # casita en la esquina: se construye en el refugio
-	hi.texture = DB.ui_icon("construir")
-	hi.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	hi.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	hi.position = Vector2(CARD.x - 40, 4)
-	hi.size = Vector2(34, 30)
-	hi.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(hi)
 	if locked:
 		var lv := _lbl("NIVEL %d" % DB.station_unlock(id), 18, ORANGE, Vector2(0, 40), b)
 		lv.size = Vector2(CARD.x, 24)
