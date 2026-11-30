@@ -500,6 +500,8 @@ static func container_mesh(id: String) -> Node3D:
 			for x in [-0.36, 0.36]:
 				root.add_child(part(box(Vector3(0.14, 0.13, 0.6)), Color("5a6a4a"), Vector3(x, 0.08, -0.25)))
 			root.add_child(part(box(Vector3(0.42, 0.22, 0.4)), Color("7a5a32"), Vector3(0, 0.36, 0.05)))
+		"arsenal_centinela":   # el arsenal de los supervivientes: como el armero de la base
+			_house_furniture(root, "armero_militar")
 		"alacena", "nevera", "fregadero", "botiquin_pared", "ropero", "mesilla", "aparador", "banco_garaje", "bidon", \
 				"estanteria_tienda", "caja_registradora", "maquina_bebidas", "cajas_almacen", "caja_militar", "taquilla_militar", \
 				"armero_militar", "mesa_mando", "camion_militar", "arcon_pescador", "barca_hundida", "cofre_hundido":

@@ -2024,5 +2024,108 @@
       0
     ],
     "loot": []
+  },
+  "arsenal_centinela": {
+    "name": "Arsenal de los supervivientes",
+    "size": [
+      1.25,
+      1.75,
+      0.5
+    ],
+    "slots": 10,
+    "rolls": [
+      3,
+      5
+    ],
+    "loot": [
+      {
+        "id": "bala_fusil",
+        "qty": [
+          8,
+          20
+        ],
+        "weight": 4
+      },
+      {
+        "id": "bala_9mm",
+        "qty": [
+          10,
+          24
+        ],
+        "weight": 4
+      },
+      {
+        "id": "cartucho",
+        "qty": [
+          4,
+          10
+        ],
+        "weight": 3
+      },
+      {
+        "id": "vendas_avanzadas",
+        "qty": [
+          2,
+          3
+        ],
+        "weight": 3
+      },
+      {
+        "id": "estimulante",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 2
+      },
+      {
+        "id": "componentes",
+        "qty": [
+          2,
+          4
+        ],
+        "weight": 2
+      },
+      {
+        "id": "conserva_carne",
+        "qty": [
+          2,
+          3
+        ],
+        "weight": 2
+      },
+      {
+        "id": "agua_purificada",
+        "qty": [
+          2,
+          3
+        ],
+        "weight": 2
+      },
+      {
+        "id": "fusil_asalto",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 1
+      },
+      {
+        "id": "subfusil",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 1
+      },
+      {
+        "id": "chaleco",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 1
+      }
+    ]
   }
 }

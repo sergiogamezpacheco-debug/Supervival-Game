@@ -41,6 +41,8 @@ var travel_energy := 100.0      # energía de viaje rápido al guardar
 var travel_energy_t := 0.0      # hora (unix) de ese valor: se recarga con el tiempo real
 var route_from := ""            # andando por un camino: de qué zona saliste
 var trust: Dictionary = {}       # confianza con cada poblado (0-100): {"atalaya": 12}
+var horse: Dictionary = {}       # tu caballo de La Atalaya (vacío si no tienes): ver horse_* más abajo
+var cleared: Dictionary = {}     # zonas limpiadas para siempre: {"centinela": true} (abre el recinto de los supervivientes)
 var missions: Dictionary = {}    # misiones: {id: {"state": "active"|"done", "t": unix de cuando se acabó}}
 var route_loot: Dictionary = {}  # muebles registrados en los caminos: clave -> {"t": unix, "items": [...]}
 var dead_until: Dictionary = {}  # mapa -> {criatura: hora (unix) en que vuelve} (grupos con "respawn")
@@ -375,6 +377,8 @@ func new_game() -> void:
 	route_loot = {}
 	trust = {}
 	missions = {}
+	cleared = {}
+	horse = {}
 	reset_stats()
 	inventory_changed.emit()
 
@@ -422,6 +426,7 @@ func tick(delta: float) -> void:
 		damage(float(DB.bal("poison_damage_per_second", 1.5)) * delta)
 		if dead:
 			return
+	horse_tick(delta)
 	if food <= 0.0 or water <= 0.0:
 		damage(float(DB.bal("starving_damage_per_second", 1.0)) * delta)
 	elif changed:
@@ -1326,6 +1331,8 @@ func to_dict() -> Dictionary:
 		"route_loot": route_loot,
 		"trust": trust,
 		"missions": missions,
+		"cleared": cleared,
+		"horse": horse,
 	}
 
 
@@ -1394,6 +1401,13 @@ func from_dict(d: Dictionary) -> void:
 	route_loot = d.get("route_loot", {}) if d.get("route_loot") is Dictionary else {}
 	trust = d.get("trust", {}) if d.get("trust") is Dictionary else {}
 	missions = d.get("missions", {}) if d.get("missions") is Dictionary else {}
+	cleared = d.get("cleared", {}) if d.get("cleared") is Dictionary else {}
+	horse = d.get("horse", {}) if d.get("horse") is Dictionary else {}
+	if not horse.is_empty():
+		var hs: Array = horse.get("slots", [])
+		for k in hs.size():
+			if hs[k] != null:
+				hs[k]["qty"] = int(hs[k]["qty"])
 	_resize_bag()
 	_sync_outfit()
 	health = float(d.get("health", health))
@@ -1445,3 +1459,169 @@ func load_game() -> Dictionary:
 			maps_state["refugio"] = w
 			current_map = "refugio"
 	return maps_state.get(current_map, {})
+
+
+# --------------------------------------------------------------------- caballo
+# GS.horse = {"name", "coat", "health", "food", "water", "energy" (0-100), "slots" (alforjas),
+#             "where": id de la zona donde está o "stable" (en su cuadra de La Atalaya), "mounted"}
+
+const HORSE_NAMES := ["Tormenta", "Canela", "Lucero", "Azabache"]
+
+
+func has_horse() -> bool:
+	return not horse.is_empty()
+
+
+func horse_mounted() -> bool:
+	return has_horse() and bool(horse.get("mounted", false))
+
+
+func horse_here(map_id: String) -> bool:
+	return has_horse() and str(horse.get("where", "")) == map_id
+
+
+## Coger un caballo de la cuadra (el de la capa `coat`). Pide confianza con el poblado.
+func take_horse(coat: int, map_id: String, town := "atalaya") -> String:
+	var need := int(DB.bal("horse_trust", 20))
+	if trust_of(town) < need:
+		return "Necesitas confianza %d con %s (tienes %d)" % [need, str(DB.world_map.get(town, {}).get("name", town)), trust_of(town)]
+	if has_horse() and str(horse.get("where", "")) != "stable":
+		return "Ya tienes un caballo contigo"
+	if not has_horse():
+		var n := int(DB.bal("horse_slots", 12))
+		var sl: Array = []
+		sl.resize(n)
+		horse = {"name": HORSE_NAMES[posmod(coat, HORSE_NAMES.size())], "coat": coat, "health": 100.0, "food": 100.0,
+			"water": 100.0, "energy": 100.0, "slots": sl, "where": map_id, "mounted": false}
+	else:
+		horse["where"] = map_id
+	message.emit("%s viene contigo" % str(horse["name"]))
+	inventory_changed.emit()
+	return ""
+
+
+## Mandarlo a su cuadra (con lo que lleve en las alforjas): allí come, bebe y descansa.
+func horse_to_stable() -> void:
+	if not has_horse():
+		return
+	horse["mounted"] = false
+	horse["where"] = "stable"
+	message.emit("%s vuelve a la cuadra de La Atalaya" % str(horse["name"]))
+	inventory_changed.emit()
+
+
+func horse_stat(k: String) -> float:
+	return float(horse.get(k, 0.0)) if has_horse() else 0.0
+
+
+## Hambre y sed van bajando; en la cuadra se recupera todo. Sin comida o agua pierde vida y,
+## si se queda sin vida, se escapa a la cuadra.
+func horse_tick(delta: float) -> void:
+	if not has_horse():
+		return
+	if str(horse.get("where", "")) == "stable":
+		var r := float(DB.bal("horse_stable_regen", 0.5)) * delta
+		for k in ["health", "food", "water", "energy"]:
+			horse[k] = minf(float(horse[k]) + r, 100.0)
+		return
+	horse["food"] = maxf(float(horse["food"]) - delta / float(DB.bal("horse_food_decay", 45.0)), 0.0)
+	horse["water"] = maxf(float(horse["water"]) - delta / float(DB.bal("horse_water_decay", 32.0)), 0.0)
+	if float(horse["food"]) <= 0.0 or float(horse["water"]) <= 0.0:
+		horse["health"] = maxf(float(horse["health"]) - delta * float(DB.bal("horse_starve_damage", 0.4)), 0.0)
+		if float(horse["health"]) <= 0.0:
+			horse["health"] = 30.0
+			horse_to_stable()
+			message.emit("%s estaba agotado y ha vuelto solo a la cuadra" % str(horse["name"]))
+	elif float(horse["health"]) < 100.0:
+		horse["health"] = minf(float(horse["health"]) + delta * 0.05, 100.0)
+
+
+## Gasto o descanso de la energía: montado y moviéndose gasta (galopando, el doble); si no, se recupera.
+func horse_energy(delta: float, moving: bool, gallop: bool) -> void:
+	if not has_horse():
+		return
+	if horse_mounted() and moving:
+		horse["energy"] = maxf(float(horse["energy"]) - delta * float(DB.bal("horse_energy_drain", 1.2)) * (2.2 if gallop else 1.0), 0.0)
+	else:
+		horse["energy"] = minf(float(horse["energy"]) + delta * float(DB.bal("horse_energy_regen", 2.0)), 100.0)
+
+
+## Velocidad montado: el caballo va mucho más rápido, y agotado solo un poco más que a pie.
+func horse_speed_mult(gallop: bool) -> float:
+	if float(horse.get("energy", 0.0)) <= 0.0:
+		return float(DB.bal("horse_tired_mult", 1.1))
+	return float(DB.bal("horse_speed", 1.7)) * (float(DB.bal("horse_gallop", 1.35)) if gallop else 1.0)
+
+
+## Dar de comer (o de beber): lo primero que tengas en la mochila de su tabla. Devuelve el mensaje.
+func horse_give(kind: String) -> String:
+	if not has_horse():
+		return ""
+	var table: Dictionary = DB.bal("horse_food" if kind == "food" else "horse_drink", {})
+	var stat := "food" if kind == "food" else "water"
+	if float(horse[stat]) >= 99.5:
+		return "%s no quiere más" % str(horse["name"])
+	for id in table:
+		if count(str(id)) > 0:
+			remove_item(str(id), 1)
+			var empty := str(DB.item(str(id)).get("empty", ""))
+			if empty != "":
+				add_item(empty, 1)
+			horse[stat] = minf(float(horse[stat]) + float(table[id]), 100.0)
+			inventory_changed.emit()
+			return "%s: %s (+%d %s)" % [str(horse["name"]), DB.item_name(str(id)).to_lower(), int(table[id]), "hambre" if kind == "food" else "sed"]
+	var names: Array = []
+	for id in table:
+		names.append(DB.item_name(str(id)).to_lower())
+	return "No llevas nada para %s: %s" % ["darle de comer" if kind == "food" else "darle de beber", ", ".join(names)]
+
+
+## Alforjas: de la mochila al caballo (juntando montones) y al revés.
+func horse_put(i: int) -> void:
+	if not has_horse() or i < 0 or i >= slots.size() or slots[i] == null:
+		return
+	var it: Dictionary = slots[i]
+	var hs: Array = horse["slots"]
+	var left := int(it["qty"])
+	var mx := DB.stack_size(str(it["id"]))
+	for k in hs.size():
+		if left <= 0:
+			break
+		if hs[k] != null and str(hs[k]["id"]) == str(it["id"]) and not it.has("dur") and int(hs[k]["qty"]) < mx:
+			var n := mini(mx - int(hs[k]["qty"]), left)
+			hs[k]["qty"] = int(hs[k]["qty"]) + n
+			left -= n
+	for k in hs.size():
+		if left <= 0:
+			break
+		if hs[k] == null:
+			var cp: Dictionary = it.duplicate()
+			cp["qty"] = left
+			hs[k] = cp
+			left = 0
+	if left == int(it["qty"]):
+		message.emit("Las alforjas están llenas")
+		return
+	if left > 0:
+		it["qty"] = left
+	else:
+		slots[i] = null
+	inventory_changed.emit()
+
+
+func horse_take(k: int) -> void:
+	if not has_horse():
+		return
+	var hs: Array = horse["slots"]
+	if k < 0 or k >= hs.size() or hs[k] == null:
+		return
+	var it: Dictionary = hs[k]
+	var left := add_item(str(it["id"]), int(it["qty"]), int(it.get("dur", -1)), float(it.get("rot", -1.0)))
+	if left >= int(it["qty"]):
+		message.emit("No cabe en la mochila")
+		return
+	if left > 0:
+		it["qty"] = left
+	else:
+		hs[k] = null
+	inventory_changed.emit()

@@ -654,6 +654,7 @@ func _fill_list() -> void:
 			# Para probar el juego: desbloqueos, nivel y detección de fallos
 			_toggle_row("Construir y fabricar sin materiales", "dev_free_build")
 			_level_row()
+			_trust_row()
 			_log_row()
 			_toggle_row("Mostrar FPS", "show_fps")
 			_option_row("Motor gráfico (al reiniciar)", "renderer", RENDERERS)
@@ -697,6 +698,33 @@ func _level_row() -> void:
 			val.text = str(GS.level))
 		h.add_child(b)
 		controls["level%+d" % d] = b
+
+
+## Confianza con La Atalaya (para probar lo que se desbloquea: misiones, comercio, caballos).
+func _trust_row() -> void:
+	var h := _hrow("Confianza con La Atalaya")
+	var val := _lbl(str(GS.trust_of("atalaya")), 26, PAPER)
+	val.custom_minimum_size.x = 64
+	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	val.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	controls["trust_value"] = val
+	for d in [-10, -1, 0, 1, 10]:
+		if d == 0:
+			h.add_child(val)
+			continue
+		var b := _btn(("%+d" % d), 21, 62, 46)
+		var dd: int = d
+		b.pressed.connect(func():
+			set_trust("atalaya", GS.trust_of("atalaya") + dd)
+			val.text = str(GS.trust_of("atalaya")))
+		h.add_child(b)
+		controls["trust%+d" % d] = b
+
+
+static func set_trust(town: String, n: int) -> void:
+	GS.trust[town] = clampi(n, 0, int(DB.bal("trust_max", 100)))
+	GS.stats_changed.emit()
+	GS.inventory_changed.emit()
 
 
 static func set_level(n: int) -> void:

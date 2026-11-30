@@ -30,6 +30,11 @@ const KINDS := {
 	"soldado": {"look": {"sex": "m", "hair": 0, "hair_color": 0, "eyes": 4, "mouth": 4, "skin_color": Color("8e9a7e")}, "phys": {"fuerza": 0.5},
 		"outfit": {"cabeza": "casco_obra", "torso": "chaleco", "piernas": "pantalon_cargo", "pies": "botas", "manos": "guantes"},
 		"tint": {"casco_obra": Color("4b5a3a"), "chaleco": Color("5a6545"), "pantalon_cargo": Color("4f5a3c"), "botas": Color("2e2a24"), "guantes": Color("2e2a24")}},
+	# Sargento infectado: el jefe de la base, grande, con uniforme negro, casco y blindaje de antidisturbios
+	"sargento": {"look": {"sex": "m", "hair": 0, "hair_color": 0, "eyes": 2, "mouth": 4, "skin_color": Color("7f8c73")}, "phys": {"fuerza": 1.0},
+		"outfit": {"cabeza": "casco_obra", "torso": "chaleco", "piernas": "pantalon_cargo", "pies": "botas", "manos": "guantes"},
+		"tint": {"casco_obra": Color("2b2f2a"), "chaleco": Color("33382f"), "pantalon_cargo": Color("3a3f33"), "botas": Color("1f1c18"), "guantes": Color("1f1c18")},
+		"scale": Vector3(1.32, 1.24, 1.32), "top": 2.45},
 	# Ahogado: hinchado, piel verdosa y empapada, ropa de faena rota y oscura
 	"ahogado": {"look": {"sex": "m", "hair": 1, "hair_color": 0, "eyes": 4, "mouth": 2, "skin_color": Color("6f8a74")}, "phys": {"fuerza": 0.3},
 		"outfit": {"torso": "camiseta", "piernas": "pantalon_tela", "pies": "botas"},
@@ -171,7 +176,7 @@ static func dress(c: CharacterModel) -> void:
 			_blob(hd, 30, PUS, Vector3(0.06, -0.05, -0.08), Vector3.ONE * 0.016)
 			_blob(hd, 31, PUS2, Vector3(-0.05, 0.02, -0.09), Vector3.ONE * 0.012)
 			_blob(hd, 32, Color("c9d050"), Vector3(0.0, -0.11, -0.1), Vector3(0.018, 0.03, 0.01))   # babas
-		"blindado":
+		"blindado", "sargento":
 			_blob(hd, 77, Color("4e100c"), Vector3(0.005, -0.08, -0.1), Vector3(0.026, 0.018, 0.012))
 			# Peto y espaldar de chapa con correas cruzadas
 			_plate(sp, METAL, Vector3(0, 0.27, -0.145), Vector3(0.3, 0.3, 0.025), Vector3(0.06, 0, 0))
@@ -275,7 +280,7 @@ static func pose(c: CharacterModel, phase: float, amount: float, attack := 0.0, 
 				j["elbow_r"].rotation.x = 0.0
 				for side in ["l", "r"]:
 					j["knee_" + side].rotation.x = -0.4
-		"blindado":   # erguido, puños cerrados y brazos algo abiertos
+		"blindado", "sargento":   # erguido, puños cerrados y brazos algo abiertos
 			j["spine"].rotation = Vector3(-0.08, 0, sway)
 			j["head"].rotation = Vector3(0.1, 0.1, 0.15)
 			j["arm_l"].rotation = Vector3(0.25 + j["arm_l"].rotation.x * 0.4, 0, -0.32)

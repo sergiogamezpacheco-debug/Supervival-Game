@@ -76,9 +76,13 @@ func _physics_process(delta: float) -> void:
 	_noise_pulse = maxf(_noise_pulse - delta * 9.0, 0.0)
 	shake = maxf(shake - delta, 0.0)
 	var speed := float(DB.bal("player_speed", 4.5)) * GS.speed_factor() * terrain_mult
-	if running:
+	var riding := GS.horse_mounted()
+	if riding:
+		# a caballo: corre el caballo (no gasta tu aguante); a fondo, al galope
+		speed = float(DB.bal("player_speed", 4.5)) * terrain_mult * GS.horse_speed_mult(running)
+	elif running:
 		speed *= float(DB.bal("run_mult", 1.5))
-	if crouching:
+	if crouching and not riding:
 		speed *= float(DB.bal("crouch_speed", 0.55))
 	# Acelera y frena con suavidad (sin tirones aunque el dedo tiemble en el joystick)
 	var want := Vector3(dir.x, 0.0, dir.y) * speed
@@ -106,7 +110,7 @@ func _physics_process(delta: float) -> void:
 	var moving := hspeed > 0.25
 	_walk_amount = move_toward(_walk_amount, clampf(hspeed / 2.0, 0.0, 1.0) if moving else 0.0, delta * 5.0)
 	_run_amount = move_toward(_run_amount, 1.0 if running and moving else 0.0, delta * 4.0)
-	if moving and floori(_walk_phase / PI) != floori(_step_phase / PI) and not crouching:
+	if moving and floori(_walk_phase / PI) != floori(_step_phase / PI) and not crouching and not riding:
 		SFX.play("paso", -14.0 if not running else -9.0, 0.15)
 	_step_phase = _walk_phase
 	if moving:
@@ -117,6 +121,12 @@ func _physics_process(delta: float) -> void:
 	_visual.animate_crouch(_crouch_amount)
 	_idle_t += delta
 	_visual.animate_idle(_idle_t, (1.0 - _walk_amount) * (1.0 - _crouch_amount))
+	if riding:
+		# sentado en la silla, subido al lomo del caballo
+		_visual.animate_ride(absf(sin(_walk_phase)) * _walk_amount)
+		_visual.position.y = HorseModel.BACK_H - _visual.hip_height() + 0.1 + absf(sin(_walk_phase * 2.0)) * 0.04 * _walk_amount
+	elif _visual.position.y != 0.0:
+		_visual.position.y = 0.0
 	if training > 0.0:
 		_visual.animate_swing(fmod(training, 0.75) / 0.75)
 	if _aim > 0.01 and GS.hand_ranged():
@@ -242,6 +252,11 @@ func reload_progress() -> float:
 ## Correr: joystick a fondo (o Shift). Gasta aguante; la resistencia lo alarga
 ## y correr con la mochila cargada es lo que más la entrena.
 func _update_stamina(dir: Vector2, delta: float) -> void:
+	if GS.horse_mounted():
+		# a caballo: el aguante se recupera; correr es galopar
+		running = dir.length() >= float(DB.bal("run_threshold", 0.92))
+		GS.stamina = minf(GS.stamina + float(DB.bal("stamina_regen", 12.0)) * delta * 0.5, GS.max_stamina())
+		return
 	# Para empezar a correr hay que llevar el joystick casi a fondo; para dejar de correr,
 	# soltarlo algo más (así no salta entre andar y correr con el dedo en el límite)
 	var limit := float(DB.bal("run_release", 0.8)) if running else float(DB.bal("run_threshold", 0.92))
@@ -272,7 +287,7 @@ func _update_stamina(dir: Vector2, delta: float) -> void:
 ## el que no recibes golpes. Gasta energía.
 func dodge() -> bool:
 	var cost := float(DB.bal("dodge_cost", 22))
-	if GS.dead or dodging > 0.0 or _dodge_cd > 0.0 or training > 0.0:
+	if GS.dead or dodging > 0.0 or _dodge_cd > 0.0 or training > 0.0 or GS.horse_mounted():
 		return false
 	if GS.stamina < cost:
 		GS.message.emit("Sin energía para esquivar")
@@ -299,6 +314,8 @@ func push(v: Vector3) -> void:
 # ------------------------------------------------------------ sigilo
 
 func set_crouch(on: bool) -> void:
+	if on and GS.horse_mounted():
+		return   # a caballo no se agacha
 	crouching = on
 	if on:
 		running = false

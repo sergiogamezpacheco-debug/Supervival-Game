@@ -50,6 +50,7 @@ func _ready() -> void:
 	print("== Parte II: La Atalaya")
 	await test_atalaya()
 	await test_misiones()
+	await test_caballo()
 	print("== Parte II: Base Centinela")
 	await test_centinela()
 	print("== Parte II: Marismas del Guadal")
@@ -402,6 +403,115 @@ func _dialog_button(hud: CanvasLayer) -> Button:
 	return null
 
 
+func test_caballo() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	var keep_slots := GS.slots.duplicate(true)
+	for i in GS.slots.size():
+		GS.slots[i] = null
+	GS.trust["atalaya"] = 0
+	var w := await _reload_zone(null, "atalaya")
+	for c in get_tree().get_nodes_in_group("creature"):
+		c.queue_free()
+	# vecinos: el guardia anda mirando hacia delante; los que trabajan tienen su tronco, su yunque…
+	var ruiz := _npc("ruiz")
+	var p0: Vector3 = ruiz.global_position
+	await _pframes(20)
+	var mv: Vector3 = ruiz.global_position - p0
+	var fw: Vector3 = -ruiz.model.global_transform.basis.z
+	check(mv.length() > 0.1 and Vector2(fw.x, fw.z).normalized().dot(Vector2(mv.x, mv.z).normalized()) > 0.8, "el guardia de la ronda anda mirando hacia delante")
+	var bruno := _npc("bruno")
+	var tocon: Node3D = null
+	for n in w.get_children():
+		if str(n.name).begins_with("Mueble_tocon"):
+			tocon = n
+	check(tocon != null and tocon.global_position.distance_to(bruno.global_position) < 1.2, "el leñador tiene un tronco delante")
+	var litera: Node3D = null
+	for n in w.find_children("Mueble_litera*", "", true, false):
+		litera = n
+	check(litera != null and litera.find_children("*", "StaticBody3D", true, false).size() == 1, "las literas y demás muebles no se atraviesan")
+	check(bruno.find_children("*", "StaticBody3D", false, false).size() == 1, "ni los vecinos que están quietos")
+	# cuadra
+	var stall := get_tree().get_nodes_in_group("horse").filter(func(h): return h.mode == "stall")
+	check(stall.size() == 3, "la cuadra tiene tres caballos (%d)" % stall.size())
+	var said := []
+	var cb := func(t: String): said.append(t)
+	GS.message.connect(cb)
+	stall[0].interact(w.player)
+	check(not GS.has_horse() and said.any(func(t): return "confianza" in t), "sin confianza no te dan un caballo")
+	GS.trust["atalaya"] = 25
+	var h: Node3D = stall[0]
+	h.interact(w.player)
+	GS.message.disconnect(cb)
+	check(GS.has_horse() and h.mode == "follow" and GS.horse["where"] == "atalaya", "con confianza coges un caballo")
+	w.horse_node = h
+	w.player.global_position = Vector3(0, 0, 8)
+	w.player.reset_physics_interpolation()
+	await _pframes(180)
+	check(h.global_position.distance_to(w.player.global_position) < 5.0, "el caballo te sigue (%.1f m)" % h.global_position.distance_to(w.player.global_position))
+	# ventana: barras, alforjas, comida y bebida
+	w.hud.open_horse()
+	check(w.hud._horse_panel.visible and w.hud.any_panel_open(), "tocar el caballo abre su ventana")
+	GS.add_item("piedra", 7)
+	GS.horse_put(_slot_of("piedra"))
+	check(GS.count("piedra") == 0 and (GS.horse["slots"] as Array).any(func(it): return it != null and it["id"] == "piedra" and it["qty"] == 7), "se guardan cosas en las alforjas")
+	var hk: int = (GS.horse["slots"] as Array).find((GS.horse["slots"] as Array).filter(func(it): return it != null)[0])
+	GS.horse_take(hk)
+	check(GS.count("piedra") == 7, "y se sacan")
+	GS.horse["food"] = 50.0
+	GS.horse["water"] = 50.0
+	GS.add_item("hortalizas", 1)
+	GS.add_item("agua_sucia", 1)
+	GS.horse_give("food")
+	GS.horse_give("drink")
+	check(GS.horse["food"] > 75.0 and GS.horse["water"] > 70.0 and GS.count("hortalizas") == 0 and GS.count("botella_vacia") == 1, "se le da de comer y de beber")
+	# montar: va más rápido, barras del caballo en el HUD, gasta energía
+	w.hud._horse_panel.mount_btn.pressed.emit()
+	await _pframes(2)
+	check(GS.horse_mounted() and not w.hud._horse_panel.visible, "MONTAR")
+	await _frames(2)
+	check(w.hud._horse_box.visible, "montado salen las barras del caballo bajo las tuyas")
+	var e0: float = GS.horse["energy"]
+	var start: Vector3 = w.player.global_position
+	for i in 60:
+		w.player.move_input = Vector2(1, 0)
+		await get_tree().physics_frame
+	w.player.move_input = Vector2.ZERO
+	var dist: float = w.player.global_position.distance_to(start)
+	check(dist > 6.5, "a caballo se va mucho más rápido (%.1f m en 1 s)" % dist)
+	check(h.global_position.distance_to(w.player.global_position) < 0.3 and w.player._visual.position.y > 0.4, "el jinete va subido al caballo")
+	check(GS.horse["energy"] < e0, "el caballo gasta energía")
+	w.dismount_horse()
+	await _pframes(2)
+	check(not GS.horse_mounted() and h.global_position.distance_to(w.player.global_position) > 0.8 and is_equal_approx(w.player._visual.position.y, 0.0), "bajarse: el caballo se queda al lado")
+	# viene contigo a otra zona si lo llevas cerca
+	GS.current_map = "centinela"
+	w._horse_follows()
+	check(GS.horse["where"] == "centinela", "tu caballo viene contigo al cambiar de zona")
+	GS.current_map = "atalaya"
+	GS.horse["where"] = "atalaya"
+	# mandarlo a la cuadra: vuelve a su establo
+	w.send_horse_home()
+	await _frames(2)
+	var mine := get_tree().get_nodes_in_group("horse").filter(func(x): return x.mode == "stall" and x.stall_mine)
+	check(GS.horse["where"] == "stable" and w.horse_node == null and mine.size() == 1, "MANDAR A LA CUADRA: vuelve a su establo")
+	GS.horse["food"] = 10.0
+	GS.horse_tick(60.0)
+	check(GS.horse["food"] > 30.0, "en la cuadra come y descansa")
+	var d := GS.to_dict()
+	GS.horse = {}
+	GS.from_dict(d)
+	check(GS.has_horse() and GS.horse["where"] == "stable", "el caballo se guarda en la partida")
+	GS.current_map = "atalaya"
+	mine[0].interact(w.player)
+	check(GS.horse["where"] == "atalaya" and mine[0].mode == "follow", "y se vuelve a coger de la cuadra")
+	w.queue_free()
+	await _frames(3)
+	GS.horse = {}
+	GS.slots = keep_slots
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+
+
 func test_misiones() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
 	GS.new_game()
@@ -632,6 +742,34 @@ func test_centinela() -> void:
 	var soldiers := get_tree().get_nodes_in_group("creature").filter(func(c): return c.kind == "soldado")
 	check(soldiers.size() >= 5, "patrullan soldados infectados (%d)" % soldiers.size())
 	check(get_tree().get_nodes_in_group("casa").size() == 3, "dos barracones y el puesto de mando se pueden recorrer")
+	# recinto de los supervivientes: cerrado mientras queden infectados
+	var gate: Node3D = w._camp_gate
+	var sarg := get_tree().get_nodes_in_group("creature").filter(func(c): return c.kind == "sargento")
+	check(gate != null and not gate.is_open and gate.remaining() > 10, "la puerta de los supervivientes está cerrada con infectados en la base (%d)" % (gate.remaining() if gate else -1))
+	var sg: Array = DB.maps["centinela"]["creatures"].filter(func(g): return g["type"] == "sargento")
+	check(sarg.size() == 1 and float(sarg[0].hp) >= 300.0 and sg.size() == 1 and Vector2(float(sg[0]["at"][0]), float(sg[0]["at"][1])).distance_to(Vector2(14.5, -3.5)) < 1.0, "el sargento infectado guarda la puerta")
+	var milit := get_tree().get_nodes_in_group("npc").filter(func(n): return str(n.role).begins_with("militar"))
+	check(milit.size() == 4 and milit.all(func(n): return n.global_position.x > 4.0 and n.global_position.z < -7.0), "dentro hay militares supervivientes")
+	check(get_tree().get_nodes_in_group("container").any(func(c): return c.id == "arsenal_centinela"), "y su arsenal")
+	gate.interact(w.player)
+	check(not gate.is_open, "llamar no abre")
+	for c in get_tree().get_nodes_in_group("creature"):
+		if c.behavior() == "aggressive" and c != sarg[0]:
+			c.hp = 0.0
+			c.visible = false
+			c.process_mode = Node.PROCESS_MODE_DISABLED
+	w._check_camp_cleared()
+	check(not gate.is_open and gate.remaining() == 1, "falta el sargento")
+	sarg[0].take_damage(9999.0)
+	await _pframes(2)
+	w._check_camp_cleared()
+	check(gate.is_open and GS.cleared.get("centinela", false), "limpia la base: se abre la puerta")
+	var cap: Node3D = milit.filter(func(n): return n.info.get("id") == "capitana")[0]
+	check(cap.can_interact() and "municion_centinela" in cap.missions(), "la capitana tiene un encargo")
+	var dd := GS.to_dict()
+	GS.cleared = {}
+	GS.from_dict(dd)
+	check(GS.cleared.get("centinela", false), "la base limpia se guarda")
 	w.queue_free()
 	await _frames(3)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
@@ -3433,6 +3571,15 @@ func test_dodge_audio() -> void:
 	st.controls["level-10"].pressed.emit()
 	check(GS.level == 1, "sin bajar de 1")
 	GS.level = lv0
+	GS.trust["atalaya"] = 0
+	st.controls["trust+10"].pressed.emit()
+	st.controls["trust+10"].pressed.emit()
+	st.controls["trust+1"].pressed.emit()
+	check(GS.trust_of("atalaya") == 21 and st.controls["trust_value"].text == "21", "Desarrollo: se elige la confianza con La Atalaya")
+	st.controls["trust-10"].pressed.emit()
+	st.controls["trust-10"].pressed.emit()
+	st.controls["trust-10"].pressed.emit()
+	check(GS.trust_of("atalaya") == 0, "sin bajar de 0")
 	check(st.controls.has("show_fps") and st.controls.has("renderer") and st.controls.has("log"), "Desarrollo también tiene el registro, los FPS y el motor gráfico")
 	GS.trace("prueba del registro")
 	st.controls["log"].pressed.emit()

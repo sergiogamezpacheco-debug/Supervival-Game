@@ -426,5 +426,46 @@
       ]
     },
     "ability": "Hinchado de agua: lento pero pega fuerte. Sale del agua de las marismas."
+  },
+  "sargento": {
+    "name": "Sargento infectado",
+    "behavior": "aggressive",
+    "health": 320,
+    "xp": 140,
+    "speed": 2.2,
+    "aggro_range": 13.0,
+    "attack_range": 1.7,
+    "attack_damage": 24,
+    "attack_interval": 1.5,
+    "front_armor": 0.55,
+    "size": 1.3,
+    "respawn": 900,
+    "loot": {
+      "bala_fusil": [
+        4,
+        12
+      ],
+      "casquillo_fusil": [
+        0,
+        8
+      ],
+      "vendas_avanzadas": [
+        1,
+        2
+      ],
+      "componentes": [
+        1,
+        3
+      ],
+      "chaleco": [
+        0,
+        1
+      ],
+      "lingote_hierro": [
+        1,
+        2
+      ]
+    },
+    "ability": "El jefe de la Base Centinela: blindaje de antidisturbios (de frente recibe un 55 % menos), mucha vida y golpes muy fuertes. Guarda la puerta del recinto de los supervivientes."
   }
 }

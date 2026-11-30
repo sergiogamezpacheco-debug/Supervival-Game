@@ -1094,6 +1094,28 @@ func pose(clip: String, t: float, w := 1.0, only: Array = [], loop := true) -> v
 		j["hips"].position.y = lerpf(j["hips"].position.y, base + off, w)
 
 
+## Altura de la cadera de pie (para sentarlo en la silla del caballo).
+func hip_height() -> float:
+	return _hip_h()
+
+
+## Montado a caballo: piernas abiertas a los lados del lomo, rodillas dobladas, manos a las riendas.
+## `bob` (0..1) sube y baja un poco el tronco con el paso del caballo.
+func animate_ride(bob: float) -> void:
+	if j.is_empty():
+		return
+	j["hips"].position.y = _hip_h()
+	j["leg_l"].rotation = Vector3(1.2, 0.0, -0.42)
+	j["leg_r"].rotation = Vector3(1.2, 0.0, 0.42)
+	j["knee_l"].rotation = Vector3(-1.45, 0.0, 0.0)
+	j["knee_r"].rotation = Vector3(-1.45, 0.0, 0.0)
+	j["spine"].rotation = Vector3(-0.08 - bob * 0.05, 0.0, 0.0)
+	j["arm_l"].rotation = Vector3(0.6, 0.0, 0.12)
+	j["arm_r"].rotation = Vector3(0.6, 0.0, -0.12)
+	j["elbow_l"].rotation = Vector3(0.95, 0.0, 0.0)
+	j["elbow_r"].rotation = Vector3(0.95, 0.0, 0.0)
+
+
 func _hip_h() -> float:
 	var d := dims()
 	return float(d["thigh"]) + float(d["shin"]) + float(d["ankle"]) + 0.06

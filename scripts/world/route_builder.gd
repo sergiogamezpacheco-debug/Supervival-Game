@@ -545,7 +545,7 @@ static func house(r: Node3D, w: float, d: float, wall: Color, roof: Color, broke
 				var lt := _box(tejado, Vector3(w + 0.42, 0.04, 0.06), Vector3(0, y, z), roof.darkened(0.3))
 				lt.rotation.x = side * slope
 	for pr in lay.get("props", []):
-		_prop(c, str(pr[0]), Vector3(float(pr[1]), 0.06, float(pr[2])), deg_to_rad(float(pr[3])))
+		prop(c, str(pr[0]), Vector3(float(pr[1]), 0.06, float(pr[2])), deg_to_rad(float(pr[3])))
 	if broken:
 		var hole := _box(tejado, Vector3(w * 0.4, 0.25, d * 0.3), Vector3(w * 0.15, 2.75 + rise, -d * 0.2), Color("2a2620"))
 		hole.rotation.x = -slope
@@ -649,7 +649,7 @@ static func _upper_floor(c: Node3D, body: StaticBody3D, w: float, d: float, up: 
 		m.rotation_degrees.y = float(f[3])
 		planta.add_child(m)
 	for pr in up.get("props", []):
-		_prop(planta, str(pr[0]), Vector3(float(pr[1]), 0.02, float(pr[2])), deg_to_rad(float(pr[3])))
+		prop(planta, str(pr[0]), Vector3(float(pr[1]), 0.02, float(pr[2])), deg_to_rad(float(pr[3])))
 	# escalera: peldaños, zanca y barandilla del lado del salón (abajo se entra por el primer metro)
 	var n_steps := 14
 	var run := (sz1 - sz0) / n_steps
@@ -729,11 +729,32 @@ static func _wood_trim(c: Node3D, alto: Node3D, w: float, d: float, door: Array,
 
 
 ## Mobiliario que solo decora (no se registra): literas, mesas y bancos de la casa grande.
-static func _prop(c: Node3D, kind: String, pos: Vector3, rot: float) -> void:
+## Lo que ocupa cada mueble decorativo (para que no se atraviese): tamaño y centro.
+const PROP_SOLID := {
+	"litera": [Vector3(2.0, 1.7, 0.9), Vector3(0, 0.85, 0)],
+	"mesa": [Vector3(2.2, 0.8, 0.9), Vector3(0, 0.4, 0)],
+	"banco": [Vector3(2.0, 0.46, 0.34), Vector3(0, 0.23, 0)],
+	"chimenea": [Vector3(1.4, 1.1, 0.6), Vector3(0, 0.55, 0)],
+	"armero_arcos": [Vector3(1.6, 1.9, 0.3), Vector3(0, 0.95, -0.05)],
+	"cama": [Vector3(1.7, 0.7, 2.2), Vector3(0, 0.35, -0.05)],
+	"tocon": [Vector3(0.8, 0.6, 0.8), Vector3(0, 0.3, 0)],
+	"yunque": [Vector3(0.9, 0.8, 0.5), Vector3(0, 0.4, 0)],
+	"caldero": [Vector3(1.0, 0.9, 1.0), Vector3(0, 0.45, 0)],
+	"cubos": [Vector3(0.8, 0.5, 0.5), Vector3(0, 0.25, 0)],
+	"lena": [Vector3(1.4, 0.7, 0.7), Vector3(0, 0.35, 0)],
+}
+
+
+static func prop(c: Node3D, kind: String, pos: Vector3, rot: float) -> void:
 	var n := Node3D.new()
+	n.name = "Mueble_" + kind
 	n.position = pos
 	n.rotation.y = rot
 	c.add_child(n)
+	if PROP_SOLID.has(kind):
+		var body := StaticBody3D.new()
+		n.add_child(body)
+		_coll(body, PROP_SOLID[kind][0], PROP_SOLID[kind][1])
 	var wood := Color("7a5634")
 	match kind:
 		"litera":   # 2 x 0,9 con dos camas
@@ -766,6 +787,44 @@ static func _prop(c: Node3D, kind: String, pos: Vector3, rot: float) -> void:
 		"alfombra":
 			_box(n, Vector3(2.4, 0.015, 1.6), Vector3(0, 0.01, 0), Color("8a2f2a"))
 			_box(n, Vector3(2.0, 0.018, 1.2), Vector3(0, 0.012, 0), Color("b8893a"))
+		"tocon":    # tocón con un tronco a medio partir y el hacha clavada al lado (leñador)
+			_box(n, Vector3(0.7, 0.5, 0.7), Vector3(0, 0.25, 0), Color("6e4b2e"))
+			_box(n, Vector3(0.62, 0.02, 0.62), Vector3(0, 0.51, 0), Color("c9a271"))
+			var log1 := Builder.part(Builder.cyl(0.17, 0.17, 0.5), Color("7a5634"), Vector3(-0.08, 0.76, 0))
+			n.add_child(log1)
+			_box(n, Vector3(0.3, 0.5, 0.02), Vector3(-0.08, 0.76, 0), Color("d8b07a"))
+		"lena":     # montón de leña partida
+			for k in 7:
+				var lg := Builder.part(Builder.cyl(0.11, 0.11, 0.6), Color("8a6440").darkened(0.08 * (k % 3)),
+					Vector3(-0.45 + (k % 4) * 0.28 + (0.14 if k >= 4 else 0.0), 0.12 + (0.2 if k >= 4 else 0.0), 0))
+				lg.rotation_degrees.x = 90
+				n.add_child(lg)
+		"yunque":   # yunque sobre un tocón y fragua pequeña
+			_box(n, Vector3(0.45, 0.5, 0.45), Vector3(0, 0.25, 0), Color("6e4b2e"))
+			_box(n, Vector3(0.5, 0.16, 0.22), Vector3(0, 0.6, 0), Color("3c4044"))
+			_box(n, Vector3(0.2, 0.1, 0.16), Vector3(0, 0.48, 0), Color("3c4044"))
+			var horn := Builder.part(Builder.cyl(0.0, 0.08, 0.25), Color("3c4044"), Vector3(0.36, 0.6, 0))
+			horn.rotation_degrees.z = 90
+			n.add_child(horn)
+			_box(n, Vector3(0.18, 0.05, 0.1), Vector3(0.05, 0.7, 0.02), Color(1.0, 0.45, 0.15))
+		"caldero":  # caldero al fuego con trípode
+			for k in 3:
+				var leg := Builder.part(Builder.cyl(0.025, 0.025, 1.3), Color("3a3430"), Vector3(cos(k * TAU / 3) * 0.35, 0.6, sin(k * TAU / 3) * 0.35))
+				leg.rotation_degrees = Vector3(sin(k * TAU / 3) * 15, 0, -cos(k * TAU / 3) * 15)
+				n.add_child(leg)
+			n.add_child(Builder.part(Builder.cyl(0.32, 0.24, 0.4), Color("2e2b28"), Vector3(0, 0.5, 0)))
+			n.add_child(Builder.part(Builder.cyl(0.28, 0.28, 0.02), Color("9c6b3a"), Vector3(0, 0.69, 0)))
+			n.add_child(Builder.part(Builder.cyl(0.35, 0.4, 0.12), Color("4a4540"), Vector3(0, 0.06, 0)))
+			_box(n, Vector3(0.4, 0.12, 0.25), Vector3(0, 0.16, 0), Color(1.0, 0.5, 0.15))
+		"cubos":    # dos cubos de agua
+			for x in [-0.2, 0.2]:
+				n.add_child(Builder.part(Builder.cyl(0.18, 0.14, 0.4), Color("7a7f84"), Vector3(x, 0.2, 0)))
+				n.add_child(Builder.part(Builder.cyl(0.16, 0.16, 0.02), Color("4f7fa3"), Vector3(x, 0.38, 0)))
+		"surcos":   # huerto: surcos con plantas
+			for z in [-0.45, 0.0, 0.45]:
+				_box(n, Vector3(1.8, 0.12, 0.3), Vector3(0, 0.06, z), Color("5a3f2a"))
+				for x in [-0.6, -0.2, 0.2, 0.6]:
+					n.add_child(Builder.part(Builder.cyl(0.0, 0.12, 0.3), Color("4f8a3a"), Vector3(x, 0.26, z)))
 		"armero_arcos":   # soporte de pared con arcos y ballestas
 			_box(n, Vector3(1.6, 1.5, 0.1), Vector3(0, 0.95, 0), wood.darkened(0.15))
 			for k in 3:

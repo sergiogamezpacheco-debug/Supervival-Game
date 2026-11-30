@@ -29,6 +29,10 @@ const LOOKS := {
 		"outfit": {"torso": "camiseta", "piernas": "pantalon_tela", "pies": "botas", "cabeza": "gorra"}},
 	"granjera": {"look": {"sex": "f", "skin": 0, "hair": 2, "hair_color": 3, "mouth": 1},
 		"outfit": {"torso": "camiseta", "piernas": "pantalon_cargo", "pies": "botas"}},
+	"militar": {"look": {"sex": "m", "skin": 1, "hair": 0, "hair_color": 0, "mouth": 4},
+		"outfit": {"cabeza": "casco_obra", "torso": "chaleco", "piernas": "pantalon_cargo", "pies": "botas", "manos": "guantes"}},
+	"militar_f": {"look": {"sex": "f", "skin": 2, "hair": 1, "hair_color": 0, "mouth": 4},
+		"outfit": {"torso": "chaleco", "piernas": "pantalon_cargo", "pies": "botas", "manos": "guantes"}},
 	"lider": {"look": {"sex": "f", "skin": 2, "hair": 1, "hair_color": 2, "mouth": 4},
 		"outfit": {"torso": "chaqueta_piel", "piernas": "pantalon_cargo", "pies": "botas", "manos": "guantes"}},
 	"defensora": {"look": {"sex": "f", "skin": 0, "hair": 0, "hair_color": 1, "mouth": 0},
@@ -36,6 +40,9 @@ const LOOKS := {
 	"aguador": {"look": {"sex": "m", "skin": 2, "hair": 2, "hair_color": 1, "mouth": 3},
 		"outfit": {"torso": "camiseta", "piernas": "pantalon_tela", "pies": "zapatillas"}},
 }
+## Lo que tiene delante según el trabajo: [mueble, distancia delante, a un lado].
+const WORK_PROPS := {"chop": [["tocon", 0.8, 0.0], ["lena", 0.5, 1.3]], "smith": [["yunque", 0.75, 0.0]],
+	"cook": [["caldero", 0.85, 0.0]], "farm": [["surcos", 1.15, 0.0]]}
 ## Qué lleva en la mano según el trabajo.
 const WORK_TOOL := {"chop": "hacha_piedra", "smith": "pico_piedra", "farm": "", "carry": "", "patrol": "lanza"}
 
@@ -72,6 +79,18 @@ func _ready() -> void:
 		weapon = str(info.get("weapon", "arco_recurvo"))
 	if weapon != "":
 		model.hand.add_child(Builder.tool_mesh(weapon))
+	# los que están quietos no se atraviesan
+	var work := str(info.get("work", ""))
+	if work != "patrol" and work != "carry" and role != "arquero":
+		var body := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var cap := CapsuleShape3D.new()
+		cap.radius = 0.32
+		cap.height = 1.7
+		cs.shape = cap
+		cs.position.y = 0.85
+		body.add_child(cs)
+		add_child(body)
 	var tool_id: String = WORK_TOOL.get(str(info.get("work", "")), "")
 	if tool_id != "":
 		var t := Builder.tool_mesh(tool_id)
@@ -177,7 +196,8 @@ func _walk_path(delta: float) -> void:
 	else:
 		var speed := 1.3
 		position += to.normalized() * minf(speed * delta, to.length())
-		model.rotation.y = atan2(-to.x, -to.z)
+		# el modelo gira respecto al vecino, que ya puede venir girado de maps.json ("rot")
+		model.rotation.y = atan2(-to.x, -to.z) - rotation.y
 		_walk_ph += delta * speed / 1.3 * PI
 	model.animate_walk(_walk_ph, 0.7)
 	model.animate_idle(_t, 0.3)
@@ -203,7 +223,7 @@ func _archer(delta: float) -> void:
 			_aim_shot = -1.0
 	if best:
 		var to := best.global_position - global_position
-		model.rotation.y = atan2(-to.x, -to.z)
+		model.rotation.y = atan2(-to.x, -to.z) - global_rotation.y
 		if _shot_cd <= 0.0:
 			# la ballesta pega más fuerte pero tarda más en cargar
 			_shot_cd = float(DB.bal("archer_cooldown", 1.8)) * (1.6 if weapon == "ballesta" else 1.0)

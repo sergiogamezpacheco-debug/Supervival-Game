@@ -91,6 +91,9 @@ var _map_info: Label
 var _map_missions: VBoxContainer   # apartado «Misiones» de la ficha de la zona
 var _map_seals: Control            # sellos rojos de las misiones en curso sobre el papel
 var _mission_panel: Control        # ficha de una misión (se abre desde el mapa)
+var _horse_panel: Control          # ventana del caballo (scripts/ui/horse_screen.gd)
+var _horse_box: HBoxContainer      # montado: barras del caballo bajo las tuyas
+var _horse_bars: Dictionary = {}
 var _map_travel: Button
 var _map_walk: Button
 var _map_selected := ""
@@ -125,6 +128,8 @@ func _ready() -> void:
 	_build_gym_panel()
 	_build_levels_panel()
 	_build_dialog_panel()
+	_horse_panel = load("res://scripts/ui/horse_screen.gd").new()
+	_root.add_child(_horse_panel)
 	_build_levelup_banner()
 	add_to_group("hud")
 
@@ -258,6 +263,7 @@ func _build_bars() -> void:
 		box.add_child(row)
 		_bars[def[0]] = bar
 		_pcts[def[0]] = pct
+	_build_horse_bars(box)
 	_status = Label.new()
 	_status.add_theme_font_size_override("font_size", 20)
 	_status.add_theme_color_override("font_color", Color("8fe36a"))
@@ -753,14 +759,14 @@ func _toggle(panel: Control) -> void:
 
 
 func close_panels() -> void:
-	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel]:
+	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel, _horse_panel]:
 		if p:
 			p.visible = false
 	station = null
 
 
 func any_panel_open() -> bool:
-	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel]:
+	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel, _horse_panel]:
 		if p and p.visible:
 			return true
 	return false
@@ -779,8 +785,8 @@ func show_death(v: bool) -> void:
 func _process(delta: float) -> void:
 	GS.mark(GS.STEP_UI)
 	var open_now := ""
-	var panels := [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel]
-	var names := ["mochila", "fabricar", "construir", "estación", "cofre", "mapa", "gimnasio", "ajustes", "niveles", "hablar", "misión"]
+	var panels := [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel, _horse_panel]
+	var names := ["mochila", "fabricar", "construir", "estación", "cofre", "mapa", "gimnasio", "ajustes", "niveles", "hablar", "misión", "caballo"]
 	for k in panels.size():
 		if panels[k] and panels[k].visible:
 			open_now = names[k]
@@ -788,6 +794,7 @@ func _process(delta: float) -> void:
 		_open_seen = open_now
 		GS.event("ventana: %s" % (open_now if open_now != "" else "cerrada"))
 	_refresh_stamina()
+	_refresh_horse_bars()
 	# Con cualquier ventana abierta (también cofre, gimnasio, construir o niveles) se ocultan los
 	# controles: si no, el botón de acción tapaba la ventana y la volvía a abrir sin parar.
 	var inv_open := any_panel_open()
@@ -2365,3 +2372,81 @@ func _step_row(t: String, done: bool) -> HBoxContainer:
 	l.custom_minimum_size.x = 570
 	r.add_child(l)
 	return r
+
+
+# ------------------------------------------------------------------- caballo
+
+## Montado: un círculo con la cabeza del caballo y sus cuatro barras (vida, hambre, sed, energía)
+## debajo de las tuyas. Tocar el círculo abre su ventana.
+func _build_horse_bars(box: VBoxContainer) -> void:
+	_horse_box = HBoxContainer.new()
+	_horse_box.name = "BarrasCaballo"
+	_horse_box.add_theme_constant_override("separation", 8)
+	_horse_box.visible = false
+	box.add_child(_horse_box)
+	var head := Button.new()
+	head.name = "Cabeza"
+	head.flat = true
+	head.focus_mode = Control.FOCUS_NONE
+	head.custom_minimum_size = Vector2(64, 64)
+	var tex: Texture2D = load("res://assets/icons/ui/caballo.png") if ResourceLoader.exists("res://assets/icons/ui/caballo.png") else null
+	head.draw.connect(func():
+		var c := head.size / 2.0
+		var r := minf(c.x, c.y) - 2.0
+		head.draw_circle(c, r, Color(0.055, 0.07, 0.047, 0.9))
+		head.draw_arc(c, r - 3.0, 0.0, TAU, 48, Color(0.91, 0.86, 0.72, 0.2), 5.0, true)
+		head.draw_arc(c, r - 3.0, -PI / 2.0, -PI / 2.0 + TAU * GS.horse_stat("energy") / 100.0, 48, Color("d6c22e"), 5.0, true)
+		if tex:
+			var sz := r * 1.45
+			head.draw_texture_rect(tex, Rect2(c - Vector2(sz, sz) / 2.0, Vector2(sz, sz)), false))
+	head.pressed.connect(open_horse)
+	_horse_box.add_child(head)
+	var col := VBoxContainer.new()
+	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	col.add_theme_constant_override("separation", 3)
+	_horse_box.add_child(col)
+	for def in [["health", "vida", Color("d9443c")], ["food", "comida", Color("e09a3a")], ["water", "agua", Color("3a8fe0")], ["energy", "energia", Color("d6c22e")]]:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		var ic := TextureRect.new()
+		ic.texture = DB.ui_icon(def[1])
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.custom_minimum_size = Vector2(16, 16)
+		row.add_child(ic)
+		var bar := ProgressBar.new()
+		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		bar.custom_minimum_size = Vector2(150, 11)
+		bar.show_percentage = false
+		bar.max_value = 100.0
+		var fill := StyleBoxFlat.new()
+		fill.bg_color = def[2]
+		fill.set_corner_radius_all(4)
+		var bg := StyleBoxFlat.new()
+		bg.bg_color = Color(0, 0, 0, 0.5)
+		bg.set_corner_radius_all(4)
+		bar.add_theme_stylebox_override("fill", fill)
+		bar.add_theme_stylebox_override("background", bg)
+		row.add_child(bar)
+		col.add_child(row)
+		_horse_bars[def[0]] = bar
+
+
+func _refresh_horse_bars() -> void:
+	if _horse_box == null:
+		return
+	var on := GS.horse_mounted()
+	_horse_box.visible = on
+	if mission_label:
+		mission_label.position.y = 300.0 if on else 226.0
+	if not on:
+		return
+	for k in _horse_bars:
+		(_horse_bars[k] as ProgressBar).value = GS.horse_stat(k)
+	_horse_box.get_node("Cabeza").queue_redraw()
+
+
+func open_horse() -> void:
+	if not GS.has_horse():
+		return
+	close_panels()
+	_horse_panel.open()

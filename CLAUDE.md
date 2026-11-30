@@ -147,3 +147,7 @@
   Muebles del poblado = contenedores `atalaya|p<n>`; baúl propio `baul_atalaya` (`"keep"`, nunca caduca).
   Casa grande de dos plantas (`"upper"` en LAYOUTS, `RouteBuilder.floor_at`, nodos `Planta2`/`Alto2`). La moneda se llama
   «Moneda de La Atalaya» (id `vale_atalaya` por compatibilidad con partidas guardadas).
+- Caballos (`docs/misiones.md`): cuadra en La Atalaya (`Settlement.build_stable`), `GS.horse` (alforjas, barras, where/mounted),
+  `Horse` (follow/stall), `HorseModel`, `scripts/ui/horse_screen.gd`, `hud._horse_box`; montado: `player` + `animate_ride`.
+  Base Centinela: recinto de supervivientes con `CampGate` que se abre al limpiar la base (`GS.cleared`), sargento infectado.
+  Vecinos: `Npc.WORK_PROPS` (tocón, yunque…), muebles decorativos con colisión (`RouteBuilder.PROP_SOLID`).

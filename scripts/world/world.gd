@@ -44,6 +44,9 @@ var _half := 45.0
 # Modo construir
 var build_mode := ""        # "" | place | upgrade | upgrade_all | demolish | move (elegir) | moving (llevándolo)
 var _moving: Node3D = null  # banco o mueble que se está cambiando de sitio
+var horse_node: Node3D = null    # tu caballo en esta zona (GS.horse)
+var _stalls: Array = []          # cuadra de La Atalaya: dónde va cada caballo
+var _camp_gate: Node3D = null   # puerta de los supervivientes (Base Centinela)
 var aim_lock: Node3D = null   # criatura elegida tocándola: el arco o el arma le apuntan a ella
 var _aim_ring: MeshInstance3D  # aro bajo la criatura a la que se apunta
 var build_id := ""
@@ -127,6 +130,7 @@ func _ready() -> void:
 	else:
 		_build_route()
 		GS.trace("  camino montado")
+	_spawn_horse()
 	spawn_mission_items()
 
 	GS.died.connect(_on_player_died)
@@ -426,12 +430,22 @@ func _spawn_prefabs() -> void:
 				_zone_container(str(m.get_meta("tipo")), (m as Node3D).global_transform, "%s|p%d" % [map_id, k], rng)
 			k += 1
 			m.queue_free()
+		if map["settlement"].has("stable"):   # cuadra con caballos (se cogen con confianza)
+			_stalls = Settlement.build_stable(self, map["settlement"]["stable"])
+			_keepout.append([Vector3(float(map["settlement"]["stable"]["pos"][0]), 0, float(map["settlement"]["stable"]["pos"][1])), 6.0])
+			_fill_stable()
 		var sto: Array = map["settlement"].get("storage", [])
 		if sto.size() == 3:   # tu baúl en el poblado: lo que guardas se queda para siempre
 			var tf := Transform3D(Basis(Vector3.UP, float(sto[2]) * PI / 2.0), Vector3(float(sto[0]), 0, float(sto[1])))
 			_zone_container("baul_atalaya", tf, "%s|baul" % map_id, rng)
 	if map.has("camp"):   # Base Centinela: valla con un tramo caído, puerta cerrada y torres
 		Settlement.build_camp(self, map["camp"])
+		var sv: Dictionary = map["camp"].get("survivors", {})
+		if not sv.is_empty():   # recinto de los supervivientes: se abre al limpiar la base
+			_camp_gate = Settlement.build_survivors(self, sv, map_id, bool(GS.cleared.get(map_id, false)))
+			var ars: Array = sv.get("arsenal", [])
+			if ars.size() == 3:
+				_zone_container("arsenal_centinela", Transform3D(Basis(Vector3.UP, float(ars[2]) * PI / 2.0), Vector3(float(ars[0]), 0, float(ars[1]))), "%s|arsenal" % map_id, rng)
 	# casas por dentro con sus muebles registrables (barracones, puesto de mando...)
 	for h in map.get("houses", []):
 		var lay := str(h[0])
@@ -510,6 +524,8 @@ func _spawn_creatures() -> void:
 		var size: Array = g.get("size", [1, 1])
 		for i in int(g.get("groups", 1)):
 			var center := _free_spot(3.0, float(g.get("min_dist", 20)), false)
+			if g.has("at"):   # un sitio fijo (el sargento guarda la puerta de los supervivientes)
+				center = Vector3(float(g["at"][0]), 0, float(g["at"][1]))
 			for j in rng.randi_range(int(size[0]), int(size[1])):
 				var c := CreatureScript.new()
 				c.setup(kind)
@@ -594,6 +610,7 @@ func _process(delta: float) -> void:
 	if _night_check <= 0.0:
 		_night_check = 1.0
 		_update_night()
+		_check_camp_cleared()
 		# La comida de los cofres también se estropea (las conservas no)
 		for st in get_tree().get_nodes_in_group("station"):
 			if st.is_chest():
@@ -996,7 +1013,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 		return
 	if ev is InputEventScreenTouch:
 		if ev.pressed and ev.index != hud.joystick._touch and _pinch.is_empty() and build_mode == "":
-			pick_aim(ev.position)   # tocar una criatura: apuntar a ella
+			if pick_aim(ev.position) == null:   # tocar una criatura: apuntar a ella
+				pick_horse(ev.position)          # tocar tu caballo: su ventana
 		if ev.pressed and ev.index != hud.joystick._touch:
 			_pinch[ev.index] = ev.position
 		else:
@@ -1403,6 +1421,7 @@ func _build_route() -> void:
 ## Cambio de zona: aviso de «Cargando…» (se dibuja antes de que el móvil se ponga a montar la
 ## zona nueva) y queda apuntado en el registro.
 func _change_zone() -> void:
+	_horse_follows()
 	GS.mark(GS.STEP_ZONE)
 	GS.loading = true
 	GS.trace("cambio de zona -> %s" % GS.current_map)
@@ -1519,6 +1538,107 @@ func _on_creature_killed(c: Node3D) -> void:
 	GS.message.emit("%s abatido" % str(c.data.get("name", "Enemigo")))
 	var xp_kill: int = int(c.data.get("xp", round(float(c.data.get("health", 20)) * DB.xp_value("kill_default_per_hp", 0.25))))
 	GS.add_xp(maxi(1, xp_kill))
+
+
+# ---------------------------------------------------------------- caballo
+
+## Caballos de la cuadra: los que quedan (el tuyo, si está aquí descansando, en el primer establo).
+func _fill_stable() -> void:
+	for h in get_tree().get_nodes_in_group("horse"):
+		if h.mode == "stall":
+			h.queue_free()
+	var mine_home := GS.has_horse() and str(GS.horse.get("where", "")) == "stable"
+	var coats := [1, 2, 3, 0]
+	var free := int(DB.bal("stable_horses", 3)) - (1 if GS.has_horse() else 0)
+	for i in mini(_stalls.size(), int(DB.bal("stable_horses", 3))):
+		var mine := i == 0 and mine_home
+		if i == 0 and GS.has_horse() and not mine_home:
+			continue   # su establo está vacío: el caballo va contigo
+		if not mine and free <= 0:
+			continue
+		if not mine:
+			free -= 1
+		var h := Horse.new("stall", int(GS.horse.get("coat", 0)) if mine else int(coats[i % coats.size()]))
+		h.stall_mine = mine
+		add_child(h)
+		h.global_transform = _stalls[i]
+
+
+## Tu caballo aparece a tu lado al entrar en la zona en la que está.
+func _spawn_horse() -> void:
+	if not GS.horse_here(map_id):
+		return
+	horse_node = Horse.new("follow", int(GS.horse.get("coat", 0)))
+	add_child(horse_node)
+	var p: Vector3 = player.global_position
+	horse_node.global_position = p if GS.horse_mounted() else p + Vector3(1.6, 0, 1.2)
+	horse_node.reset_physics_interpolation()
+
+
+func mount_horse() -> void:
+	if horse_node == null or not is_instance_valid(horse_node) or GS.horse_mounted():
+		return
+	player.global_position = Vector3(horse_node.global_position.x, player.floor_y, horse_node.global_position.z)
+	player.reset_physics_interpolation()
+	player.crouching = false
+	GS.horse["mounted"] = true
+	SFX.play("recoger")
+	GS.inventory_changed.emit()
+
+
+func dismount_horse() -> void:
+	if not GS.horse_mounted():
+		return
+	GS.horse["mounted"] = false
+	if horse_node and is_instance_valid(horse_node):
+		var f: Vector3 = player.facing()
+		horse_node.dismount_at(player.global_position, Vector3(f.z, 0, -f.x))
+	GS.inventory_changed.emit()
+
+
+## «Mandar a la cuadra»: se va (en La Atalaya, vuelve a su establo).
+func send_horse_home() -> void:
+	GS.horse_to_stable()
+	if horse_node and is_instance_valid(horse_node):
+		horse_node.queue_free()
+		horse_node = null
+	if not _stalls.is_empty():
+		_fill_stable()
+	_dirty = 0.1
+
+
+## Al cambiar de zona, tu caballo viene contigo si vas montado o lo tienes cerca.
+func _horse_follows() -> void:
+	if GS.horse_here(map_id) and map_id != GS.current_map:
+		if GS.horse_mounted() or (horse_node and is_instance_valid(horse_node) and horse_node.global_position.distance_to(player.global_position) < 25.0):
+			GS.horse["where"] = GS.current_map
+
+
+## Tocar el caballo en la pantalla abre su ventana.
+func pick_horse(screen_pos: Vector2) -> bool:
+	if horse_node == null or not is_instance_valid(horse_node) or camera == null:
+		return false
+	var wp: Vector3 = horse_node.global_position + Vector3(0, 1.2, 0)
+	if camera.is_position_behind(wp):
+		return false
+	if camera.unproject_position(wp).distance_to(screen_pos) < float(DB.bal("horse_pick_px", 90.0)):
+		hud.open_horse()
+		return true
+	return false
+
+
+## Base Centinela: sin infectados en la base, los supervivientes abren su recinto (para siempre).
+func _check_camp_cleared() -> void:
+	if _camp_gate == null or _camp_gate.is_open:
+		return
+	if _camp_gate.remaining() > 0:
+		return
+	GS.cleared[map_id] = true
+	_camp_gate.open()
+	SFX.play("nivel")
+	GS.message.emit("¡Base limpia! Los supervivientes abren la puerta del recinto")
+	GS.add_xp(int(DB.xp_value("camp_cleared", 150)))
+	_dirty = 0.1
 
 
 # ---------------------------------------------------------------- guardado

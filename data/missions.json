@@ -160,5 +160,23 @@
     "trust": 8,
     "min_trust": 10,
     "repeat": 0
+  },
+  "municion_centinela": {
+    "giver": "capitana",
+    "town": "centinela",
+    "type": "bring",
+    "title": "Munición para la base",
+    "text": "Gracias por limpiar la base: llevábamos semanas encerrados. Nos queda poca munición y medicinas. Tráeme vendas y balas de fusil y te abriré el arsenal cuando quieras.",
+    "items": {
+      "vendas_avanzadas": 3,
+      "bala_fusil": 20
+    },
+    "reward": {
+      "bala_9mm": 30,
+      "componentes": 4,
+      "estimulante": 1
+    },
+    "trust": 10,
+    "repeat": 7200
   }
 }

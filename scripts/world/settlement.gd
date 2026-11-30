@@ -76,6 +76,14 @@ static func build(root: Node3D, cfg: Dictionary, markers: Array = []) -> Array:
 		npc.position = Vector3(float(pa[0]), float(n.get("y", 0.0)), float(pa[1]))
 		npc.rotation.y = float(n.get("rot", 0)) * PI / 2.0
 		root.add_child(npc)
+		# lo que tiene delante para trabajar: tronco que parte, yunque, caldero, surcos; el aguador, sus cubos
+		var fwd := Vector3(-sin(npc.rotation.y), 0, -cos(npc.rotation.y))
+		var side := Vector3(fwd.z, 0, -fwd.x)
+		for pr in Npc.WORK_PROPS.get(str(n.get("work", "")), []):
+			RouteBuilder.prop(root, str(pr[0]), npc.position + fwd * float(pr[1]) + side * float(pr[2]), npc.rotation.y)
+		if str(n.get("work", "")) == "carry" and not (n.get("path", []) as Array).is_empty():
+			var p0: Array = n["path"][0]
+			RouteBuilder.prop(root, "cubos", Vector3(float(p0[0]) + 0.9, 0, float(p0[1])), 0.0)
 	# huertos con surcos
 	for f in cfg.get("fields", []):
 		var c := Vector3(float(f[0]), 0, float(f[1]))
@@ -317,6 +325,114 @@ static func _fence(deco: Node3D, body: StaticBody3D, a: Vector2, b: Vector2, gap
 		cs.shape = bx
 		cs.position = Vector3(mid, 1.3, fixed) if along_x else Vector3(fixed, 1.3, mid)
 		body.add_child(cs)
+
+
+## Cuadra de La Atalaya: un cobertizo de madera con establos en fila, abiertos por delante, con pesebre,
+## paja y balas de heno. Devuelve dónde va cada caballo (posición del centro del establo; miran hacia fuera).
+static func build_stable(root: Node3D, cfg: Dictionary) -> Array:
+	var c := Vector3(float(cfg["pos"][0]), 0, float(cfg["pos"][1]))
+	var n := int(cfg.get("stalls", 3))
+	var sw := 2.6     # ancho de cada establo
+	var sd := 3.4     # fondo
+	var w := sw * n
+	var deco := Node3D.new()
+	deco.name = "Cuadra"
+	deco.position = c
+	deco.rotation.y = float(cfg.get("rot", 0)) * PI / 2.0
+	root.add_child(deco)
+	var body := StaticBody3D.new()
+	body.name = "CuadraMuros"
+	deco.add_child(body)
+	var wood := Color("8a6440")
+	var dark := wood.darkened(0.3)
+	# suelo de tablas y paja
+	deco.add_child(Builder.part(Builder.box(Vector3(w + 0.4, 0.06, sd + 0.2)), Color("6a4c30"), Vector3(0, 0.03, 0)))
+	for k in n:
+		deco.add_child(Builder.part(Builder.box(Vector3(sw - 0.4, 0.04, sd - 0.6)), Color("cdb46a"), Vector3(-w / 2.0 + sw * (k + 0.5), 0.07, 0.3)))
+	# pared del fondo y laterales
+	deco.add_child(Builder.part(Builder.box(Vector3(w + 0.3, 2.6, 0.16)), wood, Vector3(0, 1.3, sd / 2.0)))
+	RouteBuilder._coll(body, Vector3(w + 0.3, 2.6, 0.3), Vector3(0, 1.3, sd / 2.0))
+	for x in [-w / 2.0, w / 2.0]:
+		deco.add_child(Builder.part(Builder.box(Vector3(0.16, 2.4, sd)), wood.darkened(0.08), Vector3(x, 1.2, 0)))
+		RouteBuilder._coll(body, Vector3(0.3, 2.4, sd), Vector3(x, 1.2, 0))
+	# separaciones bajas entre establos, postes delante y viga
+	for k in range(1, n):
+		var x := -w / 2.0 + sw * k
+		deco.add_child(Builder.part(Builder.box(Vector3(0.1, 1.3, sd - 0.4)), wood.darkened(0.12), Vector3(x, 0.65, 0.2)))
+		RouteBuilder._coll(body, Vector3(0.2, 1.3, sd - 0.4), Vector3(x, 0.65, 0.2))
+	for k in n + 1:
+		var x := -w / 2.0 + sw * k
+		deco.add_child(Builder.part(Builder.box(Vector3(0.18, 2.4, 0.18)), dark, Vector3(x, 1.2, -sd / 2.0)))
+		RouteBuilder._coll(body, Vector3(0.22, 2.4, 0.22), Vector3(x, 1.2, -sd / 2.0))
+	deco.add_child(Builder.part(Builder.box(Vector3(w + 0.4, 0.18, 0.2)), dark, Vector3(0, 2.4, -sd / 2.0)))
+	# tejado a un agua (más alto detrás)
+	# solo cubre el fondo: desde arriba se ven los caballos
+	var rd := sd * 0.55
+	var roof := Builder.part(Builder.box(Vector3(w + 0.9, 0.1, rd)), Color("5e4129"), Vector3(0, 2.85, sd / 2.0 - rd / 2.0 + 0.3))
+	roof.rotation.x = -0.18
+	deco.add_child(roof)
+	for k in int((w + 0.9) / 0.5):
+		var lt := Builder.part(Builder.box(Vector3(0.05, 0.04, rd)), Color("4a321f"), Vector3(-w / 2.0 - 0.4 + k * 0.5, 2.91, sd / 2.0 - rd / 2.0 + 0.3))
+		lt.rotation.x = -0.18
+		deco.add_child(lt)
+	# pesebres con heno y cubos de agua al fondo de cada establo
+	var stalls: Array = []
+	for k in n:
+		var x := -w / 2.0 + sw * (k + 0.5)
+		deco.add_child(Builder.part(Builder.box(Vector3(1.1, 0.4, 0.4)), dark, Vector3(x - 0.5, 0.9, sd / 2.0 - 0.28)))
+		deco.add_child(Builder.part(Builder.box(Vector3(1.0, 0.12, 0.32)), Color("c2a85a"), Vector3(x - 0.5, 1.12, sd / 2.0 - 0.28)))
+		deco.add_child(Builder.part(Builder.cyl(0.2, 0.16, 0.38), Color("7a7f84"), Vector3(x + 0.7, 0.25, sd / 2.0 - 0.35)))
+		deco.add_child(Builder.part(Builder.cyl(0.18, 0.18, 0.02), Color("4f7fa3"), Vector3(x + 0.7, 0.43, sd / 2.0 - 0.35)))
+		stalls.append(deco.transform * Transform3D(Basis(), Vector3(x, 0, 0.1)))
+	# balas de heno a un lado y el cartel
+	for k in 3:
+		deco.add_child(Builder.part(Builder.box(Vector3(1.0, 0.5, 0.6)), Color("cdb46a").darkened(0.04 * k), Vector3(w / 2.0 + 0.9, 0.25 + (0.5 if k == 2 else 0.0), -0.6 + (k % 2) * 0.7)))
+	RouteBuilder._coll(body, Vector3(1.1, 1.0, 1.4), Vector3(w / 2.0 + 0.9, 0.5, -0.25))
+	var sign_ := Label3D.new()
+	sign_.text = "CUADRA"
+	sign_.font_size = 54
+	sign_.pixel_size = 0.008
+	sign_.modulate = Color("f1e2bc")
+	sign_.outline_modulate = Color(0, 0, 0, 0.8)
+	sign_.position = Vector3(0, 2.62, -sd / 2.0 - 0.12)
+	sign_.rotation.y = PI
+	deco.add_child(sign_)
+	return stalls
+
+
+## Recinto vallado de los supervivientes (Base Centinela): valla interior con una puerta que no se abre
+## hasta que no quede ni un infectado en la base. Dentro, los militares vivos. Devuelve la puerta.
+static func build_survivors(root: Node3D, cfg: Dictionary, map_id: String, open_now: bool) -> Node3D:
+	var r: Array = cfg.get("rect", [4, -26, 26, -7])
+	var x0 := float(r[0])
+	var z0 := float(r[1])
+	var x1 := float(r[2])
+	var z1 := float(r[3])
+	var gate: Array = cfg.get("gate", [13, 16])
+	var deco := Node3D.new()
+	deco.name = "Recinto"
+	root.add_child(deco)
+	var body := StaticBody3D.new()
+	body.name = "VallaRecinto"
+	body.add_to_group("obstacle")
+	root.add_child(body)
+	_fence(deco, body, Vector2(x0, z0), Vector2(x0, z1), [])
+	_fence(deco, body, Vector2(x0, z1), Vector2(x1, z1), [gate])
+	# sacos terreros y alambre a los lados de la puerta
+	for gx in [float(gate[0]) - 1.2, float(gate[1]) + 1.2]:
+		for k in 3:
+			deco.add_child(Builder.part(Builder.box(Vector3(0.9, 0.3, 0.5)), Color("9a8a62").darkened(0.05 * k), Vector3(gx, 0.15 + k * 0.3, z1 + 0.7)))
+	var g := CampGate.new()
+	g.name = "PuertaRecinto"
+	root.add_child(g)
+	g.setup(map_id, float(gate[0]), float(gate[1]), z1, open_now)
+	for n in cfg.get("npcs", []):
+		var npc := Npc.new(str(n.get("role", "militar")), n)
+		var pa: Array = n.get("pos", [0, 0])
+		npc.position = Vector3(float(pa[0]), 0, float(pa[1]))
+		npc.rotation.y = float(n.get("rot", 0)) * PI / 2.0
+		root.add_child(npc)
+	return g
 
 
 static func _metal_tower(deco: Node3D, body: StaticBody3D, p: Vector3) -> void:

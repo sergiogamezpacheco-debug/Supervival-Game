@@ -97,5 +97,28 @@
   "worn_melee_mult": 0.8,
   "casing_keep": 0.85,
   "shot_falloff_min": 0.35,
-  "pile_radius": 3.0
+  "pile_radius": 3.0,
+  "horse_trust": 20,
+  "horse_slots": 12,
+  "horse_speed": 1.7,
+  "horse_gallop": 1.35,
+  "horse_tired_mult": 1.1,
+  "horse_food_decay": 45.0,
+  "horse_water_decay": 32.0,
+  "horse_starve_damage": 0.4,
+  "horse_energy_drain": 1.2,
+  "horse_energy_regen": 2.0,
+  "horse_stable_regen": 0.5,
+  "stable_horses": 3,
+  "horse_food": {
+    "hortalizas": 30,
+    "baya": 8,
+    "fibra": 5,
+    "conserva_bayas": 20
+  },
+  "horse_drink": {
+    "agua_sucia": 25,
+    "agua_hervida": 30,
+    "agua_purificada": 35
+  }
 }
