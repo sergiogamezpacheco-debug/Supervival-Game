@@ -2003,11 +2003,15 @@ func test_fixes() -> void:
 	player.global_position = bush.global_position + Vector3(0.9, 0, 0)
 	player.reset_physics_interpolation()
 	player._action_cd = 0.0
+	player._swing_kind = ""
 	world.hud.action_button.held = true
-	await _frames(2)
-	await _pframes(1)
+	for i in 20:   # en el servidor de compilación los fotogramas van a otro ritmo: hasta que haga el gesto
+		await _frames(1)
+		await _pframes(1)
+		if player._swing_kind != "":
+			break
 	world.hud.action_button.held = false
-	check(player._swing_kind == "pick_waist", "las bayas se cogen a la altura de la cintura")
+	check(player._swing_kind == "pick_waist", "las bayas se cogen a la altura de la cintura (%s, objetivo %s)" % [player._swing_kind, str(player.target.name) if player.target else "ninguno"])
 	player.target = stones
 	player.global_position = stones.global_position + Vector3(0.9, 0, 0)
 	player.reset_physics_interpolation()
