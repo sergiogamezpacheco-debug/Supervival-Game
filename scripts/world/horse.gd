@@ -63,6 +63,11 @@ func interact(_by: Node) -> void:
 			GS.message.emit(why)
 			SFX.play("error", -6.0)
 			return
+		# fuera del establo: el caballo ya no lleva el giro de la cuadra (si no, al montarlo el jinete
+		# quedaba mirando a la cola)
+		var yaw := global_rotation.y + model.rotation.y
+		global_rotation = Vector3.ZERO
+		model.rotation.y = yaw
 		mode = "follow"
 		stall_mine = false
 		physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON

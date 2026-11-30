@@ -464,6 +464,23 @@ const LAYOUTS := {
 			["taquilla_militar", 3.6, 1.98, 0], ["armero_militar", -4.6, -0.6, -90], ["caja_militar", 4.3, -1.5, 90]]},
 	"mando": {"size": [7.0, 5.0], "door": [-0.6, 0.6], "walls": [], "floor": [["6a6458", -3.5, -2.5, 3.5, 2.5]],
 		"furniture": [["mesa_mando", 0.0, 1.7, 0], ["armero_militar", 3.1, 0.6, 90], ["caja_militar", -2.6, 1.75, 0]]},
+	# Villamuralla: cárcel (10 x 7) con tres celdas de barrotes al fondo y la mesa del carcelero
+	"carcel": {"size": [10.0, 7.0], "door": [-3.8, -2.6],
+		"walls": [[-1.7, 0.0, -1.7, 3.5, []], [1.7, 0.0, 1.7, 3.5, []]],
+		"floor": [["7d7b74", -5.0, -3.5, 5.0, 0.0], ["6a6862", -5.0, 0.0, 5.0, 3.5]],
+		"furniture": [["aparador", 4.62, -2.4, 90], ["botiquin_pared", -4.72, -1.2, -90]],
+		"props": [["barrotes", -3.35, 0.0, 0], ["barrotes", 0.0, 0.0, 0], ["barrotes", 3.35, 0.0, 0],
+			["litera", -3.35, 3.0, 0], ["litera", 0.0, 3.0, 0], ["litera", 3.35, 3.0, 0], ["mesa", 2.2, -0.9, 0]]},
+	# farmacia (8 x 6): mostrador, estanterías detrás y la cruz verde en la fachada
+	"farmacia": {"door": [-0.6, 0.6], "walls": [],
+		"floor": [["d8d4c8", -4.0, -3.0, 4.0, 3.0]],
+		"furniture": [["estanteria_tienda", -2.3, 2.6, 0], ["estanteria_tienda", 1.0, 2.6, 0], ["botiquin_pared", 3.72, 1.2, 90]],
+		"props": [["mostrador", -1.0, 0.3, 0], ["cruz_farmacia", 2.4, -3.1, 0]]},
+	# armería (8 x 6): armero de pared con fusiles, yunque del armero y cajas
+	"armeria": {"door": [-0.6, 0.6], "walls": [],
+		"floor": [["6a6458", -4.0, -3.0, 4.0, 3.0]],
+		"furniture": [["cajas_almacen", -2.8, 2.4, 0], ["caja_militar", 2.9, 2.2, 0]],
+		"props": [["armero_fusiles", 0.0, 2.85, 0], ["armero_fusiles", -3.85, -0.6, 90]]},
 }
 ## Tamaño (ancho x fondo) de cada distribución.
 static func layout_size(lay: String) -> Vector2:
@@ -513,7 +530,7 @@ static func house(r: Node3D, w: float, d: float, wall: Color, roof: Color, broke
 	_wall(c, alto, body, Vector2(hw, -hd), Vector2(hw, hd), [], wall, false)
 	# tabiques con hueco de paso
 	for t in lay["walls"]:
-		_wall(c, alto, body, Vector2(float(t[0]), float(t[1])), Vector2(float(t[2]), float(t[3])), [t[4]], wall.lightened(0.12), false)
+		_wall(c, alto, body, Vector2(float(t[0]), float(t[1])), Vector2(float(t[2]), float(t[3])), [t[4]] if (t[4] as Array).size() == 2 else [], wall.lightened(0.12), false)
 	# ventanas de la fachada (arriba: se van con la parte alta)
 	var door: Array = lay["door"]
 	for k in [-1.0, 1.0]:
@@ -742,12 +759,15 @@ const PROP_SOLID := {
 	"caldero": [Vector3(1.0, 0.9, 1.0), Vector3(0, 0.45, 0)],
 	"cubos": [Vector3(0.8, 0.5, 0.5), Vector3(0, 0.25, 0)],
 	"lena": [Vector3(1.4, 0.7, 0.7), Vector3(0, 0.35, 0)],
+	"barrotes": [Vector3(3.3, 2.5, 0.14), Vector3(0, 1.25, 0)],
+	"mostrador": [Vector3(4.8, 1.0, 0.6), Vector3(0, 0.5, 0)],
+	"armero_fusiles": [Vector3(1.8, 1.9, 0.3), Vector3(0, 0.95, -0.05)],
 }
 
 
 static func prop(c: Node3D, kind: String, pos: Vector3, rot: float) -> void:
 	var n := Node3D.new()
-	n.name = "Mueble_" + kind
+	n.name = "Mueble_%s_%d" % [kind, c.get_child_count()]   # nombre único: se buscan por nombre
 	n.position = pos
 	n.rotation.y = rot
 	c.add_child(n)
@@ -825,6 +845,28 @@ static func prop(c: Node3D, kind: String, pos: Vector3, rot: float) -> void:
 				_box(n, Vector3(1.8, 0.12, 0.3), Vector3(0, 0.06, z), Color("5a3f2a"))
 				for x in [-0.6, -0.2, 0.2, 0.6]:
 					n.add_child(Builder.part(Builder.cyl(0.0, 0.12, 0.3), Color("4f8a3a"), Vector3(x, 0.26, z)))
+		"barrotes":   # reja de celda (3,3 m) con su puerta
+			var iron := Color("3a3d40")
+			_box(n, Vector3(3.3, 0.08, 0.1), Vector3(0, 2.45, 0), iron)
+			_box(n, Vector3(3.3, 0.08, 0.1), Vector3(0, 0.08, 0), iron)
+			_box(n, Vector3(3.3, 0.06, 0.08), Vector3(0, 1.2, 0), iron)
+			for k in 16:
+				n.add_child(Builder.part(Builder.cyl(0.025, 0.025, 2.4), iron, Vector3(-1.55 + k * 0.207, 1.25, 0)))
+			_box(n, Vector3(0.1, 0.18, 0.14), Vector3(0.35, 1.05, -0.05), Color("8a7a3a"))   # cerradura
+		"mostrador":  # mostrador de farmacia con tapa clara
+			_box(n, Vector3(4.8, 0.95, 0.55), Vector3(0, 0.48, 0), Color("6a8a7a"))
+			_box(n, Vector3(4.9, 0.06, 0.65), Vector3(0, 0.98, 0), Color("e6e2d6"))
+			for k in 3:
+				_box(n, Vector3(0.35, 0.22, 0.25), Vector3(-1.6 + k * 1.3, 1.12, 0.05), Color("d9d2c0").darkened(0.1 * k))
+		"cruz_farmacia":   # cruz verde luminosa sobre la puerta
+			_box(n, Vector3(0.75, 0.25, 0.08), Vector3(0, 2.35, 0), Color(0.25, 0.85, 0.35))
+			_box(n, Vector3(0.25, 0.75, 0.08), Vector3(0, 2.35, 0), Color(0.25, 0.85, 0.35))
+			_box(n, Vector3(0.85, 0.85, 0.04), Vector3(0, 2.35, 0.04), Color("2e3a32"))
+		"armero_fusiles":   # soporte de pared con fusiles
+			_box(n, Vector3(1.8, 1.5, 0.1), Vector3(0, 0.95, 0), Color("4a4f54"))
+			for k in 4:
+				_box(n, Vector3(0.09, 1.0, 0.07), Vector3(-0.6 + k * 0.4, 1.0, -0.1), Color("2a2c2e"))
+				_box(n, Vector3(0.12, 0.3, 0.08), Vector3(-0.6 + k * 0.4, 0.55, -0.1), Color("6e4b2e"))
 		"armero_arcos":   # soporte de pared con arcos y ballestas
 			_box(n, Vector3(1.6, 1.5, 0.1), Vector3(0, 0.95, 0), wood.darkened(0.15))
 			for k in 3:

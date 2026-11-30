@@ -53,11 +53,13 @@ Plan completo por fases (offline primero, online preparado): **[docs/hoja-de-rut
       (se recarga 20/h reales) o ir andando por el camino, ✅ parte II jugable: Pinar del Cuervo (troncos de pino)
       y Cantera del Tajo (mitad minerales), ✅ La Atalaya (empalizada, arqueros, mercader y armero con
       confianza), ✅ Base Centinela (campamento militar), ✅ Marismas (agua honda y traje de buzo),
-      ✅ al llegar al borde de una zona se abre el mapa. Pendiente: parte III,
+      ✅ al llegar al borde de una zona se abre el mapa, ✅ parte III: Villamuralla (pueblo amurallado de hormigón con cárcel,
+      farmacia, armería y tiradores; se entra salvando a su patrulla y rescatando a Dani). Pendiente: resto de la parte III,
       recarga de energía viendo vídeos ([docs/mapa_y_caminos.md](docs/mapa_y_caminos.md)).
 - [~] **Fase 4 – Combate y equipo:** ✅ banco de armas con 3 niveles, armas cuerpo a cuerpo, arcos, ballestas y de fuego,
       munición con cargador, casquillos reciclables, encasquillado y durabilidad ([docs/armas.md](docs/armas.md)),
-      ✅ La Atalaya con vecinos, misiones, confianza, moneda propia y casa de dos plantas ([docs/misiones.md](docs/misiones.md)).
+      ✅ La Atalaya con vecinos, misiones, confianza, moneda propia y casa de dos plantas ([docs/misiones.md](docs/misiones.md)),
+      ✅ poblados cerrados sin confianza (avisan y disparan), encuentros con supervivientes en apuros, escoltas que pueden caer.
       Pendiente: más enemigos y tablas de botín.
 - [ ] **Fase 5 – Contenido grande:** búnker, granja, vehículos, mascota, eventos.
 - [ ] **Fase 6 – Online (Firebase):** cuentas, nube, asaltos a otras bases, clanes, chat.

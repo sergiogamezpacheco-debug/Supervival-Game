@@ -47,6 +47,11 @@ var _moving: Node3D = null  # banco o mueble que se está cambiando de sitio
 var horse_node: Node3D = null    # tu caballo en esta zona (GS.horse)
 var _stalls: Array = []          # cuadra de La Atalaya: dónde va cada caballo
 var _camp_gate: Node3D = null   # puerta de los supervivientes (Base Centinela)
+var _town_gate: Node3D = null   # puerta del poblado (TownGate): cerrada si no se fían de ti
+var _town_warn_cd := 0.0
+var _town_shot_cd := 0.0
+var _event: Dictionary = {}     # encuentro en marcha (data/events.json): {"id", "allies", "zombies", "saved"}
+var _rescue: Dictionary = {}    # rescate de una misión en este camino: {"id", "ally", "zombies", "near"}
 var aim_lock: Node3D = null   # criatura elegida tocándola: el arco o el arma le apuntan a ella
 var _aim_ring: MeshInstance3D  # aro bajo la criatura a la que se apunta
 var build_id := ""
@@ -141,6 +146,7 @@ func _ready() -> void:
 	add_child(daynight)
 	daynight.setup(_env, _sun, player)
 	_update_clock()
+	_spawn_people()
 	if not GS.pending_drop.is_empty():
 		spawn_bag(player.global_position + Vector3(1.2, 0, 0.6), GS.pending_drop, true)
 		GS.pending_drop = []
@@ -423,7 +429,9 @@ func _spawn_prefabs() -> void:
 	# poblado amurallado (La Atalaya): empalizada, torres con arqueros, casas, huertos
 	if map.has("settlement"):
 		var marks: Array = []
-		_keepout.append_array(Settlement.build(self, map["settlement"], marks))
+		_keepout.append_array(Settlement.build(self, map["settlement"], marks, map_id, GS.trust_of(map_id) > 0))
+		for g in get_tree().get_nodes_in_group("town_gate"):
+			_town_gate = g
 		var k := 0
 		for m in marks:   # muebles de las casas del poblado: se registran y se rellenan cada día
 			if DB.containers.has(str(m.get_meta("tipo"))):
@@ -576,6 +584,8 @@ func _process(delta: float) -> void:
 			_update_water(delta)
 		if route.is_empty():
 			_check_zone_edge(delta)
+		if _town_gate and not _town_gate.is_open:
+			_town_guard(delta)
 		if base:
 			player.floor_y = base.floor_height(player.global_position)
 		elif not _upper_houses.is_empty():
@@ -611,6 +621,7 @@ func _process(delta: float) -> void:
 		_night_check = 1.0
 		_update_night()
 		_check_camp_cleared()
+		_update_encounters()
 		# La comida de los cofres también se estropea (las conservas no)
 		for st in get_tree().get_nodes_in_group("station"):
 			if st.is_chest():
@@ -1422,6 +1433,7 @@ func _build_route() -> void:
 ## zona nueva) y queda apuntado en el registro.
 func _change_zone() -> void:
 	_horse_follows()
+	_leave_encounters()
 	GS.mark(GS.STEP_ZONE)
 	GS.loading = true
 	GS.trace("cambio de zona -> %s" % GS.current_map)
@@ -1535,6 +1547,11 @@ func _on_creature_killed(c: Node3D) -> void:
 		_respawns.append({"c": c, "t": secs})
 	else:
 		_respawns.append({"c": c, "t": float(c.data.get("respawn", 45))})
+	if c.has_meta("event"):   # los del encuentro o del rescate no vuelven
+		_respawns = _respawns.filter(func(e): return e["c"] != c)
+		c.queue_free()
+	if c.behavior() == "aggressive":
+		GS.mission_kill(map_id)   # misiones de limpiar esta zona o este camino
 	GS.message.emit("%s abatido" % str(c.data.get("name", "Enemigo")))
 	var xp_kill: int = int(c.data.get("xp", round(float(c.data.get("health", 20)) * DB.xp_value("kill_default_per_hp", 0.25))))
 	GS.add_xp(maxi(1, xp_kill))
@@ -1709,6 +1726,13 @@ func spawn_mission_items() -> void:
 ## Tras aceptar o entregar en la ventana de hablar: objeto en su sitio, recompensa que no cabe al suelo.
 func _on_missions_changed() -> void:
 	spawn_mission_items()
+	_spawn_escorts()
+	# escoltas de misiones ya entregadas: se despiden y se van
+	for a in get_tree().get_nodes_in_group("ally"):
+		var mid := str(a.info.get("mission", ""))
+		if mid != "" and a.mode == "follow" and not mid in GS.active_missions():
+			a.say("¡Hasta la próxima!", 2.0)
+			a.leave_to(Vector3(a.global_position.x * 0.3, 0, -10.0))
 	if not GS.pending_drop.is_empty():
 		spawn_bag(player.global_position + Vector3(1.2, 0, 0.6), GS.pending_drop, true)
 		GS.pending_drop = []
@@ -1814,3 +1838,322 @@ func _notification(what: int) -> void:
 
 func _exit_tree() -> void:
 	GS.ticks = 0   # sin mundo no hay lógica que vigilar
+
+
+# ------------------------------------------------- poblados cerrados, encuentros y escoltas
+
+## Al cargar la zona: escoltas de tus misiones, rescates de este camino y encuentros (data/events.json).
+func _spawn_people() -> void:
+	_spawn_escorts()
+	if not route.is_empty():
+		_spawn_rescues()
+	else:
+		_spawn_events()
+
+
+## Poblado con la puerta cerrada (confianza 0): aviso al acercarte y, si sigues, disparan desde las torres.
+## En cuanto se fían de ti (confianza > 0) o ya estás dentro, abren.
+func _town_guard(delta: float) -> void:
+	var cfg: Dictionary = map.get("settlement", {})
+	var r: Array = cfg.get("rect", [-24, -28, 24, 20])
+	var pp := player.global_position
+	var inside := pp.x > float(r[0]) and pp.x < float(r[2]) and pp.z > float(r[1]) and pp.z < float(r[3])
+	if GS.trust_of(map_id) > 0 or inside:
+		_town_gate.open(not inside)
+		if not inside:
+			GS.message.emit("Te reconocen desde las torres: abren las puertas de %s" % str(map.get("name", "")))
+		return
+	_town_warn_cd = maxf(_town_warn_cd - delta, 0.0)
+	_town_shot_cd = maxf(_town_shot_cd - delta, 0.0)
+	var d: float = pp.distance_to(_town_gate.center)
+	if d < float(DB.bal("town_warn_dist", 20.0)) and _town_warn_cd <= 0.0:
+		_town_warn_cd = 6.0
+		GS.message.emit("«¡ALTO! No te conocemos. Da media vuelta o disparamos»")
+		SFX.play("error", -4.0)
+	if d < float(DB.bal("town_shoot_dist", 11.0)) and _town_shot_cd <= 0.0 and not GS.dead:
+		_town_shot_cd = float(DB.bal("town_shot_every", 1.4))
+		var best: Node3D = null
+		var bd := INF
+		for a in get_tree().get_nodes_in_group("archer"):
+			var ad: float = a.global_position.distance_to(pp)
+			if ad < bd:
+				bd = ad
+				best = a
+		if best:
+			best.shoot_player(player)
+		GS.hit(float(cfg.get("guard_damage", 22)))
+		if player.has_method("hurt_flash"):
+			player.hurt_flash()
+		GS.message.emit("¡Te disparan desde las torres! Aléjate de la puerta")
+
+
+## Encuentros: supervivientes en apuros (al entrar en una de sus zonas, si toca). Solo uno a la vez.
+func _spawn_events() -> void:
+	if GS.testing and not GS.test_events:
+		return
+	for id in DB.events:
+		if not GS.event_check(str(id), map_id):
+			continue
+		var e: Dictionary = DB.events[id]
+		var dr: Array = e.get("dist", [22, 34])
+		var c := _encounter_spot(float(dr[0]), float(dr[1]))
+		var allies: Array = []
+		var k := 0
+		for ainfo in e.get("allies", []):
+			var inf: Dictionary = (ainfo as Dictionary).duplicate()
+			inf["event"] = str(id)
+			if not inf.has("armor"):
+				inf["armor"] = float(DB.bal("event_ally_armor", 0.35))
+			if inf.has("weapon") and not inf.has("damage_event"):
+				inf["damage"] = float(inf.get("damage", 20.0)) * float(DB.bal("event_ally_damage", 0.3))
+			var a := Ally.new(inf, str(inf.get("mode", "flee")))
+			add_child(a)
+			a.global_position = c + Vector3(-1.2 + 2.4 * k, 0, 0.8 * k)
+			a.home = a.global_position
+			a.reset_physics_interpolation()
+			allies.append(a)
+			k += 1
+		var zs: Array = []
+		var n := 0
+		for z in e.get("zombies", []):
+			for i in int(z[1]):
+				var ang := rng.randf_range(0.0, TAU)
+				var cr := _spawn_event_zombie(str(z[0]), c + Vector3(cos(ang), 0, sin(ang)) * rng.randf_range(6.0, 10.0), str(id))
+				if cr:
+					cr.prey = allies[n % allies.size()] if not allies.is_empty() else null
+					zs.append(cr)
+				n += 1
+		_event = {"id": str(id), "allies": allies, "zombies": zs, "saved": false}
+		GS.trace("encuentro %s en %s" % [id, map_id])
+		GS.message.emit("Se oyen gritos de ayuda cerca…")
+		return
+
+
+## Un sitio libre a cierta distancia de donde apareces (dentro de la zona y lejos de los edificios).
+func _encounter_spot(dmin: float, dmax: float) -> Vector3:
+	var from := player.global_position
+	var best := from + Vector3(0, 0, -dmin)
+	for t in 30:
+		var ang := rng.randf_range(0.0, TAU)
+		var p := from + Vector3(cos(ang), 0, sin(ang)) * rng.randf_range(dmin, dmax)
+		if absf(p.x) > _half - 8.0 or absf(p.z) > _half - 8.0:
+			continue
+		var ok := true
+		for ko in _keepout:
+			if p.distance_to(ko[0]) < float(ko[1]) + 3.0:
+				ok = false
+		if base and absf(p.x) < float(map.get("base_half", 0)) + 4.0 and absf(p.z) < float(map.get("base_half", 0)) + 4.0:
+			ok = false
+		if ok:
+			return p
+		best = p
+	return Vector3(clampf(best.x, -_half + 8, _half - 8), 0, clampf(best.z, -_half + 8, _half - 8))
+
+
+func _spawn_event_zombie(kind: String, pos: Vector3, tag: String) -> Node3D:
+	if not DB.creatures.has(kind):
+		return null
+	var cr := CreatureScript.new()
+	cr.setup(kind)
+	cr.home = pos
+	cr.position = pos
+	cr.set_meta("event", tag)
+	cr.killed.connect(_on_creature_killed)
+	add_child(cr)
+	cr.reset_physics_interpolation()
+	return cr
+
+
+func _alive_list(list: Array) -> Array:
+	return list.filter(func(n): return is_instance_valid(n) and n.is_inside_tree() and (n.alive() if n is Ally else float(n.hp) > 0.0))
+
+
+## Cada segundo: ¿has salvado a los del encuentro o al del rescate? ¿han caído?
+func _update_encounters() -> void:
+	if not _event.is_empty() and not _event["saved"]:
+		var e: Dictionary = DB.events.get(_event["id"], {})
+		var allies := _alive_list(_event["allies"])
+		if allies.is_empty():
+			GS.event_fail(_event["id"])
+			GS.message.emit("No has llegado a tiempo…")
+			GS.trace("encuentro %s: han caído" % _event["id"])
+			_event = {}
+		elif _alive_list(_event["zombies"]).is_empty():
+			_event["saved"] = true
+			for a in allies:
+				a.mode = "safe"
+				a.add_to_group("interactable")
+				a.say(str(e.get("saved", "¡Gracias!")), 4.0)
+			var town := str(e.get("town", ""))
+			if int(e.get("trust", 0)) > 0:
+				GS.add_trust(town, int(e["trust"]))
+				GS.message.emit("+%d confianza con %s" % [int(e["trust"]), str(DB.world_map.get(town, {}).get("name", town))])
+			GS.add_xp(int(e.get("xp", 50)))
+			if not e.has("mission"):
+				GS.event_done(_event["id"])
+			_dirty = 0.1
+			GS.trace("encuentro %s: salvados" % _event["id"])
+	if not _rescue.is_empty() and not _rescue.get("saved", false):
+		var dani: Node3D = _rescue["ally"]
+		if not is_instance_valid(dani) or not dani.alive():
+			GS.message.emit("%s no ha resistido… Vuelve a intentarlo" % str(_rescue["name"]))
+			_rescue = {}
+			return
+		if not _rescue["near"] and player.global_position.distance_to(dani.global_position) < 34.0:
+			_rescue["near"] = true   # hasta que llegas, los infectados solo le rodean
+			for z in _alive_list(_rescue["zombies"]):
+				z.prey = dani
+		if _rescue["near"] and _alive_list(_rescue["zombies"]).is_empty():
+			_rescue["saved"] = true
+			dani.mode = "safe"
+			dani.add_to_group("interactable")
+			dani.say("¡Gracias! ¡Leo, Vera!", 4.0)
+
+
+## Te vas de la zona: si había alguien pidiendo ayuda y no le has salvado, cuenta como perdido.
+func _leave_encounters() -> void:
+	if not _event.is_empty() and not _event["saved"]:
+		GS.event_fail(_event["id"])
+	_event = {}
+	_rescue = {}
+
+
+## Escoltas de tus misiones en curso: aparecen contigo en cada zona o camino.
+func _spawn_escorts() -> void:
+	var here: Array = []
+	for a in get_tree().get_nodes_in_group("ally"):
+		here.append(str(a.info.get("id", "")))
+	var slot := 0
+	for mid in GS.active_missions():
+		for g in GS.mission_guards(mid):
+			if str(g.get("id", "")) in here:
+				continue
+			var inf: Dictionary = (g as Dictionary).duplicate()
+			inf["mission"] = mid
+			var a := Ally.new(inf, "follow")
+			a.slot = slot
+			add_child(a)
+			var f: Vector3 = player.facing()
+			a.global_position = player.global_position - f * (1.6 + slot) + Vector3(f.z, 0, -f.x) * (1.4 if slot % 2 == 0 else -1.4)
+			a.reset_physics_interpolation()
+			a.died.connect(func(_x): GS.guard_died(mid, str(inf.get("id", ""))); _dirty = 0.1)
+			here.append(str(inf.get("id", "")))
+			slot += 1
+
+
+## Rescates de misiones en este camino (Dani en el refugio de montaña): él y los infectados que le rodean.
+func _spawn_rescues() -> void:
+	for mid in GS.active_missions():
+		var m: Dictionary = DB.missions[mid]
+		if str(m.get("type", "")) != "rescue" or bool(GS.missions[mid].get("rescued", false)):
+			continue
+		var tf: Variant = mission_spot(m.get("place", {}))
+		if tf == null:
+			continue
+		var rs: Dictionary = m.get("rescue", {})
+		var inf := rs.duplicate()
+		inf["rescue_of"] = mid
+		inf.erase("siege")
+		if not inf.has("armor"):
+			inf["armor"] = 0.5
+		var a := Ally.new(inf, "wait")
+		add_child(a)
+		var c: Vector3 = (tf as Transform3D).origin
+		a.global_position = c
+		a.home = c
+		a.reset_physics_interpolation()
+		var zs: Array = []
+		for z in rs.get("siege", []):
+			for i in int(z[1]):
+				var ang := rng.randf_range(0.0, TAU)
+				var cr := _spawn_event_zombie(str(z[0]), c + Vector3(cos(ang), 0, sin(ang)) * rng.randf_range(3.5, 6.0), "rescate")
+				if cr:
+					zs.append(cr)
+		_rescue = {"id": mid, "ally": a, "zombies": zs, "near": false, "name": str(rs.get("name", ""))}
+		GS.trace("rescate %s puesto" % mid)
+		return
+
+
+## «Hablar» con un superviviente ya a salvo.
+func ally_talk(a: Node3D) -> void:
+	var info: Dictionary = a.info
+	if info.has("rescue_of"):
+		var mid := str(info["rescue_of"])
+		var m: Dictionary = DB.missions[mid]
+		var town := str(m.get("town", ""))
+		var tname := str(DB.world_map.get(town, {}).get("name", town))
+		hud.open_speech(str(info.get("role", "patrulla")), a.display_name(), str(m.get("where", "")),
+			"Creí que no salía de esta. Gracias, de verdad. Leo, Vera… vámonos a casa. Y tú vienes con nosotros: en %s hay que conocer a quien nos ha salvado." % tname,
+			[["IR A %s" % tname.to_upper(), finish_rescue.bind(mid)]])
+		return
+	if info.has("event"):
+		var eid := str(info["event"])
+		var e: Dictionary = DB.events.get(eid, {})
+		var town := str(e.get("town", ""))
+		var tname := str(DB.world_map.get(town, {}).get("name", town))
+		if e.has("mission"):
+			hud.open_speech(str(info.get("role", "")), a.display_name(), tname, str(e.get("talk", "")),
+				[["AHORA NO", null], ["VAMOS A POR ÉL", accept_event_mission.bind(eid)]])
+		else:
+			hud.open_speech(str(info.get("role", "")), a.display_name(), tname, str(e.get("talk", "")),
+				[["SUERTE", _event_allies_leave]])
+
+
+## Los del encuentro se despiden y se van (Nico vuelve a La Atalaya).
+func _event_allies_leave() -> void:
+	for x in _event.get("allies", []):
+		if is_instance_valid(x) and x.alive():
+			x.leave_to(x.global_position + (x.global_position - player.global_position).normalized() * 30.0)
+
+
+## Aceptas ir con la patrulla: el encuentro queda hecho y ellos pasan a ser tus escoltas.
+func accept_event_mission(eid: String) -> void:
+	var mid := str(DB.events[eid]["mission"])
+	GS.event_done(eid)
+	if GS.mission_state(mid) != "done":
+		GS.start_mission(mid)
+	var slot := 0
+	for x in _event.get("allies", []):
+		if not is_instance_valid(x) or not x.alive():
+			continue
+		var gid := str(x.info.get("id", ""))
+		x.info["mission"] = mid
+		x.info.erase("event")
+		x.info["armor"] = 1.0
+		for g in DB.missions[mid].get("guards", []):   # vuelven a pelear con todo
+			if str(g.get("id", "")) == gid:
+				x.info["damage"] = float(g.get("damage", 20.0))
+		x.mode = "follow"
+		x.slot = slot
+		x.remove_from_group("interactable")
+		x.died.connect(func(_y): GS.guard_died(mid, gid); _dirty = 0.1)
+		slot += 1
+	# los que cayeron en el encuentro tampoco vienen
+	for g in GS.missions.get(mid, {}).get("guards", []):
+		var alive := false
+		for x in _event.get("allies", []):
+			if is_instance_valid(x) and x.alive() and str(x.info.get("id", "")) == str(g.get("id", "")):
+				alive = true
+		if not alive:
+			g["dead"] = true
+	_event = {}
+	_on_missions_changed()
+
+
+## Dani a salvo: misión cumplida (recompensa y confianza) y te llevan a su pueblo sin gastar energía.
+func finish_rescue(mid: String) -> void:
+	GS.missions[mid]["rescued"] = true
+	GS.deliver_mission(mid)
+	_on_missions_changed()
+	var town := str(DB.missions[mid].get("town", ""))
+	if not DB.maps.has(town) or get_tree().current_scene != self:
+		GS.current_map = town if DB.maps.has(town) else GS.current_map
+		return
+	_rescue = {}
+	GS.route_from = ""
+	var dest: Dictionary = GS.maps_state.get(town, {})
+	dest.erase("player")
+	GS.current_map = town
+	GS.save_game(dest)
+	travelled.emit(town)
+	_change_zone()

@@ -46,6 +46,11 @@
   - `fetch` («ve a… y tráeme…»): `item` (objeto `type: quest`) y `place`. El sitio es un camino
     (`{"route", "poi", "offset"}`) o una zona (`{"map", "pos"}`).
   - `bring`: `items` que entregas de la mochila.
+  - `clear`: abatir `kill` infectados en `place` (`{"map"}` o `{"route"}`); cada baja la cuenta `GS.mission_kill(map_id)`
+    (también las de tus escoltas). Al llegar al número pasa a «Lista para entregar».
+  - `rescue`: salvar a alguien (`"rescue"`: id, name, role, hp, say, `siege` [[tipo, n]]) en `place`. Lo monta
+    `world._spawn_rescues` (ver Villamuralla).
+- Más campos: `after` (misiones cumplidas antes), `hidden` (nadie la ofrece: sale de un encuentro), `guards` (escoltas).
 - Estados (`GS.mission_state`): `available`, `locked`, `active`, `ready`, `cooldown` y `done`.
 - Con una misión `fetch` aceptada, al entrar en el sitio aparece un bulto con bengala
   (`world.spawn_mission_items`, grupo `mission_item`) que contiene el objeto. Si ya lo llevas, no sale.
@@ -98,3 +103,82 @@
   320 de vida, 55 % de blindaje de frente) guardando la puerta (grupo con `"at"`: sitio fijo).
 - Dentro: arsenal (`arsenal_centinela`, se rellena cada día) y la Capitana Ortega con la misión «Munición para la base».
 - Desarrollo: selector de confianza con La Atalaya (`settings_screen._trust_row`).
+
+## Puertas cerradas (La Atalaya y Villamuralla)
+
+- La puerta del poblado es un `TownGate` (scripts/world/town_gate.gd): troncos en La Atalaya, chapa sobre acero en Villamuralla.
+  `Settlement.build(root, cfg, markers, town, gate_open)` la monta abierta si `GS.trust_of(town) > 0`.
+- Con confianza 0, `world._town_guard` cada fotograma: a menos de `town_warn_dist` (20 m) de la puerta te avisan («¡ALTO!…»);
+  a menos de `town_shoot_dist` (11 m) te disparan cada `town_shot_every` s desde la torre más cercana (`Npc.shoot_player`,
+  daño `settlement.guard_damage`: 22 por defecto, 30 en Villamuralla). Si sigues, te matan.
+- En cuanto tienes confianza (o apareces dentro, en una partida vieja), abren y se queda abierta.
+
+## Encuentros (`data/events.json`)
+
+- Al entrar en una zona, `world._spawn_events` mira cada encuentro (`GS.event_check`): `zones`, `needs` (`trust_max`,
+  `map_pieces`) y las entradas que faltan (`wait`). Solo sale uno a la vez, a `dist` metros de donde apareces.
+- `allies`: supervivientes (`Ally`, scripts/world/ally.gd) con su `mode`: `flee` (huye pidiendo ayuda) o `fight` (se defiende).
+  En el encuentro aguantan más (`event_ally_armor`) y pegan menos (`event_ally_damage`): sin ti no lo cuentan.
+- `zombies`: [tipo, cuántos]; van a por ellos (`creature.prey`; los infectados también eligen aliados cercanos y les
+  pegan con `take_hit`). No reaparecen (meta `event`).
+- Sin infectados y con alguno vivo → a salvo (`mode safe`, «Hablar»): `trust` con el pueblo, `xp`; al hablar,
+  `hud.open_speech(...)` con su retrato y `talk`.
+- Si mueren o te vas sin salvarles, `GS.event_fail`: vuelven a salir a la `retry_visits`-ésima entrada (3) en una de sus zonas.
+- **rescate_atalaya** (La Arboleda, El Pedregal, Pinar del Cuervo, con confianza 0 en La Atalaya): Nico, explorador, huye de
+  3 infectados y una corredora. Salvarle da +10 y abre las puertas de La Atalaya.
+- **patrulla_villamuralla** (Pinar del Cuervo y Cantera, con el trozo III y confianza 0 en Villamuralla): Leo y Vera,
+  de la patrulla, rodeados por soldados, infectados, un blindado y una corredora. Al hablar te ofrecen `rescate_dani`
+  (`mission`) y pasan a ser tus escoltas.
+
+## Escoltas (`"guards"` en una misión)
+
+- Al aceptar (`GS.start_mission`) se copian a `GS.missions[id].guards` con `dead: false`. `world._spawn_escorts` los pone a tu
+  lado en cada zona o camino (`Ally` en modo `follow`, por filas; si se quedan a más de 40 m aparecen detrás de ti) y pelean
+  con su arma (lanza, arco, ballesta, fusil).
+- Si cae uno (`Ally.died` → `GS.guard_died`) te avisan; al entregar ganas `trust × (1 − lose_per_guard × caídos)`
+  (`GS.mission_trust`, mínimo el 20 %). La tarjeta y la ficha del mapa dicen quién va y quién ha caído.
+- Al entregar se despiden y se van.
+
+## Misiones nuevas de La Atalaya
+
+| Id | Quién | Tipo | Qué | Escoltas | Pide | Premio |
+|---|---|---|---|---|---|---|
+| patrulla_pinar | Cabo Ruiz | clear | 8 infectados en el Pinar del Cuervo | Hugo (lanza), Sara (arco) | conf. 10 | 15 monedas, 10 flechas, +8 |
+| provisiones_carretera | Marta | fetch | caja de provisiones en el almacén de la tienda de la Carretera Vieja | Íker (ballesta) | conf. 5 | 14 monedas, 2 conservas, +7 |
+| hierro_empalizada | Bruno | bring | 8 lingotes de hierro y 30 clavos | — | conf. 15 | 22 monedas, +8 |
+| nido_cantera | Tomás | clear | 12 infectados en la Cantera del Tajo | Hugo, Sara, Íker | conf. 20, tras patrulla_pinar | 30 monedas, 4 lingotes, +12 |
+| senales_oeste | Elena (jefa) | fetch | diario del explorador en el barracón oeste de la Base Centinela | Hugo, Sara, Íker | conf. 35, tras empalizada_lider y nido_cantera | **trozo de mapa III**, 40 monedas, +15 |
+
+El trozo III ya no se compra en el mercader: lo da `senales_oeste`.
+
+## Villamuralla (parte III)
+
+- Zona `villamuralla` (`maps.json`, trozo 3, nivel 14): `settlement.style = "hormigon"`: muro de hormigón con placas de chapa
+  y contrafuertes (`Settlement._concrete_wall`), torres metálicas con tiradores de fusil (`_rifle_tower`, `fusil_asalto` /
+  `rifle_cerrojo`), casas de ladrillo y tejas (colores en `houses[i][4..5]`).
+- Edificios: ayuntamiento de dos plantas (`casa_lider`, arriba la alcaldesa), **cárcel** (`carcel`: tres celdas con barrotes,
+  literas, un preso y la mesa del carcelero), **farmacia** (`farmacia`: mostrador, estanterías registrables, cruz verde) y
+  **armería** (`armeria`: armeros de fusiles, cajas, el armero en su yunque). Muebles decorativos nuevos: `barrotes`,
+  `mostrador`, `cruz_farmacia`, `armero_fusiles`.
+- Moneda: `ficha_villamuralla` (ficha de latón con la muralla). Puestos: `armero_villamuralla` (armas de fuego y munición; las
+  mejores con confianza) y `botica_villamuralla` (medicinas, comida y agua). Venden con `vm_vender_*` / `vm_comprar_*`.
+- Vecinos (`Npc.LOOKS` con `"tint"`: uniforme azul pizarra de la patrulla): Irene Valdés (alcaldesa), Capitán Andrés Moreno,
+  Lucía (boticaria), Marcos (armero), Ramón (carcelero), el preso, Leo, Vera, Dani, albañil, hortelana, aguadora y cocinero.
+- Cómo se entra: con el trozo III, en el Pinar o la Cantera sale la patrulla rodeada (`patrulla_villamuralla`). Salvarles y
+  hablar con ellos → `rescate_dani` (oculta, `type rescue`): Dani está en el refugio de montaña del Paso de la Sierra con
+  4 infectados y un acorazado que solo atacan cuando llegas tú (a menos de 34 m). Sin infectados, hablas con Dani:
+  misión cumplida (+15 confianza, 20 fichas) y te llevan al pueblo sin gastar energía (`world.finish_rescue`).
+
+| Id | Quién | Tipo | Qué | Escoltas | Pide | Premio |
+|---|---|---|---|---|---|---|
+| muralla_hormigon | Irene | bring | 20 cemento y 12 varillas | — | conf. 5 | 30 fichas, 3 componentes, +10 |
+| farmacia_playa | Lucía | fetch | caja de medicamentos en la casa de la playa (camino del Puerto) | Vera | conf. 10 | 22 fichas, 3 vendas avanzadas, +9 |
+| patrulla_paso | Capitán Moreno | clear | 10 infectados en el Paso de la Sierra | Leo, Vera | conf. 15 | 25 fichas, 20 balas de fusil, +10 |
+| municion_muralla | Marcos | bring | 30 balas de fusil y 20 cartuchos | — | conf. 10 | 30 fichas, 3 componentes, +8 |
+| piezas_armeria | Marcos | bring | 6 componentes y 4 de acero | — | conf. 20, tras municion_muralla | 25 fichas, rifle de cerrojo, 10 balas, +10 |
+| comida_carcel | Ramón | bring (cada 2 h) | 6 latas de carne | — | conf. 5 | 15 fichas, +5 |
+
+- Fotos: `tools/encuentro_shots.tscn -- <dir>` (Nico, puertas cerradas, patrulla, Dani y sus ventanas) y
+  `tools/zone_shots.tscn -- <dir> villamuralla 0,10 -21,-27 21,-27.5 -27,-9`.
+- Tests: `test_encuentros` (se puede lanzar solo con `SOLO=test_encuentros godot --headless res://tests/test_runner.tscn`).
+  En los tests los encuentros solo salen con `GS.test_events = true`.

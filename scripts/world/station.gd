@@ -13,6 +13,8 @@ const SIZES := {
 	"cofre": Vector3(1.2, 0.8, 0.7),
 	"puesto_mercader": Vector3(2.6, 1.1, 1.0),
 	"puesto_armero": Vector3(2.6, 1.1, 1.0),
+	"armero_villamuralla": Vector3(2.6, 1.1, 1.0),
+	"botica_villamuralla": Vector3(2.6, 1.1, 1.0),
 	"caja_suministros": Vector3(1.0, 0.8, 0.8),
 	"baul_madera": Vector3(1.3, 0.95, 0.8),
 	"cofre_reforzado": Vector3(1.4, 1.0, 0.85),

@@ -39,6 +39,35 @@ const LOOKS := {
 		"outfit": {"torso": "chaleco", "piernas": "pantalon_cargo", "pies": "botas", "cabeza": "casco_obra"}},
 	"aguador": {"look": {"sex": "m", "skin": 2, "hair": 2, "hair_color": 1, "mouth": 3},
 		"outfit": {"torso": "camiseta", "piernas": "pantalon_tela", "pies": "zapatillas"}},
+	# explorador de La Atalaya (el del rescate en el bosque)
+	"explorador": {"look": {"sex": "m", "skin": 0, "hair": 1, "hair_color": 3, "mouth": 2},
+		"outfit": {"torso": "chaqueta_piel", "piernas": "pantalon_cargo", "pies": "botas", "espalda": "mochila_excursion"},
+		"tint": {"chaqueta_piel": "4f5a3a"}},
+	# Villamuralla: uniforme azul pizarra de su patrulla
+	"patrulla": {"look": {"sex": "m", "skin": 2, "hair": 0, "hair_color": 1, "mouth": 4},
+		"outfit": {"cabeza": "gorra", "torso": "chaleco", "piernas": "pantalon_cargo", "pies": "botas", "manos": "guantes"},
+		"tint": {"chaleco": "3e4a5c", "pantalon_cargo": "2f3640", "gorra": "2f3640"}},
+	"patrulla_f": {"look": {"sex": "f", "skin": 1, "hair": 2, "hair_color": 0, "mouth": 0},
+		"outfit": {"torso": "chaleco", "piernas": "pantalon_cargo", "pies": "botas", "manos": "guantes"},
+		"tint": {"chaleco": "3e4a5c", "pantalon_cargo": "2f3640"}},
+	"alcaldesa": {"look": {"sex": "f", "skin": 0, "hair": 3, "hair_color": 4, "mouth": 2},
+		"outfit": {"torso": "chaqueta_piel", "piernas": "pantalon_tela", "pies": "botas"},
+		"tint": {"chaqueta_piel": "5a2f3a", "pantalon_tela": "3a3a44"}},
+	"boticaria": {"look": {"sex": "f", "skin": 2, "hair": 1, "hair_color": 1, "mouth": 1},
+		"outfit": {"torso": "camiseta", "piernas": "pantalon_tela", "pies": "zapatillas"},
+		"tint": {"camiseta": "e6e4dc", "pantalon_tela": "5a7a8a"}},
+	"carcelero": {"look": {"sex": "m", "skin": 1, "hair": 0, "hair_color": 2, "mouth": 3},
+		"outfit": {"cabeza": "gorra", "torso": "chaleco", "piernas": "pantalon_cargo", "pies": "botas"},
+		"tint": {"chaleco": "2f3640", "gorra": "2f3640"}},
+	"preso": {"look": {"sex": "m", "skin": 2, "hair": 2, "hair_color": 2, "mouth": 3},
+		"outfit": {"torso": "camiseta", "piernas": "pantalon_tela", "pies": "zapatillas"},
+		"tint": {"camiseta": "c8762e", "pantalon_tela": "c8762e"}},
+	"obrero": {"look": {"sex": "m", "skin": 1, "hair": 3, "hair_color": 0, "mouth": 1},
+		"outfit": {"cabeza": "casco_obra", "torso": "camiseta", "piernas": "pantalon_cargo", "pies": "botas", "manos": "guantes"},
+		"tint": {"camiseta": "6a7a8a"}},
+	"cocinera_m": {"look": {"sex": "m", "skin": 0, "hair": 0, "hair_color": 4, "mouth": 1},
+		"outfit": {"torso": "camiseta", "piernas": "pantalon_tela", "pies": "botas"},
+		"tint": {"camiseta": "e2dccb"}},
 }
 ## Lo que tiene delante según el trabajo: [mueble, distancia delante, a un lado].
 const WORK_PROPS := {"chop": [["tocon", 0.8, 0.0], ["lena", 0.5, 1.3]], "smith": [["yunque", 0.75, 0.0]],
@@ -63,14 +92,23 @@ var _aim := 0.0
 var _aim_shot := -1.0
 
 
+## Modelo con el aspecto de `role` (LOOKS): ropa con su color propio si lleva "tint" (uniformes de Villamuralla…).
+static func make_model(p_role: String) -> CharacterModel:
+	var d: Dictionary = LOOKS.get(p_role, LOOKS["vecina"])
+	var m := CharacterModel.new(d["look"], {}, d["outfit"])
+	var tn: Dictionary = d.get("tint", {})
+	for k in tn:
+		m.tint[k] = Color(str(tn[k]))
+	return m
+
+
 func _init(p_role := "mercader", p_info := {}) -> void:
 	role = p_role
 	info = p_info
 
 
 func _ready() -> void:
-	var d: Dictionary = LOOKS.get(role, LOOKS["mercader"])
-	model = CharacterModel.new(d["look"], {}, d["outfit"])
+	model = make_model(role)
 	add_child(model)
 	_t = randf() * 10.0
 	if role == "arquero":
@@ -256,5 +294,19 @@ func _shoot(target: Node3D) -> void:
 	_arrow_to = target
 	_arrow_t = 0.0
 	if target.has_method("take_damage"):
-		target.take_damage(float(DB.bal("archer_damage", 40.0)) * (1.5 if weapon == "ballesta" else 1.0), false, false, "golpe")
-	SFX.play("arco", -8.0)
+		target.take_damage(float(DB.bal("archer_damage", 40.0)) * (1.5 if weapon == "ballesta" or is_firearm() else 1.0), false, false, "golpe")
+	SFX.play("disparo_fusil" if is_firearm() else "arco", -10.0 if is_firearm() else -8.0)
+
+
+## Villamuralla: sus vigías llevan fusiles (el «flechazo» es el tiro).
+func is_firearm() -> bool:
+	return weapon != "" and DB.item(weapon).has("ammo") and not str(DB.item(weapon).get("ammo", "")) in ["flecha", "virote"]
+
+
+## Desde la torre, a ti (si no se fían de ti y no les haces caso): el daño lo pone world._town_guard.
+func shoot_player(p: Node3D) -> void:
+	var to := p.global_position - global_position
+	model.rotation.y = atan2(-to.x, -to.z) - global_rotation.y
+	_aim_shot = 0.0
+	_aim = 1.0
+	_shoot(p)

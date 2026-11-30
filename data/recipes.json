@@ -1480,21 +1480,6 @@
     "trust": 20
   },
   {
-    "id": "comprar_mapa_costa",
-    "result": "trozo_mapa_3",
-    "qty": 1,
-    "station": "puesto_mercader",
-    "level": 1,
-    "time": 0,
-    "cost": {
-      "vale_atalaya": 60
-    },
-    "unlock": 1,
-    "cat": "Comprar",
-    "trust_gain": 5,
-    "trust": 40
-  },
-  {
     "id": "vender_lingote",
     "result": "vale_atalaya",
     "qty": 2,
@@ -2203,5 +2188,368 @@
     },
     "unlock": 18,
     "cat": "Recursos"
+  },
+  {
+    "id": "vm_vender_componentes",
+    "result": "ficha_villamuralla",
+    "qty": 3,
+    "station": "armero_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "componentes": 2
+    },
+    "unlock": 1,
+    "cat": "Vender",
+    "trust_gain": 1
+  },
+  {
+    "id": "vm_vender_polvora",
+    "result": "ficha_villamuralla",
+    "qty": 2,
+    "station": "armero_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "polvora": 4
+    },
+    "unlock": 1,
+    "cat": "Vender",
+    "trust_gain": 1
+  },
+  {
+    "id": "vm_vender_casquillos",
+    "result": "ficha_villamuralla",
+    "qty": 1,
+    "station": "armero_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "casquillo_fusil": 10
+    },
+    "unlock": 1,
+    "cat": "Vender",
+    "trust_gain": 1
+  },
+  {
+    "id": "vm_vender_acero",
+    "result": "ficha_villamuralla",
+    "qty": 3,
+    "station": "armero_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "acero": 1
+    },
+    "unlock": 1,
+    "cat": "Vender",
+    "trust_gain": 1
+  },
+  {
+    "id": "vm_comprar_9mm",
+    "result": "bala_9mm",
+    "qty": 10,
+    "station": "armero_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 4
+    },
+    "unlock": 1,
+    "cat": "Comprar",
+    "trust_gain": 2
+  },
+  {
+    "id": "vm_comprar_cartucho",
+    "result": "cartucho",
+    "qty": 6,
+    "station": "armero_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 5
+    },
+    "unlock": 1,
+    "cat": "Comprar",
+    "trust_gain": 2,
+    "trust": 10
+  },
+  {
+    "id": "vm_comprar_bala_fusil",
+    "result": "bala_fusil",
+    "qty": 10,
+    "station": "armero_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 7
+    },
+    "unlock": 1,
+    "cat": "Comprar",
+    "trust_gain": 2,
+    "trust": 20
+  },
+  {
+    "id": "vm_comprar_bala_rifle",
+    "result": "bala_rifle",
+    "qty": 6,
+    "station": "armero_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 8
+    },
+    "unlock": 1,
+    "cat": "Comprar",
+    "trust_gain": 2,
+    "trust": 25
+  },
+  {
+    "id": "vm_comprar_pistola",
+    "result": "pistola",
+    "qty": 1,
+    "station": "armero_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 25
+    },
+    "unlock": 1,
+    "cat": "Comprar",
+    "trust_gain": 2,
+    "trust": 5
+  },
+  {
+    "id": "vm_comprar_escopeta",
+    "result": "escopeta",
+    "qty": 1,
+    "station": "armero_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 45
+    },
+    "unlock": 1,
+    "cat": "Comprar",
+    "trust_gain": 2,
+    "trust": 15
+  },
+  {
+    "id": "vm_comprar_subfusil",
+    "result": "subfusil",
+    "qty": 1,
+    "station": "armero_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 70
+    },
+    "unlock": 1,
+    "cat": "Comprar",
+    "trust_gain": 2,
+    "trust": 25
+  },
+  {
+    "id": "vm_comprar_rifle",
+    "result": "rifle_cerrojo",
+    "qty": 1,
+    "station": "armero_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 90
+    },
+    "unlock": 1,
+    "cat": "Comprar",
+    "trust_gain": 2,
+    "trust": 35
+  },
+  {
+    "id": "vm_comprar_fusil",
+    "result": "fusil_asalto",
+    "qty": 1,
+    "station": "armero_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 140
+    },
+    "unlock": 1,
+    "cat": "Comprar",
+    "trust_gain": 2,
+    "trust": 50
+  },
+  {
+    "id": "vm_comprar_chaleco",
+    "result": "chaleco",
+    "qty": 1,
+    "station": "armero_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 18
+    },
+    "unlock": 1,
+    "cat": "Comprar",
+    "trust_gain": 2,
+    "trust": 10
+  },
+  {
+    "id": "vm_vender_hortalizas",
+    "result": "ficha_villamuralla",
+    "qty": 2,
+    "station": "botica_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "hortalizas": 5
+    },
+    "unlock": 1,
+    "cat": "Vender",
+    "trust_gain": 1
+  },
+  {
+    "id": "vm_vender_carne_seca",
+    "result": "ficha_villamuralla",
+    "qty": 2,
+    "station": "botica_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "carne_seca": 3
+    },
+    "unlock": 1,
+    "cat": "Vender",
+    "trust_gain": 1
+  },
+  {
+    "id": "vm_vender_agua",
+    "result": "ficha_villamuralla",
+    "qty": 1,
+    "station": "botica_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "agua_purificada": 2
+    },
+    "unlock": 1,
+    "cat": "Vender",
+    "trust_gain": 1
+  },
+  {
+    "id": "vm_vender_plato",
+    "result": "ficha_villamuralla",
+    "qty": 2,
+    "station": "botica_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "plato_cocinado": 1
+    },
+    "unlock": 1,
+    "cat": "Vender",
+    "trust_gain": 1
+  },
+  {
+    "id": "vm_comprar_venda",
+    "result": "venda",
+    "qty": 3,
+    "station": "botica_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 2
+    },
+    "unlock": 1,
+    "cat": "Comprar",
+    "trust_gain": 2
+  },
+  {
+    "id": "vm_comprar_vendas_av",
+    "result": "vendas_avanzadas",
+    "qty": 1,
+    "station": "botica_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 4
+    },
+    "unlock": 1,
+    "cat": "Comprar",
+    "trust_gain": 2,
+    "trust": 5
+  },
+  {
+    "id": "vm_comprar_antidoto",
+    "result": "antidoto",
+    "qty": 1,
+    "station": "botica_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 5
+    },
+    "unlock": 1,
+    "cat": "Comprar",
+    "trust_gain": 2,
+    "trust": 5
+  },
+  {
+    "id": "vm_comprar_botiquin",
+    "result": "botiquin",
+    "qty": 1,
+    "station": "botica_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 9
+    },
+    "unlock": 1,
+    "cat": "Comprar",
+    "trust_gain": 2,
+    "trust": 15
+  },
+  {
+    "id": "vm_comprar_estimulante",
+    "result": "estimulante",
+    "qty": 1,
+    "station": "botica_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 12
+    },
+    "unlock": 1,
+    "cat": "Comprar",
+    "trust_gain": 2,
+    "trust": 25
+  },
+  {
+    "id": "vm_comprar_conserva",
+    "result": "conserva_carne",
+    "qty": 2,
+    "station": "botica_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 4
+    },
+    "unlock": 1,
+    "cat": "Comprar",
+    "trust_gain": 2
+  },
+  {
+    "id": "vm_comprar_agua",
+    "result": "agua_purificada",
+    "qty": 2,
+    "station": "botica_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 2
+    },
+    "unlock": 1,
+    "cat": "Comprar",
+    "trust_gain": 2
   }
 ]

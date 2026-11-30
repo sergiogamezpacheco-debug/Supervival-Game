@@ -151,3 +151,15 @@
   `Horse` (follow/stall), `HorseModel`, `scripts/ui/horse_screen.gd`, `hud._horse_box`; montado: `player` + `animate_ride`.
   Base Centinela: recinto de supervivientes con `CampGate` que se abre al limpiar la base (`GS.cleared`), sargento infectado.
   Vecinos: `Npc.WORK_PROPS` (tocón, yunque…), muebles decorativos con colisión (`RouteBuilder.PROP_SOLID`).
+- Poblados cerrados y encuentros (`docs/misiones.md`): puerta `TownGate` (cerrada con confianza 0; `world._town_guard` avisa y
+  dispara), encuentros `data/events.json` (`world._spawn_events`, `GS.event_check/event_fail/event_done`), aliados `Ally`
+  (`scripts/world/ally.gd`: flee/fight/wait/follow/safe/leave; los infectados también les atacan: `creature.prey`/`_choose_target`),
+  escoltas `"guards"` en misiones (`world._spawn_escorts`, `GS.guard_died`, `GS.mission_trust`), misiones `clear`
+  (`GS.mission_kill`) y `rescue` (`world._spawn_rescues`, `finish_rescue`), ventana `hud.open_speech(role, nombre, título,
+  texto, [[botón, Callable]])`. En tests los encuentros solo salen con `GS.test_events = true`; un test suelto:
+  `SOLO=test_encuentros godot --headless res://tests/test_runner.tscn`.
+- Villamuralla (parte III): `settlement.style = "hormigon"` (muro, torres con fusil, casas de ladrillo), layouts `carcel`,
+  `farmacia`, `armeria`; moneda `ficha_villamuralla`; puestos `armero_villamuralla` y `botica_villamuralla`; `Npc.make_model(role)`
+  aplica el `"tint"` de LOOKS (uniformes). El trozo III lo da la misión `senales_oeste` de La Atalaya.
+- `RouteBuilder.prop` nombra los muebles `Mueble_<tipo>_<n>` (únicos para buscarlos).
+

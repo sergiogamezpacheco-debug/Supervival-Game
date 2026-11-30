@@ -9,7 +9,7 @@ Imágenes: `docs/mapa/` (`python3 tools/mapa/mapa.py`) y `docs/caminos/` (fotos 
 |---|---|---|
 | I | Al empezar (el círculo alrededor del refugio) | Refugio, **La Arboleda** (arbolitos a la izquierda) y **El Pedregal** (rocas a la derecha) |
 | II | Trozo del superviviente muerto en La Arboleda | Pinar del Cuervo y Cantera del Tajo (más botín y más peligro), La Atalaya (poblado tipo Hilltop), Marismas del Guadal (traje de buzo, zombis del pantano), Base Centinela (5 militares + valla rota con infectados), casas sueltas y gasolinera |
-| III | Trozo en la zona infectada de la Base Centinela (con ayuda de La Atalaya) | Villamuralla (arriba a la izquierda, tras la sierra), Puerto de la Caleta (playa y barco abandonado), Estación de tren, Central Nuclear, Valdecruces (pueblo abandonado) y la vía que los une |
+| III | Misión «Señales del oeste» de La Atalaya: el diario del explorador en la Base Centinela | Villamuralla (arriba a la izquierda, tras la sierra), Puerto de la Caleta (playa y barco abandonado), Estación de tren, Central Nuclear, Valdecruces (pueblo abandonado) y la vía que los une |
 
 Las piezas se cosen al mapa al encontrarlas. Queda sitio libre al norte de la sierra, al este de las marismas y
 en la costa oeste para zonas futuras.
@@ -54,8 +54,8 @@ Coches abandonados con suministros también por los caminos (2 en la parte I, m�
    `MAP_VIEWS` (igual que `VISTAS` en `mapa.py`) según `GS.map_pieces`.
 2. ✅ Viaje rápido con energía (`GS.travel_energy_now()`, 20/h reales, máx. 100) o "Ir andando" (`world.walk_to`),
    que carga el tramo con `RouteBuilder` y llega al otro extremo. Falta la recarga viendo vídeos (SDK de anuncios).
-3. Nuevas zonas: La Atalaya (confianza y puertas), Base Centinela, Marismas (traje de buzo), Puerto, Estación,
-   Central y Villamuralla.
+3. Nuevas zonas: La Atalaya (confianza y puertas), Base Centinela, Marismas (traje de buzo), Villamuralla (muro de hormigón, se entra salvando a su patrulla), Puerto, Estación
+   y Central.
 
 ## Casas con interior
 
@@ -76,7 +76,8 @@ Lo que dejas en un mueble se queda un día (reloj real); después se vuelve a ll
 
 | Zona | Qué tiene |
 |---|---|
-| La Atalaya | Poblado seguro: empalizada, 6 torres con arqueros que abaten a los infectados, Mercader y Armero (vales de La Atalaya), confianza que abre mejor género (botiquín, chaleco, hachas de hierro, traje de buzo, mapa de la costa) |
+| La Atalaya | Poblado seguro: empalizada, 6 torres con arqueros que abaten a los infectados, Mercader y Armero (monedas de La Atalaya), confianza que abre mejor género (botiquín, chaleco, hachas de hierro, traje de buzo). Cerrado hasta que salvas a Nico; la misión final da el trozo III |
+| Villamuralla | Pueblo amurallado (hormigón, torres con fusil): ayuntamiento, cárcel, farmacia, armería, armero y botica (fichas de Villamuralla). Cerrado hasta que rescatas a Dani con su patrulla |
 | Base Centinela | Campamento militar: valla con un tramo caído (por ahí se entra), barracones y puesto de mando por dentro, tiendas, camión, helipuerto, soldados infectados con chaleco |
 | Marismas del Guadal | Agua poco honda (frena) y honda (solo con traje de buzo), islote con barca hundida, cofre en el fondo, palafito del pescador, ahogados |
 

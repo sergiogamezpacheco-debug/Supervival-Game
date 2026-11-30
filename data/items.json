@@ -775,7 +775,7 @@
     "type": "map_piece",
     "piece": 3,
     "stack": 1,
-    "desc": "Se cose a tu mapa: la costa, la vía del tren y la central.",
+    "desc": "Se cose a tu mapa: la sierra del oeste con Villamuralla, la costa, la vía del tren y la central.",
     "weight": 0.01
   },
   "caja_suministros": {
@@ -1233,5 +1233,33 @@
     "stack": 30,
     "weight": 0.4,
     "desc": "Barras corrugadas de hierro forjado. Arman el hormigón de cimientos y paredes."
+  },
+  "caja_provisiones": {
+    "name": "Caja de provisiones",
+    "type": "quest",
+    "stack": 1,
+    "desc": "Latas y sacos de la tienda de la carretera. Para Marta, la cocinera de La Atalaya.",
+    "weight": 4.0
+  },
+  "diario_explorador": {
+    "name": "Diario del explorador",
+    "type": "quest",
+    "stack": 1,
+    "desc": "Cuaderno de un explorador de La Atalaya con un mapa dibujado a mano del oeste. Llévaselo a Elena.",
+    "weight": 0.3
+  },
+  "caja_medicamentos": {
+    "name": "Caja de medicamentos",
+    "type": "quest",
+    "stack": 1,
+    "desc": "Medicinas precintadas de la casa de la playa. Para la botica de Villamuralla.",
+    "weight": 2.0
+  },
+  "ficha_villamuralla": {
+    "name": "Ficha de Villamuralla",
+    "type": "material",
+    "stack": 500,
+    "desc": "Ficha de latón troquelada con la muralla del pueblo. Es la moneda de Villamuralla: se gana vendiendo y con sus misiones, y con ella se compra en sus puestos.",
+    "weight": 0.001
   }
 }

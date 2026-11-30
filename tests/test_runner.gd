@@ -24,6 +24,13 @@ func _ready() -> void:
 	GS.forced_hour = 12.0
 	GS.forced_rain = 0
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	var solo := OS.get_environment("SOLO")   # SOLO=test_encuentros godot --headless ... (solo ese test)
+	if solo != "":
+		test_data()
+		await call(solo)
+		print("Solo %s: %d OK, %d FAIL" % [solo, passed, failures])
+		get_tree().quit(1 if failures > 0 else 0)
+		return
 	print("== Datos")
 	test_data()
 	print("== Inventario")
@@ -51,6 +58,8 @@ func _ready() -> void:
 	await test_atalaya()
 	await test_misiones()
 	await test_caballo()
+	print("== Poblados cerrados, encuentros, escoltas y Villamuralla")
+	await test_encuentros()
 	print("== Parte II: Base Centinela")
 	await test_centinela()
 	print("== Parte II: Marismas del Guadal")
@@ -441,9 +450,12 @@ func test_caballo() -> void:
 	check(not GS.has_horse() and said.any(func(t): return "confianza" in t), "sin confianza no te dan un caballo")
 	GS.trust["atalaya"] = 25
 	var h: Node3D = stall[0]
+	var stall_yaw: float = h.global_rotation.y + h.model.rotation.y
 	h.interact(w.player)
 	GS.message.disconnect(cb)
 	check(GS.has_horse() and h.mode == "follow" and GS.horse["where"] == "atalaya", "con confianza coges un caballo")
+	check(is_zero_approx(h.global_rotation.y) and absf(wrapf(h.model.rotation.y - stall_yaw, -PI, PI)) < 0.01,
+		"al sacarlo del establo el giro pasa al modelo (el jinete no va al revés)")
 	w.horse_node = h
 	w.player.global_position = Vector3(0, 0, 8)
 	w.player.reset_physics_interpolation()
@@ -3580,6 +3592,9 @@ func test_dodge_audio() -> void:
 	st.controls["trust+10"].pressed.emit()
 	st.controls["trust+1"].pressed.emit()
 	check(GS.trust_of("atalaya") == 21 and st.controls["trust_value"].text == "21", "Desarrollo: se elige la confianza con La Atalaya")
+	st.controls["trust_villamuralla+10"].pressed.emit()
+	check(GS.trust_of("villamuralla") == 10 and st.controls["trust_villamuralla_value"].text == "10", "y con Villamuralla")
+	GS.trust.erase("villamuralla")
 	st.controls["trust-10"].pressed.emit()
 	st.controls["trust-10"].pressed.emit()
 	st.controls["trust-10"].pressed.emit()
@@ -3950,3 +3965,183 @@ func _count_meshes(n: Node) -> int:
 	for ch in n.get_children():
 		c += _count_meshes(ch)
 	return c
+
+
+func _kill_event_zombies() -> void:
+	for c in get_tree().get_nodes_in_group("creature"):
+		if c.has_meta("event") and float(c.hp) > 0.0:
+			c.take_damage(99999.0)
+	await _pframes(2)
+
+
+func _allies(key: String) -> Array:
+	return get_tree().get_nodes_in_group("ally").filter(func(a): return a.info.has(key))
+
+
+## Puertas cerradas sin confianza, supervivientes en apuros, escoltas que pueden caer y la cadena de Villamuralla.
+func test_encuentros() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	var keep_slots := GS.slots.duplicate(true)
+	for i in GS.slots.size():
+		GS.slots[i] = null
+	var said := []
+	var cb := func(t: String): said.append(t)
+	GS.message.connect(cb)
+	# --- La Atalaya con confianza 0: puertas cerradas, aviso y disparos
+	GS.trust = {}
+	var w := await _reload_zone(null, "atalaya")
+	var gate: Node3D = w._town_gate
+	check(gate != null and not gate.is_open and not gate._shape.disabled, "sin confianza las puertas de La Atalaya están cerradas")
+	w.player.global_position = gate.center + Vector3(0, 0, 16)
+	w.player.reset_physics_interpolation()
+	await _pframes(3)
+	check(said.any(func(t): return "ALTO" in t), "al acercarte te avisan desde las torres")
+	GS.health = 100.0
+	w.player.global_position = gate.center + Vector3(0, 0, 6)
+	w.player.reset_physics_interpolation()
+	await _pframes(3)
+	check(GS.health < 100.0 and said.any(func(t): return "disparan" in t), "si sigues acercándote te disparan (%.0f)" % GS.health)
+	GS.health = 100.0
+	GS.trust["atalaya"] = 3
+	await _pframes(3)
+	check(gate.is_open, "con algo de confianza abren las puertas")
+	# --- encuentro: Nico pidiendo ayuda en La Arboleda
+	GS.trust = {}
+	GS.events = {}
+	GS.test_events = true
+	w = await _reload_zone(w, "arboleda")
+	var nico: Array = _allies("event")
+	var ez := get_tree().get_nodes_in_group("creature").filter(func(c): return c.has_meta("event"))
+	check(nico.size() == 1 and nico[0].mode == "flee" and ez.size() == 4 and ez.all(func(c): return c.prey == nico[0]),
+		"en el bosque un superviviente huye de 4 infectados (%d, %d)" % [nico.size(), ez.size()])
+	var d0: float = nico[0].global_position.distance_to(w.player.global_position)
+	check(d0 > 18.0 and d0 < 40.0, "aparece a cierta distancia (%.0f m)" % d0)
+	await _kill_event_zombies()
+	w._update_encounters()
+	check(nico[0].mode == "safe" and nico[0].can_interact() and GS.trust_of("atalaya") == 10 and bool(GS.events["rescate_atalaya"]["done"]),
+		"al salvarlo ganas la confianza de La Atalaya (%d)" % GS.trust_of("atalaya"))
+	nico[0].interact(w.player)
+	check(w.hud._dialog_panel.visible and "Atalaya" in str(w.hud._dialog_box.find_child("Texto", true, false).text), "al hablar te cuenta de dónde es")
+	w.hud._dialog_box.find_child("Boton0", true, false).pressed.emit()
+	check(nico[0].mode == "leave" and not w.hud._dialog_panel.visible, "y se va")
+	w = await _reload_zone(w, "arboleda")
+	check(_allies("event").is_empty(), "una vez salvado no vuelve a salir")
+	# si muere, vuelve a la tercera vez que entras en una de sus zonas
+	GS.trust = {}
+	GS.events = {}
+	GS.map_pieces = 2   # sin el trozo III no sale la patrulla de Villamuralla en el pinar
+	w = await _reload_zone(w, "pedregal")
+	nico = _allies("event")
+	nico[0].take_hit(99999.0)
+	w._update_encounters()
+	check(GS.events["rescate_atalaya"]["wait"] == 2 and not bool(GS.events["rescate_atalaya"]["done"]), "si muere, queda pendiente")
+	w = await _reload_zone(w, "arboleda")
+	var first := _allies("event").size()
+	w = await _reload_zone(w, "bosque")
+	var second := _allies("event").size()
+	w = await _reload_zone(w, "pedregal")
+	check(first == 0 and second == 0 and _allies("event").size() == 1, "vuelve a salir a la tercera entrada (%d %d %d)" % [first, second, _allies("event").size()])
+	GS.test_events = false
+	GS.map_pieces = 3
+	# --- escoltas: Hugo y Sara van contigo a limpiar el pinar; si uno cae, menos confianza
+	GS.events = {"rescate_atalaya": {"done": true}}
+	GS.trust = {"atalaya": 30}
+	check(GS.mission_state("patrulla_pinar") == "available" and GS.accept_mission("patrulla_pinar"), "Cabo Ruiz te manda limpiar el pinar")
+	w = await _reload_zone(w, "bosque")
+	var guards := _allies("mission")
+	check(guards.size() == 2 and guards.all(func(a): return a.mode == "follow"), "Hugo y Sara te acompañan (%d)" % guards.size())
+	w.player.global_position = Vector3(0, 0, 20)
+	w.player.reset_physics_interpolation()
+	for k in 360:
+		w.player.move_input = Vector2.ZERO
+		await get_tree().physics_frame
+	check(guards.all(func(a): return a.global_position.distance_to(w.player.global_position) < 6.0), "te siguen")
+	var wolf: Node3D = get_tree().get_nodes_in_group("creature").filter(func(c): return c.behavior() == "aggressive")[0]
+	wolf.global_position = guards[0].global_position + Vector3(1.0, 0, 0)
+	wolf.prey = guards[0]
+	wolf._target = guards[0]
+	var hp0: float = guards[0].hp
+	wolf._attack()
+	check(guards[0].hp < hp0, "los infectados también atacan a los escoltas")
+	guards[0].take_hit(99999.0)
+	check(GS.mission_guards("patrulla_pinar").size() == 1 and said.any(func(t): return "ganarás menos" in t), "si cae uno, te avisan")
+	for k in 8:
+		GS.mission_kill("bosque")
+	GS.mission_kill("cantera")
+	check(GS.mission_state("patrulla_pinar") == "ready" and int(GS.missions["patrulla_pinar"]["kills"]) == 8, "8 infectados en el pinar: lista para entregar")
+	check(GS.mission_trust("patrulla_pinar") == 5, "con un escolta muerto la confianza baja (%d de 8)" % GS.mission_trust("patrulla_pinar"))
+	var t0 := GS.trust_of("atalaya")
+	GS.deliver_mission("patrulla_pinar")
+	check(GS.trust_of("atalaya") == t0 + 5, "al entregarla ganas menos confianza")
+	w._on_missions_changed()
+	check(_allies("mission").all(func(a): return a.mode == "leave"), "al acabar, los escoltas se van")
+	# --- misión final: el diario del oeste da la tercera parte del mapa
+	GS.map_pieces = 2
+	GS.trust["atalaya"] = 40
+	check(GS.mission_state("senales_oeste") == "locked", "la misión final pide antes otras")
+	GS.missions["empalizada_lider"] = {"state": "done", "t": GS.now()}
+	GS.missions["nido_cantera"] = {"state": "done", "t": GS.now()}
+	check(GS.accept_mission("senales_oeste") and GS.missions["senales_oeste"]["guards"].size() == 3, "Elena te manda al oeste con tres guardias")
+	GS.add_item("diario_explorador", 1)
+	GS.deliver_mission("senales_oeste")
+	check(GS.map_pieces == 3 and DB.map_piece("villamuralla") == 3, "el diario te da el trozo III del mapa (Villamuralla)")
+	check(not DB.recipes.any(func(r): return r["id"] == "comprar_mapa_costa"), "el mapa ya no se compra")
+	# --- Villamuralla: muro de hormigón, tiradores con fusil, cárcel, farmacia, armería y puestos
+	GS.trust = {}
+	w = await _reload_zone(w, "villamuralla")
+	check(w._town_gate != null and not w._town_gate.is_open and w._town_gate.style == "hormigon", "Villamuralla está cerrada sin confianza")
+	var archers := get_tree().get_nodes_in_group("archer")
+	check(archers.size() == 6 and archers.all(func(a): return a.is_firearm()), "sus torres tienen tiradores con fusil")
+	var nb := w.find_children("*barrotes*", "", true, false).size()
+	var nm := w.find_children("*mostrador*", "", true, false).size()
+	var na := w.find_children("*armero_fusiles*", "", true, false).size()
+	check(nb == 3 and nm == 1 and na == 2, "cárcel con barrotes, farmacia con mostrador y armería (%d %d %d)" % [nb, nm, na])
+	for id in ["alcaldesa", "capitan", "boticaria", "armero_vm", "carcelero"]:
+		var n := _npc(id)
+		check(n != null and n.can_interact(), "%s tiene encargos" % id)
+	var traders := get_tree().get_nodes_in_group("station").filter(func(s): return s.is_trader())
+	check(traders.size() == 2 and traders.all(func(s): return s.town() == "villamuralla"), "armería y botica venden con fichas")
+	check(DB.recipes_for("armero_villamuralla").any(func(r): return r["result"] == "fusil_asalto"), "en Villamuralla sí hay armas de fuego")
+	# --- cadena de entrada: la patrulla en el pinar, el rescate de Dani y te llevan al pueblo
+	GS.test_events = true
+	GS.events = {"rescate_atalaya": {"done": true}}
+	GS.missions = {}
+	w = await _reload_zone(w, "bosque")
+	var scouts := _allies("event")
+	check(scouts.size() == 2 and scouts.all(func(a): return a.mode == "fight" and a.info.get("weapon", "") != ""), "la patrulla de Villamuralla pelea rodeada en el pinar")
+	await _kill_event_zombies()
+	w._update_encounters()
+	check(scouts.all(func(a): return a.mode == "safe") and GS.trust_of("villamuralla") == 0, "al salvarlos quieren hablar contigo")
+	scouts[0].interact(w.player)
+	w.hud._dialog_box.find_child("Boton1", true, false).pressed.emit()
+	check(GS.mission_state("rescate_dani") == "active" and scouts.all(func(a): return a.mode == "follow"), "te piden ayuda con Dani y vienen contigo")
+	GS.test_events = false
+	w = await _reload_zone(w, "r_cantera_villamuralla", "cantera")
+	var dani := _allies("rescue_of")
+	check(dani.size() == 1 and _allies("mission").size() == 2, "en el Paso de la Sierra está Dani y vienen Leo y Vera")
+	var siege := get_tree().get_nodes_in_group("creature").filter(func(c): return c.has_meta("event"))
+	check(siege.size() == 5 and siege.all(func(c): return c.prey == null), "le rodean 5 infectados que esperan")
+	w.player.global_position = dani[0].global_position + Vector3(0, 0, 12)
+	w.player.reset_physics_interpolation()
+	w._update_encounters()
+	check(siege.all(func(c): return c.prey == dani[0]), "al llegar tú, atacan")
+	await _kill_event_zombies()
+	w._update_encounters()
+	check(dani[0].mode == "safe", "sin infectados, Dani está a salvo")
+	dani[0].interact(w.player)
+	w.hud._dialog_box.find_child("Boton0", true, false).pressed.emit()
+	await _pframes(2)
+	check(GS.mission_state("rescate_dani") == "done" and GS.trust_of("villamuralla") == 15 and GS.count("ficha_villamuralla") == 20,
+		"rescatado: confianza con Villamuralla y fichas (%d)" % GS.trust_of("villamuralla"))
+	check(GS.current_map == "villamuralla", "y te llevan a su pueblo")
+	GS.message.disconnect(cb)
+	w.queue_free()
+	await _frames(3)
+	GS.missions = {}
+	GS.trust = {}
+	GS.events = {}
+	GS.map_pieces = 3
+	for i in GS.slots.size():
+		GS.slots[i] = keep_slots[i] if i < keep_slots.size() else null
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))

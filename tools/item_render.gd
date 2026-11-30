@@ -14,7 +14,7 @@ const IDS := ["hacha_hierro", "pico_hierro", "machete", "casco_obra", "chaqueta_
 	"pistola", "revolver", "escopeta_recortada", "escopeta", "subfusil", "fusil_asalto", "rifle_cerrojo",
 	"flecha", "virote", "bala_9mm", "cartucho", "bala_fusil", "bala_rifle", "casquillo_pistola", "cartucho_vacio", "casquillo_fusil", "plomo",
 	"botiquin_ines", "album_fotos", "caja_herramientas", "radio_vieja",
-	"cemento", "varilla_hierro"]
+	"cemento", "varilla_hierro", "caja_provisiones", "diario_explorador", "caja_medicamentos", "ficha_villamuralla"]
 
 var vp: SubViewport
 var cam: Camera3D
@@ -436,6 +436,79 @@ func _caja_herramientas() -> float:
 		_p(_box(Vector3(0.1, 0.1, 0.03)), Color("c9c9c4"), Vector3(x, 0.2, 0.285), Vector3.ZERO, Vector3.ONE, g)
 	_p(_box(Vector3(0.09, 0.62, 0.05)), Color("a9adb1"), Vector3(0.45, 0.55, -0.12), Vector3(0, 0, -20), Vector3.ONE, g)
 	return 2.0
+
+
+func _caja_provisiones() -> float:
+	# caja de cartón con latas y un saco asomando
+	var g := _group(Vector3.ZERO, Vector3(0, 28, 0))
+	var kraft := Color("b58a54")
+	_p(_box(Vector3(1.3, 0.7, 0.8)), kraft, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(1.32, 0.05, 0.12)), Color("d9c9a3"), Vector3(0, 0.02, 0.41), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.65, 0.04, 0.8)), kraft.darkened(0.1), Vector3(-0.62, 0.42, 0), Vector3(0, 0, 55), Vector3.ONE, g)
+	_p(_box(Vector3(0.65, 0.04, 0.8)), kraft.darkened(0.15), Vector3(0.62, 0.42, 0), Vector3(0, 0, -55), Vector3.ONE, g)
+	for k in 3:
+		_p(_cyl(0.15, 0.15, 0.24, 14), Color("b9bcbf"), Vector3(-0.35 + k * 0.33, 0.45, 0.12 - 0.1 * (k % 2)), Vector3.ZERO, Vector3.ONE, g)
+		_p(_cyl(0.155, 0.155, 0.12, 14), [Color("c8322b"), Color("3f6a8a"), Color("d9a925")][k], Vector3(-0.35 + k * 0.33, 0.43, 0.12 - 0.1 * (k % 2)), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.36, 0.4, 0.3)), Color("cdb98c"), Vector3(0.2, 0.5, -0.2), Vector3(0, 0, -10), Vector3.ONE, g)
+	return 2.2
+
+
+func _diario_explorador() -> float:
+	# cuaderno de tapas de piel verde con goma, un lápiz y una hoja de mapa doblada
+	var g := _group(Vector3.ZERO, Vector3(0, 30, 0))
+	_p(_box(Vector3(0.85, 0.07, 1.1)), Color("3f5a3a"), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.8, 0.12, 1.05)), Color("efe6d0"), Vector3(0.02, 0.09, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.85, 0.07, 1.1)), Color("4a6a44"), Vector3(0, 0.18, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.05, 0.27, 1.12)), Color("1e1e1e"), Vector3(0.3, 0.1, 0), Vector3.ZERO, Vector3.ONE, g)
+	var hoja := Node3D.new()
+	hoja.position = Vector3(-0.28, 0.12, 0.42)
+	hoja.rotation_degrees = Vector3(0, 25, 0)
+	g.add_child(hoja)
+	_p(_box(Vector3(0.6, 0.015, 0.45)), Color("e8dcb8"), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, hoja)
+	_p(_box(Vector3(0.4, 0.02, 0.025)), Color("8c1c12"), Vector3(0.02, 0.004, 0.05), Vector3(0, 30, 0), Vector3.ONE, hoja)
+	_p(_box(Vector3(0.3, 0.02, 0.02)), Color("4a6a8a"), Vector3(-0.08, 0.004, -0.08), Vector3(0, -15, 0), Vector3.ONE, hoja)
+	_p(_cyl(0.025, 0.025, 0.9, 6), Color("d9a925"), Vector3(0.1, 0.25, -0.1), Vector3(90, 0, 70), Vector3.ONE, g)
+	return 2.1
+
+
+func _caja_medicamentos() -> float:
+	# caja de plástico blanca con tapa verde y cruz, precintada
+	var g := _group(Vector3.ZERO, Vector3(0, 25, 0))
+	_p(_box(Vector3(1.2, 0.6, 0.7)), Color("ecebe6"), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(1.24, 0.14, 0.74)), Color("3f8a52"), Vector3(0, 0.33, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.36, 0.11, 0.02)), Color("3f8a52"), Vector3(0, -0.05, 0.36), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.11, 0.36, 0.02)), Color("3f8a52"), Vector3(0, -0.05, 0.36), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.1, 0.62, 0.76)), Color("d9a925"), Vector3(0.45, 0.06, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.4, 0.06, 0.1)), Color("2b2b2b"), Vector3(0, 0.45, 0), Vector3.ZERO, Vector3.ONE, g)
+	return 2.0
+
+
+func _ficha_villamuralla() -> float:
+	# ficha de latón troquelada con la muralla almenada y la puerta; otra detrás, de canto
+	var brass := Color("c9a648")
+	var back := _group(Vector3(-0.42, 0.42, -0.35), Vector3(70, 30, 0))
+	_token(back, brass, false)
+	var g := _group(Vector3(0.08, 0.0, 0.1), Vector3(58, 0, 0))
+	_token(g, brass, true)
+	return 2.1
+
+
+func _token(g: Node3D, brass: Color, wall: bool) -> void:
+	# octogonal, con agujero central (como las fichas de antes)
+	_p(_cyl(0.62, 0.62, 0.11, 8), brass.darkened(0.15), Vector3.ZERO, Vector3(0, 22.5, 0), Vector3.ONE, g)
+	_p(_cyl(0.62, 0.62, 0.02, 8), brass.lightened(0.15), Vector3(0, 0.06, 0), Vector3(0, 22.5, 0), Vector3.ONE, g)
+	_p(_cyl(0.53, 0.53, 0.025, 8), brass, Vector3(0, 0.065, 0), Vector3(0, 22.5, 0), Vector3.ONE, g)
+	if not wall:
+		return
+	var t := brass.lightened(0.3)
+	var y := 0.095
+	_p(_box(Vector3(0.66, 0.05, 0.2)), t, Vector3(0, y, 0.08), Vector3.ZERO, Vector3.ONE, g)
+	for x in [-0.27, -0.09, 0.09, 0.27]:
+		_p(_box(Vector3(0.1, 0.05, 0.08)), t, Vector3(x, y, -0.06), Vector3.ZERO, Vector3.ONE, g)
+	for x in [-0.3, 0.3]:
+		_p(_box(Vector3(0.14, 0.05, 0.36)), t, Vector3(x, y, 0.0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.14, 0.055, 0.13)), brass.darkened(0.5), Vector3(0, y + 0.004, 0.13), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.7, 0.05, 0.05)), t, Vector3(0, y, 0.3), Vector3.ZERO, Vector3.ONE, g)
 
 
 func _radio_vieja() -> float:

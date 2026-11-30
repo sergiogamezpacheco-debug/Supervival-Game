@@ -216,7 +216,6 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Sal x5 | Moneda de La Atalaya 2 | 1 |
 | Botiquín | Moneda de La Atalaya 10 | 1 |
 | Mochila de excursión | Moneda de La Atalaya 25 | 1 |
-| Trozo de mapa (III) | Moneda de La Atalaya 60 | 1 |
 | Traje de buzo | Moneda de La Atalaya 18 | 1 |
 
 ## Armero
@@ -240,6 +239,39 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Arco recurvo | Moneda de La Atalaya 25 | 1 |
 | Flecha x6 | Moneda de La Atalaya 3 | 1 |
 | Ballesta | Moneda de La Atalaya 40 | 1 |
+
+## Armería de Villamuralla
+| Resultado | Ingredientes | Nivel |
+|---|---|---|
+| Ficha de Villamuralla x3 | Componentes 2 | 1 |
+| Ficha de Villamuralla x2 | Pólvora 4 | 1 |
+| Ficha de Villamuralla | Casquillos de fusil 10 | 1 |
+| Ficha de Villamuralla x3 | Acero forjado 1 | 1 |
+| Balas 9 mm x10 | Ficha de Villamuralla 4 | 1 |
+| Cartuchos de escopeta x6 | Ficha de Villamuralla 5 | 1 |
+| Balas de fusil x10 | Ficha de Villamuralla 7 | 1 |
+| Balas de rifle x6 | Ficha de Villamuralla 8 | 1 |
+| Pistola 9 mm | Ficha de Villamuralla 25 | 1 |
+| Escopeta de corredera | Ficha de Villamuralla 45 | 1 |
+| Subfusil | Ficha de Villamuralla 70 | 1 |
+| Rifle de cerrojo | Ficha de Villamuralla 90 | 1 |
+| Fusil de asalto | Ficha de Villamuralla 140 | 1 |
+| Chaleco táctico | Ficha de Villamuralla 18 | 1 |
+
+## Botica
+| Resultado | Ingredientes | Nivel |
+|---|---|---|
+| Ficha de Villamuralla x2 | Hortalizas 5 | 1 |
+| Ficha de Villamuralla x2 | Carne seca 3 | 1 |
+| Ficha de Villamuralla | Agua purificada 2 | 1 |
+| Ficha de Villamuralla x2 | Plato cocinado 1 | 1 |
+| Vendas simples x3 | Ficha de Villamuralla 2 | 1 |
+| Vendas avanzadas | Ficha de Villamuralla 4 | 1 |
+| Antídoto | Ficha de Villamuralla 5 | 1 |
+| Botiquín | Ficha de Villamuralla 9 | 1 |
+| Estimulante | Ficha de Villamuralla 12 | 1 |
+| Conserva de carne x2 | Ficha de Villamuralla 4 | 1 |
+| Agua purificada x2 | Ficha de Villamuralla 2 | 1 |
 
 ## Mecánicas
 - **Fuego propio** (cocina de campo y destilería): pestaña *Fuego* para echar troncos (1 min), carbón (3 min) o

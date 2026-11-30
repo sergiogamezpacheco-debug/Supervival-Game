@@ -1,5 +1,5 @@
 {
-  "_doc": "Misiones de los poblados. type fetch: recoger 'item' en 'place' (route+poi+offset o map+pos) y traerlo; type bring: entregar 'items' de la mochila. reward: objetos (monedas incluidas); trust: confianza ganada; min_trust: la que hace falta; repeat: segundos hasta poder repetirla (0 = una vez). map_pos: dónde se marca en el mapa en papel (0-1 del mapa entero, como world_map.json).",
+  "_doc": "Misiones de los poblados. type fetch: recoger 'item' en 'place' (route+poi+offset o map+pos) y traerlo; type bring: entregar 'items' de la mochila; type clear: abatir 'kill' infectados en 'place' (map o route); type rescue: salvar a alguien en 'place' (lo pone world.gd según 'rescue'). reward: objetos (monedas incluidas); trust: confianza ganada; min_trust: la que hace falta; after: misiones que hay que haber cumplido antes; hidden: no la ofrece nadie (sale de un encuentro, data/events.json); guards: escoltas del poblado que van contigo (si muere uno ganas menos confianza: lose_per_guard, 0,35 por defecto); repeat: segundos hasta poder repetirla (0 = una vez). map_pos: dónde se marca en el mapa en papel (0-1 del mapa entero, como world_map.json).",
   "medicinas_gasolinera": {
     "giver": "ines",
     "town": "atalaya",
@@ -177,6 +177,451 @@
       "estimulante": 1
     },
     "trust": 10,
+    "repeat": 7200
+  },
+  "patrulla_pinar": {
+    "giver": "ruiz",
+    "town": "atalaya",
+    "type": "clear",
+    "title": "Patrulla por el pinar",
+    "text": "Los infectados del Pinar del Cuervo se acercan cada noche más al camino. Hugo y Sara vendrán contigo: limpiad el pinar (8 infectados) y volved los tres.",
+    "kill": 8,
+    "place": {
+      "map": "bosque"
+    },
+    "where": "Pinar del Cuervo",
+    "guards": [
+      {
+        "id": "hugo",
+        "name": "Hugo",
+        "role": "guardia",
+        "weapon": "lanza",
+        "hp": 150,
+        "damage": 24,
+        "say": "¡A por ellos!"
+      },
+      {
+        "id": "sara",
+        "name": "Sara",
+        "role": "defensora",
+        "weapon": "arco_recurvo",
+        "hp": 120,
+        "damage": 26,
+        "rate": 1.5,
+        "say": "¡Os tengo!"
+      }
+    ],
+    "reward": {
+      "vale_atalaya": 15,
+      "flecha": 10
+    },
+    "trust": 8,
+    "min_trust": 10,
+    "repeat": 0,
+    "map_pos": [
+      0.645,
+      0.335
+    ]
+  },
+  "provisiones_carretera": {
+    "giver": "marta",
+    "town": "atalaya",
+    "type": "fetch",
+    "title": "Provisiones de la carretera",
+    "text": "En el almacén de la tienda de la Carretera Vieja quedaba una caja de provisiones. Íker te acompaña: tráemela y esta semana comemos todos.",
+    "item": "caja_provisiones",
+    "place": {
+      "route": "r_refugio_centinela",
+      "poi": "tienda_carretera",
+      "offset": [
+        0.05,
+        2.0
+      ]
+    },
+    "where": "Almacén de la tienda · Carretera Vieja",
+    "guards": [
+      {
+        "id": "iker",
+        "name": "Íker",
+        "role": "guardia",
+        "weapon": "ballesta",
+        "hp": 130,
+        "damage": 38,
+        "rate": 2.2,
+        "say": "¡Cuidado, por la izquierda!"
+      }
+    ],
+    "reward": {
+      "vale_atalaya": 14,
+      "conserva_carne": 2
+    },
+    "trust": 7,
+    "min_trust": 5,
+    "repeat": 0,
+    "map_pos": [
+      0.29,
+      0.5
+    ]
+  },
+  "hierro_empalizada": {
+    "giver": "bruno",
+    "town": "atalaya",
+    "type": "bring",
+    "title": "Hierro para la empalizada",
+    "text": "Los troncos aguantan, pero las grapas se oxidan. Tráeme hierro y clavos y reforzaré las juntas antes del invierno.",
+    "items": {
+      "lingote_hierro": 8,
+      "clavos": 30
+    },
+    "reward": {
+      "vale_atalaya": 22
+    },
+    "trust": 8,
+    "min_trust": 15,
+    "repeat": 0
+  },
+  "nido_cantera": {
+    "giver": "tomas",
+    "town": "atalaya",
+    "type": "clear",
+    "title": "El nido de la cantera",
+    "text": "Sin el hierro de la Cantera del Tajo no hay herramientas. Los mineros infectados no dejan acercarse: ve con Hugo, Sara e Íker y limpiadla (12 infectados).",
+    "kill": 12,
+    "place": {
+      "map": "cantera"
+    },
+    "where": "Cantera del Tajo",
+    "guards": [
+      {
+        "id": "hugo",
+        "name": "Hugo",
+        "role": "guardia",
+        "weapon": "lanza",
+        "hp": 150,
+        "damage": 24,
+        "say": "¡A por ellos!"
+      },
+      {
+        "id": "sara",
+        "name": "Sara",
+        "role": "defensora",
+        "weapon": "arco_recurvo",
+        "hp": 120,
+        "damage": 26,
+        "rate": 1.5,
+        "say": "¡Os tengo!"
+      },
+      {
+        "id": "iker",
+        "name": "Íker",
+        "role": "guardia",
+        "weapon": "ballesta",
+        "hp": 130,
+        "damage": 38,
+        "rate": 2.2,
+        "say": "¡Cuidado, por la izquierda!"
+      }
+    ],
+    "after": [
+      "patrulla_pinar"
+    ],
+    "reward": {
+      "vale_atalaya": 30,
+      "lingote_hierro": 4
+    },
+    "trust": 12,
+    "min_trust": 20,
+    "repeat": 0,
+    "map_pos": [
+      0.465,
+      0.29
+    ]
+  },
+  "senales_oeste": {
+    "giver": "lider",
+    "town": "atalaya",
+    "type": "fetch",
+    "title": "Señales del oeste",
+    "text": "Hace un mes mandé a un explorador al oeste. Nunca volvió, pero su diario debería estar en el barracón oeste de la Base Centinela. Ve con mis tres mejores guardias. Si es lo que creo, ahí está el camino a Villamuralla.",
+    "item": "diario_explorador",
+    "place": {
+      "map": "centinela",
+      "pos": [
+        -19.5,
+        -17.5
+      ]
+    },
+    "where": "Barracón oeste · Base Centinela",
+    "guards": [
+      {
+        "id": "hugo",
+        "name": "Hugo",
+        "role": "guardia",
+        "weapon": "lanza",
+        "hp": 150,
+        "damage": 24,
+        "say": "¡A por ellos!"
+      },
+      {
+        "id": "sara",
+        "name": "Sara",
+        "role": "defensora",
+        "weapon": "arco_recurvo",
+        "hp": 120,
+        "damage": 26,
+        "rate": 1.5,
+        "say": "¡Os tengo!"
+      },
+      {
+        "id": "iker",
+        "name": "Íker",
+        "role": "guardia",
+        "weapon": "ballesta",
+        "hp": 130,
+        "damage": 38,
+        "rate": 2.2,
+        "say": "¡Cuidado, por la izquierda!"
+      }
+    ],
+    "after": [
+      "empalizada_lider",
+      "nido_cantera"
+    ],
+    "reward": {
+      "trozo_mapa_3": 1,
+      "vale_atalaya": 40
+    },
+    "trust": 15,
+    "min_trust": 35,
+    "repeat": 0,
+    "map_pos": [
+      0.235,
+      0.42
+    ]
+  },
+  "rescate_dani": {
+    "giver": "leo",
+    "town": "villamuralla",
+    "type": "rescue",
+    "hidden": true,
+    "title": "Rescatar a Dani",
+    "text": "Dani se quedó atrapado en el refugio de montaña del Paso de la Sierra, rodeado de infectados. Ayúdanos a sacarlo y te llevamos a Villamuralla.",
+    "place": {
+      "route": "r_cantera_villamuralla",
+      "poi": "refugio_montana",
+      "offset": [
+        0.0,
+        3.2
+      ]
+    },
+    "where": "Refugio de montaña · Paso de la Sierra",
+    "guards": [
+      {
+        "id": "leo",
+        "name": "Leo",
+        "role": "patrulla",
+        "weapon": "fusil_asalto",
+        "hp": 180,
+        "damage": 26,
+        "rate": 0.9,
+        "say": "¡Fuego!"
+      },
+      {
+        "id": "vera",
+        "name": "Vera",
+        "role": "patrulla_f",
+        "weapon": "rifle_cerrojo",
+        "hp": 150,
+        "damage": 55,
+        "rate": 2.2,
+        "say": "¡Blanco!"
+      }
+    ],
+    "rescue": {
+      "id": "dani",
+      "name": "Dani",
+      "role": "patrulla",
+      "hp": 90,
+      "say": "¡Aquí! ¡Estoy aquí!",
+      "siege": [
+        [
+          "infectado",
+          4
+        ],
+        [
+          "acorazado",
+          1
+        ]
+      ]
+    },
+    "reward": {
+      "ficha_villamuralla": 20
+    },
+    "trust": 15,
+    "min_trust": 0,
+    "repeat": 0,
+    "map_pos": [
+      0.345,
+      0.23
+    ]
+  },
+  "muralla_hormigon": {
+    "giver": "alcaldesa",
+    "town": "villamuralla",
+    "type": "bring",
+    "title": "Hormigón para la muralla",
+    "text": "El tramo norte de la muralla tiene grietas. Con cemento y varillas lo rehacemos antes de que lo encuentre una horda.",
+    "items": {
+      "cemento": 20,
+      "varilla_hierro": 12
+    },
+    "reward": {
+      "ficha_villamuralla": 30,
+      "componentes": 3
+    },
+    "trust": 10,
+    "min_trust": 5,
+    "repeat": 0
+  },
+  "farmacia_playa": {
+    "giver": "boticaria",
+    "town": "villamuralla",
+    "type": "fetch",
+    "title": "Medicinas de la playa",
+    "text": "Una familia de la costa guardaba medicinas en su casa de la playa, camino del Puerto de la Caleta. Vera te acompaña: tráeme esa caja.",
+    "item": "caja_medicamentos",
+    "place": {
+      "route": "r_centinela_puerto",
+      "poi": "casa_playa",
+      "offset": [
+        1.0,
+        0.5
+      ]
+    },
+    "where": "Casa de la playa · camino del Puerto",
+    "guards": [
+      {
+        "id": "vera",
+        "name": "Vera",
+        "role": "patrulla_f",
+        "weapon": "rifle_cerrojo",
+        "hp": 150,
+        "damage": 55,
+        "rate": 2.2,
+        "say": "¡Blanco!"
+      }
+    ],
+    "reward": {
+      "ficha_villamuralla": 22,
+      "vendas_avanzadas": 3
+    },
+    "trust": 9,
+    "min_trust": 10,
+    "repeat": 0,
+    "map_pos": [
+      0.2,
+      0.62
+    ]
+  },
+  "patrulla_paso": {
+    "giver": "capitan",
+    "town": "villamuralla",
+    "type": "clear",
+    "title": "Despejar el Paso de la Sierra",
+    "text": "El Paso de la Sierra es nuestra única salida. Leo y Vera irán contigo: abatid 10 infectados en el camino y volved enteros.",
+    "kill": 10,
+    "place": {
+      "route": "r_cantera_villamuralla"
+    },
+    "where": "Paso de la Sierra",
+    "guards": [
+      {
+        "id": "leo",
+        "name": "Leo",
+        "role": "patrulla",
+        "weapon": "fusil_asalto",
+        "hp": 180,
+        "damage": 26,
+        "rate": 0.9,
+        "say": "¡Fuego!"
+      },
+      {
+        "id": "vera",
+        "name": "Vera",
+        "role": "patrulla_f",
+        "weapon": "rifle_cerrojo",
+        "hp": 150,
+        "damage": 55,
+        "rate": 2.2,
+        "say": "¡Blanco!"
+      }
+    ],
+    "reward": {
+      "ficha_villamuralla": 25,
+      "bala_fusil": 20
+    },
+    "trust": 10,
+    "min_trust": 15,
+    "repeat": 0,
+    "map_pos": [
+      0.345,
+      0.23
+    ]
+  },
+  "municion_muralla": {
+    "giver": "armero_vm",
+    "town": "villamuralla",
+    "type": "bring",
+    "title": "Munición para la muralla",
+    "text": "Las torres gastan más balas de las que puedo recargar. Tráeme munición de fusil y cartuchos.",
+    "items": {
+      "bala_fusil": 30,
+      "cartucho": 20
+    },
+    "reward": {
+      "ficha_villamuralla": 30,
+      "componentes": 3
+    },
+    "trust": 8,
+    "min_trust": 10,
+    "repeat": 0
+  },
+  "piezas_armeria": {
+    "giver": "armero_vm",
+    "town": "villamuralla",
+    "type": "bring",
+    "title": "Piezas para la armería",
+    "text": "Tengo tres fusiles sin percutor. Con componentes y acero los dejo como nuevos, y uno de los rifles es para ti.",
+    "items": {
+      "componentes": 6,
+      "acero": 4
+    },
+    "after": [
+      "municion_muralla"
+    ],
+    "reward": {
+      "ficha_villamuralla": 25,
+      "rifle_cerrojo": 1,
+      "bala_rifle": 10
+    },
+    "trust": 10,
+    "min_trust": 20,
+    "repeat": 0
+  },
+  "comida_carcel": {
+    "giver": "carcelero",
+    "town": "villamuralla",
+    "type": "bring",
+    "title": "Rancho para la cárcel",
+    "text": "Los presos también comen, aunque al consejo se le olvide. Seis latas de carne y los tengo tranquilos una semana.",
+    "items": {
+      "conserva_carne": 6
+    },
+    "reward": {
+      "ficha_villamuralla": 15
+    },
+    "trust": 5,
+    "min_trust": 5,
     "repeat": 7200
   }
 }

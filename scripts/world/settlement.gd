@@ -10,7 +10,10 @@ const ROOF := Color("6b4a2c")
 const PLANK := Color("9a6e45")
 
 
-static func build(root: Node3D, cfg: Dictionary, markers: Array = []) -> Array:
+## `cfg["style"]`: "madera" (La Atalaya: empalizada de troncos y arqueros) u "hormigon" (Villamuralla: muro de
+## hormigón con chapa, torres metálicas con tiradores y casas de ladrillo). La puerta es un TownGate (cerrada con
+## confianza 0); `gate_open` dice cómo empieza. Devuelve las zonas donde no salen recursos ni bichos.
+static func build(root: Node3D, cfg: Dictionary, markers: Array = [], town := "", gate_open := true) -> Array:
 	var keep: Array = []   # [centro, radio] donde no salen recursos ni bichos
 	var r: Array = cfg.get("rect", [-24, -28, 24, 20])
 	var x0 := float(r[0])
@@ -25,36 +28,37 @@ static func build(root: Node3D, cfg: Dictionary, markers: Array = []) -> Array:
 	body.name = "Empalizada"
 	body.add_to_group("obstacle")
 	root.add_child(body)
-	# empalizada: troncos con punta, con hueco para la puerta en el lado sur
-	_palisade(deco, body, Vector2(x0, z0), Vector2(x1, z0), [])
-	_palisade(deco, body, Vector2(x0, z0), Vector2(x0, z1), [])
-	_palisade(deco, body, Vector2(x1, z0), Vector2(x1, z1), [])
-	_palisade(deco, body, Vector2(x0, z1), Vector2(x1, z1), [gate])
-	# torres: esquinas y a los lados de la puerta, con un arquero arriba
+	var style := str(cfg.get("style", "madera"))
+	var walls := [[Vector2(x0, z0), Vector2(x1, z0), []], [Vector2(x0, z0), Vector2(x0, z1), []],
+		[Vector2(x1, z0), Vector2(x1, z1), []], [Vector2(x0, z1), Vector2(x1, z1), [gate]]]
+	for wl in walls:
+		if style == "hormigon":   # muro de hormigón con chapa encima, con hueco para la puerta en el lado sur
+			_concrete_wall(deco, body, wl[0], wl[1], wl[2])
+		else:                     # empalizada: troncos con punta
+			_palisade(deco, body, wl[0], wl[1], wl[2])
+	# torres: esquinas y a los lados de la puerta, con un vigía arriba
 	var gx0 := float(gate[0])
 	var gx1 := float(gate[1])
 	var tk := 0
 	for p in [Vector2(x0, z0), Vector2(x1, z0), Vector2(x0, z1), Vector2(x1, z1), Vector2(gx0 - 1.6, z1), Vector2(gx1 + 1.6, z1)]:
-		# en La Atalaya no hay armas de fuego: arcos y ballestas alternos
-		_tower(root, body, Vector3(p.x, 0, p.y), "ballesta" if tk % 2 == 1 else "arco_recurvo")
+		if style == "hormigon":   # Villamuralla sí tiene armas de fuego
+			_rifle_tower(root, body, Vector3(p.x, 0, p.y), "fusil_asalto" if tk % 2 == 0 else "rifle_cerrojo")
+		else:                     # en La Atalaya no hay armas de fuego: arcos y ballestas alternos
+			_tower(root, body, Vector3(p.x, 0, p.y), "ballesta" if tk % 2 == 1 else "arco_recurvo")
 		tk += 1
-	# hojas de la puerta abiertas y cartel
-	for k in [-1.0, 1.0]:
-		var leaf := Builder.part(Builder.box(Vector3((gx1 - gx0) / 2.0, 2.6, 0.18)), LOG_D, Vector3.ZERO)
-		var hinge := Node3D.new()
-		hinge.position = Vector3(gx0 if k < 0 else gx1, 1.3, z1 + 0.1)
-		hinge.rotation.y = k * 1.9
-		leaf.position = Vector3(-k * (gx1 - gx0) / 4.0, 0, 0)
-		hinge.add_child(leaf)
-		deco.add_child(hinge)
-	deco.add_child(Builder.part(Builder.box(Vector3(gx1 - gx0 + 3.2, 0.5, 0.2)), LOG_D, Vector3((gx0 + gx1) / 2.0, 3.6, z1)))
+	# puerta (cerrada mientras no se fíen de ti) y cartel
+	var tg := TownGate.new()
+	tg.name = "Puerta"
+	root.add_child(tg)
+	tg.setup(town, gx0, gx1, z1, style, gate_open)
+	deco.add_child(Builder.part(Builder.box(Vector3(gx1 - gx0 + 3.2, 0.5, 0.2)), LOG_D if style == "madera" else Color("4a4f54"), Vector3((gx0 + gx1) / 2.0, 3.6 if style == "madera" else 4.2, z1)))
 	var sign_ := Label3D.new()
 	sign_.text = str(cfg.get("name", ""))
 	sign_.font_size = 96
 	sign_.pixel_size = 0.008
 	sign_.modulate = Color("f3ead2")
 	sign_.outline_size = 10
-	sign_.position = Vector3((gx0 + gx1) / 2.0, 3.6, z1 + 0.15)   # se lee desde fuera (sur)
+	sign_.position = Vector3((gx0 + gx1) / 2.0, 3.6 if style == "madera" else 4.2, z1 + 0.15)   # se lee desde fuera (sur)
 	deco.add_child(sign_)
 	# casas por dentro: sus muebles se pueden registrar (el mundo los convierte en contenedores)
 	for h in cfg.get("houses", []):
@@ -64,8 +68,14 @@ static func build(root: Node3D, cfg: Dictionary, markers: Array = []) -> Array:
 		root.add_child(hn)
 		var lay := str(h[0])
 		var hs := RouteBuilder.layout_size(lay)
-		# casas de madera (tablones con juntas y postes)
-		var casa := RouteBuilder.house(hn, hs.x, hs.y, PLANK, ROOF, false, lay, true)
+		# La Atalaya: casas de madera (tablones con juntas y postes); Villamuralla: ladrillo y tejas
+		var casa: Node3D
+		if style == "hormigon":
+			var wc := Color(str(h[4])) if h.size() > 4 else Color("b5654a")
+			var rc := Color(str(h[5])) if h.size() > 5 else Color("8a3b2a")
+			casa = RouteBuilder.house(hn, hs.x, hs.y, wc, rc, false, lay, false)
+		else:
+			casa = RouteBuilder.house(hn, hs.x, hs.y, PLANK, ROOF, false, lay, true)
 		for m in casa.find_children("*", "Marker3D", true, false):
 			if m.has_meta("tipo"):
 				markers.append(m)
@@ -166,6 +176,83 @@ static func _palisade(deco: Node3D, body: StaticBody3D, a: Vector2, b: Vector2, 
 
 
 ## Torre de vigía: cuatro postes, plataforma con barandilla y tejadillo; arriba un arquero.
+## Villamuralla: muro de hormigón de 3,6 m con placas de chapa remachadas encima y contrafuertes.
+static func _concrete_wall(deco: Node3D, body: StaticBody3D, a: Vector2, b: Vector2, gaps: Array) -> void:
+	var along_x := absf(b.x - a.x) > absf(b.y - a.y)
+	var s0 := minf(a.x, b.x) if along_x else minf(a.y, b.y)
+	var s1 := maxf(a.x, b.x) if along_x else maxf(a.y, b.y)
+	var fixed := a.y if along_x else a.x
+	var cuts: Array = [s0]
+	for g in gaps:
+		cuts.append(float(g[0]))
+		cuts.append(float(g[1]))
+	cuts.append(s1)
+	var concrete := Color("a8a59c")
+	var steel := Color("6d757b")
+	for i in range(0, cuts.size(), 2):
+		var c0 := float(cuts[i])
+		var c1 := float(cuts[i + 1])
+		var ln := c1 - c0
+		if ln <= 0.1:
+			continue
+		var mid := (c0 + c1) / 2.0
+		var sz := Vector3(ln, 2.6, 0.5) if along_x else Vector3(0.5, 2.6, ln)
+		deco.add_child(Builder.part(Builder.box(sz), concrete, Vector3(mid, 1.3, fixed) if along_x else Vector3(fixed, 1.3, mid)))
+		# placas de chapa de distinto tono encima
+		var k := 0
+		var s := c0
+		while s < c1 - 0.05:
+			var pw := minf(1.4, c1 - s)
+			var pc := steel.darkened(0.08 * (k % 3)).lerp(Color("8a5a3a"), 0.15 if k % 4 == 1 else 0.0)
+			var psz := Vector3(pw - 0.04, 1.1, 0.12) if along_x else Vector3(0.12, 1.1, pw - 0.04)
+			var pc_pos := Vector3(s + pw / 2.0, 3.15, fixed) if along_x else Vector3(fixed, 3.15, s + pw / 2.0)
+			deco.add_child(Builder.part(Builder.box(psz), pc, pc_pos))
+			s += pw
+			k += 1
+		# contrafuertes y juntas
+		var n := int(ln / 4.0)
+		for j in n + 1:
+			var sj := c0 + ln * j / maxf(n, 1)
+			var pp := Vector3(sj, 1.4, fixed) if along_x else Vector3(fixed, 1.4, sj)
+			deco.add_child(Builder.part(Builder.box(Vector3(0.3, 2.8, 0.75)), concrete.darkened(0.12), pp))
+		var cs := CollisionShape3D.new()
+		var bx := BoxShape3D.new()
+		bx.size = Vector3(ln, 3.8, 0.7) if along_x else Vector3(0.7, 3.8, ln)
+		cs.shape = bx
+		cs.position = Vector3(mid, 1.9, fixed) if along_x else Vector3(fixed, 1.9, mid)
+		body.add_child(cs)
+
+
+## Villamuralla: torre metálica con un tirador (fusil) arriba.
+static func _rifle_tower(root: Node3D, body: StaticBody3D, p: Vector3, weapon: String) -> void:
+	var t := Node3D.new()
+	t.position = p
+	root.add_child(t)
+	var h := 5.0
+	var steel := Color("5d646a")
+	for x in [-1.1, 1.1]:
+		for z in [-1.1, 1.1]:
+			t.add_child(Builder.part(Builder.box(Vector3(0.18, h + 2.0, 0.18)), steel, Vector3(x, (h + 2.0) / 2.0, z)))
+	t.add_child(Builder.part(Builder.box(Vector3(2.7, 0.18, 2.7)), steel.darkened(0.2), Vector3(0, h, 0)))
+	for k in 4:
+		var rail := Builder.part(Builder.box(Vector3(2.7, 0.9, 0.08)), Color("8a9298"), Vector3(0, h + 0.5, 1.3))
+		var pivot := Node3D.new()
+		pivot.rotation.y = k * PI / 2.0
+		pivot.add_child(rail)
+		t.add_child(pivot)
+	t.add_child(Builder.part(Builder.box(Vector3(3.0, 0.12, 3.0)), Color("3e4448"), Vector3(0, h + 2.05, 0)))
+	var cs := CollisionShape3D.new()
+	var bx := BoxShape3D.new()
+	bx.size = Vector3(2.5, 3.8, 2.5)
+	cs.shape = bx
+	cs.position = p + Vector3(0, 1.9, 0)
+	body.add_child(cs)
+	var guard := Npc.new("arquero")
+	guard.weapon = weapon
+	guard.position = Vector3(0, h + 0.1, 0)
+	t.add_child(guard)
+
+
 static func _tower(root: Node3D, body: StaticBody3D, p: Vector3, weapon := "arco_recurvo") -> void:
 	var t := Node3D.new()
 	t.position = p

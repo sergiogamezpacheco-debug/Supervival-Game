@@ -1779,8 +1779,7 @@ func open_dialog(npc: Node3D) -> void:
 	# retrato: el mismo aspecto que el vecino, respirando
 	if _portrait_model:
 		_portrait_model.queue_free()
-	var d: Dictionary = Npc.LOOKS.get(str(npc.get("role")), Npc.LOOKS["vecina"])
-	_portrait_model = CharacterModel.new(d["look"], {}, d["outfit"])
+	_portrait_model = Npc.make_model(str(npc.get("role")))
 	_portrait_model.auto_idle = true
 	_portrait_model.rotation.y = 0.35
 	_portrait_vp.add_child(_portrait_model)
@@ -1839,6 +1838,8 @@ func _mission_card(id: String) -> Control:
 				str(DB.world_map.get(str(m.get("town", "")), {}).get("name", "")), GS.trust_of(str(m.get("town", ""))), int(m.get("min_trust", 0))]
 		"active":
 			say = "¿Lo tienes ya? " + (("Está en: %s." % str(m["where"])) if m.has("where") else "Te espero aquí.")
+			if str(m.get("type", "")) == "clear":
+				say = "¿Cómo va? Llevas %d de %d infectados en %s." % [int(GS.missions.get(id, {}).get("kills", 0)), int(m.get("kill", 1)), str(m.get("where", ""))]
 		"ready":
 			say = "¡Lo has conseguido! Dámelo y te pagaré lo prometido."
 		"cooldown":
@@ -1875,7 +1876,23 @@ func _mission_card(id: String) -> Control:
 		if str(m.get("type", "")) == "bring":
 			txt += " %d/%d" % [mini(GS.count(str(k)), n), n]
 		row.add_child(_dialog_text(txt))
+	if str(m.get("type", "")) == "clear":
+		row.add_child(_dialog_text("Abatir infectados %d/%d" % [mini(int(GS.missions.get(id, {}).get("kills", 0)), int(m.get("kill", 1))), int(m.get("kill", 1))]))
+	elif str(m.get("type", "")) == "rescue":
+		row.add_child(_dialog_text("Rescatar a %s" % str(m.get("rescue", {}).get("name", ""))))
 	_dialog_info_row(info, "Te pide", row)
+	var gs: Array = m.get("guards", [])
+	if not gs.is_empty():   # escoltas del poblado que van contigo
+		var alive: Array = GS.mission_guards(id).map(func(g): return str(g.get("id", ""))) if GS.missions.get(id, {}).has("guards") else gs.map(func(g): return str(g.get("id", "")))
+		var gr := HBoxContainer.new()
+		gr.add_theme_constant_override("separation", 8)
+		for g in gs:
+			var gl := _dialog_text(str(g.get("name", "")) + ("" if str(g.get("id", "")) in alive else " (caído)"))
+			if not str(g.get("id", "")) in alive:
+				gl.add_theme_color_override("font_color", Color("d9443c"))
+			gr.add_child(gl)
+			gr.add_child(_dialog_icon(str(g.get("weapon", ""))))
+		_dialog_info_row(info, "Te acompañan", gr)
 	if m.has("where"):
 		var wr := HBoxContainer.new()
 		var wl := _dialog_text(str(m["where"]))
@@ -1942,6 +1959,64 @@ func _dialog_text(t: String) -> Label:
 	l.add_theme_font_size_override("font_size", 19)
 	l.add_theme_color_override("font_color", Color("f3ead2"))
 	return l
+
+
+## Lo que te dice alguien que no es un vecino con encargos (superviviente rescatado, patrulla…): retrato, bocadillo
+## y botones [texto, Callable o null]. Cualquier botón cierra la ventana después de hacer lo suyo.
+func open_speech(role: String, who: String, title: String, text: String, buttons: Array) -> void:
+	close_panels()
+	dialog_npc = null
+	if _portrait_model:
+		_portrait_model.queue_free()
+	_portrait_model = Npc.make_model(role)
+	_portrait_model.auto_idle = true
+	_portrait_model.rotation.y = 0.35
+	_portrait_vp.add_child(_portrait_model)
+	_portrait_name.text = who
+	_portrait_trust.text = ""
+	_dialog_title.text = title
+	for c in _dialog_box.get_children():
+		_dialog_box.remove_child(c)
+		c.queue_free()
+	var bubble := PanelContainer.new()
+	var bs := StyleBoxFlat.new()
+	bs.bg_color = Color("efe4c8")
+	bs.set_corner_radius_all(14)
+	bs.set_content_margin_all(16)
+	bubble.add_theme_stylebox_override("panel", bs)
+	var sl := Label.new()
+	sl.name = "Texto"
+	sl.text = "«%s»" % text
+	sl.autowrap_mode = TextServer.AUTOWRAP_WORD
+	sl.custom_minimum_size.x = 570
+	sl.add_theme_font_size_override("font_size", 21)
+	sl.add_theme_color_override("font_color", Color("2b2418"))
+	bubble.add_child(sl)
+	_dialog_box.add_child(bubble)
+	var btns := HBoxContainer.new()
+	btns.alignment = BoxContainer.ALIGNMENT_END
+	btns.add_theme_constant_override("separation", 12)
+	var k := 0
+	for bdef in buttons:
+		var b := Button.new()
+		b.name = "Boton%d" % k
+		b.text = str(bdef[0])
+		b.custom_minimum_size = Vector2(240, 60)
+		if k == buttons.size() - 1:
+			var oks := StyleBoxFlat.new()
+			oks.bg_color = Color("4f7a2e")
+			oks.set_corner_radius_all(8)
+			b.add_theme_stylebox_override("normal", oks)
+		var cb: Variant = bdef[1] if bdef.size() > 1 else null
+		b.pressed.connect(func():
+			_dialog_panel.visible = false
+			if cb is Callable:
+				(cb as Callable).call()
+			refresh_missions())
+		btns.add_child(b)
+		k += 1
+	_dialog_box.add_child(btns)
+	_dialog_panel.visible = true
 
 
 func _mission_pressed(id: String, st: String) -> void:
@@ -2330,8 +2405,25 @@ func mission_steps(id: String) -> Array:
 	var out: Array = []
 	if st == "locked":
 		out.append(["Ganar confianza con %s (necesitas %d, tienes %d)" % [town, int(m.get("min_trust", 0)), GS.trust_of(str(m.get("town", "")))], false])
-	out.append(["Hablar con %s en %s y aceptar el encargo" % [giver, town], accepted])
-	if str(m.get("type", "")) == "fetch":
+	if not m.get("hidden", false):
+		out.append(["Hablar con %s en %s y aceptar el encargo" % [giver, town], accepted])
+	var finished := st == "done" or st == "cooldown"
+	var gs: Array = m.get("guards", [])
+	if not gs.is_empty():
+		var names: Array = gs.map(func(g): return str(g.get("name", "")))
+		var lost := gs.size() - GS.mission_guards(id).size() if GS.missions.has(id) and GS.missions[id].has("guards") else 0
+		out.append(["Ir con %s y que vuelvan con vida%s" % [", ".join(names), (" (han caído %d)" % lost) if lost > 0 else ""], finished and lost == 0])
+	if str(m.get("type", "")) == "clear":
+		var k := int(GS.missions.get(id, {}).get("kills", 0))
+		var n := int(m.get("kill", 1))
+		out.append(["Abatir %d infectados en %s: %d/%d" % [n, str(m.get("where", "")), mini(k, n), n], st == "ready" or finished])
+	elif str(m.get("type", "")) == "rescue":
+		var who := str(m.get("rescue", {}).get("name", ""))
+		out.append(["Ir a: %s" % str(m.get("where", "")), finished])
+		out.append(["Acabar con los infectados que rodean a %s y hablar con él" % who, finished])
+		out.append(["Ir con ellos a %s" % town, finished])
+		return out
+	elif str(m.get("type", "")) == "fetch":
 		var has := GS.count(str(m["item"])) > 0 or st == "done" or st == "cooldown"
 		out.append(["Ir a: %s" % str(m.get("where", "")), has])
 		out.append(["Coger «%s»: está en un bulto con una bengala roja" % DB.item_name(str(m["item"])), has])

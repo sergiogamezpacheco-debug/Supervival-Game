@@ -655,6 +655,7 @@ func _fill_list() -> void:
 			_toggle_row("Construir y fabricar sin materiales", "dev_free_build")
 			_level_row()
 			_trust_row()
+			_trust_row("villamuralla")
 			_log_row()
 			_toggle_row("Mostrar FPS", "show_fps")
 			_option_row("Motor gráfico (al reiniciar)", "renderer", RENDERERS)
@@ -700,14 +701,17 @@ func _level_row() -> void:
 		controls["level%+d" % d] = b
 
 
-## Confianza con La Atalaya (para probar lo que se desbloquea: misiones, comercio, caballos).
-func _trust_row() -> void:
-	var h := _hrow("Confianza con La Atalaya")
-	var val := _lbl(str(GS.trust_of("atalaya")), 26, PAPER)
+## Confianza con los poblados (para probar lo que se desbloquea: puertas, misiones, comercio, caballos).
+## Los controles de La Atalaya se llaman trust_value / trust±n; los de Villamuralla, trust_villamuralla_value…
+func _trust_row(town := "atalaya") -> void:
+	var tname := str(DB.world_map.get(town, {}).get("name", town))
+	var key := "trust" if town == "atalaya" else "trust_" + town
+	var h := _hrow("Confianza con %s" % tname)
+	var val := _lbl(str(GS.trust_of(town)), 26, PAPER)
 	val.custom_minimum_size.x = 64
 	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	val.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	controls["trust_value"] = val
+	controls[key + "_value"] = val
 	for d in [-10, -1, 0, 1, 10]:
 		if d == 0:
 			h.add_child(val)
@@ -715,10 +719,10 @@ func _trust_row() -> void:
 		var b := _btn(("%+d" % d), 21, 62, 46)
 		var dd: int = d
 		b.pressed.connect(func():
-			set_trust("atalaya", GS.trust_of("atalaya") + dd)
-			val.text = str(GS.trust_of("atalaya")))
+			set_trust(town, GS.trust_of(town) + dd)
+			val.text = str(GS.trust_of(town)))
 		h.add_child(b)
-		controls["trust%+d" % d] = b
+		controls[key + "%+d" % d] = b
 
 
 static func set_trust(town: String, n: int) -> void:

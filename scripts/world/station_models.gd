@@ -102,6 +102,8 @@ static func make(kind: String, level: int) -> Node3D:
 		"banco_electronica": _banco_electronica(root)
 		"puesto_mercader": _puesto(root, false)
 		"puesto_armero": _puesto(root, true)
+		"armero_villamuralla": _puesto(root, true, Color("3e4a5c"))
+		"botica_villamuralla": _puesto(root, false, Color("3f8a52"))
 		"caja_suministros": _caja_suministros(root)
 		"baul_madera": _baul(root, false)
 		"cofre_reforzado": _baul(root, true)
@@ -267,8 +269,8 @@ static func _compostadora(r: Node3D) -> void:
 # ------------------------------------------------------------ puestos de La Atalaya
 ## Puesto de mercado: mostrador, toldo de rayas y el comerciante detrás. El del armero lleva
 ## un armero de pared con armas; el del mercader, sacos, cestas y latas.
-static func _puesto(r: Node3D, armero: bool) -> void:
-	var cloth_a := Color("a8432e") if armero else Color("c9a24a")
+static func _puesto(r: Node3D, armero: bool, cloth := Color(0, 0, 0, 0)) -> void:
+	var cloth_a := cloth if cloth.a > 0.0 else (Color("a8432e") if armero else Color("c9a24a"))
 	var cloth_b := Color("e8e0c8")
 	_p(r, _box(Vector3(2.4, 0.95, 0.7)), WOOD, Vector3(0, 0.48, 0))
 	_p(r, _box(Vector3(2.5, 0.07, 0.8)), WOOD_D, Vector3(0, 0.98, 0))

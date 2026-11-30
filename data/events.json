@@ -1,0 +1,107 @@
+{
+  "_doc": "Encuentros al entrar en una zona (world._spawn_events). zones: dónde puede salir; needs: trust_max (solo si la confianza con 'town' no pasa de eso) y map_pieces; allies: supervivientes (Ally) con su modo (flee huye pidiendo ayuda, fight se defiende); zombies: [tipo, cuántos] que van a por ellos; dist: a qué distancia de donde apareces; trust: confianza al salvarlos; talk: lo que te dicen al hablar; mission: misión que te ofrecen al hablar; retry_visits: si mueren (o te vas sin ayudarles), vuelven a salir a la enésima vez que entres en una de sus zonas.",
+  "rescate_atalaya": {
+    "zones": [
+      "arboleda",
+      "pedregal",
+      "bosque"
+    ],
+    "town": "atalaya",
+    "needs": {
+      "trust_max": 0
+    },
+    "allies": [
+      {
+        "id": "nico",
+        "name": "Nico, explorador de La Atalaya",
+        "role": "explorador",
+        "hp": 140,
+        "say": "¡Ayuda! ¡Que alguien me ayude!",
+        "speed": 3.4,
+        "mode": "flee"
+      }
+    ],
+    "zombies": [
+      [
+        "infectado",
+        3
+      ],
+      [
+        "corredora",
+        1
+      ]
+    ],
+    "dist": [
+      22,
+      34
+    ],
+    "trust": 10,
+    "xp": 60,
+    "retry_visits": 3,
+    "saved": "¡Uf! Gracias… ven, que te cuente",
+    "talk": "Me has salvado la vida. Soy Nico, explorador de La Atalaya, el poblado de la empalizada al nordeste, pasado el Pinar del Cuervo. Allí no abren a desconocidos, pero contaré lo que has hecho: ya no te dispararán y tendrás las puertas abiertas."
+  },
+  "patrulla_villamuralla": {
+    "zones": [
+      "bosque",
+      "cantera"
+    ],
+    "town": "villamuralla",
+    "needs": {
+      "trust_max": 0,
+      "map_pieces": 3
+    },
+    "allies": [
+      {
+        "id": "leo",
+        "name": "Leo",
+        "role": "patrulla",
+        "weapon": "fusil_asalto",
+        "hp": 180,
+        "damage": 26,
+        "rate": 0.9,
+        "say": "¡Son demasiados! ¡Ayuda!",
+        "mode": "fight"
+      },
+      {
+        "id": "vera",
+        "name": "Vera",
+        "role": "patrulla_f",
+        "weapon": "rifle_cerrojo",
+        "hp": 150,
+        "damage": 55,
+        "rate": 2.2,
+        "say": "¡Nos rodean!",
+        "mode": "fight"
+      }
+    ],
+    "zombies": [
+      [
+        "soldado",
+        2
+      ],
+      [
+        "infectado",
+        3
+      ],
+      [
+        "blindado",
+        1
+      ],
+      [
+        "corredora",
+        1
+      ]
+    ],
+    "dist": [
+      24,
+      34
+    ],
+    "trust": 0,
+    "xp": 120,
+    "retry_visits": 3,
+    "mission": "rescate_dani",
+    "saved": "¡Despejado! Gracias, habla con nosotros",
+    "talk": "Sin ti no lo contamos. Somos Leo y Vera, de la patrulla de Villamuralla, el pueblo amurallado tras la sierra. Íbamos a por Dani: se quedó atrapado en el refugio de montaña del Paso de la Sierra con infectados alrededor. Ven con nosotros a sacarlo y te llevaremos al pueblo."
+  }
+}

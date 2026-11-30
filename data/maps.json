@@ -690,7 +690,8 @@
           "rot": 1,
           "work": "chop",
           "missions": [
-            "lena_invierno"
+            "lena_invierno",
+            "hierro_empalizada"
           ]
         },
         {
@@ -704,7 +705,8 @@
           "rot": 0,
           "work": "cook",
           "missions": [
-            "carne_olla"
+            "carne_olla",
+            "provisiones_carretera"
           ]
         },
         {
@@ -718,7 +720,8 @@
           "rot": 3,
           "work": "smith",
           "missions": [
-            "herramientas_centinela"
+            "herramientas_centinela",
+            "nido_cantera"
           ]
         },
         {
@@ -742,7 +745,8 @@
             ]
           ],
           "missions": [
-            "radio_pescador"
+            "radio_pescador",
+            "patrulla_pinar"
           ]
         },
         {
@@ -758,7 +762,7 @@
         },
         {
           "id": "granjera2",
-          "name": "Elena",
+          "name": "Nuria",
           "role": "granjera",
           "pos": [
             34,
@@ -803,7 +807,8 @@
           "rot": 1,
           "work": "talk",
           "missions": [
-            "empalizada_lider"
+            "empalizada_lider",
+            "senales_oeste"
           ],
           "y": 2.8
         },
@@ -1439,5 +1444,382 @@
     },
     "unlock": 10,
     "piece": 2
+  },
+  "villamuralla": {
+    "name": "Villamuralla",
+    "size": 120,
+    "seed": 7311,
+    "spawn": [
+      0,
+      52
+    ],
+    "ground": "75764f",
+    "fog": 0.012,
+    "settlement": {
+      "name": "VILLAMURALLA",
+      "style": "hormigon",
+      "rect": [
+        -34,
+        -34,
+        34,
+        30
+      ],
+      "gate": [
+        -3.5,
+        3.5
+      ],
+      "guard_damage": 30,
+      "houses": [
+        [
+          "casa_lider",
+          0,
+          -27,
+          2,
+          "b8b2a4",
+          "5a3a2e"
+        ],
+        [
+          "carcel",
+          -21,
+          -27.5,
+          2,
+          "8f8d86",
+          "4a4f54"
+        ],
+        [
+          "farmacia",
+          21,
+          -28,
+          2,
+          "d8d2c4",
+          "3f6a4a"
+        ],
+        [
+          "armeria",
+          -27,
+          -9,
+          3,
+          "8a6a5a",
+          "3e4448"
+        ],
+        [
+          "casa",
+          27,
+          -12,
+          1,
+          "b5654a",
+          "8a3b2a"
+        ],
+        [
+          "casa",
+          -27,
+          8,
+          3,
+          "c07a5a",
+          "7a3a2a"
+        ],
+        [
+          "p_cocina",
+          27.5,
+          5,
+          1,
+          "b86a50",
+          "8a3b2a"
+        ],
+        [
+          "p_dormitorio",
+          27.5,
+          14,
+          1,
+          "c4865e",
+          "7a3a2a"
+        ],
+        [
+          "p_bano",
+          -27.5,
+          19,
+          3,
+          "b86a50",
+          "8a3b2a"
+        ]
+      ],
+      "fire": [
+        0,
+        -10
+      ],
+      "npcs": [
+        {
+          "id": "alcaldesa",
+          "name": "Irene Valdés, la alcaldesa",
+          "role": "alcaldesa",
+          "pos": [
+            3.4,
+            -26.2
+          ],
+          "rot": 1,
+          "work": "talk",
+          "missions": [
+            "muralla_hormigon"
+          ],
+          "y": 2.8
+        },
+        {
+          "id": "capitan",
+          "name": "Capitán Andrés Moreno",
+          "role": "patrulla",
+          "pos": [
+            5,
+            22
+          ],
+          "rot": 2,
+          "work": "patrol",
+          "path": [
+            [
+              -9,
+              22
+            ],
+            [
+              9,
+              22
+            ]
+          ],
+          "weapon": "fusil_asalto",
+          "missions": [
+            "patrulla_paso"
+          ]
+        },
+        {
+          "id": "boticaria",
+          "name": "Lucía, la boticaria",
+          "role": "boticaria",
+          "pos": [
+            21,
+            -29.6
+          ],
+          "rot": 2,
+          "work": "talk",
+          "missions": [
+            "farmacia_playa"
+          ]
+        },
+        {
+          "id": "armero_vm",
+          "name": "Marcos, el armero",
+          "role": "armero",
+          "pos": [
+            -28.3,
+            -9
+          ],
+          "rot": 3,
+          "work": "smith",
+          "missions": [
+            "municion_muralla",
+            "piezas_armeria"
+          ]
+        },
+        {
+          "id": "carcelero",
+          "name": "Ramón, el carcelero",
+          "role": "carcelero",
+          "pos": [
+            -24.5,
+            -25.8
+          ],
+          "rot": 2,
+          "work": "talk",
+          "missions": [
+            "comida_carcel"
+          ]
+        },
+        {
+          "id": "preso",
+          "name": "Preso",
+          "role": "preso",
+          "pos": [
+            -17.6,
+            -29.4
+          ],
+          "rot": 2,
+          "work": "sit"
+        },
+        {
+          "id": "leo",
+          "name": "Leo, de la patrulla",
+          "role": "patrulla",
+          "pos": [
+            -6,
+            24
+          ],
+          "rot": 2,
+          "work": "idle",
+          "weapon": "fusil_asalto",
+          "missions": [
+            "rescate_dani"
+          ]
+        },
+        {
+          "id": "vera",
+          "name": "Vera, de la patrulla",
+          "role": "patrulla_f",
+          "pos": [
+            6.5,
+            24
+          ],
+          "rot": 2,
+          "work": "idle",
+          "weapon": "rifle_cerrojo"
+        },
+        {
+          "id": "dani",
+          "name": "Dani",
+          "role": "patrulla",
+          "pos": [
+            2,
+            -9
+          ],
+          "rot": 0,
+          "work": "sit"
+        },
+        {
+          "id": "obrero",
+          "name": "Julián, el albañil",
+          "role": "obrero",
+          "pos": [
+            -14,
+            -16
+          ],
+          "rot": 0,
+          "work": "chop"
+        },
+        {
+          "id": "hortelana",
+          "name": "Pilar",
+          "role": "granjera",
+          "pos": [
+            13,
+            -16
+          ],
+          "rot": 0,
+          "work": "farm"
+        },
+        {
+          "id": "aguadora",
+          "name": "Rocío",
+          "role": "vecina",
+          "pos": [
+            -6,
+            -4
+          ],
+          "rot": 0,
+          "work": "carry",
+          "path": [
+            [
+              -6,
+              -4
+            ],
+            [
+              6.5,
+              -4.5
+            ],
+            [
+              0,
+              4
+            ]
+          ]
+        },
+        {
+          "id": "cocinero_vm",
+          "name": "Tomás «el Gordo»",
+          "role": "cocinera_m",
+          "pos": [
+            -3,
+            -12
+          ],
+          "rot": 1,
+          "work": "cook"
+        }
+      ]
+    },
+    "stations": [
+      {
+        "id": "armero_villamuralla",
+        "pos": [
+          -9,
+          13
+        ],
+        "rot": 2
+      },
+      {
+        "id": "botica_villamuralla",
+        "pos": [
+          9,
+          13
+        ],
+        "rot": 2
+      }
+    ],
+    "prefabs": [
+      {
+        "type": "pozo",
+        "pos": [
+          8,
+          -6
+        ],
+        "rot": 0
+      }
+    ],
+    "resources": {
+      "pino": 16,
+      "roca": 12,
+      "veta_hierro": 4,
+      "arbusto": 10,
+      "hierba": 16,
+      "ramas": 10,
+      "piedras": 10
+    },
+    "creatures": [
+      {
+        "type": "infectado",
+        "groups": 4,
+        "size": [
+          1,
+          3
+        ],
+        "min_dist": 16
+      },
+      {
+        "type": "soldado",
+        "groups": 1,
+        "size": [
+          1,
+          2
+        ],
+        "min_dist": 30
+      },
+      {
+        "type": "lobo",
+        "groups": 1,
+        "size": [
+          2,
+          3
+        ],
+        "min_dist": 30
+      },
+      {
+        "type": "ciervo",
+        "groups": 2,
+        "size": [
+          1,
+          2
+        ],
+        "min_dist": 14
+      }
+    ],
+    "night": {
+      "type": "infectado",
+      "count": 0
+    },
+    "unlock": 14,
+    "piece": 3
   }
 }

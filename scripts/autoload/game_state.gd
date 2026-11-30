@@ -41,6 +41,7 @@ var travel_energy := 100.0      # energía de viaje rápido al guardar
 var travel_energy_t := 0.0      # hora (unix) de ese valor: se recarga con el tiempo real
 var route_from := ""            # andando por un camino: de qué zona saliste
 var trust: Dictionary = {}       # confianza con cada poblado (0-100): {"atalaya": 12}
+var events: Dictionary = {}      # encuentros (data/events.json): {id: {"done": bool, "wait": entradas que faltan}}
 var horse: Dictionary = {}       # tu caballo de La Atalaya (vacío si no tienes): ver horse_* más abajo
 var cleared: Dictionary = {}     # zonas limpiadas para siempre: {"centinela": true} (abre el recinto de los supervivientes)
 var missions: Dictionary = {}    # misiones: {id: {"state": "active"|"done", "t": unix de cuando se acabó}}
@@ -48,6 +49,7 @@ var route_loot: Dictionary = {}  # muebles registrados en los caminos: clave -> 
 var dead_until: Dictionary = {}  # mapa -> {criatura: hora (unix) en que vuelve} (grupos con "respawn")
 var train_ready: Dictionary = {} # ejercicio -> hora (unix) en que se puede volver a entrenar
 var testing := false           # los tests no muestran la pantalla de creación
+var test_events := false       # en los tests, los encuentros (supervivientes en apuros) solo salen si se pide
 var pending_drop: Array = []
 var invulnerable := 0.0         # segundos sin recibir golpes (esquivando)
 var forced_hour := -1.0        # >= 0: hora fija (tests y capturas)
@@ -70,7 +72,7 @@ func mission_state(id: String) -> String:
 	var st: Dictionary = missions.get(id, {})
 	match str(st.get("state", "")):
 		"active":
-			return "ready" if mission_has_items(id) else "active"
+			return "ready" if mission_complete(id) else "active"
 		"done":
 			var rep_s := float(m.get("repeat", 0))
 			if rep_s <= 0.0:
@@ -79,11 +81,74 @@ func mission_state(id: String) -> String:
 				return "cooldown"
 	if trust_of(str(m.get("town", ""))) < int(m.get("min_trust", 0)):
 		return "locked"
+	for prev in m.get("after", []):   # misiones que hay que haber hecho antes
+		if str(missions.get(str(prev), {}).get("state", "")) != "done":
+			return "locked"
+	if m.get("hidden", false):         # solo se activa desde un encuentro (no la ofrece nadie)
+		return "locked"
 	return "available"
+
+
+## ¿Está hecho lo que pide? (traer cosas, limpiar una zona o rescatar a alguien)
+func mission_complete(id: String) -> bool:
+	var m: Dictionary = DB.missions.get(id, {})
+	var st: Dictionary = missions.get(id, {})
+	match str(m.get("type", "")):
+		"clear":
+			return int(st.get("kills", 0)) >= int(m.get("kill", 1))
+		"rescue":
+			return bool(st.get("rescued", false))
+	return mission_has_items(id)
+
+
+## Un infectado menos en `map_id`: cuenta para las misiones de limpiar esa zona (o ese camino).
+func mission_kill(map_id: String) -> void:
+	for id in active_missions():
+		var m: Dictionary = DB.missions[id]
+		if str(m.get("type", "")) != "clear":
+			continue
+		var place: Dictionary = m.get("place", {})
+		if str(place.get("map", place.get("route", ""))) != map_id:
+			continue
+		var st: Dictionary = missions[id]
+		st["kills"] = int(st.get("kills", 0)) + 1
+		if int(st["kills"]) == int(m.get("kill", 1)):
+			message.emit("%s: ¡hecho! Vuelve a contarlo" % str(m.get("title", id)))
+			inventory_changed.emit()
+
+
+## Escoltas de una misión: los que siguen vivos.
+func mission_guards(id: String) -> Array:
+	var out: Array = []
+	for g in missions.get(id, {}).get("guards", []):
+		if not bool(g.get("dead", false)):
+			out.append(g)
+	return out
+
+
+func guard_died(id: String, gid: String) -> void:
+	var who := "un escolta"
+	for g in missions.get(id, {}).get("guards", []):
+		if str(g.get("id", "")) == gid:
+			g["dead"] = true
+			who = str(g.get("name", who))
+	message.emit("Ha caído %s: ganarás menos confianza" % who)
+
+
+## Confianza que da al entregarla: menos por cada escolta muerto.
+func mission_trust(id: String) -> int:
+	var m: Dictionary = DB.missions.get(id, {})
+	var dead := 0
+	for g in missions.get(id, {}).get("guards", []):
+		if bool(g.get("dead", false)):
+			dead += 1
+	return int(round(float(m.get("trust", 0)) * maxf(0.2, 1.0 - float(m.get("lose_per_guard", 0.35)) * dead)))
 
 
 func mission_needs(id: String) -> Dictionary:
 	var m: Dictionary = DB.missions.get(id, {})
+	if str(m.get("type", "")) in ["clear", "rescue"]:
+		return {}
 	if str(m.get("type", "")) == "fetch":
 		return {str(m["item"]): 1}
 	return m.get("items", {})
@@ -96,10 +161,23 @@ func mission_has_items(id: String) -> bool:
 func accept_mission(id: String) -> bool:
 	if mission_state(id) != "available":
 		return false
-	missions[id] = {"state": "active"}
+	start_mission(id)
+	return true
+
+
+## La pone en marcha (también desde un encuentro, aunque nadie la ofrezca): con sus escoltas si lleva.
+func start_mission(id: String) -> void:
+	var st := {"state": "active"}
+	var gs: Array = []
+	for g in DB.missions[id].get("guards", []):
+		var cp: Dictionary = (g as Dictionary).duplicate()
+		cp["dead"] = false
+		gs.append(cp)
+	if not gs.is_empty():
+		st["guards"] = gs
+	missions[id] = st
 	message.emit("Misión: %s" % str(DB.missions[id].get("title", id)))
 	inventory_changed.emit()   # el mundo pone el objeto en su sitio y se guarda la partida
-	return true
 
 
 ## Entrega: quita lo pedido, da la recompensa (lo que no quepa va al suelo) y la confianza.
@@ -113,7 +191,10 @@ func deliver_mission(id: String) -> bool:
 		var left := add_item(str(k), int(reward[k]))
 		if left > 0:
 			pending_drop.append(make_item(str(k), left))
-	add_trust(str(m.get("town", "")), int(m.get("trust", 0)))
+	var tr := mission_trust(id)
+	add_trust(str(m.get("town", "")), tr)
+	if tr < int(m.get("trust", 0)):
+		message.emit("Por los escoltas caídos ganas menos confianza (+%d de %d)" % [tr, int(m.get("trust", 0))])
 	missions[id] = {"state": "done", "t": now()}
 	add_xp(int(DB.xp_value("mission", 40)))
 	message.emit("Misión cumplida: %s" % str(m.get("title", id)))
@@ -379,6 +460,7 @@ func new_game() -> void:
 	missions = {}
 	cleared = {}
 	horse = {}
+	events = {}
 	reset_stats()
 	inventory_changed.emit()
 
@@ -1333,6 +1415,7 @@ func to_dict() -> Dictionary:
 		"missions": missions,
 		"cleared": cleared,
 		"horse": horse,
+		"events": events,
 	}
 
 
@@ -1403,6 +1486,7 @@ func from_dict(d: Dictionary) -> void:
 	missions = d.get("missions", {}) if d.get("missions") is Dictionary else {}
 	cleared = d.get("cleared", {}) if d.get("cleared") is Dictionary else {}
 	horse = d.get("horse", {}) if d.get("horse") is Dictionary else {}
+	events = d.get("events", {}) if d.get("events") is Dictionary else {}
 	if not horse.is_empty():
 		var hs: Array = horse.get("slots", [])
 		for k in hs.size():
@@ -1625,3 +1709,34 @@ func horse_take(k: int) -> void:
 	else:
 		hs[k] = null
 	inventory_changed.emit()
+
+
+# ------------------------------------------------------------------ encuentros (data/events.json)
+
+## "ready" si toca que aparezca al entrar en `map_id`, "" si no. Cuenta las entradas que faltan.
+func event_check(id: String, map_id: String) -> bool:
+	var e: Dictionary = DB.events.get(id, {})
+	if e.is_empty() or not map_id in e.get("zones", []):
+		return false
+	var st: Dictionary = events.get(id, {})
+	if bool(st.get("done", false)):
+		return false
+	var need: Dictionary = e.get("needs", {})
+	if need.has("trust_max") and trust_of(str(e.get("town", ""))) > int(need["trust_max"]):
+		return false
+	if map_pieces < int(need.get("map_pieces", 0)):
+		return false
+	if int(st.get("wait", 0)) > 0:
+		st["wait"] = int(st["wait"]) - 1
+		events[id] = st
+		return false
+	return true
+
+
+## Murieron sin que los salvaras: vuelven a aparecer a la tercera vez que entres en una de sus zonas.
+func event_fail(id: String) -> void:
+	events[id] = {"done": false, "wait": int(DB.events.get(id, {}).get("retry_visits", 3)) - 1}
+
+
+func event_done(id: String) -> void:
+	events[id] = {"done": true}

@@ -16,6 +16,9 @@ var _wander_target := Vector3.ZERO
 var _wander_timer := 0.0
 var _visual: Node3D
 var _player: Node3D
+var prey: Node3D = null           # aliado al que va a por él (superviviente en apuros, escolta): grupo "ally"
+var _target: Node3D = null        # a quién persigue ahora: el jugador o un aliado
+var _target_cd := 0.0
 var _model: CharacterModel = null
 var _walk_phase := 0.0
 var _walk_amount := 0.0
@@ -200,8 +203,17 @@ func _physics_process(delta: float) -> void:
 	_special_cd = maxf(_special_cd - delta, 0.0)
 	_throw_cd = maxf(_throw_cd - delta, 0.0)
 
+	# ¿a quién va? al jugador o a un aliado (superviviente, escolta) si lo tiene más cerca o ya iba a por él
+	_target_cd -= delta
+	if _target_cd <= 0.0:
+		_target_cd = 0.3
+		_target = _choose_target()
 	var to_player := Vector3.INF
-	if _player and not GS.dead:
+	if _target != null and is_instance_valid(_target) and _target != _player:
+		to_player = _target.global_position - global_position
+		to_player.y = 0.0
+		aware = true
+	elif _player and not GS.dead:
 		to_player = _player.global_position - global_position
 		to_player.y = 0.0
 	var dist := to_player.length() if to_player != Vector3.INF else INF
@@ -281,9 +293,36 @@ func _physics_process(delta: float) -> void:
 			Infected.pose(_model, _walk_phase, _walk_amount, 1.0 - _attack_t if _attack_t > 0.0 else 0.0, _special_pose())
 
 
+## El jugador, o un aliado: el que tenga como presa mientras el jugador no se le acerque mucho, o
+## el aliado vivo más cercano si está bastante más cerca que el jugador.
+func _choose_target() -> Node3D:
+	if behavior() != "aggressive" and provoked <= 0.0:
+		return _player
+	var pd := INF
+	if _player and not GS.dead:
+		pd = global_position.distance_to(_player.global_position)
+	if prey != null and (not is_instance_valid(prey) or not prey.is_inside_tree() or not prey.alive()):
+		prey = null
+	if prey != null and pd > 4.0:
+		return prey
+	var best: Node3D = _player if pd < INF else null
+	var bd := pd * 0.8
+	for a in get_tree().get_nodes_in_group("ally"):
+		if not a.alive():
+			continue
+		var d := global_position.distance_to(a.global_position)
+		if d < bd and d < stat("aggro_range", 9.0) * 1.3:
+			bd = d
+			best = a
+	return best
+
+
 func _attack(mult := 1.0) -> void:
 	_attack_cd = stat("attack_interval", 1.2)
 	_attack_t = 1.0
+	if _target != null and is_instance_valid(_target) and _target != _player and _target.has_method("take_hit"):
+		_target.take_hit(stat("attack_damage", 8) * mult, self)
+		return
 	if GS.invulnerable > 0.0:    # lo has esquivado
 		return
 	GS.hit(stat("attack_damage", 8) * mult)
