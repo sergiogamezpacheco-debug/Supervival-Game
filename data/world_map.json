@@ -128,5 +128,15 @@
     "piece": 3,
     "level": "radiactiva",
     "desc": "Origen de las mutaciones. Radiación y mutantes que solo caen en grupo."
+  },
+  "desguace": {
+    "name": "El Desguace",
+    "pos": [
+      0.075,
+      0.47
+    ],
+    "piece": 3,
+    "level": "roja",
+    "desc": "El pueblo de los Chatarreros: muralla de coches aplastados, torres con vigías armados, jaulas con presos y la nave del Desguazador. Aquí no se habla: se dispara."
   }
 }

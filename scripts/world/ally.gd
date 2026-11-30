@@ -171,6 +171,11 @@ func _physics_process(delta: float) -> void:
 		"wait":
 			if _shout_cd <= -2.0 and threat:
 				say(str(info.get("say", "¡Socorro!")), 2.0)
+		"follow" when str(info.get("weapon", "")) == "":   # sin arma (a quien escoltas): solo te sigue
+			if _player:
+				move = _follow_move()
+			if threat and _shout_cd <= -3.0:
+				say(str(info.get("say", "¡Cuidado!")), 1.6)
 		"fight", "follow":
 			if threat and _fight(threat, delta):
 				move = Vector3.ZERO

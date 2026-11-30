@@ -775,7 +775,7 @@
     "type": "map_piece",
     "piece": 3,
     "stack": 1,
-    "desc": "Se cose a tu mapa: la sierra del oeste con Villamuralla, la costa, la vía del tren y la central.",
+    "desc": "El mapa del coche de mando de los Chatarreros. Se cose a tu mapa: la sierra del oeste con Villamuralla y El Desguace, la costa, la vía del tren y la central.",
     "weight": 0.01
   },
   "caja_suministros": {
@@ -1261,5 +1261,12 @@
     "stack": 500,
     "desc": "Ficha de latón troquelada con la muralla del pueblo. Es la moneda de Villamuralla: se gana vendiendo y con sus misiones, y con ella se compra en sus puestos.",
     "weight": 0.001
+  },
+  "planos_chatarreros": {
+    "name": "Planos de los Chatarreros",
+    "type": "quest",
+    "stack": 1,
+    "desc": "Los planos de los próximos ataques del Desguazador. Llévaselos a Elena, en La Atalaya.",
+    "weight": 0.4
   }
 }

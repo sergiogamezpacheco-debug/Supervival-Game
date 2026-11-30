@@ -471,6 +471,13 @@ const LAYOUTS := {
 		"furniture": [["aparador", 4.62, -2.4, 90], ["botiquin_pared", -4.72, -1.2, -90]],
 		"props": [["barrotes", -3.35, 0.0, 0], ["barrotes", 0.0, 0.0, 0], ["barrotes", 3.35, 0.0, 0],
 			["litera", -3.35, 3.0, 0], ["litera", 0.0, 3.0, 0], ["litera", 3.35, 3.0, 0], ["mesa", 2.2, -0.9, 0]]},
+	# El Desguace: nave del jefe de los Chatarreros (16 x 10): almacén con el trono de neumáticos y su despacho al fondo
+	"nave_jefe": {"size": [16.0, 10.0], "door": [-1.4, 1.4],
+		"walls": [[3.0, 1.0, 3.0, 5.0, [2.2, 3.4]], [3.0, 1.0, 8.0, 1.0, []]],
+		"floor": [["5a5650", -8.0, -5.0, 8.0, 5.0], ["6e4b2e", 3.0, 1.0, 8.0, 5.0]],
+		"furniture": [["caja_militar", -7.2, 4.2, 0], ["armero_militar", -7.62, 0.5, -90], ["cajas_almacen", -4.8, 4.3, 0],
+			["mesa_mando", 5.6, 4.3, 0], ["taquilla_militar", 7.6, 2.4, 90]],
+		"props": [["trono", -1.2, 3.3, 0], ["armero_fusiles", 0.8, 4.85, 0], ["mesa", -4.5, -1.5, 0], ["banco", -4.5, -2.3, 0]]},
 	# farmacia (8 x 6): mostrador, estanterías detrás y la cruz verde en la fachada
 	"farmacia": {"door": [-0.6, 0.6], "walls": [],
 		"floor": [["d8d4c8", -4.0, -3.0, 4.0, 3.0]],
@@ -760,6 +767,7 @@ const PROP_SOLID := {
 	"cubos": [Vector3(0.8, 0.5, 0.5), Vector3(0, 0.25, 0)],
 	"lena": [Vector3(1.4, 0.7, 0.7), Vector3(0, 0.35, 0)],
 	"barrotes": [Vector3(3.3, 2.5, 0.14), Vector3(0, 1.25, 0)],
+	"trono": [Vector3(1.6, 1.0, 1.4), Vector3(0, 0.5, 0)],
 	"mostrador": [Vector3(4.8, 1.0, 0.6), Vector3(0, 0.5, 0)],
 	"armero_fusiles": [Vector3(1.8, 1.9, 0.3), Vector3(0, 0.95, -0.05)],
 }
@@ -853,6 +861,12 @@ static func prop(c: Node3D, kind: String, pos: Vector3, rot: float) -> void:
 			for k in 16:
 				n.add_child(Builder.part(Builder.cyl(0.025, 0.025, 2.4), iron, Vector3(-1.55 + k * 0.207, 1.25, 0)))
 			_box(n, Vector3(0.1, 0.18, 0.14), Vector3(0.35, 1.05, -0.05), Color("8a7a3a"))   # cerradura
+		"trono":   # el trono del jefe: asiento de coche sobre una pila de neumáticos
+			for k in 3:
+				n.add_child(Builder.part(Builder.cyl(0.7, 0.7, 0.28), Color("1e1e1e"), Vector3(0, 0.14 + k * 0.28, 0)))
+			_box(n, Vector3(0.9, 0.2, 0.8), Vector3(0, 0.95, 0), Color("8c1c12"))
+			_box(n, Vector3(0.9, 1.1, 0.2), Vector3(0, 1.5, 0.35), Color("8c1c12"))
+			_box(n, Vector3(0.95, 0.08, 0.25), Vector3(0, 2.08, 0.35), Color("c9a648"))
 		"mostrador":  # mostrador de farmacia con tapa clara
 			_box(n, Vector3(4.8, 0.95, 0.55), Vector3(0, 0.48, 0), Color("6a8a7a"))
 			_box(n, Vector3(4.9, 0.06, 0.65), Vector3(0, 0.98, 0), Color("e6e2d6"))

@@ -466,6 +466,8 @@ static func creature_mesh(kind: String) -> Node3D:
 static func container_mesh(id: String) -> Node3D:
 	var root := Node3D.new()
 	match id:
+		"restos_blindado":   # restos del coche blindado de los Chatarreros (se registran)
+			root.add_child(VehicleModels.armored_car(true, false))
 		"baul_atalaya":
 			StationModels._baul(root, false)   # el mismo baúl de madera que se fabrica
 		"mision":

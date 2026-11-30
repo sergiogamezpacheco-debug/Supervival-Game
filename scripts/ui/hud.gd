@@ -1836,8 +1836,22 @@ func _mission_card(id: String) -> Control:
 		"locked":
 			say = "Aún no te conozco lo bastante. Ayuda a la gente de %s y luego hablamos. (Confianza %d de %d)" % [
 				str(DB.world_map.get(str(m.get("town", "")), {}).get("name", "")), GS.trust_of(str(m.get("town", ""))), int(m.get("min_trust", 0))]
+			if GS.trust_of(str(m.get("town", ""))) >= int(m.get("min_trust", 0)):
+				if GS.map_pieces < int(m.get("piece", 0)):
+					say = "Para esto necesitas el mapa de esa tierra (trozo %s). Cuando lo tengas, vuelve." % ["I", "II", "III"][clampi(int(m.get("piece", 1)) - 1, 0, 2)]
+				else:
+					say = "Antes tengo otra cosa que pedirte, o habla con otros vecinos. Esto vendrá después."
 		"active":
 			say = "¿Lo tienes ya? " + (("Está en: %s." % str(m["where"])) if m.has("where") else "Te espero aquí.")
+			match str(m.get("type", "")):
+				"defend":
+					say = "¡Están al llegar! Prepárate en %s." % str(m.get("where", ""))
+				"explore":
+					say = "Ve a %s: busca la columna de humo y cuidado con las emboscadas." % str(m.get("where", ""))
+				"escort":
+					say = "Vamos a %s. Tú abre camino, que yo te sigo." % str(m.get("where", ""))
+				"rescue":
+					say = "Date prisa, por favor: %s." % str(m.get("where", ""))
 			if str(m.get("type", "")) == "clear":
 				say = "¿Cómo va? Llevas %d de %d infectados en %s." % [int(GS.missions.get(id, {}).get("kills", 0)), int(m.get("kill", 1)), str(m.get("where", ""))]
 		"ready":
@@ -1877,7 +1891,14 @@ func _mission_card(id: String) -> Control:
 			txt += " %d/%d" % [mini(GS.count(str(k)), n), n]
 		row.add_child(_dialog_text(txt))
 	if str(m.get("type", "")) == "clear":
-		row.add_child(_dialog_text("Abatir infectados %d/%d" % [mini(int(GS.missions.get(id, {}).get("kills", 0)), int(m.get("kill", 1))), int(m.get("kill", 1))]))
+		var what := "Abatir infectados" if not m.has("kill_kind") else ("Cazar jabalíes" if str(m["kill_kind"]) == "jabali" else "Acabar con %s" % str(DB.creature(str(m["kill_kind"])).get("name", "")))
+		row.add_child(_dialog_text("%s %d/%d" % [what, mini(int(GS.missions.get(id, {}).get("kills", 0)), int(m.get("kill", 1))), int(m.get("kill", 1))]))
+	elif str(m.get("type", "")) == "defend":
+		row.add_child(_dialog_text("Defender %s" % str(m.get("where", ""))))
+	elif str(m.get("type", "")) == "explore":
+		row.add_child(_dialog_text("Explorar y salir vivo"))
+	elif str(m.get("type", "")) == "escort":
+		row.add_child(_dialog_text("Escoltar hasta %s" % str(m.get("where", ""))))
 	elif str(m.get("type", "")) == "rescue":
 		row.add_child(_dialog_text("Rescatar a %s" % str(m.get("rescue", {}).get("name", ""))))
 	_dialog_info_row(info, "Te pide", row)
@@ -2419,9 +2440,39 @@ func mission_steps(id: String) -> Array:
 		out.append(["Abatir %d infectados en %s: %d/%d" % [n, str(m.get("where", "")), mini(k, n), n], st == "ready" or finished])
 	elif str(m.get("type", "")) == "rescue":
 		var who := str(m.get("rescue", {}).get("name", ""))
-		out.append(["Ir a: %s" % str(m.get("where", "")), finished])
-		out.append(["Acabar con los infectados que rodean a %s y hablar con él" % who, finished])
+		var stt: Dictionary = GS.missions.get(id, {})
+		var saved := finished or bool(stt.get("rescued", false))
+		if m.get("trail", false):
+			out.append(["Seguir el rastro de sangre en %s" % str(m.get("where", "")).split(" (")[0], saved])
+		else:
+			out.append(["Ir a: %s" % str(m.get("where", "")), saved])
+		out.append(["Acabar con los que rodean a %s y hablar con él" % who, saved])
+		if m.get("bring_home", false):
+			var home := str(DB.world_map.get(str(m.get("home", m.get("town", ""))), {}).get("name", town))
+			out.append(["Llevarle con vida a %s%s" % [home, " (o dejarle ir)" if m.has("reward_free") else ""], finished])
+			return out
 		out.append(["Ir con ellos a %s" % town, finished])
+		return out
+	elif str(m.get("type", "")) == "defend":
+		var won := finished or bool(GS.missions.get(id, {}).get("won", false))
+		out.append(["Estar en %s cuando lleguen" % str(m.get("where", "")), won])
+		var cars := 0
+		for w in m.get("siege", {}).get("waves", []):
+			cars += (w.get("cars", []) as Array).size()
+		if cars > 0:
+			out.append(["Destruir los %d coches blindados (las flechas no les hacen nada; el fuego sí)" % cars, won])
+			out.append(["Registrar el coche de mando (banderín rojo): lleva el mapa", GS.map_pieces >= 3])
+		out.append(["Acabar con todos los atacantes", won])
+	elif str(m.get("type", "")) == "explore":
+		var ex := finished or bool(GS.missions.get(id, {}).get("explored", false))
+		out.append(["Ir a: %s (columna de humo)" % str(m.get("where", "")), ex])
+		out.append(["Salir vivo de la emboscada", ex])
+	elif str(m.get("type", "")) == "escort":
+		var vip := ""
+		for gg in m.get("guards", []):
+			if gg.get("vip", false):
+				vip = str(gg.get("name", ""))
+		out.append(["Llevar a %s hasta %s sin que muera" % [vip, str(m.get("where", ""))], finished])
 		return out
 	elif str(m.get("type", "")) == "fetch":
 		var has := GS.count(str(m["item"])) > 0 or st == "done" or st == "cooldown"

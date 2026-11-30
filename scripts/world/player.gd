@@ -396,7 +396,7 @@ func action_info() -> Dictionary:
 			return {"icon": "hacha_piedra" if need == "axe" else "pico_piedra", "item": null, "ui": false, "missing": true}
 		return {"icon": "mano", "item": null, "ui": true}
 	elif t != null and is_instance_valid(t) and not t.is_in_group("creature"):
-		return {"icon": "mano", "item": null, "ui": true}
+		return {"icon": t.action_icon() if t.has_method("action_icon") else "mano", "item": null, "ui": true}
 	if GS.hand != null:
 		return {"icon": str(GS.hand["id"]), "item": GS.hand, "ui": false}
 	return {"icon": "puno", "item": null, "ui": true}

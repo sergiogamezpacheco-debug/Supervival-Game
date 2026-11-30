@@ -60,6 +60,7 @@ func _ready() -> void:
 	await test_caballo()
 	print("== Poblados cerrados, encuentros, escoltas y Villamuralla")
 	await test_encuentros()
+	await test_chatarreros()
 	print("== Parte II: Base Centinela")
 	await test_centinela()
 	print("== Parte II: Marismas del Guadal")
@@ -4003,9 +4004,26 @@ func test_encuentros() -> void:
 	await _pframes(3)
 	check(GS.health < 100.0 and said.any(func(t): return "disparan" in t), "si sigues acercándote te disparan (%.0f)" % GS.health)
 	GS.health = 100.0
+	check(not gate.can_interact(), "sin confianza no hay botón para abrir")
 	GS.trust["atalaya"] = 3
+	w.player.global_position = gate.center + Vector3(0, 0, 3)
+	w.player.reset_physics_interpolation()
 	await _pframes(3)
-	check(gate.is_open, "con algo de confianza abren las puertas")
+	check(not gate.is_open and GS.health == 100.0, "con confianza ya no disparan, pero la puerta sigue cerrada")
+	check(w.find_target() == gate and gate.action_label() == "Abrir puerta" and w.player.action_info()["icon"] == "puerta_abrir",
+		"al acercarte sale el botón de abrir la puerta")
+	gate.interact(w.player)
+	await _pframes(80)
+	check(gate.is_open and gate._shape.disabled and gate.action_label() == "Cerrar puerta", "se abre y el botón pasa a cerrar")
+	gate.interact(w.player)
+	await _pframes(80)
+	check(not gate.is_open, "y se cierra")
+	gate.interact(w.player)
+	await _pframes(80)
+	w.player.global_position = gate.center + Vector3(0, 0, 25)
+	w.player.reset_physics_interpolation()
+	await _pframes(3)
+	check(not gate.is_open, "si te alejas con ella abierta, se cierra sola")
 	# --- encuentro: Nico pidiendo ayuda en La Arboleda
 	GS.trust = {}
 	GS.events = {}
@@ -4085,7 +4103,8 @@ func test_encuentros() -> void:
 	check(GS.accept_mission("senales_oeste") and GS.missions["senales_oeste"]["guards"].size() == 3, "Elena te manda al oeste con tres guardias")
 	GS.add_item("diario_explorador", 1)
 	GS.deliver_mission("senales_oeste")
-	check(GS.map_pieces == 3 and DB.map_piece("villamuralla") == 3, "el diario te da el trozo III del mapa (Villamuralla)")
+	check(GS.map_pieces == 2 and GS.mission_state("asedio_chatarreros") == "available", "el diario no da el mapa: anuncia el asedio de los Chatarreros")
+	GS.map_pieces = 3
 	check(not DB.recipes.any(func(r): return r["id"] == "comprar_mapa_costa"), "el mapa ya no se compra")
 	# --- Villamuralla: muro de hormigón, tiradores con fusil, cárcel, farmacia, armería y puestos
 	GS.trust = {}
@@ -4145,3 +4164,206 @@ func test_encuentros() -> void:
 	for i in GS.slots.size():
 		GS.slots[i] = keep_slots[i] if i < keep_slots.size() else null
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+
+
+func _creatures_of(kind: String) -> Array:
+	return get_tree().get_nodes_in_group("creature").filter(func(c): return c.kind == kind and float(c.hp) > 0.0)
+
+
+func _kill_tagged(tag: String) -> void:
+	for c in get_tree().get_nodes_in_group("creature"):
+		if str(c.get_meta("event", "")) == tag and float(c.hp) > 0.0:
+			c.take_damage(99999.0)
+	await _pframes(2)
+
+
+## El asedio de los Chatarreros (coches blindados, el mapa III), su pueblo, tiradores, exploraciones y escoltas.
+func test_chatarreros() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	var keep_slots := GS.slots.duplicate(true)
+	for i in GS.slots.size():
+		GS.slots[i] = null
+	GS.missions = {}
+	GS.events = {"rescate_atalaya": {"done": true}}
+	GS.map_pieces = 2
+	GS.trust = {"atalaya": 40}
+	GS.missions["senales_oeste"] = {"state": "done", "t": GS.now()}
+	# --- el asedio
+	check(GS.accept_mission("asedio_chatarreros"), "Elena te pide defender La Atalaya")
+	var w := await _reload_zone(null, "atalaya")
+	check(w._siege_running() and w._siege["phase"] == "wait", "al llegar empieza la cuenta atrás del asedio")
+	w._update_siege(20.0)
+	w._update_siege(1.0)
+	var cars := get_tree().get_nodes_in_group("vehicle")
+	check(cars.size() == 2 and cars.filter(func(c): return c.carries_map).size() == 1, "llegan dos coches blindados; uno lleva el mapa")
+	var mcar: Node3D = cars.filter(func(c): return c.carries_map)[0]
+	var ocar: Node3D = cars.filter(func(c): return not c.carries_map)[0]
+	var p0: Vector3 = mcar.global_position
+	await _frames(30)
+	check(mcar.global_position.distance_to(p0) > 1.0, "los coches avanzan hacia la puerta")
+	for c in cars:
+		c.global_position = c.goal + Vector3(0, 0, 0.3)
+	await _frames(4)
+	check(cars.all(func(c): return c.arrived) and _creatures_of("chatarrero").size() >= 3, "al llegar baja su tripulación (%d)" % _creatures_of("chatarrero").size())
+	w.player.global_position = Vector3(0, 0, -20)
+	w.player.reset_physics_interpolation()
+	var tgt: Node3D = mcar._pick_target()
+	check(tgt != null and tgt.is_in_group("archer"), "con el jugador lejos, la torreta dispara a los vigías")
+	var archers0 := get_tree().get_nodes_in_group("archer").size()
+	tgt.take_hit(9999.0)
+	check(get_tree().get_nodes_in_group("archer").size() == archers0 - 1 and int(w._siege["lost"]) == 1, "un vigía cae de la torre")
+	check(not get_tree().get_nodes_in_group("archer").any(func(a): return a._archer_target_ok(mcar)), "los arqueros no gastan flechas en los coches")
+	var hp0: float = mcar.hp
+	mcar.hit_by_shot(100.0, mcar.global_position + (-mcar._visual.global_basis.z) * 5.0)
+	var front: float = hp0 - mcar.hp
+	hp0 = mcar.hp
+	mcar.hit_by_shot(100.0, mcar.global_position + mcar._visual.global_basis.z * 5.0)
+	check(front < hp0 - mcar.hp, "de frente las chapas paran parte del daño (%.0f / %.0f)" % [front, hp0 - mcar.hp])
+	mcar.take_damage(99999.0)
+	await _pframes(3)
+	var wreck: Array = get_tree().get_nodes_in_group("container").filter(func(c): return c.id == "restos_blindado")
+	check(wreck.size() == 1 and wreck[0].storage[0] != null and wreck[0].storage[0]["id"] == "trozo_mapa_3", "destruido, sus restos llevan el trozo III del mapa")
+	check(GS.missions["asedio_chatarreros"].has("wreck"), "se recuerda dónde quedaron los restos")
+	ocar.take_damage(99999.0)
+	await _kill_tagged("siege")
+	w._update_siege(40.0)
+	w._update_siege(1.0)
+	await _kill_tagged("siege")
+	w._update_siege(1.0)
+	check(not w._siege_running() and GS.mission_state("asedio_chatarreros") == "ready", "sin atacantes en pie, el asedio está ganado")
+	# te vas sin registrarlo: los restos siguen ahí
+	w = await _reload_zone(w, "atalaya")
+	wreck = get_tree().get_nodes_in_group("container").filter(func(c): return c.id == "restos_blindado")
+	check(wreck.size() == 1 and wreck[0].storage[0]["id"] == "trozo_mapa_3" and not w._siege_running(), "al volver, los restos del coche de mando siguen con el mapa")
+	wreck[0].chest_to_bag(0)
+	check(GS.map_pieces == 3 and DB.map_piece("desguace") == 3, "al registrarlo se cose el trozo III (El Desguace, Villamuralla…)")
+	var t0 := GS.trust_of("atalaya")
+	GS.deliver_mission("asedio_chatarreros")
+	check(GS.trust_of("atalaya") == t0 + 17, "con un vigía caído ganas algo menos de confianza (+%d)" % (GS.trust_of("atalaya") - t0))
+	# --- tiradores: aciertan a veces y no disparan a través de las paredes
+	var shooter: Node3D = w._spawn_event_zombie("chatarrero_tirador", w.player.global_position + Vector3(0, 0, 6), "prueba")
+	shooter.hp = 100000.0   # que no lo tumben los arqueros de las torres mientras se prueba
+	await _frames(2)
+	GS.health = 100.0
+	for k in 25:
+		if GS.health < 50.0:
+			break
+		shooter.fire_at(w.player)
+	check(GS.health < 100.0 and GS.health > 0.0, "el Chatarrero con pistola dispara y acierta a veces (%.0f)" % GS.health)
+	GS.health = 100.0
+	shooter.global_position = Vector3(0, 0, 24)
+	w.player.global_position = Vector3(0, 0, 10)
+	await _frames(2)
+	check(not shooter.has_line_to(w.player), "la empalizada tapa los disparos")
+	shooter.take_damage(9999.0)
+	# --- la horda (oleadas de infectados)
+	GS.missions["patrulla_pinar"] = {"state": "done", "t": GS.now()}
+	check(GS.accept_mission("horda_empalizada"), "el cabo Ruiz avisa de la horda")
+	w._on_missions_changed()
+	w._update_siege(11.0)
+	w._update_siege(1.0)
+	check(get_tree().get_nodes_in_group("creature").filter(func(c): return str(c.get_meta("event", "")) == "siege" and float(c.hp) > 0.0).size() == 11, "primera oleada: 11 infectados")
+	w._leave_encounters()
+	GS.missions.erase("horda_empalizada")
+	# --- escolta: Pablo a las Marismas; Inés, si muere, la misión fracasa
+	check(GS.accept_mission("caravana_marismas"), "Pablo quiere ir a las Marismas")
+	w = await _reload_zone(w, "atalaya")
+	check(_npc("aguador") == null and _allies("mission").any(func(a): return a.info.get("id") == "pablo"), "Pablo va contigo (no está en el poblado)")
+	t0 = GS.trust_of("atalaya")
+	w = await _reload_zone(w, "marismas")
+	check(GS.mission_state("caravana_marismas") == "done" and GS.trust_of("atalaya") == t0 + 8, "al llegar con él a las Marismas, misión cumplida")
+	GS.missions["medicinas_gasolinera"] = {"state": "done", "t": GS.now()}
+	check(GS.accept_mission("escolta_ines"), "Inés quiere ir a la Base Centinela")
+	w._on_missions_changed()
+	var ines: Array = _allies("mission").filter(func(a): return a.info.get("id") == "ines_vip")
+	check(ines.size() == 1, "la doctora te sigue")
+	ines[0].take_hit(9999.0)
+	check(GS.mission_state("escolta_ines") == "available", "si muere, la misión fracasa y se puede repetir")
+	# --- vecino desaparecido: rastro de sangre, lobos y llevarle a casa
+	check(GS.accept_mission("vecino_desaparecido"), "Rosa busca a su nieto")
+	w = await _reload_zone(w, "bosque")
+	var martin := _allies("rescue_of")
+	check(w.get_node_or_null("Rastro") != null and w.get_node("Rastro").get_child_count() > 5 and martin.size() == 1, "hay un rastro de sangre hasta Martín")
+	w.player.global_position = martin[0].global_position + Vector3(0, 0, 8)
+	w.player.reset_physics_interpolation()
+	w._update_encounters()
+	await _kill_tagged("rescate")
+	w._update_encounters()
+	martin[0].interact(w.player)
+	w.hud._dialog_box.find_child("Boton0", true, false).pressed.emit()
+	check(martin[0].mode == "follow" and GS.mission_guards("vecino_desaparecido").size() == 1, "te sigue a casa")
+	w = await _reload_zone(w, "atalaya")
+	check(GS.mission_state("vecino_desaparecido") == "done", "al llegar a La Atalaya con él, Rosa te lo agradece")
+	# --- cazar jabalíes y el jefe de los Chatarreros: solo cuentan los de su tipo
+	check(GS.accept_mission("caceria_jabalies"), "Lucas pide jabalíes")
+	GS.mission_kill("refugio", "infectado")
+	for k in 3:
+		GS.mission_kill("refugio", "jabali")
+	check(GS.mission_state("caceria_jabalies") == "ready", "3 jabalíes (los infectados no cuentan)")
+	# --- exploración con emboscada en la Carretera del Desguace
+	check(GS.accept_mission("ojos_desguace"), "Elena te manda a mirar el Desguace")
+	w = await _reload_zone(w, "r_centinela_desguace", "centinela")
+	check(not w._ambush.is_empty() and w.get_node_or_null("Exploracion") != null, "una columna de humo marca el sitio")
+	w.player.global_position = w._ambush["pos"] + Vector3(0, 0, 3)
+	w.player.reset_physics_interpolation()
+	w._update_ambush()
+	check(w._ambush["triggered"] and w._alive_list(w._ambush["enemies"]).size() == 5, "al llegar, emboscada de 5 Chatarreros")
+	await _kill_tagged("ambush")
+	w._update_ambush()
+	check(GS.mission_state("ojos_desguace") == "ready", "sin emboscados, zona explorada")
+	# --- el preso fugado: dejarle ir
+	GS.trust["villamuralla"] = 20
+	check(GS.accept_mission("preso_fugado"), "el carcelero busca al preso")
+	w = await _reload_zone(w, "r_centinela_desguace", "centinela")
+	var preso := _allies("rescue_of")
+	check(preso.size() == 1, "el preso está en la carretera, perseguido")
+	w.player.global_position = preso[0].global_position + Vector3(0, 0, 6)
+	w.player.reset_physics_interpolation()
+	w._update_encounters()
+	await _kill_tagged("rescate")
+	w._update_encounters()
+	preso[0].interact(w.player)
+	var tv := GS.trust_of("villamuralla")
+	w.hud._dialog_box.find_child("Boton0", true, false).pressed.emit()
+	check(GS.mission_state("preso_fugado") == "done" and GS.count("bala_fusil") >= 15 and GS.trust_of("villamuralla") == tv + 2, "dejarle ir: lo que lleva y poca confianza")
+	w = await _reload_zone(w, "villamuralla")
+	check(_npc("preso") == null, "el preso ya no está en la cárcel")
+	# --- El Desguace
+	w = await _reload_zone(w, "desguace")
+	check(w.get_node_or_null("Muralla") != null and w.get_node_or_null("Desguace") != null, "El Desguace tiene muralla de coches y chapas")
+	var vig := _creatures_of("chatarrero_vigia")
+	check(vig.size() == 8 and vig.all(func(c): return c.data.get("static", false)), "un vigía por cada una de sus 8 torres (%d)" % vig.size())
+	var towers: Array = DB.maps["desguace"]["raider_town"]["towers"]
+	for k in vig.size():   # _new_world aparta a todas las criaturas: se vuelven a subir
+		vig[k].global_position = Vector3(float(towers[k][0]), 5.1, float(towers[k][1]))
+	await _frames(20)
+	check(vig.all(func(c): return c.global_position.y > 4.5), "y no se bajan")
+	check(_creatures_of("jefe_chatarrero").size() == 1 and _creatures_of("chatarrero").size() >= 10, "está el Desguazador y muchos Chatarreros")
+	check(get_tree().get_nodes_in_group("container").any(func(c): return c.id == "caja_militar"), "la nave del jefe tiene botín")
+	check(GS.accept_mission("golpe_desguace") == false, "el golpe al Desguace pide antes la gasolinera")
+	GS.missions["gasolinera_tomada"] = {"state": "done", "t": GS.now()}
+	GS.trust["villamuralla"] = 45
+	check(GS.accept_mission("golpe_desguace"), "la alcaldesa te manda a por el Desguazador")
+	_creatures_of("jefe_chatarrero")[0].take_damage(99999.0)
+	await _pframes(2)
+	check(GS.mission_state("golpe_desguace") == "ready", "abatido el jefe, misión lista")
+	w.queue_free()
+	await _frames(3)
+	GS.missions = {}
+	GS.trust = {}
+	GS.events = {}
+	GS.map_pieces = 3
+	for i in GS.slots.size():
+		GS.slots[i] = keep_slots[i] if i < keep_slots.size() else null
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+
+
+
+
+
+
+
+
+
+

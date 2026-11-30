@@ -1,5 +1,5 @@
 {
-  "_doc": "Misiones de los poblados. type fetch: recoger 'item' en 'place' (route+poi+offset o map+pos) y traerlo; type bring: entregar 'items' de la mochila; type clear: abatir 'kill' infectados en 'place' (map o route); type rescue: salvar a alguien en 'place' (lo pone world.gd según 'rescue'). reward: objetos (monedas incluidas); trust: confianza ganada; min_trust: la que hace falta; after: misiones que hay que haber cumplido antes; hidden: no la ofrece nadie (sale de un encuentro, data/events.json); guards: escoltas del poblado que van contigo (si muere uno ganas menos confianza: lose_per_guard, 0,35 por defecto); repeat: segundos hasta poder repetirla (0 = una vez). map_pos: dónde se marca en el mapa en papel (0-1 del mapa entero, como world_map.json).",
+  "_doc": "Misiones de los poblados. type fetch: recoger 'item' en 'place' (route+poi+offset o map+pos) y traerlo; type bring: entregar 'items' de la mochila; type clear: abatir 'kill' infectados en 'place' (map o route); type rescue: salvar a alguien en 'place' (lo pone world.gd según 'rescue'; con 'bring_home' hay que llevarle a 'home'; con 'reward_free' se le puede dejar ir); type defend: asedio en 'place.map' ('siege': delay, waves con spawn/from/cars); type explore: llegar al sitio y salir de la emboscada ('ambush'); type escort: llegar a 'place.map' con el escolta 'vip' vivo (si muere, fracasa). kill_kind: solo cuentan esos. auto: se entrega sola al cumplirse. piece: hace falta ese trozo de mapa. reward: objetos (monedas incluidas); trust: confianza ganada; min_trust: la que hace falta; after: misiones que hay que haber cumplido antes; hidden: no la ofrece nadie (sale de un encuentro, data/events.json); guards: escoltas del poblado que van contigo (si muere uno ganas menos confianza: lose_per_guard, 0,35 por defecto); repeat: segundos hasta poder repetirla (0 = una vez). map_pos: dónde se marca en el mapa en papel (0-1 del mapa entero, como world_map.json).",
   "medicinas_gasolinera": {
     "giver": "ines",
     "town": "atalaya",
@@ -342,7 +342,7 @@
     "town": "atalaya",
     "type": "fetch",
     "title": "Señales del oeste",
-    "text": "Hace un mes mandé a un explorador al oeste. Nunca volvió, pero su diario debería estar en el barracón oeste de la Base Centinela. Ve con mis tres mejores guardias. Si es lo que creo, ahí está el camino a Villamuralla.",
+    "text": "Hace un mes mandé a un explorador al oeste. Nunca volvió, pero su diario debería estar en el barracón oeste de la Base Centinela. Ve con mis tres mejores guardias: quiero saber qué encontró.",
     "item": "diario_explorador",
     "place": {
       "map": "centinela",
@@ -388,8 +388,8 @@
       "nido_cantera"
     ],
     "reward": {
-      "trozo_mapa_3": 1,
-      "vale_atalaya": 40
+      "vale_atalaya": 40,
+      "flecha": 20
     },
     "trust": 15,
     "min_trust": 35,
@@ -623,5 +623,705 @@
     "trust": 5,
     "min_trust": 5,
     "repeat": 7200
+  },
+  "asedio_chatarreros": {
+    "giver": "lider",
+    "town": "atalaya",
+    "type": "defend",
+    "title": "El asedio de los Chatarreros",
+    "text": "El diario lo dice claro: los Chatarreros vienen a por La Atalaya con coches blindados. Cuando lleguen, revienta esos coches: las flechas no les hacen nada. El de mando lleva un banderín rojo… y el mapa de su tierra.",
+    "place": {
+      "map": "atalaya"
+    },
+    "where": "Puerta sur de La Atalaya",
+    "after": [
+      "senales_oeste"
+    ],
+    "siege": {
+      "delay": 15,
+      "warn": "Se oyen motores por la carretera del sur… ¡todos a la empalizada!",
+      "start": "¡Los Chatarreros! Dos coches blindados vienen hacia la puerta",
+      "win": "¡Los Chatarreros huyen! Registra el coche de mando y habla con Elena",
+      "xp": 200,
+      "waves": [
+        {
+          "t": 0,
+          "cars": [
+            {
+              "from": [
+                -14,
+                47
+              ],
+              "to": [
+                -7,
+                31
+              ],
+              "map": true,
+              "crew": [
+                [
+                  "chatarrero",
+                  2
+                ],
+                [
+                  "chatarrero_tirador",
+                  1
+                ]
+              ]
+            },
+            {
+              "from": [
+                14,
+                47
+              ],
+              "to": [
+                7,
+                31
+              ],
+              "crew": [
+                [
+                  "chatarrero",
+                  1
+                ],
+                [
+                  "chatarrero_escopeta",
+                  1
+                ],
+                [
+                  "chatarrero_tirador",
+                  1
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "t": 35,
+          "spawn": [
+            [
+              "chatarrero",
+              3
+            ],
+            [
+              "chatarrero_tirador",
+              2
+            ]
+          ],
+          "from": [
+            [
+              -44,
+              26
+            ],
+            [
+              44,
+              26
+            ]
+          ],
+          "msg": "¡Más Chatarreros a pie por los lados!"
+        }
+      ]
+    },
+    "reward": {
+      "vale_atalaya": 60,
+      "componentes": 4
+    },
+    "trust": 18,
+    "lose_per_defender": 0.08,
+    "min_trust": 35,
+    "repeat": 0,
+    "map_pos": [
+      0.815,
+      0.255
+    ]
+  },
+  "horda_empalizada": {
+    "giver": "ruiz",
+    "town": "atalaya",
+    "type": "defend",
+    "title": "La horda de la empalizada",
+    "text": "Los vigías han visto una horda bajando del pinar. Se nos echará encima en cuanto oscurezca un poco: aguanta con los arqueros hasta que no quede ni uno.",
+    "place": {
+      "map": "atalaya"
+    },
+    "where": "Empalizada de La Atalaya",
+    "after": [
+      "patrulla_pinar"
+    ],
+    "siege": {
+      "delay": 10,
+      "warn": "Suenan los cuernos de los vigías: ¡la horda baja del pinar!",
+      "start": "¡La horda está en la empalizada!",
+      "win": "¡La horda ha caído! Cuéntaselo al cabo Ruiz",
+      "xp": 150,
+      "waves": [
+        {
+          "t": 0,
+          "spawn": [
+            [
+              "infectado",
+              8
+            ],
+            [
+              "corredora",
+              3
+            ]
+          ],
+          "from": [
+            [
+              -30,
+              46
+            ],
+            [
+              0,
+              48
+            ],
+            [
+              30,
+              46
+            ]
+          ]
+        },
+        {
+          "t": 30,
+          "spawn": [
+            [
+              "infectado",
+              6
+            ],
+            [
+              "acorazado",
+              1
+            ],
+            [
+              "gritona",
+              1
+            ]
+          ],
+          "from": [
+            [
+              -46,
+              10
+            ],
+            [
+              46,
+              10
+            ]
+          ],
+          "msg": "¡Vienen más por los lados!"
+        },
+        {
+          "t": 60,
+          "spawn": [
+            [
+              "infectado",
+              8
+            ],
+            [
+              "blindado",
+              2
+            ],
+            [
+              "purulento",
+              1
+            ]
+          ],
+          "from": [
+            [
+              -30,
+              46
+            ],
+            [
+              30,
+              46
+            ]
+          ],
+          "msg": "¡La última oleada!"
+        }
+      ]
+    },
+    "reward": {
+      "vale_atalaya": 30,
+      "flecha": 20,
+      "virote": 10
+    },
+    "trust": 12,
+    "lose_per_defender": 0.06,
+    "min_trust": 25,
+    "repeat": 0,
+    "map_pos": [
+      0.815,
+      0.255
+    ]
+  },
+  "caravana_marismas": {
+    "giver": "aguador",
+    "town": "atalaya",
+    "type": "escort",
+    "title": "Caravana a las Marismas",
+    "text": "Llevo agua limpia y sal a los pescadores de las Marismas del Guadal. Solo no llego: acompáñame hasta allí y que no me pase nada.",
+    "place": {
+      "map": "marismas"
+    },
+    "where": "Marismas del Guadal",
+    "auto": true,
+    "arrive_say": "¡Lo conseguimos! Gracias, de verdad",
+    "guards": [
+      {
+        "id": "pablo",
+        "name": "Pablo, el aguador",
+        "role": "aguador",
+        "hp": 110,
+        "vip": true,
+        "say": "¡No me dejes atrás!"
+      }
+    ],
+    "reward": {
+      "vale_atalaya": 18,
+      "sal": 4
+    },
+    "trust": 8,
+    "min_trust": 10,
+    "repeat": 0,
+    "map_pos": [
+      0.85,
+      0.5
+    ]
+  },
+  "caceria_jabalies": {
+    "giver": "granjero1",
+    "town": "atalaya",
+    "type": "clear",
+    "kill_kind": "jabali",
+    "kill": 3,
+    "title": "Cacería de jabalíes",
+    "text": "Los jabalíes nos destrozan los huertos y la despensa está vacía. Ve con Hugo y caza tres: los hay por el Refugio y la Cantera del Tajo.",
+    "place": {},
+    "where": "Refugio o Cantera del Tajo (donde hay jabalíes)",
+    "guards": [
+      {
+        "id": "hugo",
+        "name": "Hugo",
+        "role": "guardia",
+        "weapon": "lanza",
+        "hp": 150,
+        "damage": 24,
+        "say": "¡A por ellos!"
+      }
+    ],
+    "reward": {
+      "vale_atalaya": 12,
+      "carne_seca": 3
+    },
+    "trust": 6,
+    "min_trust": 5,
+    "repeat": 0,
+    "map_pos": [
+      0.525,
+      0.53
+    ]
+  },
+  "vecino_desaparecido": {
+    "giver": "rosa",
+    "town": "atalaya",
+    "type": "rescue",
+    "title": "El nieto de Rosa",
+    "text": "Mi nieto Martín salió a por setas al Pinar del Cuervo y no ha vuelto. Sigue su rastro, por favor, y tráemelo sano y salvo.",
+    "place": {
+      "map": "bosque",
+      "pos": [
+        -28,
+        -22
+      ]
+    },
+    "where": "Pinar del Cuervo (sigue el rastro de sangre)",
+    "trail": true,
+    "rescue": {
+      "id": "martin",
+      "name": "Martín, el nieto de Rosa",
+      "role": "nieto",
+      "hp": 70,
+      "say": "¡Aquí! ¡Los lobos!",
+      "siege": [
+        [
+          "lobo",
+          3
+        ]
+      ],
+      "talk": "¡Has venido! Me mordió un lobo y no puedo correr. ¿Me llevas con mi abuela?",
+      "home_button": "VAMOS CON TU ABUELA"
+    },
+    "bring_home": true,
+    "home": "atalaya",
+    "auto": true,
+    "arrive_say": "¡Abuela! ¡Estoy bien!",
+    "reward": {
+      "vale_atalaya": 20,
+      "plato_cocinado": 2
+    },
+    "trust": 10,
+    "min_trust": 8,
+    "repeat": 0,
+    "map_pos": [
+      0.645,
+      0.335
+    ]
+  },
+  "escolta_ines": {
+    "giver": "ines",
+    "town": "atalaya",
+    "type": "escort",
+    "title": "La doctora va a la base",
+    "text": "Los militares de la Base Centinela tienen heridos y nadie que los cure. Llévame hasta allí sana y salva: yo no sé pelear.",
+    "place": {
+      "map": "centinela"
+    },
+    "where": "Base Centinela",
+    "auto": true,
+    "arrive_say": "Ya me ocupo yo de los heridos. ¡Gracias!",
+    "after": [
+      "medicinas_gasolinera"
+    ],
+    "guards": [
+      {
+        "id": "ines_vip",
+        "name": "Inés, la doctora",
+        "role": "doctora",
+        "hp": 100,
+        "vip": true,
+        "say": "¡Cuidado!"
+      }
+    ],
+    "reward": {
+      "vale_atalaya": 25,
+      "botiquin": 1
+    },
+    "trust": 10,
+    "min_trust": 15,
+    "repeat": 0,
+    "map_pos": [
+      0.235,
+      0.42
+    ]
+  },
+  "ojos_desguace": {
+    "giver": "lider",
+    "town": "atalaya",
+    "type": "explore",
+    "title": "Ojos sobre el Desguace",
+    "text": "Con el mapa del coche ya sabemos dónde viven. Ve por la carretera hasta su control y mira cuántos son. Sara irá contigo. Cuidado: vigilan el camino.",
+    "place": {
+      "route": "r_centinela_desguace",
+      "poi": "control_coches",
+      "offset": [
+        0,
+        0
+      ]
+    },
+    "where": "Control de la Carretera del Desguace",
+    "piece": 3,
+    "ambush": [
+      [
+        "chatarrero",
+        3
+      ],
+      [
+        "chatarrero_tirador",
+        2
+      ]
+    ],
+    "ambush_msg": "¡Era una trampa! Los Chatarreros salen de detrás de los coches",
+    "guards": [
+      {
+        "id": "sara",
+        "name": "Sara",
+        "role": "defensora",
+        "weapon": "arco_recurvo",
+        "hp": 120,
+        "damage": 26,
+        "rate": 1.5,
+        "say": "¡Os tengo!"
+      }
+    ],
+    "after": [
+      "asedio_chatarreros"
+    ],
+    "reward": {
+      "vale_atalaya": 30,
+      "flecha": 15
+    },
+    "trust": 10,
+    "min_trust": 40,
+    "repeat": 0,
+    "map_pos": [
+      0.16,
+      0.455
+    ]
+  },
+  "puesto_cantera": {
+    "giver": "tomas",
+    "town": "atalaya",
+    "type": "explore",
+    "title": "Chatarreros en la cantera",
+    "text": "Los Chatarreros han montado un puesto en la Cantera del Tajo para llevarse nuestro hierro. Ve con Hugo e Íker y échalos: dicen que tienen uno de esos coches.",
+    "place": {
+      "map": "cantera",
+      "pos": [
+        18,
+        10
+      ]
+    },
+    "where": "Cantera del Tajo",
+    "piece": 3,
+    "ambush": [
+      [
+        "chatarrero",
+        3
+      ],
+      [
+        "chatarrero_escopeta",
+        1
+      ],
+      [
+        "coche_blindado",
+        1
+      ]
+    ],
+    "crew": [
+      [
+        "chatarrero",
+        1
+      ],
+      [
+        "chatarrero_tirador",
+        1
+      ]
+    ],
+    "ambush_msg": "¡Los Chatarreros de la cantera! Y se oye un motor…",
+    "guards": [
+      {
+        "id": "hugo",
+        "name": "Hugo",
+        "role": "guardia",
+        "weapon": "lanza",
+        "hp": 150,
+        "damage": 24,
+        "say": "¡A por ellos!"
+      },
+      {
+        "id": "iker",
+        "name": "Íker",
+        "role": "guardia",
+        "weapon": "ballesta",
+        "hp": 130,
+        "damage": 38,
+        "rate": 2.2,
+        "say": "¡Cuidado, por la izquierda!"
+      }
+    ],
+    "after": [
+      "asedio_chatarreros"
+    ],
+    "reward": {
+      "vale_atalaya": 30,
+      "lingote_hierro": 6
+    },
+    "trust": 10,
+    "min_trust": 35,
+    "repeat": 0,
+    "map_pos": [
+      0.465,
+      0.29
+    ]
+  },
+  "infiltracion_desguace": {
+    "giver": "lider",
+    "town": "atalaya",
+    "type": "fetch",
+    "title": "Los planos del Desguace",
+    "text": "El Desguazador guarda en su nave los planos de sus próximos ataques. Entra en el Desguace y tráemelos. Es una locura… pero sin esos planos no estaremos nunca a salvo.",
+    "item": "planos_chatarreros",
+    "place": {
+      "map": "desguace",
+      "pos": [
+        -4.5,
+        -44.5
+      ]
+    },
+    "where": "Despacho de la nave del jefe · El Desguace",
+    "piece": 3,
+    "after": [
+      "ojos_desguace"
+    ],
+    "reward": {
+      "vale_atalaya": 80,
+      "ballesta": 1,
+      "virote": 20
+    },
+    "trust": 20,
+    "min_trust": 50,
+    "repeat": 0,
+    "map_pos": [
+      0.075,
+      0.47
+    ]
+  },
+  "preso_fugado": {
+    "giver": "carcelero",
+    "town": "villamuralla",
+    "type": "rescue",
+    "title": "El preso fugado",
+    "text": "Andrés, el preso, se ha escapado esta noche por la carretera del Desguace. Encuéntralo y tráelo… o haz lo que creas justo.",
+    "place": {
+      "route": "r_centinela_desguace",
+      "poi": "coches_abandonados",
+      "offset": [
+        3,
+        0
+      ]
+    },
+    "where": "Coches abandonados · Carretera del Desguace",
+    "rescue": {
+      "id": "andres",
+      "name": "Andrés, el preso fugado",
+      "role": "preso",
+      "hp": 90,
+      "say": "¡Socorro! ¡Que me matan!",
+      "siege": [
+        [
+          "chatarrero",
+          2
+        ],
+        [
+          "chatarrero_tirador",
+          1
+        ]
+      ],
+      "talk": "Me escapé para unirme a los Chatarreros… y casi me matan ellos. Sé por dónde se cuela uno en el Desguace sin pasar por la puerta. Déjame ir y te doy lo que llevo; o llévame de vuelta a la celda, tú verás.",
+      "free_button": "DEJARLE IR",
+      "home_button": "VUELVE A LA CÁRCEL"
+    },
+    "bring_home": true,
+    "home": "villamuralla",
+    "auto": true,
+    "arrive_say": "Vale, vale… ya vuelvo a mi celda.",
+    "reward": {
+      "ficha_villamuralla": 25
+    },
+    "trust": 10,
+    "reward_free": {
+      "bala_fusil": 15,
+      "componentes": 2
+    },
+    "trust_free": 2,
+    "min_trust": 10,
+    "repeat": 0,
+    "map_pos": [
+      0.11,
+      0.465
+    ]
+  },
+  "gasolinera_tomada": {
+    "giver": "capitan",
+    "town": "villamuralla",
+    "type": "explore",
+    "title": "La gasolinera tomada",
+    "text": "Los Chatarreros han tomado la gasolinera de la Carretera Vieja para cortar el paso a nuestras patrullas. Ve con Leo y échalos de allí.",
+    "place": {
+      "route": "r_refugio_centinela",
+      "poi": "gasolinera",
+      "offset": [
+        0,
+        6
+      ]
+    },
+    "where": "Gasolinera · Carretera Vieja",
+    "ambush": [
+      [
+        "chatarrero",
+        2
+      ],
+      [
+        "chatarrero_escopeta",
+        1
+      ],
+      [
+        "chatarrero_tirador",
+        2
+      ]
+    ],
+    "ambush_msg": "¡Los Chatarreros de la gasolinera os han visto!",
+    "guards": [
+      {
+        "id": "leo",
+        "name": "Leo",
+        "role": "patrulla",
+        "weapon": "fusil_asalto",
+        "hp": 180,
+        "damage": 26,
+        "rate": 0.9,
+        "say": "¡Fuego!"
+      }
+    ],
+    "reward": {
+      "ficha_villamuralla": 25,
+      "bala_fusil": 15
+    },
+    "trust": 10,
+    "min_trust": 20,
+    "repeat": 0,
+    "map_pos": [
+      0.325,
+      0.545
+    ]
+  },
+  "golpe_desguace": {
+    "giver": "alcaldesa",
+    "town": "villamuralla",
+    "type": "clear",
+    "kill_kind": "jefe_chatarrero",
+    "kill": 1,
+    "title": "Golpe al Desguace",
+    "text": "Mientras el Desguazador siga vivo, ningún pueblo del valle estará a salvo. Leo y Vera irán contigo: entrad en el Desguace y acabad con él.",
+    "place": {
+      "map": "desguace"
+    },
+    "where": "Nave del jefe · El Desguace",
+    "piece": 3,
+    "guards": [
+      {
+        "id": "leo",
+        "name": "Leo",
+        "role": "patrulla",
+        "weapon": "fusil_asalto",
+        "hp": 180,
+        "damage": 26,
+        "rate": 0.9,
+        "say": "¡Fuego!"
+      },
+      {
+        "id": "vera",
+        "name": "Vera",
+        "role": "patrulla_f",
+        "weapon": "rifle_cerrojo",
+        "hp": 150,
+        "damage": 55,
+        "rate": 2.2,
+        "say": "¡Blanco!"
+      }
+    ],
+    "after": [
+      "gasolinera_tomada"
+    ],
+    "reward": {
+      "ficha_villamuralla": 100,
+      "fusil_asalto": 1,
+      "bala_fusil": 40
+    },
+    "trust": 25,
+    "min_trust": 40,
+    "repeat": 0,
+    "map_pos": [
+      0.075,
+      0.47
+    ]
   }
 }

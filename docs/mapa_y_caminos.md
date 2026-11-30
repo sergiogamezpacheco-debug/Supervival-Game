@@ -9,7 +9,7 @@ Imágenes: `docs/mapa/` (`python3 tools/mapa/mapa.py`) y `docs/caminos/` (fotos 
 |---|---|---|
 | I | Al empezar (el círculo alrededor del refugio) | Refugio, **La Arboleda** (arbolitos a la izquierda) y **El Pedregal** (rocas a la derecha) |
 | II | Trozo del superviviente muerto en La Arboleda | Pinar del Cuervo y Cantera del Tajo (más botín y más peligro), La Atalaya (poblado tipo Hilltop), Marismas del Guadal (traje de buzo, zombis del pantano), Base Centinela (5 militares + valla rota con infectados), casas sueltas y gasolinera |
-| III | Misión «Señales del oeste» de La Atalaya: el diario del explorador en la Base Centinela | Villamuralla (arriba a la izquierda, tras la sierra), Puerto de la Caleta (playa y barco abandonado), Estación de tren, Central Nuclear, Valdecruces (pueblo abandonado) y la vía que los une |
+| III | El coche de mando de los Chatarreros en el asedio de La Atalaya (tras «Señales del oeste») | Villamuralla (arriba a la izquierda, tras la sierra), Puerto de la Caleta (playa y barco abandonado), Estación de tren, Central Nuclear, Valdecruces (pueblo abandonado) y la vía que los une |
 
 Las piezas se cosen al mapa al encontrarlas. Queda sitio libre al norte de la sierra, al este de las marismas y
 en la costa oeste para zonas futuras.
@@ -45,6 +45,7 @@ Coches abandonados con suministros también por los caminos (2 en la parte I, m�
 | Carretera Vieja | Refugio → Base Centinela | II | terraplén / pinar | gasolinera, coches, tienda de carretera |
 | Carretera de la Costa | Base Centinela → Puerto | III | acantilado / pinar | casa de playa, furgoneta |
 | Paso de la Sierra | Cantera → Villamuralla | III | barranco / peñas | refugio de montaña, puente |
+| Carretera del Desguace | Base Centinela → El Desguace | III | terraplén / pinar | control de coches, coches abandonados |
 | Vía del Litoral | Puerto → Estación | III | terraplén / vallado | Valdecruces, vagón volcado |
 | Vía de la Central | Estación → Central | III | vallado / terraplén | control militar, vagón volcado |
 
@@ -77,6 +78,7 @@ Lo que dejas en un mueble se queda un día (reloj real); después se vuelve a ll
 | Zona | Qué tiene |
 |---|---|
 | La Atalaya | Poblado seguro: empalizada, 6 torres con arqueros que abaten a los infectados, Mercader y Armero (monedas de La Atalaya), confianza que abre mejor género (botiquín, chaleco, hachas de hierro, traje de buzo). Cerrado hasta que salvas a Nico; la misión final da el trozo III |
+| El Desguace | Pueblo enemigo de los Chatarreros: muralla de coches y chapas, 8 torres con vigías de rifle, nave del Desguazador, jaulas, garaje con coches blindados |
 | Villamuralla | Pueblo amurallado (hormigón, torres con fusil): ayuntamiento, cárcel, farmacia, armería, armero y botica (fichas de Villamuralla). Cerrado hasta que rescatas a Dani con su patrulla |
 | Base Centinela | Campamento militar: valla con un tramo caído (por ahí se entra), barracones y puesto de mando por dentro, tiendas, camión, helipuerto, soldados infectados con chaleco |
 | Marismas del Guadal | Agua poco honda (frena) y honda (solo con traje de buzo), islote con barca hundida, cofre en el fondo, palafito del pescador, ahogados |

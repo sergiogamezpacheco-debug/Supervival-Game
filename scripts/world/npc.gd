@@ -65,6 +65,19 @@ const LOOKS := {
 	"obrero": {"look": {"sex": "m", "skin": 1, "hair": 3, "hair_color": 0, "mouth": 1},
 		"outfit": {"cabeza": "casco_obra", "torso": "camiseta", "piernas": "pantalon_cargo", "pies": "botas", "manos": "guantes"},
 		"tint": {"camiseta": "6a7a8a"}},
+	# los Chatarreros: cuero negro, gorra o pañuelo rojo y chapas
+	"chatarrero": {"look": {"sex": "m", "skin": 1, "hair": 0, "hair_color": 0, "mouth": 4},
+		"outfit": {"cabeza": "gorra", "torso": "chaqueta_piel", "piernas": "pantalon_cargo", "pies": "botas", "manos": "guantes"},
+		"tint": {"gorra": "a32a1e", "chaqueta_piel": "2a2624", "pantalon_cargo": "4a3f35"}},
+	"chatarrera": {"look": {"sex": "f", "skin": 2, "hair": 2, "hair_color": 0, "mouth": 4},
+		"outfit": {"torso": "chaleco", "piernas": "pantalon_cargo", "pies": "botas", "manos": "guantes"},
+		"tint": {"chaleco": "5a3a2a", "pantalon_cargo": "2f2a26"}},
+	"jefe_chatarrero": {"look": {"sex": "m", "skin": 0, "hair": 0, "hair_color": 0, "mouth": 4, "eyes": 2},
+		"outfit": {"cabeza": "casco_obra", "torso": "chaleco", "piernas": "pantalon_cargo", "pies": "botas", "manos": "guantes"},
+		"tint": {"casco_obra": "8c1c12", "chaleco": "4a4f54", "pantalon_cargo": "2a2624"}},
+	"nieto": {"look": {"sex": "m", "skin": 1, "hair": 2, "hair_color": 2, "mouth": 1},
+		"outfit": {"torso": "camiseta", "piernas": "pantalon_tela", "pies": "zapatillas"},
+		"tint": {"camiseta": "7a3a2a"}},
 	"cocinera_m": {"look": {"sex": "m", "skin": 0, "hair": 0, "hair_color": 4, "mouth": 1},
 		"outfit": {"torso": "camiseta", "piernas": "pantalon_tela", "pies": "botas"},
 		"tint": {"camiseta": "e2dccb"}},
@@ -90,6 +103,10 @@ var _arrow_t := 0.0
 var weapon := ""            # arquero: "arco_recurvo" o "ballesta" (en la mano, con el gesto de apuntar)
 var _aim := 0.0
 var _aim_shot := -1.0
+var hp := 100.0              # los vigías de las torres pueden caer (asedio de los Chatarreros)
+var _dead_t := -1.0
+
+signal died(npc: Node3D)
 
 
 ## Modelo con el aspecto de `role` (LOOKS): ropa con su color propio si lleva "tint" (uniformes de Villamuralla…).
@@ -187,9 +204,33 @@ func refresh_mark() -> void:
 	_mark.modulate = Color("8fe36a") if txt == "?" else Color("f3c33a")
 
 
+func alive() -> bool:
+	return hp > 0.0
+
+
+## Le dan (los Chatarreros disparan a los vigías de las torres): a 0 cae y deja de disparar.
+func take_hit(dmg: float, _from: Node3D = null) -> void:
+	if hp <= 0.0:
+		return
+	hp -= dmg
+	if hp <= 0.0:
+		_dead_t = 0.0
+		remove_from_group("archer")
+		remove_from_group("interactable")
+		if _arrow:
+			_arrow.queue_free()
+			_arrow = null
+		died.emit(self)
+
+
 func _process(delta: float) -> void:
 	_t += delta
 	if model == null or model.j.is_empty():
+		return
+	if _dead_t >= 0.0:   # caído: se tumba
+		_dead_t += delta
+		model.rotation.x = -minf(_dead_t * 3.0, PI / 2.0)
+		model.position.y = 0.25 * minf(_dead_t * 3.0, 1.0)
 		return
 	var work := str(info.get("work", ""))
 	if work == "patrol" or work == "carry":
@@ -248,7 +289,7 @@ func _archer(delta: float) -> void:
 	var best: Node3D = null
 	var bd := rng_m
 	for e in get_tree().get_nodes_in_group("enemy"):
-		if not e.visible or e.get("hp") == null or float(e.hp) <= 0.0:
+		if not _archer_target_ok(e):
 			continue
 		var d: float = (e as Node3D).global_position.distance_to(global_position)
 		if d < bd:
@@ -276,6 +317,11 @@ func _archer(delta: float) -> void:
 			var p := _arrow_from.lerp(_arrow_to.global_position + Vector3(0, 1.2, 0), _arrow_t)
 			_arrow.global_position = p
 			_arrow.look_at(_arrow_to.global_position + Vector3(0, 1.2, 0), Vector3.UP)
+
+
+## Las flechas no atraviesan las chapas de los coches blindados: no les apuntan.
+func _archer_target_ok(e: Node) -> bool:
+	return e.visible and e.get("hp") != null and float(e.hp) > 0.0 and not e.is_in_group("vehicle")
 
 
 func _shoot(target: Node3D) -> void:

@@ -59,7 +59,9 @@ Plan completo por fases (offline primero, online preparado): **[docs/hoja-de-rut
 - [~] **Fase 4 – Combate y equipo:** ✅ banco de armas con 3 niveles, armas cuerpo a cuerpo, arcos, ballestas y de fuego,
       munición con cargador, casquillos reciclables, encasquillado y durabilidad ([docs/armas.md](docs/armas.md)),
       ✅ La Atalaya con vecinos, misiones, confianza, moneda propia y casa de dos plantas ([docs/misiones.md](docs/misiones.md)),
-      ✅ poblados cerrados sin confianza (avisan y disparan), encuentros con supervivientes en apuros, escoltas que pueden caer.
+      ✅ poblados cerrados sin confianza (avisan y disparan), encuentros con supervivientes en apuros, escoltas que pueden caer,
+      ✅ los Chatarreros: enemigos humanos con armas, coches blindados, asedio de La Atalaya (da el trozo III), El Desguace
+      (su pueblo) y misiones de exploración con emboscadas, escoltas, rescates y caza.
       Pendiente: más enemigos y tablas de botín.
 - [ ] **Fase 5 – Contenido grande:** búnker, granja, vehículos, mascota, eventos.
 - [ ] **Fase 6 – Online (Firebase):** cuentas, nube, asaltos a otras bases, clanes, chat.

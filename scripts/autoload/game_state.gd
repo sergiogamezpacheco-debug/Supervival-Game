@@ -81,6 +81,8 @@ func mission_state(id: String) -> String:
 				return "cooldown"
 	if trust_of(str(m.get("town", ""))) < int(m.get("min_trust", 0)):
 		return "locked"
+	if map_pieces < int(m.get("piece", 0)):   # el sitio está en un trozo de mapa que aún no tienes
+		return "locked"
 	for prev in m.get("after", []):   # misiones que hay que haber hecho antes
 		if str(missions.get(str(prev), {}).get("state", "")) != "done":
 			return "locked"
@@ -96,19 +98,30 @@ func mission_complete(id: String) -> bool:
 	match str(m.get("type", "")):
 		"clear":
 			return int(st.get("kills", 0)) >= int(m.get("kill", 1))
-		"rescue":
-			return bool(st.get("rescued", false))
+		"rescue":   # salvarle; si hay que llevarle a casa ("bring_home"), además llegar con él (o dejarle ir)
+			if not bool(st.get("rescued", false)):
+				return false
+			return not m.get("bring_home", false) or bool(st.get("arrived", false)) or str(st.get("choice", "")) == "free"
+		"defend":   # asedio: resistir hasta acabar con todos
+			return bool(st.get("won", false))
+		"explore":  # llegar al sitio y salir vivo de la emboscada
+			return bool(st.get("explored", false))
+		"escort":   # llegar a `place.map` con la persona a la que escoltas viva
+			return bool(st.get("arrived", false))
 	return mission_has_items(id)
 
 
-## Un infectado menos en `map_id`: cuenta para las misiones de limpiar esa zona (o ese camino).
-func mission_kill(map_id: String) -> void:
+## Un enemigo menos en `map_id`: cuenta para las misiones de limpiar esa zona (o ese camino). Con "kill_kind"
+## solo cuentan los de ese tipo (jabalíes, el jefe de los Chatarreros); sin "place" valen en cualquier sitio.
+func mission_kill(map_id: String, kind := "") -> void:
 	for id in active_missions():
 		var m: Dictionary = DB.missions[id]
 		if str(m.get("type", "")) != "clear":
 			continue
+		if m.has("kill_kind") and str(m["kill_kind"]) != kind:
+			continue
 		var place: Dictionary = m.get("place", {})
-		if str(place.get("map", place.get("route", ""))) != map_id:
+		if not place.is_empty() and str(place.get("map", place.get("route", ""))) != map_id:
 			continue
 		var st: Dictionary = missions[id]
 		st["kills"] = int(st.get("kills", 0)) + 1
@@ -128,26 +141,42 @@ func mission_guards(id: String) -> Array:
 
 func guard_died(id: String, gid: String) -> void:
 	var who := "un escolta"
+	var vip := false
 	for g in missions.get(id, {}).get("guards", []):
 		if str(g.get("id", "")) == gid:
 			g["dead"] = true
 			who = str(g.get("name", who))
+			vip = bool(g.get("vip", false))
+	if vip:   # era a quien escoltabas: la misión fracasa (se puede volver a pedir)
+		fail_mission(id, "%s ha muerto" % who)
+		return
 	message.emit("Ha caído %s: ganarás menos confianza" % who)
+
+
+## La misión sale mal (muere a quien escoltabas): se borra y se puede volver a aceptar.
+func fail_mission(id: String, why: String) -> void:
+	missions.erase(id)
+	message.emit("%s. Misión fracasada: %s" % [why, str(DB.missions.get(id, {}).get("title", id))])
+	SFX.play("error", -4.0)
+	inventory_changed.emit()
 
 
 ## Confianza que da al entregarla: menos por cada escolta muerto.
 func mission_trust(id: String) -> int:
 	var m: Dictionary = DB.missions.get(id, {})
+	var st: Dictionary = missions.get(id, {})
 	var dead := 0
-	for g in missions.get(id, {}).get("guards", []):
-		if bool(g.get("dead", false)):
+	for g in st.get("guards", []):
+		if bool(g.get("dead", false)) and not bool(g.get("vip", false)):
 			dead += 1
-	return int(round(float(m.get("trust", 0)) * maxf(0.2, 1.0 - float(m.get("lose_per_guard", 0.35)) * dead)))
+	var base := float(m.get("trust_free", m.get("trust", 0))) if str(st.get("choice", "")) == "free" else float(m.get("trust", 0))
+	var loss := float(m.get("lose_per_guard", 0.35)) * dead + float(m.get("lose_per_defender", 0.08)) * int(st.get("lost", 0))
+	return int(round(base * maxf(0.2, 1.0 - loss)))
 
 
 func mission_needs(id: String) -> Dictionary:
 	var m: Dictionary = DB.missions.get(id, {})
-	if str(m.get("type", "")) in ["clear", "rescue"]:
+	if str(m.get("type", "")) in ["clear", "rescue", "defend", "explore", "escort"]:
 		return {}
 	if str(m.get("type", "")) == "fetch":
 		return {str(m["item"]): 1}
@@ -186,16 +215,22 @@ func deliver_mission(id: String) -> bool:
 		return false
 	var m: Dictionary = DB.missions[id]
 	pay(mission_needs(id))
-	var reward: Dictionary = m.get("reward", {})
+	var free := str(missions.get(id, {}).get("choice", "")) == "free"
+	var reward: Dictionary = m.get("reward_free", {}) if free else m.get("reward", {})
 	for k in reward:
 		var left := add_item(str(k), int(reward[k]))
 		if left > 0:
 			pending_drop.append(make_item(str(k), left))
 	var tr := mission_trust(id)
 	add_trust(str(m.get("town", "")), tr)
-	if tr < int(m.get("trust", 0)):
-		message.emit("Por los escoltas caídos ganas menos confianza (+%d de %d)" % [tr, int(m.get("trust", 0))])
+	if tr < int(m.get("trust", 0)) and not free:
+		message.emit("Por los caídos ganas menos confianza (+%d de %d)" % [tr, int(m.get("trust", 0))])
+	var other: Dictionary = m.get("trust_other_free" if free else "trust_other", {})
+	for t in other:   # confianza con otro pueblo (dejar ir al preso: La Atalaya se entera)
+		add_trust(str(t), int(other[t]))
 	missions[id] = {"state": "done", "t": now()}
+	if free:
+		missions[id]["choice"] = "free"   # el preso que dejaste ir no vuelve a su celda
 	add_xp(int(DB.xp_value("mission", 40)))
 	message.emit("Misión cumplida: %s" % str(m.get("title", id)))
 	SFX.play("nivel", -6.0)

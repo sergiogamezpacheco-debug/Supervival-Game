@@ -108,10 +108,13 @@
 
 - La puerta del poblado es un `TownGate` (scripts/world/town_gate.gd): troncos en La Atalaya, chapa sobre acero en Villamuralla.
   `Settlement.build(root, cfg, markers, town, gate_open)` la monta abierta si `GS.trust_of(town) > 0`.
+- La puerta empieza siempre cerrada. Con confianza, al acercarte sale el botón «Abrir puerta» / «Cerrar puerta» (icono
+  `assets/icons/ui/puerta_abrir.svg` / `puerta_cerrar.svg`; `TownGate.interact`, `interact_reach` 3,6 m). Si te alejas
+  más de `gate_autoclose_dist` (14 m) con ella abierta, se cierra sola (salvo durante un asedio).
 - Con confianza 0, `world._town_guard` cada fotograma: a menos de `town_warn_dist` (20 m) de la puerta te avisan («¡ALTO!…»);
   a menos de `town_shoot_dist` (11 m) te disparan cada `town_shot_every` s desde la torre más cercana (`Npc.shoot_player`,
   daño `settlement.guard_damage`: 22 por defecto, 30 en Villamuralla). Si sigues, te matan.
-- En cuanto tienes confianza (o apareces dentro, en una partida vieja), abren y se queda abierta.
+- Con confianza ya no disparan: abres tú con el botón.
 
 ## Encuentros (`data/events.json`)
 
@@ -147,9 +150,9 @@
 | provisiones_carretera | Marta | fetch | caja de provisiones en el almacén de la tienda de la Carretera Vieja | Íker (ballesta) | conf. 5 | 14 monedas, 2 conservas, +7 |
 | hierro_empalizada | Bruno | bring | 8 lingotes de hierro y 30 clavos | — | conf. 15 | 22 monedas, +8 |
 | nido_cantera | Tomás | clear | 12 infectados en la Cantera del Tajo | Hugo, Sara, Íker | conf. 20, tras patrulla_pinar | 30 monedas, 4 lingotes, +12 |
-| senales_oeste | Elena (jefa) | fetch | diario del explorador en el barracón oeste de la Base Centinela | Hugo, Sara, Íker | conf. 35, tras empalizada_lider y nido_cantera | **trozo de mapa III**, 40 monedas, +15 |
+| senales_oeste | Elena (jefa) | fetch | diario del explorador en el barracón oeste de la Base Centinela | Hugo, Sara, Íker | conf. 35, tras empalizada_lider y nido_cantera | 40 monedas, 20 flechas, +15 (abre el asedio) |
 
-El trozo III ya no se compra en el mercader: lo da `senales_oeste`.
+El trozo III ya no se compra en el mercader: está en el coche de mando del asedio (ver más abajo).
 
 ## Villamuralla (parte III)
 
@@ -182,3 +185,67 @@ El trozo III ya no se compra en el mercader: lo da `senales_oeste`.
   `tools/zone_shots.tscn -- <dir> villamuralla 0,10 -21,-27 21,-27.5 -27,-9`.
 - Tests: `test_encuentros` (se puede lanzar solo con `SOLO=test_encuentros godot --headless res://tests/test_runner.tscn`).
   En los tests los encuentros solo salen con `GS.test_events = true`.
+
+## Los Chatarreros (enemigos humanos)
+
+- Criaturas con `"human": {role, weapon, scale}` (modelo `Npc.make_model`, arma en la mano) y, si disparan,
+  `"shoot": {range, damage, interval, acc, sound}`: `creature._ranged_ai` se para y dispara (`fire_at`: acierta según
+  distancia, agachado te dan menos; se ve el trazo) si te ve sin paredes por medio (`has_line_to`: rayo contra cuerpos
+  estáticos: árboles, rocas, empalizadas, casas). `"static": true` = vigía que no se mueve de su torre.
+- Tipos: `chatarrero` (machete), `chatarrero_tirador` (pistola), `chatarrero_escopeta` (de cerca, chaleco de chapa),
+  `chatarrero_vigia` (rifle, en las torres del Desguace), `jefe_chatarrero` («El Desguazador», 650 de vida, escopeta,
+  45 % de blindaje de frente). Ropa en `Npc.LOOKS` (`chatarrero`, `chatarrera`, `jefe_chatarrero`: cuero negro y rojo).
+- **Coche blindado** (`coche_blindado`, `scripts/world/armored_car.gd` + `VehicleModels.armored_car`): todoterreno con
+  chapas soldadas, pinchos y un tirador con fusil en la torreta. Conduce hasta `goal`, baja su tripulación
+  (`world._car_arrived`) y dispara: a ti si estás a menos de 14 m; si no, a los vigías de las torres (los Npc arqueros tienen
+  `hp`, `take_hit` y caen); si no quedan, a ti o a tus escoltas. Las flechas no le hacen nada (los arqueros no le apuntan),
+  de frente para la mitad, a golpes ×0,6; el molotov sí le quema. Destruido deja sus restos (`restos_blindado`, se
+  registran). El de mando (banderín rojo, `carries_map`) lleva el trozo III.
+
+## El asedio (misión `defend`)
+
+- `"siege"`: `delay` (cuenta atrás), `warn`, `start`, `win`, `xp` y `waves` [{t, spawn [[tipo, n]], from [[x, z]…],
+  cars [{from, to, map, crew}], msg}]. `world._check_siege` lo arranca al estar en `place.map` con la misión en curso;
+  `_update_siege` (cada segundo) suelta las oleadas y lo da por ganado sin atacantes en pie (`won`). Si te vas, vuelve a
+  empezar al volver. Cada vigía caído (`lost`) quita un 8 % de la confianza (`lose_per_defender`).
+- Los restos del coche de mando se recuerdan (`missions[id].wreck`): si te vas sin registrarlo, siguen ahí con el mapa.
+- **asedio_chatarreros** (Elena, tras `senales_oeste`, conf. 35): dos coches blindados (uno con el mapa) con su tripulación
+  y, a los 35 s, más Chatarreros a pie por los lados. 60 monedas, 4 componentes, +18.
+- **horda_empalizada** (Cabo Ruiz, tras `patrulla_pinar`, conf. 25): tres oleadas de infectados (corredoras, acorazado,
+  gritona, blindados, purulento) contra la empalizada.
+
+## Más misiones (escolta, rescate, caza, exploración)
+
+| Id | Quién | Tipo | Qué |
+|---|---|---|---|
+| caravana_marismas | Pablo | escort | llevar a Pablo vivo a las Marismas (se entrega sola al llegar) |
+| caceria_jabalies | Lucas | clear (`kill_kind: jabali`) | 3 jabalíes con Hugo, en cualquier zona |
+| vecino_desaparecido | Rosa | rescue + `bring_home` + `trail` | seguir el rastro de sangre por el Pinar, salvar a Martín de 3 lobos y traerlo |
+| escolta_ines | Inés | escort | llevar a la doctora a la Base Centinela |
+| ojos_desguace | Elena | explore (trozo III) | control de la Carretera del Desguace: emboscada de 5 Chatarreros, con Sara |
+| puesto_cantera | Tomás | explore (trozo III) | puesto de los Chatarreros en la Cantera: emboscada con un coche blindado, con Hugo e Íker |
+| infiltracion_desguace | Elena | fetch | los planos del Desguazador en el despacho de su nave |
+| preso_fugado | Ramón (Villamuralla) | rescue + `bring_home` + `reward_free` | el preso, perseguido por Chatarreros: devolverle (fichas, +10) o dejarle ir (balas y componentes, +2) |
+| gasolinera_tomada | Capitán Moreno | explore | echar a los Chatarreros de la gasolinera de la Carretera Vieja, con Leo |
+| golpe_desguace | Irene (alcaldesa) | clear (`kill_kind: jefe_chatarrero`) | acabar con el Desguazador con Leo y Vera (100 fichas y un fusil de asalto) |
+
+- `escort`: el escolta con `"vip": true` va contigo sin arma; si muere, `GS.fail_mission` (se puede volver a pedir).
+  `world._check_arrivals` la cumple al entrar en `place.map` con él vivo (`"auto": true` → se entrega sola).
+- `explore`: una columna de humo marca el sitio (`world._spawn_ambushes`); a menos de `radius` (11 m), emboscada
+  (`ambush`, puede llevar `coche_blindado` con `crew`); sin enemigos en pie, `explored`.
+- `rescue` con `bring_home`: tras salvarle, «Hablar» → te sigue como escolta vip hasta `home`. Con `reward_free` hay dos
+  botones (dejarle ir = `choice: free`, recompensa `reward_free` y confianza `trust_free`). `trail`: gotas de sangre desde
+  donde apareces (`world._make_trail`).
+- `piece`: la misión pide ese trozo de mapa (si no, «locked» con su propio aviso). Vecinos con `"away"`: no están en el
+  pueblo mientras van contigo (o si el preso se escapó para siempre).
+
+## El Desguace (parte III)
+
+- Zona `desguace` (`maps.json`, trozo 3, nivel 18, 150 × 150): `"raider_town"` → `RaiderTown.build`
+  (`scripts/world/raider_town.gd`): muralla de coches aplastados y chapas con pinchos, puerta entre dos autobuses quemados
+  con cartel, 8 torres de andamio con vigía (`creatures` con `"on_towers"`), montañas de chatarra, grúa con coche colgando,
+  bidones con fuego, jaulas con presos y garaje con dos coches blindados. Casuchas y la nave del jefe (`nave_jefe`: trono de
+  neumáticos y despacho) en `"houses"`, con muebles registrables.
+- Chatarreros dentro de la muralla (grupos con `"area"`), reaparecen despacio (`respawn` en segundos reales).
+- Camino `r_centinela_desguace` («Carretera del Desguace»): control de coches y coches abandonados.
+- Fotos: `tools/asedio_shots.tscn -- <dir>`. Test: `test_chatarreros`.

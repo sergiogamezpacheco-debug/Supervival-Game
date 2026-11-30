@@ -81,6 +81,10 @@ static func build(root: Node3D, cfg: Dictionary, markers: Array = [], town := ""
 				markers.append(m)
 	# vecinos trabajando (y los que dan misiones)
 	for n in cfg.get("npcs", []):
+		if n.has("away"):   # fuera mientras va contigo (caravana, doctora) o si se escapó (el preso)
+			var am := str(n["away"])
+			if GS.mission_state(am) in ["active", "ready"] or str(GS.missions.get(am, {}).get("choice", "")) == "free":
+				continue
 		var npc := Npc.new(str(n.get("role", "vecina")), n)
 		var pa: Array = n.get("pos", [0, 0])
 		npc.position = Vector3(float(pa[0]), float(n.get("y", 0.0)), float(pa[1]))

@@ -1,6 +1,6 @@
 extends CharacterBody3D
 ## Criatura genérica definida en data/creatures.json.
-##  - aggressive: te persigue si te ve (infectados, lobos).
+##  - aggressive: te persigue si te ve (infectados, lobos, Chatarreros).
 ##  - neutral: pasta tranquila, pero si le pegas se enfada (jabalí).
 ##  - passive: huye de ti (conejo).
 
@@ -37,6 +37,13 @@ var _bar: Node3D                  # barra de vida sobre la cabeza
 var _bar_fill: MeshInstance3D
 var _bar_time := 0.0
 var _meshes: Array = []
+# humanos hostiles (Chatarreros): "human" {role, weapon} y "shoot" {range, damage, interval, acc, sound, pellets}
+var _aim_w := 0.0                 # brazos apuntando (0..1)
+var _shot_t := -1.0               # retroceso del último disparo (0..1)
+var _shoot_cd := 0.0
+var _los_cd := 0.0
+var _los := true                  # ¿ve a su objetivo sin una pared por medio?
+var _t := 0.0
 
 static var _flash_mat: StandardMaterial3D
 const HazardScript := preload("res://scripts/world/hazard.gd")
@@ -66,6 +73,15 @@ func _ready() -> void:
 	if Infected.has(kind):   # infectados: el mismo cuerpo que el superviviente
 		_visual = Node3D.new()
 		_model = Infected.build(kind)
+		_visual.add_child(_model)
+	elif data.has("human"):   # Chatarreros: personas con su ropa (Npc.LOOKS) y su arma en la mano
+		_visual = Node3D.new()
+		var hd: Dictionary = data["human"]
+		_model = Npc.make_model(str(hd.get("role", "chatarrero")))
+		_model.scale = Vector3.ONE * float(hd.get("scale", 1.0))
+		var w := str(hd.get("weapon", ""))
+		if w != "":
+			_model.ready.connect(func(): _model.hand.add_child(Builder.tool_mesh(w)))
 		_visual.add_child(_model)
 	else:
 		_visual = Builder.creature_mesh(kind)
@@ -229,7 +245,7 @@ func _physics_process(delta: float) -> void:
 		heard = _player.noise_radius()
 	if not aware and dist < INF and ((dist < see and _in_front(to_player, dist)) or dist < heard):
 		aware = true
-		if behavior() == "aggressive":
+		if behavior() == "aggressive" and not data.has("human"):
 			SFX.play("grunido", -8.0, 0.2)
 			_alert_others()
 	if aware:
@@ -261,7 +277,11 @@ func _physics_process(delta: float) -> void:
 			_lunge_cd = stat("lunge_cd", 4.0)
 		if _lunge > 0.0:
 			speed *= stat("lunge_speed", 1.5)
-		if dist > stat("attack_range", 1.4):
+		if data.has("shoot") and _ranged_ai(delta, to_player, dist):
+			pass   # se para y dispara (o se queda quieto en su torre)
+		elif data.get("static", false):
+			_face(to_player)
+		elif dist > stat("attack_range", 1.4):
 			move = to_player.normalized() * speed
 		elif _attack_cd <= 0.0:
 			_attack()
@@ -281,16 +301,103 @@ func _physics_process(delta: float) -> void:
 			_face(d)
 	if _special_move != Vector3.INF:
 		move = _special_move
-	velocity = move
-	move_and_slide()
-	position.y = 0.0
-	if _model:
+	if data.get("static", false):   # vigía en lo alto de una torre: no se mueve de su sitio
+		move = Vector3.ZERO
+	else:
+		velocity = move
+		move_and_slide()
+		position.y = 0.0
+	_t += delta
+	_aim_w = move_toward(_aim_w, 1.0 if (data.has("shoot") and aware and dist < stat_shoot("range", 12.0) * 1.2) else 0.0, delta * 4.0)
+	if _shot_t >= 0.0:
+		_shot_t += delta / 0.3
+		if _shot_t >= 1.0:
+			_shot_t = -1.0
+	if _model and data.has("human"):
+		var hs := move.length()
+		_walk_amount = move_toward(_walk_amount, clampf(hs / 2.5, 0.0, 1.0), delta * 5.0)
+		_walk_phase += delta * hs / 1.3 * PI
+		_attack_t = maxf(_attack_t - delta / 0.45, 0.0)
+		if dist < 40.0 or _attack_t > 0.0:
+			_model.animate_walk(_walk_phase, _walk_amount, 1.0 if hs > 3.0 else 0.0)
+			_model.animate_idle(_t, 1.0 - _walk_amount)
+			if _attack_t > 0.0 and not data.has("shoot"):
+				_model.animate_swing(1.0 - _attack_t)
+			elif _aim_w > 0.0:
+				_model.animate_aim(_aim_w, _shot_t, -1.0)
+	elif _model:
 		var sp := move.length()
 		_walk_amount = move_toward(_walk_amount, 1.0 if sp > 0.2 else 0.0, delta * 5.0)
 		_walk_phase += delta * (3.0 + sp * 2.2)
 		_attack_t = maxf(_attack_t - delta / 0.4, 0.0)
 		if dist < 32.0 or _attack_t > 0.0:   # lejos de la cámara no hace falta animar
 			Infected.pose(_model, _walk_phase, _walk_amount, 1.0 - _attack_t if _attack_t > 0.0 else 0.0, _special_pose())
+
+
+func stat_shoot(key: String, fallback: float) -> float:
+	return float(data.get("shoot", {}).get(key, fallback))
+
+
+## Tirador: a tiro y viéndote, se para y dispara cada poco; si no, se acerca. Muy cerca, culatazo.
+func _ranged_ai(delta: float, to_t: Vector3, dist: float) -> bool:
+	_shoot_cd = maxf(_shoot_cd - delta, 0.0)
+	_los_cd -= delta
+	if dist > stat_shoot("range", 12.0) or dist < 1.6:
+		return false
+	var tgt: Node3D = _target if _target != null and is_instance_valid(_target) else _player
+	if tgt == null:
+		return false
+	if _los_cd <= 0.0:
+		_los_cd = 0.5
+		_los = has_line_to(tgt)
+	if not _los:
+		return data.get("static", false)   # en la torre no se baja: espera a verte
+	_face(to_t)
+	if _shoot_cd <= 0.0:
+		_shoot_cd = stat_shoot("interval", 1.5) * randf_range(0.85, 1.2)
+		fire_at(tgt)
+	return true
+
+
+## ¿Hay una pared (cuerpo estático) entre él y `t`? Árboles, rocas, empalizadas y casas tapan.
+func has_line_to(t: Node3D) -> bool:
+	var from := global_position + Vector3(0, 1.45, 0)
+	var to := t.global_position + Vector3(0, 1.1, 0)
+	var q := PhysicsRayQueryParameters3D.create(from, to, 1)
+	q.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return true
+	var col: Object = hit.get("collider")
+	return col == t or not (col is StaticBody3D)
+
+
+## Dispara a `t` (el jugador, un aliado o un arquero de las torres): acierta según la distancia; la bala se ve.
+func fire_at(t: Node3D, muzzle := Vector3(0, 1.45, 0)) -> void:
+	var from := global_position + muzzle
+	var to := t.global_position + Vector3(0, 1.15, 0)
+	var d := from.distance_to(to)
+	var acc := stat_shoot("acc", 0.7) * clampf(1.25 - d / maxf(stat_shoot("range", 12.0), 1.0) * 0.6, 0.35, 1.0)
+	if t == _player and _player.get("crouching") == true:
+		acc *= 0.75
+	var dmg := stat_shoot("damage", 8.0)
+	_shot_t = 0.0
+	SFX.play(str(data.get("shoot", {}).get("sound", "disparo")), -6.0 if t == _player else -12.0, 0.1)
+	if randf() < acc:
+		if t == _player:
+			if GS.invulnerable <= 0.0 and not GS.dead:
+				GS.hit(dmg)
+				if _player.has_method("hurt_flash"):
+					_player.hurt_flash()
+		elif t.has_method("take_hit"):
+			t.take_hit(dmg, self)
+	else:
+		to += Vector3(randf_range(-1.2, 1.2), randf_range(-0.4, 0.8), randf_range(-1.2, 1.2))
+	var w := get_tree().get_first_node_in_group("world")
+	if w and w.has_method("_shot_line"):
+		var ln: Node3D = w._shot_line(from, to, false)
+		if ln:
+			get_tree().create_timer(0.06).timeout.connect(ln.queue_free)
 
 
 ## El jugador, o un aliado: el que tenga como presa mientras el jugador no se le acerque mucho, o
@@ -551,6 +658,8 @@ func _collect_meshes(n: Node) -> void:
 func _top() -> float:
 	if Infected.has(kind):
 		return Infected.top(kind)
+	if data.has("human"):
+		return 1.95 * float(data["human"].get("scale", 1.0))
 	return 0.7 if behavior() == "passive" else 1.95
 
 

@@ -162,4 +162,14 @@
   `farmacia`, `armeria`; moneda `ficha_villamuralla`; puestos `armero_villamuralla` y `botica_villamuralla`; `Npc.make_model(role)`
   aplica el `"tint"` de LOOKS (uniformes). El trozo III lo da la misión `senales_oeste` de La Atalaya.
 - `RouteBuilder.prop` nombra los muebles `Mueble_<tipo>_<n>` (únicos para buscarlos).
+- Puertas de los poblados con botón (`TownGate`: can_interact con confianza, `action_icon` puerta_abrir/puerta_cerrar,
+  `interact_reach`; se cierra sola al alejarte). `player.action_info` usa `action_icon()` del objetivo si lo tiene.
+- Chatarreros (`docs/misiones.md`): criaturas con `"human"` y `"shoot"` (`creature._ranged_ai/fire_at/has_line_to`,
+  `"static"` = vigía de torre), coche blindado `ArmoredCar` (`scripts/world/armored_car.gd`, modelo `VehicleModels`),
+  asedios (`type: defend`, `world._check_siege/_update_siege/_spawn_wave`), exploraciones con emboscada (`explore`,
+  `_spawn_ambushes/_update_ambush`), escoltas vip (`escort`, `_check_arrivals`, `GS.fail_mission`), `kill_kind`,
+  `piece`. El trozo III está en el coche de mando del asedio de La Atalaya (restos `restos_blindado`, se recuerdan en
+  `missions[id].wreck`). Zona `desguace` con `RaiderTown.build` ("raider_town"); grupos de criaturas con `"area"` y
+  `"on_towers"`. Los Npc arqueros tienen `hp/take_hit/died`. Ojo en tests: llamar a un método de un nodo ya liberado
+  cuelga Godot (señal 11): los arqueros de La Atalaya matan lo que se acerque a la empalizada.
 

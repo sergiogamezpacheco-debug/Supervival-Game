@@ -467,5 +467,241 @@
       ]
     },
     "ability": "El jefe de la Base Centinela: blindaje de antidisturbios (de frente recibe un 55 % menos), mucha vida y golpes muy fuertes. Guarda la puerta del recinto de los supervivientes."
+  },
+  "chatarrero": {
+    "name": "Chatarrero",
+    "behavior": "aggressive",
+    "health": 70,
+    "xp": 22,
+    "speed": 2.7,
+    "aggro_range": 12.0,
+    "attack_range": 1.5,
+    "attack_damage": 13,
+    "attack_interval": 1.1,
+    "alert_radius": 14.0,
+    "respawn": 240,
+    "human": {
+      "role": "chatarrero",
+      "weapon": "machete"
+    },
+    "loot": {
+      "chatarra": [
+        0,
+        2
+      ],
+      "venda": [
+        0,
+        1
+      ],
+      "bala_9mm": [
+        0,
+        5
+      ],
+      "componentes": [
+        0,
+        1
+      ],
+      "conserva_carne": [
+        0,
+        1
+      ]
+    },
+    "ability": "Saqueador con machete. Avisa a los suyos al verte."
+  },
+  "chatarrero_tirador": {
+    "name": "Chatarrero con pistola",
+    "behavior": "aggressive",
+    "health": 60,
+    "xp": 26,
+    "speed": 2.5,
+    "aggro_range": 15.0,
+    "attack_range": 1.4,
+    "attack_damage": 8,
+    "attack_interval": 1.2,
+    "alert_radius": 14.0,
+    "respawn": 240,
+    "human": {
+      "role": "chatarrera",
+      "weapon": "pistola"
+    },
+    "shoot": {
+      "range": 13.0,
+      "damage": 9,
+      "interval": 1.4,
+      "acc": 0.68,
+      "sound": "disparo"
+    },
+    "loot": {
+      "bala_9mm": [
+        2,
+        8
+      ],
+      "casquillo_pistola": [
+        0,
+        6
+      ],
+      "venda": [
+        0,
+        1
+      ],
+      "chatarra": [
+        0,
+        1
+      ]
+    },
+    "ability": "Dispara desde lejos si te ve (las paredes y los árboles tapan)."
+  },
+  "chatarrero_escopeta": {
+    "name": "Chatarrero con escopeta",
+    "behavior": "aggressive",
+    "health": 85,
+    "xp": 30,
+    "speed": 2.4,
+    "aggro_range": 14.0,
+    "attack_range": 1.4,
+    "attack_damage": 10,
+    "attack_interval": 1.3,
+    "alert_radius": 14.0,
+    "respawn": 300,
+    "human": {
+      "role": "chatarrero",
+      "weapon": "escopeta"
+    },
+    "shoot": {
+      "range": 8.0,
+      "damage": 20,
+      "interval": 2.1,
+      "acc": 0.8,
+      "sound": "disparo_escopeta"
+    },
+    "front_armor": 0.2,
+    "loot": {
+      "cartucho": [
+        1,
+        5
+      ],
+      "cartucho_vacio": [
+        0,
+        4
+      ],
+      "chatarra": [
+        0,
+        2
+      ],
+      "componentes": [
+        0,
+        1
+      ]
+    },
+    "ability": "De cerca hace mucho daño. Chaleco de chapa: de frente recibe un 20 % menos."
+  },
+  "chatarrero_vigia": {
+    "name": "Vigía chatarrero",
+    "behavior": "aggressive",
+    "health": 70,
+    "xp": 32,
+    "speed": 0.0,
+    "aggro_range": 26.0,
+    "attack_range": 1.4,
+    "attack_damage": 6,
+    "attack_interval": 1.5,
+    "alert_radius": 20.0,
+    "respawn": 420,
+    "static": true,
+    "human": {
+      "role": "chatarrero",
+      "weapon": "rifle_cerrojo"
+    },
+    "shoot": {
+      "range": 26.0,
+      "damage": 16,
+      "interval": 2.8,
+      "acc": 0.6,
+      "sound": "disparo_fusil"
+    },
+    "loot": {
+      "bala_rifle": [
+        1,
+        4
+      ],
+      "casquillo_fusil": [
+        0,
+        4
+      ]
+    },
+    "ability": "En lo alto de las torres del Desguace con un rifle. No baja: escóndete tras algo o abátelo desde lejos."
+  },
+  "jefe_chatarrero": {
+    "name": "El Desguazador",
+    "behavior": "aggressive",
+    "health": 650,
+    "xp": 260,
+    "speed": 2.3,
+    "aggro_range": 16.0,
+    "attack_range": 1.7,
+    "attack_damage": 24,
+    "attack_interval": 1.4,
+    "alert_radius": 24.0,
+    "respawn": 3600,
+    "front_armor": 0.45,
+    "human": {
+      "role": "jefe_chatarrero",
+      "weapon": "escopeta",
+      "scale": 1.18
+    },
+    "shoot": {
+      "range": 9.0,
+      "damage": 24,
+      "interval": 1.8,
+      "acc": 0.8,
+      "sound": "disparo_escopeta"
+    },
+    "loot": {
+      "cartucho": [
+        6,
+        12
+      ],
+      "componentes": [
+        2,
+        4
+      ],
+      "acero": [
+        1,
+        3
+      ],
+      "botiquin": [
+        1,
+        1
+      ],
+      "bala_fusil": [
+        5,
+        15
+      ]
+    },
+    "ability": "Jefe de los Chatarreros. Armadura de chapa (45 % menos de frente) y escopeta: rodéale."
+  },
+  "coche_blindado": {
+    "name": "Coche blindado",
+    "behavior": "aggressive",
+    "health": 650,
+    "xp": 150,
+    "speed": 4.5,
+    "aggro_range": 30.0,
+    "attack_range": 2.0,
+    "attack_damage": 0,
+    "attack_interval": 2.0,
+    "vehicle": true,
+    "front_armor": 0.5,
+    "melee_mult": 0.6,
+    "player_first": 14.0,
+    "shoot": {
+      "range": 30.0,
+      "damage": 13,
+      "interval": 1.0,
+      "acc": 0.62,
+      "sound": "disparo_fusil"
+    },
+    "loot": {},
+    "ability": "Todoterreno con chapas soldadas y un tirador en la torreta. Las flechas no le hacen nada; de frente para la mitad. El fuego (molotov) le quema."
   }
 }

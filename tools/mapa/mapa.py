@@ -49,7 +49,7 @@ def P(x, y):
 # ------------------------------------------------------------------ lugares
 # parte: 1 al empezar, 2 trozo del muerto de La Arboleda, 3 trozo de la Base Centinela
 # Posición, nombre y pieza de cada lugar: data/world_map.json (lo mismo que usa el juego)
-ICONOS = {"refugio": "refugio", "arboleda": "arbol", "pedregal": "rocas", "pinar": "pino", "cantera": "pico", "atalaya": "atalaya", "marismas": "juncos", "centinela": "tienda", "villamuralla": "muralla", "puerto": "ancla", "valdecruces": "ruinas", "estacion": "tren", "central": "radiacion"}
+ICONOS = {"refugio": "refugio", "arboleda": "arbol", "pedregal": "rocas", "pinar": "pino", "cantera": "pico", "atalaya": "atalaya", "marismas": "juncos", "centinela": "tienda", "villamuralla": "muralla", "puerto": "ancla", "valdecruces": "ruinas", "estacion": "tren", "central": "radiacion", "desguace": "chatarra"}
 
 
 def _lugares():
@@ -74,6 +74,7 @@ TRAZADOS = {
     "r_refugio_centinela": [(0.525, 0.53), (0.45, 0.575), (0.37, 0.56), (0.31, 0.49), (0.255, 0.435)],
     "r_centinela_puerto": [(0.23, 0.445), (0.205, 0.56), (0.19, 0.68), (0.185, 0.8)],
     "r_cantera_villamuralla": [(0.455, 0.27), (0.39, 0.22), (0.31, 0.185), (0.255, 0.17)],
+    "r_centinela_desguace": [(0.21, 0.435), (0.165, 0.45), (0.115, 0.462)],
     "r_via_puerto_estacion": None,   # van por la vía
     "r_via_estacion_central": None,
 }
@@ -305,6 +306,13 @@ def badge(d, x, y, kind, r=30):
     elif kind == "rocas":
         d.polygon([(x - s * 0.95, y + s * 0.7), (x - s * 0.7, y - s * 0.2), (x - s * 0.1, y - s * 0.45), (x + s * 0.2, y + s * 0.7)], fill=c)
         d.polygon([(x + s * 0.05, y + s * 0.7), (x + s * 0.3, y - s * 0.05), (x + s * 0.8, y + s * 0.1), (x + s * 0.95, y + s * 0.7)], fill=c)
+    elif kind == "chatarra":   # coches aplastados apilados con pinchos
+        d.rectangle([x - s * 0.95, y + s * 0.15, x + s * 0.2, y + s * 0.75], fill=c)
+        d.rectangle([x - s * 0.1, y + s * 0.15, x + s * 0.95, y + s * 0.75], fill=(200, 170, 140))
+        d.rectangle([x - s * 0.6, y - s * 0.45, x + s * 0.55, y + s * 0.1], fill=c)
+        for k in range(5):
+            xx = x - s * 0.6 + k * s * 0.28
+            d.polygon([(xx - s * 0.09, y - s * 0.45), (xx, y - s * 0.95), (xx + s * 0.09, y - s * 0.45)], fill=c)
     elif kind == "ruinas":
         d.rectangle([x - s * 0.8, y - s * 0.2, x - s * 0.1, y + s * 0.8], fill=c)
         d.polygon([(x + s * 0.1, y + s * 0.8), (x + s * 0.1, y - s * 0.6), (x + s * 0.5, y - s * 0.2), (x + s * 0.8, y - s * 0.5), (x + s * 0.8, y + s * 0.8)], fill=c)
@@ -418,7 +426,7 @@ def draw_full(routes):
         c = [(150, 84, 52), (150, 84, 52), (150, 84, 52), (60, 130, 110), (210, 190, 70)][k % 5]
         d.ellipse([X - 8, Y - 5, X + 8, Y + 5], fill=c, outline=INK)
     # bosquecillos y árboles sueltos por el resto (relleno de los caminos)
-    for cx, cy, rx, ry, n in [(0.3, 0.3, 0.05, 0.06, 18), (0.12, 0.5, 0.05, 0.08, 20), (0.62, 0.72, 0.05, 0.035, 12),
+    for cx, cy, rx, ry, n in [(0.3, 0.3, 0.05, 0.06, 18), (0.155, 0.585, 0.035, 0.04, 12), (0.62, 0.72, 0.05, 0.035, 12),
                               (0.9, 0.3, 0.04, 0.05, 12), (0.42, 0.6, 0.03, 0.03, 8), (0.95, 0.7, 0.03, 0.05, 10)]:
         forest(d, *P(cx, cy), rx * W, ry * H, n, rng, size=24)
     for k in range(12):
@@ -449,6 +457,25 @@ def draw_full(routes):
     for ox, oy in [(-30, -15), (10, -25), (35, 5), (-10, 15)]:
         house(d, cx + ox, cy + oy, 11, col=(176, 70, 52))
     d.rectangle([cx - 12, cy + 52, cx + 12, cy + 66], fill=INK)
+    # El Desguace: muralla de coches aplastados de colores, torres en las esquinas y la grúa
+    cx, cy = P(0.075, 0.47)
+    cols = [(150, 84, 60), (110, 100, 92), (120, 128, 84), (90, 110, 120), (170, 120, 70)]
+    k = 0
+    for X in range(int(cx - 72), int(cx + 72), 16):
+        for Y in (cy - 52, cy + 44):
+            if Y > cy and abs(X + 8 - cx) < 14:
+                continue   # la puerta
+            d.rectangle([X, Y, X + 15, Y + 8], fill=cols[k % 5], outline=INK)
+            k += 1
+    for Y in range(int(cy - 52), int(cy + 52), 12):
+        for X in (cx - 74, cx + 66):
+            d.rectangle([X, Y, X + 8, Y + 11], fill=cols[k % 5], outline=INK)
+            k += 1
+    for X, Y in [(cx - 74, cy - 56), (cx + 66, cy - 56), (cx - 74, cy + 42), (cx + 66, cy + 42)]:
+        d.rectangle([X - 2, Y - 2, X + 10, Y + 10], fill=INK)
+    d.line([(cx + 30, cy - 34), (cx + 30, cy + 10)], fill=(200, 160, 50), width=5)
+    d.line([(cx + 30, cy - 34), (cx - 10, cy - 34)], fill=(200, 160, 50), width=4)
+    d.rectangle([cx - 30, cy - 24, cx + 8, cy - 8], fill=(150, 150, 146), outline=INK, width=2)   # la nave
     # Villamuralla: recinto amurallado cuadrado
     cx, cy = P(0.235, 0.165)
     d.rectangle([cx - 80, cy - 55, cx + 80, cy + 55], outline=INK, width=8)
@@ -546,7 +573,7 @@ def draw_full(routes):
              ((0.465, 0.22), "de cada 10 rocas: 5 hierro, 2 mejores", INK_SOFT), ((0.665, 0.59), "1 de cada 10, hierro", INK_SOFT),
              ((0.445, 0.54), "superviviente muerto", RED),
              ((0.2, 0.36), "valla rota: infectados", RED), ((0.86, 0.582), "solo con traje de buzo", RED),
-             ((0.83, 0.15), "flechas si te acercas", RED), ((0.7, 0.93), "radiación", (110, 70, 140)),
+             ((0.83, 0.15), "flechas si te acercas", RED), ((0.072, 0.405), "Chatarreros: disparan", RED), ((0.7, 0.93), "radiación", (110, 70, 140)),
              ((0.17, 0.95), "barco abandonado", INK_SOFT), ((0.62, 0.6), "", INK_SOFT)]
     for (x, y), t, c in notas:
         if t:

@@ -14,7 +14,7 @@ const IDS := ["hacha_hierro", "pico_hierro", "machete", "casco_obra", "chaqueta_
 	"pistola", "revolver", "escopeta_recortada", "escopeta", "subfusil", "fusil_asalto", "rifle_cerrojo",
 	"flecha", "virote", "bala_9mm", "cartucho", "bala_fusil", "bala_rifle", "casquillo_pistola", "cartucho_vacio", "casquillo_fusil", "plomo",
 	"botiquin_ines", "album_fotos", "caja_herramientas", "radio_vieja",
-	"cemento", "varilla_hierro", "caja_provisiones", "diario_explorador", "caja_medicamentos", "ficha_villamuralla"]
+	"cemento", "varilla_hierro", "caja_provisiones", "diario_explorador", "caja_medicamentos", "ficha_villamuralla", "planos_chatarreros"]
 
 var vp: SubViewport
 var cam: Camera3D
@@ -509,6 +509,23 @@ func _token(g: Node3D, brass: Color, wall: bool) -> void:
 		_p(_box(Vector3(0.14, 0.05, 0.36)), t, Vector3(x, y, 0.0), Vector3.ZERO, Vector3.ONE, g)
 	_p(_box(Vector3(0.14, 0.055, 0.13)), brass.darkened(0.5), Vector3(0, y + 0.004, 0.13), Vector3.ZERO, Vector3.ONE, g)
 	_p(_box(Vector3(0.7, 0.05, 0.05)), t, Vector3(0, y, 0.3), Vector3.ZERO, Vector3.ONE, g)
+
+
+func _planos_chatarreros() -> float:
+	# rollo de planos azules atado con cinta roja y una hoja abierta con dibujos de coches
+	var g := _group(Vector3.ZERO, Vector3(0, 30, 0))
+	var hoja := Node3D.new()
+	hoja.position = Vector3(0.0, 0.0, 0.15)
+	hoja.rotation_degrees = Vector3(0, -12, 0)
+	g.add_child(hoja)
+	_p(_box(Vector3(1.2, 0.02, 0.85)), Color("3f6a9a"), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, hoja)
+	for k in 3:
+		_p(_box(Vector3(0.34, 0.03, 0.16)), Color("dfe8f0"), Vector3(-0.35 + k * 0.36, 0.01, -0.15), Vector3.ZERO, Vector3.ONE, hoja)
+	_p(_box(Vector3(0.9, 0.03, 0.03)), Color("dfe8f0"), Vector3(0, 0.01, 0.18), Vector3.ZERO, Vector3.ONE, hoja)
+	_p(_box(Vector3(0.18, 0.035, 0.18)), Color("c8322b"), Vector3(0.38, 0.012, 0.22), Vector3.ZERO, Vector3.ONE, hoja)
+	_p(_cyl(0.13, 0.13, 1.25, 14), Color("4a7aaa"), Vector3(0.05, 0.16, -0.42), Vector3(0, 0, 90), Vector3.ONE, g)
+	_p(_cyl(0.135, 0.135, 0.08, 14), Color("c8322b"), Vector3(0.05, 0.16, -0.42), Vector3(0, 0, 90), Vector3.ONE, g)
+	return 2.1
 
 
 func _radio_vieja() -> float:

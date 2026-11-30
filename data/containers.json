@@ -2127,5 +2127,76 @@
         "weight": 1
       }
     ]
+  },
+  "restos_blindado": {
+    "name": "Restos del coche blindado",
+    "size": [
+      2.3,
+      2.0,
+      4.8
+    ],
+    "slots": 6,
+    "rolls": [
+      2,
+      4
+    ],
+    "loot": [
+      {
+        "id": "chatarra",
+        "qty": [
+          2,
+          5
+        ],
+        "weight": 3
+      },
+      {
+        "id": "placa_metal",
+        "qty": [
+          1,
+          3
+        ],
+        "weight": 3
+      },
+      {
+        "id": "componentes",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 2
+      },
+      {
+        "id": "bala_fusil",
+        "qty": [
+          4,
+          12
+        ],
+        "weight": 2
+      },
+      {
+        "id": "combustible",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 2
+      },
+      {
+        "id": "casquillo_fusil",
+        "qty": [
+          5,
+          15
+        ],
+        "weight": 2
+      },
+      {
+        "id": "acero",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 1
+      }
+    ]
   }
 }

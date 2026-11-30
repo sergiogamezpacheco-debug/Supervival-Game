@@ -684,5 +684,70 @@
       ],
       "max": 2
     }
+  },
+  "r_centinela_desguace": {
+    "name": "Carretera del Desguace",
+    "from": "centinela",
+    "to": "desguace",
+    "part": 3,
+    "length": 300,
+    "biome": "carretera",
+    "road": "asfalto",
+    "borders": {
+      "left": "terraplen",
+      "right": "pinar_denso"
+    },
+    "pois": [
+      {
+        "type": "control_coches",
+        "at": 0.35,
+        "side": "center"
+      },
+      {
+        "type": "coches_abandonados",
+        "at": 0.7,
+        "side": "right"
+      }
+    ],
+    "resources": {
+      "pino": 8,
+      "roca": 6,
+      "chatarra": 8,
+      "arbusto": 6,
+      "hierba": 8
+    },
+    "creatures": [
+      {
+        "type": "infectado",
+        "groups": 3,
+        "size": [
+          1,
+          2
+        ]
+      },
+      {
+        "type": "chatarrero",
+        "groups": 2,
+        "size": [
+          1,
+          2
+        ]
+      },
+      {
+        "type": "chatarrero_tirador",
+        "groups": 1,
+        "size": [
+          1,
+          1
+        ]
+      }
+    ],
+    "variations": {
+      "obstacles": [
+        "coche_cruzado",
+        "rocas_derrumbe"
+      ],
+      "max": 2
+    }
   }
 }
