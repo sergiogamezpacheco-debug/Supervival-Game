@@ -1857,6 +1857,9 @@ func test_fixes() -> void:
 		if r.kind == "arbusto":
 			bush = r
 			break
+	for c in get_tree().get_nodes_in_group("creature"):
+		c.queue_free()   # que ningún animal que pase cerca le quite el objetivo
+	await _frames(1)
 	player.target = bush
 	check(player.action_info()["icon"] == "mano", "en un arbusto se recoge con la mano")
 	player.global_position = bush.global_position + Vector3(0.9, 0, 0)
