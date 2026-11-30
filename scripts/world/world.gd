@@ -42,7 +42,10 @@ var _dirty := -1.0   # segundos desde que cambió la mochila sin guardar (-1 = n
 var _half := 45.0
 
 # Modo construir
-var build_mode := ""        # "" | place | upgrade | demolish
+var build_mode := ""        # "" | place | upgrade | upgrade_all | demolish | move (elegir) | moving (llevándolo)
+var _moving: Node3D = null  # banco o mueble que se está cambiando de sitio
+var aim_lock: Node3D = null   # criatura elegida tocándola: el arco o el arma le apuntan a ella
+var _aim_ring: MeshInstance3D  # aro bajo la criatura a la que se apunta
 var build_id := ""
 var build_rot := 0
 var _ghost: Node3D
@@ -574,11 +577,12 @@ func _process(delta: float) -> void:
 		if GS.hand_ranged() and (t == null or t.is_in_group("creature")):
 			if player.reload_t > 0.0:
 				label = "Recargando"
-			elif t == null and GS.can_reload():
+			elif GS.mag() <= 0 and GS.can_reload():
 				label = "Recargar"
-			elif t != null:
-				label = "Disparar"
+			else:
+				label = "Disparar"   # también sin objetivo: dispara hacia delante
 		hud.set_action(label, player.action_info())
+		_update_aim_ring()
 		hud.set_status("Envenenado" if GS.poison > 0.0 else "")
 
 	if build_mode != "":
@@ -669,10 +673,20 @@ func find_target() -> Node3D:
 		elif d < best_d:
 			best_d = d
 			best = node
+	if GS.hand_throws() or GS.hand_ranged():
+		# la criatura que has tocado tiene preferencia mientras siga viva y a tiro
+		var rng0 := aim_range()
+		if aim_lock != null:
+			if not is_instance_valid(aim_lock) or not aim_lock.is_inside_tree() or not aim_lock.can_interact() \
+					or _flat_dist(aim_lock) > rng0 * 1.3:
+				aim_lock = null
+			elif _flat_dist(aim_lock) <= rng0:
+				return aim_lock
 	if best_enemy == null and (GS.hand_throws() or GS.hand_ranged()):
-		# Con un molotov, un arco o un arma de fuego se apunta al enemigo más cercano a tiro
-		var rng := float(GS.hand_data().get("range", 10.0)) if GS.hand_ranged() else float(DB.bal("throw_range", 11.0))
-		for n in get_tree().get_nodes_in_group("enemy"):
+		# Con un molotov, un arco o un arma de fuego se apunta a la criatura más cercana a tiro
+		# (también a los animales que huyen: conejos, ciervos)
+		var rng := aim_range()
+		for n in get_tree().get_nodes_in_group("creature"):
 			var node := n as Node3D
 			if node == null or not node.is_inside_tree() or not node.visible or not node.can_interact():
 				continue
@@ -682,6 +696,69 @@ func find_target() -> Node3D:
 				best_enemy_d = d
 				best_enemy = node
 	return best_enemy if best_enemy != null else best
+
+
+## Alcance del arco, el arma de fuego o el molotov que llevas.
+func aim_range() -> float:
+	return float(GS.hand_data().get("range", 10.0)) if GS.hand_ranged() else float(DB.bal("throw_range", 11.0))
+
+
+func _flat_dist(n: Node3D) -> float:
+	return Vector2(n.global_position.x - player.global_position.x, n.global_position.z - player.global_position.z).length()
+
+
+## Tocar una criatura en la pantalla con un arma a distancia (o un molotov): pasa a ser el objetivo.
+## Devuelve la criatura elegida o null.
+func pick_aim(screen_pos: Vector2) -> Node3D:
+	if camera == null or not (GS.hand_ranged() or GS.hand_throws()):
+		return null
+	var best: Node3D = null
+	var best_d := float(DB.bal("aim_pick_px", 110.0))
+	for n in get_tree().get_nodes_in_group("creature"):
+		var c := n as Node3D
+		if c == null or not c.is_inside_tree() or not c.visible or not c.can_interact():
+			continue
+		var wp := c.global_position + Vector3(0, 0.8, 0)
+		if camera.is_position_behind(wp):
+			continue
+		var d := camera.unproject_position(wp).distance_to(screen_pos)
+		if d < best_d:
+			best_d = d
+			best = c
+	if best:
+		aim_lock = best
+		SFX.play("clic", -6.0)
+		if _flat_dist(best) > aim_range():
+			GS.message.emit("Está lejos: acércate para tenerlo a tiro")
+	return best
+
+
+func _update_aim_ring() -> void:
+	var t: Node3D = player.target
+	var show := (GS.hand_ranged() or GS.hand_throws()) and t != null and is_instance_valid(t) and t.is_in_group("creature") and build_mode == ""
+	if not show:
+		if _aim_ring:
+			_aim_ring.visible = false
+		return
+	if _aim_ring == null:
+		_aim_ring = MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = 0.62
+		tm.outer_radius = 0.74
+		tm.rings = 24
+		tm.ring_segments = 6
+		_aim_ring.mesh = tm
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.no_depth_test = true
+		_aim_ring.material_override = mat
+		_aim_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_aim_ring)
+	_aim_ring.visible = true
+	_aim_ring.global_position = Vector3(t.global_position.x, t.global_position.y + 0.06, t.global_position.z)
+	_aim_ring.scale = Vector3.ONE * (1.0 + 0.06 * sin(Time.get_ticks_msec() * 0.008))
+	(_aim_ring.material_override as StandardMaterial3D).albedo_color = Color(0.95, 0.15, 0.1, 0.85) if t == aim_lock else Color(1.0, 0.75, 0.2, 0.7)
 
 
 # ------------------------------------------------------- molotov y trampas
@@ -708,8 +785,12 @@ func throw_at(t: Node3D) -> Node3D:
 
 ## Dispara el arma de la mano al objetivo. Devuelve "" si salió el tiro, o "jam" (encasquillada),
 ## "empty" (cargador vacío) o "no". El daño de las balas es al momento; las flechas vuelan.
-func shoot(t: Node3D) -> String:
-	if not GS.hand_ranged() or t == null or not is_instance_valid(t):
+func shoot(t: Node3D, dir := Vector3.ZERO) -> String:
+	if not GS.hand_ranged():
+		return "no"
+	if t != null and not is_instance_valid(t):
+		t = null
+	if t == null and dir == Vector3.ZERO:
 		return "no"
 	var d := GS.hand_data()
 	if GS.mag() <= 0:
@@ -719,12 +800,18 @@ func shoot(t: Node3D) -> String:
 		SFX.play("encasquillado")
 		return "jam"
 	GS.use_round()
-	var fwd := t.global_position - player.global_position
+	var rng := float(d.get("range", 10.0))
+	if t == null:
+		# sin objetivo: el tiro sale hacia delante y da a la primera criatura que haya en la línea
+		dir.y = 0.0
+		dir = dir.normalized()
+		t = _first_on_line(dir, rng)
+	var fwd := (t.global_position - player.global_position) if t else dir * rng
 	fwd.y = 0.0
 	var dist := fwd.length()
 	fwd = fwd.normalized() if dist > 0.01 else Vector3.FORWARD
 	var from := player.global_position + Vector3(0, 1.35, 0) + fwd * 0.55
-	var to := t.global_position + Vector3(0, 1.0, 0)
+	var to := (t.global_position + Vector3(0, 1.0, 0)) if t else player.global_position + Vector3(0, 1.1, 0) + fwd * rng
 	var dmg := GS.hand_damage() * float(d.get("pellets", 1))
 	if bool(d.get("falloff", false)):   # perdigones: de cerca todo, de lejos poco
 		dmg *= lerpf(1.0, float(DB.bal("shot_falloff_min", 0.35)), clampf(dist / maxf(float(d.get("range", 10.0)), 1.0), 0.0, 1.0))
@@ -740,8 +827,8 @@ func shoot(t: Node3D) -> String:
 		tw.tween_property(fly, "position", to, ttime).from(from)
 		tw.tween_callback(func():
 			fly.queue_free()
-			var hit_pos := to
-			if is_instance_valid(t):
+			var hit_pos := Vector3(to.x, player.floor_y, to.z)
+			if t != null and is_instance_valid(t):
 				hit_pos = t.global_position
 				_shot_hit(t, dmg)
 			if randf() < float(d.get("recover", 0.0)):
@@ -751,10 +838,30 @@ func shoot(t: Node3D) -> String:
 		var line := _shot_line(from, to, false)
 		get_tree().create_timer(0.06).timeout.connect(line.queue_free)
 		_muzzle_flash(from)
-		_shot_hit(t, dmg)
+		if t:
+			_shot_hit(t, dmg)
 		if str(d.get("eject", "")) == "shot" and randf() < float(DB.bal("casing_keep", 0.85)):
 			drop_pile(str(d["casing"]), 1, player.global_position + fwd.cross(Vector3.UP) * 0.6)
 	return ""
+
+
+## Primera criatura a lo largo de un tiro sin objetivo (a menos de 0,8 m de la línea).
+func _first_on_line(dir: Vector3, rng: float) -> Node3D:
+	var best: Node3D = null
+	var best_along := INF
+	for n in get_tree().get_nodes_in_group("creature"):
+		var c := n as Node3D
+		if c == null or not c.is_inside_tree() or not c.can_interact():
+			continue
+		var to := c.global_position - player.global_position
+		to.y = 0.0
+		var along := to.dot(dir)
+		if along <= 0.0 or along > rng:
+			continue
+		if (to - dir * along).length() < 0.8 and along < best_along:
+			best_along = along
+			best = c
+	return best
 
 
 func _shot_hit(t: Node3D, dmg: float) -> void:
@@ -888,6 +995,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 		_pinch.clear()
 		return
 	if ev is InputEventScreenTouch:
+		if ev.pressed and ev.index != hud.joystick._touch and _pinch.is_empty() and build_mode == "":
+			pick_aim(ev.position)   # tocar una criatura: apuntar a ella
 		if ev.pressed and ev.index != hud.joystick._touch:
 			_pinch[ev.index] = ev.position
 		else:
@@ -973,10 +1082,18 @@ func _on_build_selected(mode: String, id: String) -> void:
 	if base == null:
 		GS.message.emit("Aquí no se puede construir")
 		return
+	_cancel_move()
 	build_mode = mode
 	build_id = id
 	build_rot = 0
 	_ghost_key = ""
+
+
+## Soltar sin colocar: lo que se estaba moviendo vuelve a verse donde estaba.
+func _cancel_move() -> void:
+	if _moving and is_instance_valid(_moving):
+		_moving.visible = true
+	_moving = null
 
 
 func _on_build_action(action: String) -> void:
@@ -991,6 +1108,7 @@ func _on_build_action(action: String) -> void:
 
 
 func exit_build() -> void:
+	_cancel_move()
 	build_mode = ""
 	build_id = ""
 	if _ghost:
@@ -1018,11 +1136,14 @@ func _update_build() -> void:
 	var rot_y := 0.0
 	var mesh_key := ""
 	match build_mode:
-		"place":
-			var why: String = base.check_place(build_id, _build_cell, _build_side, player.global_position)
-			var cost: Dictionary = base.place_cost(build_id)
+		"place", "moving":
+			var why: String = base.check_place(build_id, _build_cell, _build_side, player.global_position, build_rot, _moving)
+			var cost: Dictionary = base.place_cost(build_id) if build_mode == "place" else {}
 			_build_ok = why == "" and GS.build_has(cost)
-			text = "%s — %s" % [base.piece_name(build_id), DB.cost_text(cost)]
+			if build_mode == "moving":
+				text = "Llevando %s: elige dónde dejarlo" % DB.station_name(build_id).to_lower()
+			else:
+				text = "%s — %s" % [base.piece_name(build_id), DB.cost_text(cost)]
 			if why != "":
 				text += "\n" + why
 			if base.is_edge_piece(build_id):
@@ -1034,6 +1155,28 @@ func _update_build() -> void:
 				pos.y = base.floor_height(pos) if DB.stations.has(build_id) else 0.0
 				rot_y = build_rot * 90.0 if DB.stations.has(build_id) else 0.0
 			mesh_key = "%s|%s|%s" % [build_id, _build_ok, rot_y]
+		"upgrade_all":
+			var list: Array = base.upgrade_all_list()
+			var why: String = base.upgrade_all_check(list)
+			_build_ok = why == ""
+			if list.is_empty():
+				text = "Toda la casa está al máximo"
+			else:
+				var n0: Node3D = list[0]
+				text = "Mejorar toda la casa: %d piezas → %s\n%s" % [list.size(),
+					str(DB.structure_tier(n0.id, n0.tier + 1).get("name", "")).split(" de ")[-1], DB.cost_text(base.upgrade_all_cost(list))]
+				if why != "" and why != "Faltan materiales":
+					text += "\n" + why
+			mesh_key = "all|%d|%d" % [list.size(), list[0].tier if not list.is_empty() else -1]
+		"move":
+			var c: Vector2i = _build_cell
+			var n: Node3D = base.objects.get(base.ckey(c))
+			_build_ok = n != null
+			text = ("Mover %s: tócalo con COGER" % n.display_name()) if n else "Acércate al banco o mueble que quieras mover"
+			if n:
+				pos = n.global_position
+				rot_y = n.rotation_degrees.y
+			mesh_key = "sel|move|%s" % (n.get_instance_id() if n else 0)
 		"upgrade", "demolish":
 			var n: Node3D = base.target_at(_build_cell, _build_side)
 			if n == null:
@@ -1071,7 +1214,9 @@ func _update_ghost(mesh_key: String, pos: Vector3, rot_y: float) -> void:
 		if _ghost:
 			_ghost.queue_free()
 			_ghost = null
-		if build_mode == "place":
+		if build_mode == "upgrade_all":
+			_ghost = _upgrade_all_marks()
+		elif build_mode == "place" or build_mode == "moving":
 			if DB.structures.has(build_id):
 				_ghost = Builder.structure_mesh(str(DB.structures[build_id]["kind"]), Color.WHITE)
 			else:
@@ -1079,13 +1224,25 @@ func _update_ghost(mesh_key: String, pos: Vector3, rot_y: float) -> void:
 			Builder.tint(_ghost, Builder.ghost_mat(_build_ok))
 		elif not mesh_key.ends_with("|0"):
 			_ghost = Node3D.new()
-			var col := Color(1.0, 0.85, 0.2, 0.35) if build_mode == "upgrade" else Color(1.0, 0.25, 0.2, 0.35)
+			var col := Color(1.0, 0.85, 0.2, 0.35) if build_mode == "upgrade" else (Color(0.3, 0.7, 1.0, 0.35) if build_mode == "move" else Color(1.0, 0.25, 0.2, 0.35))
 			_ghost.add_child(Builder.part(Builder.box(Vector3(2.2, 2.9, 2.2)), col, Vector3(0, 1.45, 0), 0.5))
 		if _ghost:
 			add_child(_ghost)
-	if _ghost:
+	if _ghost and build_mode != "upgrade_all":
 		_ghost.global_position = pos
 		_ghost.rotation_degrees.y = rot_y
+
+
+## Mejorar toda la casa: un recuadro amarillo sobre cada pieza que se va a mejorar.
+func _upgrade_all_marks() -> Node3D:
+	var g := Node3D.new()
+	for n in base.upgrade_all_list():
+		var m := Builder.part(Builder.box(Vector3(2.1, 0.08, 2.1) if n.kind == "foundation" else Vector3(2.1, 2.8, 0.3)),
+			Color(1.0, 0.85, 0.2, 0.35), Vector3.ZERO, 0.5)
+		m.position = n.global_position + Vector3(0, 0.2 if n.kind == "foundation" else 1.5, 0)
+		m.rotation = n.global_rotation
+		g.add_child(m)
+	return g
 
 
 func confirm_build() -> bool:
@@ -1101,6 +1258,26 @@ func confirm_build() -> bool:
 		"upgrade":
 			var n: Node3D = base.target_at(c, side)
 			done = n != null and base.upgrade(n)
+		"upgrade_all":
+			done = base.upgrade_all()
+		"move":
+			# coger: se esconde donde estaba y se lleva como fantasma
+			var m: Node3D = base.objects.get(base.ckey(c))
+			if m:
+				_moving = m
+				m.visible = false
+				build_mode = "moving"
+				build_id = m.id
+				build_rot = m.rot
+			_ghost_key = ""
+			return false
+		"moving":
+			if _moving and is_instance_valid(_moving) and base.move_station(_moving, c, build_rot, player.global_position):
+				_moving.visible = true
+				_moving = null
+				build_mode = "move"
+				build_id = ""
+				done = true
 		"demolish":
 			var n2: Node3D = base.target_at(c, side)
 			done = n2 != null and base.demolish(n2)

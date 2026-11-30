@@ -41,6 +41,7 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Lingote de cobre | Mena de cobre 3, Carbón 1 | 14 |
 | Acero forjado | Lingote de hierro 2, Carbón 2 | 12 |
 | Plomo x2 | Chatarra 3 | 20 |
+| Cemento x2 | Piedra bruta 4, Carbón 1 | 18 |
 
 ## Banco de trabajo
 | Resultado | Ingredientes | Nivel |
@@ -62,6 +63,7 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Armario de madera | Tablón 12, Clavos 8, Cuerda 4 | 8 |
 | Armario de metal (estación nv 2) | Lingote de hierro 15, Placas de metal 8, Tornillos 10 | 18 |
 | Armario reforzado (estación nv 2) | Tablón 20, Lingote de hierro 12, Cuero curtido 6 | 20 |
+| Varilla de hierro x2 (estación nv 2) | Lingote de hierro 1 | 18 |
 
 ## Banco de armas
 | Resultado | Ingredientes | Nivel |

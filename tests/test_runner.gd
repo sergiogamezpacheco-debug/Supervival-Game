@@ -36,6 +36,7 @@ func _ready() -> void:
 	await test_world()
 	print("== Construcción y estaciones")
 	await test_base()
+	await test_construir_mover()
 	print("== Estructuras del refugio (obra por fases)")
 	await test_shelter_structures()
 	print("== Cocina, destilería, química, electrónica, molotov y trampas")
@@ -59,6 +60,7 @@ func _ready() -> void:
 	await test_vigilante()
 	print("== Armas: cuerpo a cuerpo, a distancia, munición y duración")
 	await test_armas()
+	await test_apuntar()
 	print("== Niveles y peso")
 	await test_levels_weight()
 	await test_crafting_tree()
@@ -675,6 +677,101 @@ func test_marismas() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
 
 
+## Apuntar: animales a tiro, tocar para cambiar de objetivo, disparar sin objetivo y recargar tocando el arma.
+func test_apuntar() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	var keep_slots := GS.slots.duplicate(true)
+	var w := await _new_world()
+	for c in get_tree().get_nodes_in_group("creature"):
+		c.queue_free()
+	await _frames(2)
+	var p: Node3D = w.player
+	p.global_position = Vector3(4, 0, 6)
+	p.reset_physics_interpolation()
+	var mk := func(kind: String, off: Vector3) -> Node3D:
+		var c := CreatureScript.new()
+		c.setup(kind)
+		c.data = c.data.duplicate()
+		c.data["speed"] = 0.0
+		c.data["flee_speed"] = 0.0
+		w.add_child(c)
+		c.global_position = p.global_position + off
+		return c
+	var conejo: Node3D = mk.call("conejo", Vector3(0, 0, -8))
+	await _pframes(2)
+	GS.hand = GS.make_item("pistola")
+	GS.hand["mag"] = 12
+	GS.add_item("bala_9mm", 24)
+	check(w.find_target() == conejo, "con la pistola se apunta al conejo a 8 m")
+	for i in 6:
+		if conejo.hp > 0.0:
+			w.shoot(conejo)
+	check(conejo.hp <= 0.0, "y las armas de fuego matan animales")
+	await _pframes(2)
+	# dos objetivos: tocar el más lejano lo elige
+	var a: Node3D = mk.call("infectado", Vector3(-1, 0, -4))
+	var b: Node3D = mk.call("infectado", Vector3(3, 0, -7))
+	a.hp = 400.0
+	b.hp = 400.0
+	await _pframes(2)
+	check(w.find_target() == a, "sin tocar nada se apunta al más cercano")
+	var sp: Vector2 = w.camera.unproject_position(b.global_position + Vector3(0, 0.8, 0))
+	check(w.pick_aim(sp) == b and w.find_target() == b, "al tocar otro enemigo se apunta a él")
+	await _pframes(2)
+	check(w._aim_ring != null and w._aim_ring.visible and Vector2(w._aim_ring.global_position.x - b.global_position.x, w._aim_ring.global_position.z - b.global_position.z).length() < 0.1, "un aro rojo marca a quién apuntas")
+	w.shoot(w.find_target())
+	check(b.hp < 400.0 and is_equal_approx(a.hp, 400.0), "el disparo va al elegido")
+	# arco: también cambia de objetivo
+	GS.hand = GS.make_item("arco_recurvo")
+	GS.hand["mag"] = 1
+	GS.add_item("flecha", 5)
+	w.aim_lock = null
+	sp = w.camera.unproject_position(a.global_position + Vector3(0, 0.8, 0))
+	check(w.pick_aim(sp) == a and w.find_target() == a, "con el arco también se elige el objetivo tocándolo")
+	# sin objetivo: dispara hacia delante
+	a.queue_free()
+	b.queue_free()
+	w.aim_lock = null
+	await _frames(2)
+	GS.hand = GS.make_item("pistola")
+	GS.hand["mag"] = 5
+	p._visual.rotation.y = 0.0
+	var ft: Node3D = w.find_target()
+	check(ft == null or not ft.is_in_group("creature"), "nadie a tiro")
+	check(w.shoot(null, p.facing()) == "" and GS.mag() == 4, "se puede disparar sin objetivo")
+	var far: Node3D = mk.call("infectado", Vector3(0.3, 0, -9))
+	far.hp = 300.0
+	await _pframes(1)
+	w.aim_lock = null
+	w.shoot(null, Vector3(0, 0, -1))
+	check(far.hp < 300.0, "el tiro a ciegas da al primero que haya en la línea")
+	far.queue_free()
+	await _frames(2)
+	p.target = null
+	p._action_cd = 0.0
+	p._update_ranged(0.016, true)
+	check(GS.mag() == 2, "con el botón de acción y sin objetivo también dispara (%d)" % GS.mag())
+	await _pframes(2)
+	check(w.hud.reload_chip.visible and w.hud.reload_chip.badge == w.hud.ammo_text(), "el icono del arma se ve con sus balas")
+	w.hud.reload_pressed()
+	check(p.reload_t > 0.0, "tocar el icono del arma recarga el cargador")
+	p.reload_t = 0.01
+	await _pframes(3)
+	check(GS.mag() == 12, "cargador lleno (%d)" % GS.mag())
+	var said := []
+	var cb := func(t: String): said.append(t)
+	GS.message.connect(cb)
+	w.hud.reload_pressed()
+	GS.message.disconnect(cb)
+	check(p.reload_t <= 0.0 and "El cargador está lleno" in said, "lleno: avisa y no recarga")
+	GS.hand = null
+	w.queue_free()
+	await _frames(3)
+	GS.slots = keep_slots
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+
+
 func test_armas() -> void:
 	# Datos: cada arma a distancia tiene munición que existe, cargador, alcance y duración
 	var bad := []
@@ -939,6 +1036,70 @@ func _new_world() -> Node3D:
 		c.home = Vector3(42, 0, 42)
 		c.global_position = Vector3(42, 0, 42)
 	return world
+
+
+## Construir: suelo bajo los muebles, paredes que no atraviesan muebles, mover estaciones y mejorar toda la casa.
+func test_construir_mover() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	var keep_slots := GS.slots.duplicate(true)
+	var w := await _new_world()
+	var base: Node3D = w.base
+	var pp := Vector3(-14, 0, -14)
+	SFX.settings["dev_free_build"] = true
+	var baul: Node3D = base.place("baul_madera", Vector2i(3, 3), 0, 0, pp)
+	baul.storage[0] = GS.make_item("piedra", 9)
+	check(base.check_place("cimiento", Vector2i(3, 3), 0, pp) == "", "se puede poner suelo debajo de un baúl")
+	base.place("cimiento", Vector2i(3, 3), 0, 0, pp)
+	check(is_equal_approx(baul.position.y, base.FOUNDATION_H), "el baúl sube con el suelo")
+	check(base.check_place("pared", Vector2i(3, 3), 0, pp) == "" and base.check_place("pared", Vector2i(3, 3), 1, pp) == "", "un baúl no estorba a las paredes de su casilla")
+	var gym: Node3D = base.place("gimnasio", Vector2i(5, 3), 0, 0, pp)
+	base.place("cimiento", Vector2i(5, 3), 0, 0, pp)
+	check(base.check_place("pared", Vector2i(5, 3), 1, pp) != "" and base.check_place("pared", Vector2i(5, 3), 0, pp) == "", "una pared no puede atravesar el gimnasio, en paralelo sí")
+	base.place("pared", Vector2i(3, 3), 0, 0, pp)
+	# mover: conserva lo de dentro y el giro nuevo
+	check(base.move_station(baul, Vector2i(6, 6), 1, pp), "el baúl se mueve a otra casilla")
+	check(baul.key == "6,6" and baul.rot == 1 and not base.objects.has("3,3") and base.objects["6,6"] == baul and baul.storage[0]["qty"] == 9, "con sus cosas dentro y girado")
+	check(not base.move_station(baul, Vector2i(5, 3), 0, pp), "no se puede dejar encima de otro objeto")
+	# por el modo construir: Coger y Dejar aquí
+	w._on_build_selected("move", "")
+	w.player.global_position = base.cell_center(Vector2i(6, 6)) + Vector3(0, 0, 1.6)
+	w.player._visual.rotation.y = 0.0   # mira a -Z: delante está el baúl
+	w.player.reset_physics_interpolation()
+	await _pframes(2)
+	w.confirm_build()
+	check(w.build_mode == "moving" and not baul.visible and w._moving == baul, "COGER: el baúl se lleva como fantasma")
+	w.player.global_position = base.cell_center(Vector2i(8, 6)) + Vector3(0, 0, 1.6)
+	w.player.reset_physics_interpolation()
+	await _pframes(2)
+	check(w.confirm_build() and baul.key == "8,6" and baul.visible and w.build_mode == "move", "DEJAR AQUÍ: queda en el sitio nuevo")
+	w._on_build_selected("move", "")
+	w.player.global_position = base.cell_center(Vector2i(8, 6)) + Vector3(0, 0, 1.6)
+	await _pframes(2)
+	w.confirm_build()
+	w.exit_build()
+	check(baul.visible and baul.key == "8,6", "salir sin dejarlo: se queda donde estaba")
+	# mejorar toda la casa: madera → piedra → hormigón armado
+	SFX.settings["dev_free_build"] = false
+	var list: Array = base.upgrade_all_list()
+	check(list.size() == 3 and list.all(func(n): return n.tier == 0), "mejorar toda la casa: todas las piezas de madera (%d)" % list.size())
+	var cost: Dictionary = base.upgrade_all_cost(list)
+	check(base.upgrade_all_check(list) == "Faltan materiales", "sin materiales no se mejora")
+	for k in cost:
+		GS.add_item(str(k), int(cost[k]))
+	check(base.upgrade_all() and list.all(func(n): return n.tier == 1), "toda la casa pasa a piedra")
+	list = base.upgrade_all_list()
+	cost = base.upgrade_all_cost(list)
+	check(cost.has("cemento") and cost.has("varilla_hierro"), "el hormigón armado lleva cemento y varillas de hierro")
+	for k in cost:
+		GS.add_item(str(k), int(cost[k]))
+	check(base.upgrade_all() and list.all(func(n): return n.tier == 2) and "hormigón armado" in list[0].display_name().to_lower(), "y luego a hormigón armado (%s)" % list[0].display_name())
+	check(base.upgrade_all_list().is_empty(), "ya no queda nada que mejorar")
+	check(str(DB.recipe("cemento").get("station", "")) == "horno" and str(DB.recipe("varilla_hierro").get("station", "")) == "banco_trabajo", "el cemento se hace en el horno y las varillas en el banco")
+	w.queue_free()
+	await _frames(3)
+	GS.slots = keep_slots
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
 
 
 func test_base() -> void:

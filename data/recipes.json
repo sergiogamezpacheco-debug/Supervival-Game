@@ -2176,5 +2176,32 @@
     "cat": "Comprar",
     "trust": 35,
     "trust_gain": 1
+  },
+  {
+    "id": "cemento",
+    "result": "cemento",
+    "qty": 2,
+    "station": "horno",
+    "level": 1,
+    "time": 25,
+    "cost": {
+      "piedra": 4,
+      "carbon": 1
+    },
+    "unlock": 18,
+    "cat": "Recursos"
+  },
+  {
+    "id": "varilla_hierro",
+    "result": "varilla_hierro",
+    "qty": 2,
+    "station": "banco_trabajo",
+    "level": 2,
+    "time": 15,
+    "cost": {
+      "lingote_hierro": 1
+    },
+    "unlock": 18,
+    "cat": "Recursos"
   }
 ]

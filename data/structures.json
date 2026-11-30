@@ -22,12 +22,13 @@
         "unlock": 7
       },
       {
-        "name": "Cimiento de metal",
+        "name": "Cimiento de hormigón armado",
         "cost": {
-          "lingote_hierro": 4
+          "cemento": 4,
+          "varilla_hierro": 2
         },
         "hp": 1600,
-        "color": "6f7a82",
+        "color": "a9a7a0",
         "unlock": 20
       }
     ]
@@ -56,12 +57,13 @@
         "unlock": 7
       },
       {
-        "name": "Pared de metal",
+        "name": "Pared de hormigón armado",
         "cost": {
-          "lingote_hierro": 5
+          "cemento": 5,
+          "varilla_hierro": 3
         },
         "hp": 2000,
-        "color": "7b8790",
+        "color": "b3b1a9",
         "unlock": 20
       }
     ]
@@ -90,12 +92,13 @@
         "unlock": 7
       },
       {
-        "name": "Puerta de metal",
+        "name": "Puerta de hierro reforzado",
         "cost": {
-          "lingote_hierro": 5
+          "lingote_hierro": 3,
+          "varilla_hierro": 2
         },
         "hp": 1800,
-        "color": "66727b",
+        "color": "6f7a82",
         "unlock": 20
       }
     ]

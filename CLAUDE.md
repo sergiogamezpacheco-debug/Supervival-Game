@@ -32,7 +32,9 @@
 - Sonido: autoload `SFX` (`SFX.play("golpe")`, ajustes en `SFX.settings`); WAV en `assets/audio/`.
   En tests, `world._process` copia el joystick a `player.move_input`: usar `process_frame` o fijarlo a mano.
 - Mapas en `data/maps.json`; criaturas genéricas en `scripts/world/creature.gd` (aggressive/neutral/passive).
-- Construcción: `scripts/world/base.gd` (cuadrícula 2 m; claves "i,j" casillas, "i,j,d" bordes).
+- Construcción: `scripts/world/base.gd` (cuadrícula 2 m; claves "i,j" casillas, "i,j,d" bordes). Modos de `world.build_mode`:
+  place, upgrade, upgrade_all (toda la casa), demolish, move/moving (mover muebles); tiers madera/piedra/hormigón armado
+  (`docs/estructuras.md`). Suelo bajo muebles permitido; paredes solo si no atraviesan un mueble (`base._crosses_edge`).
 - Niveles: `data/levels.json` + `"unlock"` en recetas, estaciones, estructuras y mapas (`docs/niveles.md`).
   `GS.add_xp(n)`; con `GS.testing` se empieza en el nivel 100 (los tests de bloqueos fijan `GS.level`).
 - Peso: `"weight"` en cada objeto (un test lo exige); `GS.carry_weight()`, `GS.carry_capacity()`, `GS.load_ratio()`.
@@ -130,7 +132,9 @@
   `"recover"` (flechas). Cargador en `GS.hand["mag"]`; `world.shoot(t)` ("" / "jam" / "empty"), `world.drop_pile()` (montón
   de casquillos = bolsa con `pile`), `player._update_ranged()` (apunta, dispara al mantener, recarga sola), animación
   `CharacterModel.animate_aim` (clips Pistol_*). Modelos: `scripts/world/weapon_models.gd` (mano e iconos);
-  fotos con `tools/gun_shots.tscn` y `tools/character_sheet.tscn -- <dir> aim`.
+  fotos con `tools/gun_shots.tscn` y `tools/character_sheet.tscn -- <dir> aim`. Apuntar: criaturas (animales incluidos),
+  tocar una la elige (`world.pick_aim`/`aim_lock`, aro), sin objetivo dispara hacia delante, `hud.reload_chip` recarga al tocarlo.
+  Capturas de construir y apuntar: `tools/build_aim_shots.tscn -- <dir>`.
 - Guardado: cada cambio en la mochila se guarda en <3 s (`world._dirty`) y también al perder el foco (Android cierra
   la app sin dar tiempo a PAUSED).
 - Reaparición lenta: `"respawn": [mín, máx]` (segundos reales) en un grupo de criaturas de `maps.json`; se guarda en

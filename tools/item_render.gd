@@ -13,7 +13,8 @@ const IDS := ["hacha_hierro", "pico_hierro", "machete", "casco_obra", "chaqueta_
 	"cuchillo_combate", "maza_pinchos", "lanza_acero", "hacha_guerra", "espada", "arco_recurvo", "arco_compuesto", "ballesta",
 	"pistola", "revolver", "escopeta_recortada", "escopeta", "subfusil", "fusil_asalto", "rifle_cerrojo",
 	"flecha", "virote", "bala_9mm", "cartucho", "bala_fusil", "bala_rifle", "casquillo_pistola", "cartucho_vacio", "casquillo_fusil", "plomo",
-	"botiquin_ines", "album_fotos", "caja_herramientas", "radio_vieja"]
+	"botiquin_ines", "album_fotos", "caja_herramientas", "radio_vieja",
+	"cemento", "varilla_hierro"]
 
 var vp: SubViewport
 var cam: Camera3D
@@ -358,6 +359,37 @@ func _coin(g: Node3D, tower: float) -> void:
 	_p(_box(Vector3(0.1, 0.055, 0.14)), COPPER.darkened(0.45), Vector3(0, y + 0.004, 0.19), Vector3.ZERO, Vector3.ONE, g)
 	_p(_box(Vector3(0.05, 0.055, 0.06)), COPPER.darkened(0.45), Vector3(0, y + 0.004, -0.06), Vector3.ZERO, Vector3.ONE, g)
 	_p(_box(Vector3(0.5, 0.05, 0.05)), t, Vector3(0, y, 0.28), Vector3.ZERO, Vector3.ONE, g)
+
+
+# ---- construcción: hormigón armado
+
+func _cemento() -> float:
+	# saco de papel gris con la boca cosida y un montoncito de polvo delante
+	var g := _group(Vector3.ZERO, Vector3(0, 25, 0))
+	_p(_box(Vector3(1.0, 1.25, 0.55)), Color("b9b4a6"), Vector3(0, 0, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(1.04, 0.12, 0.5)), Color("a39d8e"), Vector3(0, 0.64, 0), Vector3.ZERO, Vector3.ONE, g)
+	for x in [-0.36, -0.18, 0.0, 0.18, 0.36]:
+		_p(_box(Vector3(0.06, 0.05, 0.52)), Color("6e695e"), Vector3(x, 0.72, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.7, 0.45, 0.02)), Color("d9d2bf"), Vector3(0, 0.05, 0.28), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.5, 0.08, 0.025)), Color("8c1c12"), Vector3(0, 0.14, 0.29), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.5, 0.05, 0.025)), Color("5a5548"), Vector3(0, -0.02, 0.29), Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.0, 0.32, 0.22, 10), Color("c9c5ba"), Vector3(0.55, -0.52, 0.45), Vector3.ZERO, Vector3.ONE, g)
+	return 2.0
+
+
+func _varilla_hierro() -> float:
+	# haz de varillas corrugadas atadas con alambre
+	var g := _group(Vector3.ZERO, Vector3(0, 35, 18))
+	var rod := Color("6b5446")
+	for k in 6:
+		var x := -0.12 + (k % 3) * 0.12
+		var y := 0.0 if k < 3 else 0.11
+		_p(_cyl(0.045, 0.045, 1.9, 8), rod.lightened(0.06 * (k % 2)), Vector3(x + (0.06 if k >= 3 else 0.0), y, 0), Vector3(90, 0, 0), Vector3.ONE, g)
+		for z in range(-6, 7):
+			_p(_box(Vector3(0.094, 0.094, 0.014)), rod.darkened(0.2), Vector3(x + (0.06 if k >= 3 else 0.0), y, z * 0.15), Vector3(0, 0, 45), Vector3.ONE, g)
+	for z in [-0.55, 0.55]:
+		_p(_box(Vector3(0.4, 0.27, 0.025)), Color("55595c"), Vector3(0.0, 0.05, z), Vector3.ZERO, Vector3.ONE, g)
+	return 2.2
 
 
 # ---- objetos de misión

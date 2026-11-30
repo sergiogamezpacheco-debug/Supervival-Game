@@ -139,7 +139,8 @@ static func unlock_level(id: String) -> int:
 	return DB.station_unlock(id)
 
 
-func check_place(id: String, c: Vector2i, side: int, player_pos: Vector3) -> String:
+## `rot` = giro del objeto (pasos de 90º); `ignore` = el objeto que se está moviendo (no se estorba a sí mismo).
+func check_place(id: String, c: Vector2i, side: int, player_pos: Vector3, rot := 0, ignore: Node3D = null) -> String:
 	if GS.level < unlock_level(id):
 		return "Se desbloquea en el nivel %d" % unlock_level(id)
 	if not in_base(c):
@@ -157,29 +158,49 @@ func check_place(id: String, c: Vector2i, side: int, player_pos: Vector3) -> Str
 		var across := absf(along.y) if e.z == 0 else absf(along.x)
 		if lateral < cell / 2.0 + 0.3 and across < 0.6:
 			return "Apártate un poco"
+		# un mueble pegado a la pared no estorba; uno que la atravesaría, sí
+		for oc in cells:
+			var o: Node3D = objects.get(ckey(oc))
+			if o != null and o != ignore and _crosses_edge(o.id, o.rot, e.z):
+				return "%s atraviesa ese borde: gíralo o muévelo" % DB.station_name(o.id)
 		return ""
 	if DB.structures.has(id):
+		# el suelo se puede poner debajo de los muebles (suben con él)
 		if has_foundation(c):
 			return "Ya hay un cimiento"
-		if objects.has(ckey(c)):
-			return "Hay un objeto en esa casilla"
 		if _blocked_by_world(cell_center(c), cell * 0.7):
 			return "Hay árboles o rocas en medio"
 		return ""
 	if DB.stations.has(id):
-		if objects.has(ckey(c)):
+		if objects.has(ckey(c)) and objects[ckey(c)] != ignore:
 			return "Ya hay un objeto en esa casilla"
 		if _blocked_by_world(cell_center(c), 0.8):
 			return "Hay árboles o rocas en medio"
+		for sd in 4:
+			if edges.has(ekey(edge_of(c, sd))) and _crosses_edge(id, rot, edge_of(c, sd).z):
+				return "Atravesaría una pared: gíralo"
 		if Vector2(player_pos.x - cell_center(c).x, player_pos.z - cell_center(c).z).length() < 1.0:
 			return "Apártate un poco"
 		return ""
 	return "Pieza desconocida"
 
 
+## Medio tamaño en planta (x, z) de un objeto con su giro.
+static func footprint_half(id: String, rot: int) -> Vector2:
+	var sz: Vector3 = StationScript.SIZES.get(id, Vector3(1.4, 1.0, 1.0))
+	return Vector2(sz.z, sz.x) / 2.0 if posmod(rot, 2) == 1 else Vector2(sz.x, sz.z) / 2.0
+
+
+## ¿Un objeto en el centro de su casilla llega a cruzar un borde? (`edge_dir` 0: borde a lo largo de x, 1: a lo largo de z)
+func _crosses_edge(id: String, rot: int, edge_dir: int) -> bool:
+	var h := footprint_half(id, rot)
+	var reach := h.y if edge_dir == 0 else h.x
+	return reach > cell / 2.0 - 0.12
+
+
 ## Coloca pagando el coste. Devuelve la pieza o null.
 func place(id: String, c: Vector2i, side: int, rot: int, player_pos: Vector3) -> Node3D:
-	var why := check_place(id, c, side, player_pos)
+	var why := check_place(id, c, side, player_pos, rot)
 	if why != "":
 		GS.message.emit(why)
 		return null
@@ -289,6 +310,75 @@ func upgrade(n: Node3D) -> bool:
 		n.set_level(n.level + 1)
 	GS.message.emit("Mejorado: %s" % n.display_name())
 	GS.add_xp(int(DB.xp_value("upgrade_piece", 4)))
+	return true
+
+
+## Mejorar toda la casa: las piezas del nivel más bajo que aún se pueden mejorar.
+func upgrade_all_list() -> Array:
+	var low := 99
+	for d in [foundations, edges]:
+		for k in d:
+			var n: Node3D = d[k]
+			if is_instance_valid(n) and n.tier < n.max_tier():
+				low = mini(low, n.tier)
+	var out: Array = []
+	for d in [foundations, edges]:
+		for k in d:
+			var n: Node3D = d[k]
+			if is_instance_valid(n) and n.tier == low:
+				out.append(n)
+	return out
+
+
+func upgrade_all_cost(list: Array) -> Dictionary:
+	var total := {}
+	for n in list:
+		var c: Dictionary = upgrade_cost(n)
+		for k in c:
+			total[k] = int(total.get(k, 0)) + int(c[k])
+	return total
+
+
+## Qué falta para mejorarlo todo ("" si se puede).
+func upgrade_all_check(list: Array) -> String:
+	if list.is_empty():
+		return "No hay nada que mejorar"
+	for n in list:
+		if GS.level < DB.tier_unlock(n.id, n.tier + 1):
+			return "%s se desbloquea en el nivel %d" % [DB.structure_tier(n.id, n.tier + 1).get("name", ""), DB.tier_unlock(n.id, n.tier + 1)]
+	if not GS.build_has(upgrade_all_cost(list)):
+		return "Faltan materiales"
+	return ""
+
+
+func upgrade_all() -> bool:
+	var list := upgrade_all_list()
+	var why := upgrade_all_check(list)
+	if why != "":
+		GS.message.emit(why)
+		return false
+	GS.build_pay(upgrade_all_cost(list))
+	var to := str(DB.structure_tier(list[0].id, list[0].tier + 1).get("name", "")).split(" de ")[-1]
+	for n in list:
+		n.set_tier(n.tier + 1)
+	GS.message.emit("Casa mejorada a %s: %d piezas" % [to, list.size()])
+	GS.add_xp(int(DB.xp_value("upgrade_piece", 4)) * list.size())
+	return true
+
+
+## Mover un banco, estación o mueble a otra casilla (con todo lo que tenga dentro y su trabajo en marcha).
+func move_station(n: Node3D, c: Vector2i, rot: int, player_pos: Vector3) -> bool:
+	var why := check_place(n.id, c, 0, player_pos, rot, n)
+	if why != "":
+		GS.message.emit(why)
+		return false
+	objects.erase(n.key)
+	n.key = ckey(c)
+	objects[n.key] = n
+	n.position = cell_center(c)
+	n.set_rot(rot)
+	_refresh_heights()
+	GS.message.emit("Movido: %s" % n.display_name())
 	return true
 
 

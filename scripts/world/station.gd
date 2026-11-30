@@ -60,6 +60,7 @@ func setup(p_id: String, p_level: int, p_key: String, p_rot: int) -> void:
 	add_to_group("station")
 	water_t = GS.now()
 	var shape := CollisionShape3D.new()
+	shape.name = "Forma"
 	var b := BoxShape3D.new()
 	b.size = SIZES.get(id, Vector3(1.4, 1.0, 1.0))
 	shape.shape = b
@@ -301,6 +302,15 @@ func _resize_storage() -> void:
 	var n := int(DB.station_level(id, level).get("storage", 12))
 	while storage.size() < n:
 		storage.append(null)
+
+
+## Girar al moverlo en el modo construir.
+func set_rot(r: int) -> void:
+	rot = posmod(r, 4)
+	var shape := get_node_or_null("Forma")
+	if shape:
+		shape.rotation_degrees.y = rot * 90.0
+	_rebuild()
 
 
 func _rebuild() -> void:

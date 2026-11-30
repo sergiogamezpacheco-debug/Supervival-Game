@@ -171,8 +171,9 @@ func _physics_process(delta: float) -> void:
 			_action_cd *= float(GS.hand_data().get("speed", 1.0)) if GS.hand != null else 1.0
 
 
-## Arma a distancia: apunta al enemigo a tiro, dispara mientras mantienes pulsado y recarga
-## sola cuando se vacía el cargador (o con el botón si no hay nadie a tiro y faltan balas).
+## Arma a distancia: apunta a la criatura a tiro (o a la que hayas tocado), dispara mientras mantienes
+## pulsado (sin objetivo, hacia delante) y recarga sola cuando se vacía el cargador; tocando el arma
+## (hud.reload_chip) recarga cuando quieras.
 func _update_ranged(delta: float, acting: bool) -> void:
 	var aiming := false
 	if reload_t > 0.0:
@@ -186,17 +187,19 @@ func _update_ranged(delta: float, acting: bool) -> void:
 		var has_enemy := target != null and is_instance_valid(target) and target.is_in_group("creature")
 		aiming = has_enemy
 		if acting and _action_cd <= 0.0:
-			if GS.mag() <= 0 or (not has_enemy and GS.can_reload()):
+			if GS.mag() <= 0:
 				if GS.can_reload():
 					start_reload()
-				elif has_enemy and _no_ammo_msg <= 0.0:
+				elif _no_ammo_msg <= 0.0:
 					GS.message.emit("Sin munición: %s" % DB.item_name(GS.ammo_id()))
 					SFX.play("error", -6.0)
 					_no_ammo_msg = 2.0
-			elif has_enemy:
-				_face(target.global_position - global_position)
+			elif has_enemy or target == null:
+				# con objetivo, a él; sin objetivo, hacia donde miras
+				if has_enemy:
+					_face(target.global_position - global_position)
 				var w := get_tree().get_first_node_in_group("world")
-				var r: String = w.shoot(target) if w else "no"
+				var r: String = (w.shoot(target) if has_enemy else w.shoot(null, facing())) if w else "no"
 				if r == "":
 					_shot_t = 0.0
 					_action_cd = float(GS.hand_data().get("rate", 0.5))
@@ -212,15 +215,28 @@ func _update_ranged(delta: float, acting: bool) -> void:
 			_shot_t = -1.0
 
 
-func start_reload() -> void:
-	if not GS.can_reload() or reload_t > 0.0:
-		return
+## Devuelve "" si empieza a recargar, o el motivo ("lleno", "sin munición", "recargando").
+func start_reload() -> String:
+	if reload_t > 0.0:
+		return "recargando"
+	if not GS.hand_ranged():
+		return "sin arma"
+	if GS.mag() >= GS.mag_size():
+		return "lleno"
+	if not GS.can_reload():
+		return "sin munición"
 	_reload_len = float(GS.hand_data().get("reload", 1.5))
 	if _reload_len <= 0.0:   # arcos: la flecha se coloca al momento
 		GS.reload_hand()
-		return
+		return ""
 	reload_t = _reload_len
 	SFX.play("recargar", -4.0)
+	return ""
+
+
+## 0..1 de la recarga en curso (-1 si no recarga).
+func reload_progress() -> float:
+	return 1.0 - reload_t / maxf(_reload_len, 0.01) if reload_t > 0.0 else -1.0
 
 
 ## Correr: joystick a fondo (o Shift). Gasta aguante; la resistencia lo alarga

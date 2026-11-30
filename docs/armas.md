@@ -71,3 +71,15 @@ infectados sueltan algunos; el armero de La Atalaya vende balas, cartuchos, flec
   fuego pueden encasquillarse (hasta un 15 % al final, `jam_max`), lo que hace perder 1,2 s sin gastar la bala.
 - Se reparan en el banco de armas (solo armas) o en el banco de trabajo, con parte de los materiales de su receta
   según lo gastadas que estén.
+
+## Apuntar y recargar (controles)
+
+- Con un arco, una ballesta, un arma de fuego o un molotov se apunta a la **criatura más cercana a tiro**, animales
+  incluidos (conejos y ciervos también se cazan a distancia). Un aro bajo ella marca a quién apuntas.
+- **Tocar otra criatura** en la pantalla la elige como objetivo (`world.pick_aim(pos)` → `world.aim_lock`, aro rojo) mientras
+  siga viva y a tiro. Si está lejos avisa de que te acerques.
+- **Sin objetivo** también se dispara: hacia donde miras (`world.shoot(null, player.facing())`); da a la primera criatura que
+  haya en la línea (`_first_on_line`) y las flechas caen al final del tiro.
+- **Icono del arma** (encima del botón de acción, `hud.reload_chip`): muestra el cargador y las balas que llevas, su borde es lo
+  que queda en el cargador (o el avance de la recarga). Tocarlo recarga (`hud.reload_pressed()` → `player.start_reload()`, que
+  devuelve "", "lleno", "sin munición" o "recargando"). Al vaciarse, recarga solo.

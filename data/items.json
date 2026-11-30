@@ -1219,5 +1219,19 @@
     "stack": 1,
     "desc": "La radio del pescador. Al cabo Ruiz de La Atalaya le interesa.",
     "weight": 1.5
+  },
+  "cemento": {
+    "name": "Cemento",
+    "type": "material",
+    "stack": 30,
+    "weight": 0.6,
+    "desc": "Piedra molida y cocida en el horno. Con varillas de hierro se hace hormigón armado para el refugio."
+  },
+  "varilla_hierro": {
+    "name": "Varilla de hierro",
+    "type": "material",
+    "stack": 30,
+    "weight": 0.4,
+    "desc": "Barras corrugadas de hierro forjado. Arman el hormigón de cimientos y paredes."
   }
 }

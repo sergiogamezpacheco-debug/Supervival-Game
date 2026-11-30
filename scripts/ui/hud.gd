@@ -26,6 +26,7 @@ const InventoryScript := preload("res://scripts/ui/inventory_screen.gd")
 
 var _open_seen := ""   # ventana abierta (para el registro del vigilante)
 var joystick: Control
+var reload_chip: Control   # icono del arma a distancia con sus balas: tocarlo recarga
 var action_button: Control
 var _bars: Dictionary = {}
 var level_badge: Button
@@ -497,6 +498,24 @@ func _build_controls() -> void:
 	action_button.offset_bottom = -26
 	_root.add_child(action_button)
 
+	# Arma a distancia: su icono con las balas; tocarlo recarga el cargador
+	reload_chip = TouchButtonScript.new()
+	reload_chip.name = "Recargar"
+	reload_chip.anchor_left = 1.0
+	reload_chip.anchor_right = 1.0
+	reload_chip.anchor_top = 1.0
+	reload_chip.anchor_bottom = 1.0
+	reload_chip.offset_left = -216
+	reload_chip.offset_right = -110
+	reload_chip.offset_top = -352
+	reload_chip.offset_bottom = -246
+	reload_chip.badge_size = 16
+	reload_chip.visible = false
+	reload_chip.pressed_changed.connect(func(on: bool):
+		if on:
+			reload_pressed())
+	_root.add_child(reload_chip)
+
 	# Agacharse: más lento y silencioso; golpe por sorpresa x3
 	crouch_button = TouchButtonScript.new()
 	crouch_button.anchor_left = 1.0
@@ -682,7 +701,38 @@ func set_action(label: String, info: Dictionary = {}) -> void:
 	if it != null and it.has("dur"):
 		ring = float(it["dur"]) / maxf(float(DB.item(str(it["id"])).get("durability", 1)), 1.0)
 	action_button.set_ring(ring)
-	action_button.set_badge(ammo_text())
+	action_button.set_badge("")
+	_refresh_reload_chip()
+
+
+## El icono del arma a distancia (con el cargador y las balas que llevas) junto al botón de acción.
+func _refresh_reload_chip() -> void:
+	if reload_chip == null:
+		return
+	var show := GS.hand_ranged() and not any_panel_open()
+	reload_chip.visible = show
+	if not show:
+		return
+	reload_chip.set_icon(DB.item_icon(str(GS.hand["id"])))
+	reload_chip.set_badge(ammo_text())
+	var p := get_tree().get_first_node_in_group("player")
+	var prog: float = p.reload_progress() if p else -1.0
+	reload_chip.set_ring(prog if prog >= 0.0 else (float(GS.mag()) / maxf(float(GS.mag_size()), 1.0)))
+
+
+## Tocar el arma: recarga el cargador (si cabe y hay munición).
+func reload_pressed() -> void:
+	var p := get_tree().get_first_node_in_group("player")
+	if p == null:
+		return
+	match str(p.start_reload()):
+		"":
+			pass
+		"lleno":
+			GS.message.emit("El cargador está lleno")
+		"sin munición":
+			GS.message.emit("Sin munición: %s" % DB.item_name(GS.ammo_id()))
+			SFX.play("error", -6.0)
 
 
 ## Balas del arma en la mano: "cargador/capacidad  en la mochila" (arcos: flechas que llevas).
@@ -749,6 +799,8 @@ func _process(delta: float) -> void:
 		action_button._set_held(false)   # aunque ya estuviera oculto al abrirse otra ventana
 	crouch_button.visible = not inv_open
 	dodge_button.visible = not inv_open
+	if inv_open and reload_chip:
+		reload_chip.visible = false
 	# Con una ventana abierta solo se ve el mundo detrás (sin barras ni minimapa encima)
 	for n in [_stats_box, _side_box, settings_btn, location_label, mission_label]:
 		if n:
@@ -929,6 +981,14 @@ func _build_build_menu() -> void:
 	up.text = "Mejorar estructura"
 	up.pressed.connect(func(): _pick_build("upgrade", ""))
 	tools.add_child(up)
+	var all := Button.new()
+	all.text = "Mejorar toda la casa"
+	all.pressed.connect(func(): _pick_build("upgrade_all", ""))
+	tools.add_child(all)
+	var mv := Button.new()
+	mv.text = "Mover"
+	mv.pressed.connect(func(): _pick_build("move", ""))
+	tools.add_child(mv)
 	var dem := Button.new()
 	dem.text = "Desmontar"
 	dem.pressed.connect(func(): _pick_build("demolish", ""))
@@ -1051,12 +1111,15 @@ func set_build_info(visible_bar: bool, mode: String, text: String, ok: bool) -> 
 		return
 	_build_info.text = text
 	_build_info.add_theme_color_override("font_color", Color(0.75, 1.0, 0.75) if ok else Color(1.0, 0.6, 0.55))
-	_build_rotate.visible = mode == "place"
+	_build_rotate.visible = mode == "place" or mode == "moving"
 	_build_confirm.disabled = not ok
 	match mode:
 		"place": _build_confirm.text = "Colocar"
 		"upgrade": _build_confirm.text = "Mejorar"
+		"upgrade_all": _build_confirm.text = "Mejorar todo"
 		"demolish": _build_confirm.text = "Desmontar"
+		"move": _build_confirm.text = "Coger"
+		"moving": _build_confirm.text = "Dejar aquí"
 
 
 # -------------------------------------------------------------- estaciones
