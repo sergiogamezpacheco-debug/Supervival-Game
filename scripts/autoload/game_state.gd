@@ -49,6 +49,7 @@ var route_loot: Dictionary = {}  # muebles registrados en los caminos: clave -> 
 var dead_until: Dictionary = {}  # mapa -> {criatura: hora (unix) en que vuelve} (grupos con "respawn")
 var train_ready: Dictionary = {} # ejercicio -> hora (unix) en que se puede volver a entrenar
 var testing := false           # los tests no muestran la pantalla de creación
+var dog: Dictionary = {}         # tu perro: {"name", "coat", "health", "stay", "down", "dug": {zona: unix}} (vacío si no tienes)
 var raid: Dictionary = {}        # asaltos al refugio: {"next": unix del próximo, "count": cuántos, "won": rechazados}
 var test_events := false       # en los tests, los encuentros (supervivientes en apuros) solo salen si se pide
 var pending_drop: Array = []
@@ -498,6 +499,7 @@ func new_game() -> void:
 	horse = {}
 	events = {}
 	raid = {}
+	dog = {}
 	reset_stats()
 	inventory_changed.emit()
 
@@ -1454,6 +1456,7 @@ func to_dict() -> Dictionary:
 		"horse": horse,
 		"events": events,
 		"raid": raid,
+		"dog": dog,
 	}
 
 
@@ -1524,6 +1527,7 @@ func from_dict(d: Dictionary) -> void:
 	missions = d.get("missions", {}) if d.get("missions") is Dictionary else {}
 	cleared = d.get("cleared", {}) if d.get("cleared") is Dictionary else {}
 	raid = d.get("raid", {}) if d.get("raid") is Dictionary else {}
+	dog = d.get("dog", {}) if d.get("dog") is Dictionary else {}
 	horse = d.get("horse", {}) if d.get("horse") is Dictionary else {}
 	events = d.get("events", {}) if d.get("events") is Dictionary else {}
 	if not horse.is_empty():
@@ -1589,6 +1593,33 @@ func load_game() -> Dictionary:
 #             "where": id de la zona donde está o "stable" (en su cuadra de La Atalaya), "mounted"}
 
 const HORSE_NAMES := ["Tormenta", "Canela", "Lucero", "Azabache"]
+
+
+# ------------------------------------------------------------------ perro
+
+const DOG_NAMES := ["Canelo", "Nala", "Trueno", "Chispa", "Bruno", "Luna", "Tizón", "Rayo"]
+
+
+func has_dog() -> bool:
+	return not dog.is_empty()
+
+
+func adopt_dog(coat: int) -> void:
+	dog = {"name": DOG_NAMES[randi() % DOG_NAMES.size()], "coat": coat, "health": float(DB.bal("dog_heal", 50.0)),
+		"stay": false, "down": false, "dug": {}}
+	trace("perro adoptado: %s" % dog["name"])
+
+
+## ¿Puede rastrear aquí hoy? "" o el motivo.
+func dog_can_track(map_id: String) -> String:
+	if not has_dog():
+		return "No tienes perro"
+	var m: Dictionary = DB.maps.get(map_id, {})
+	if m.has("base_half") or m.has("settlement") or m.has("bunker"):
+		return "Aquí no hay nada que rastrear"
+	if now() - float(dog.get("dug", {}).get(map_id, -1e12)) < float(DB.bal("dog_track_seconds", 86400)):
+		return "%s ya ha rastreado esta zona hoy" % str(dog["name"])
+	return ""
 
 
 func has_horse() -> bool:

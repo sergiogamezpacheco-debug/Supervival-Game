@@ -2003,9 +2003,16 @@ func open_speech(role: String, who: String, title: String, text: String, buttons
 	dialog_npc = null
 	if _portrait_model:
 		_portrait_model.queue_free()
-	_portrait_model = Npc.make_model(role)
-	_portrait_model.auto_idle = true
-	_portrait_model.rotation.y = 0.35
+	if role == "perro":   # el retrato es tu perro (más grande para que llene el marco)
+		_portrait_model = DogModel.new(int(GS.dog.get("coat", 0)), true)
+		_portrait_model.scale = Vector3.ONE * 0.62
+		_portrait_model.position = Vector3(-0.1, 0.92, 0.1)
+		_portrait_model.auto_idle = true
+		_portrait_model.rotation.y = 0.75
+	else:
+		_portrait_model = Npc.make_model(role)
+		_portrait_model.auto_idle = true
+		_portrait_model.rotation.y = 0.35
 	_portrait_vp.add_child(_portrait_model)
 	_portrait_name.text = who
 	_portrait_trust.text = ""
@@ -2052,6 +2059,25 @@ func open_speech(role: String, who: String, title: String, text: String, buttons
 		k += 1
 	_dialog_box.add_child(btns)
 	_dialog_panel.visible = true
+
+
+## Ventana de tu perro: salud, dar de comer, rastrear y quedarse en el refugio (o curarlo si está tumbado).
+func open_dog(d: Node3D) -> void:
+	if not GS.has_dog():
+		return
+	var n := str(GS.dog.get("name", "Perro"))
+	var w := get_tree().get_first_node_in_group("world")
+	if d.mode == "down":
+		open_speech("perro", n, "Tu perro", "Está herido y no se puede levantar. Con una venda volverá a ponerse en pie.",
+			[["Cerrar"], ["Curar (venda)", func(): d.heal()]])
+		return
+	var stay := bool(GS.dog.get("stay", false))
+	var txt := "Salud %d/100. Ladra cuando huele enemigos, los marca y muerde a lo que se te acerca. Una vez al día puede rastrear un alijo enterrado en cada zona." % int(GS.dog.get("health", 100.0))
+	open_speech("perro", n, "Tu perro", txt, [
+		["Dar de comer", func(): d.feed()],
+		["Ven conmigo" if stay else "Quédate en el refugio", func(): w.dog_stay(not stay)],
+		["Rastrear", func(): w.dog_track()],
+	])
 
 
 func _mission_pressed(id: String, st: String) -> void:

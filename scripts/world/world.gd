@@ -45,6 +45,7 @@ var _half := 45.0
 var build_mode := ""        # "" | place | upgrade | upgrade_all | repair | repair_all | demolish | move (elegir) | moving (llevándolo)
 var _moving: Node3D = null  # banco o mueble que se está cambiando de sitio
 var horse_node: Node3D = null    # tu caballo en esta zona (GS.horse)
+var dog_node: Node3D = null      # tu perro en esta zona (GS.dog) o el perro herido de un camino
 var _stalls: Array = []          # cuadra de La Atalaya: dónde va cada caballo
 var _camp_gate: Node3D = null   # puerta de los supervivientes (Base Centinela)
 var _town_gate: Node3D = null   # puerta del poblado (TownGate): cerrada si no se fían de ti
@@ -139,6 +140,7 @@ func _ready() -> void:
 		_build_route()
 		GS.trace("  camino montado")
 	_spawn_horse()
+	_spawn_dog()
 	spawn_mission_items()
 
 	GS.died.connect(_on_player_died)
@@ -1687,6 +1689,113 @@ func _spawn_horse() -> void:
 	var p: Vector3 = player.global_position
 	horse_node.global_position = p if GS.horse_mounted() else p + Vector3(1.6, 0, 1.2)
 	horse_node.reset_physics_interpolation()
+
+
+# ------------------------------------------------------------------ perro
+
+## Tu perro te acompaña a todas partes (salvo si lo has dejado guardando el refugio). Sin perro, en los caminos
+## puede salir uno herido (`dog_route_chance`).
+func _spawn_dog() -> void:
+	if not GS.has_dog():
+		if not route.is_empty():
+			_maybe_hurt_dog()
+		return
+	var stay := bool(GS.dog.get("stay", false))
+	if stay and map_id != "refugio":
+		return
+	if bool(GS.dog.get("down", false)):   # al cambiar de zona se recupera un poco y te alcanza
+		GS.dog["down"] = false
+		GS.dog["health"] = maxf(float(GS.dog.get("health", 0.0)), float(DB.bal("dog_recover", 25.0)))
+	dog_node = Dog.new("stay" if stay else "follow")
+	add_child(dog_node)
+	dog_node.global_position = Vector3(3, 0, 3) if stay else player.global_position + Vector3(-1.4, 0, 1.2)
+	dog_node.reset_physics_interpolation()
+
+
+## Perro herido junto al camino (con una venda y carne se viene contigo).
+func _maybe_hurt_dog(force := false) -> Node3D:
+	if GS.has_dog() or route.is_empty():
+		return null
+	if not force:
+		if GS.testing and not GS.test_events:
+			return null
+		if GS.level < int(DB.bal("dog_level", 3)) or randf() > float(DB.bal("dog_route_chance", 0.35)):
+			return null
+	var z := -float(route["length"]) * 0.45
+	var d := Dog.new("hurt")
+	add_child(d)
+	d.global_position = Vector3(RouteBuilder.center_x(route, z) + 2.2, 0, z)
+	d.reset_physics_interpolation()
+	dog_node = d
+	GS.trace("perro herido en el camino %s" % map_id)
+	return d
+
+
+## «Rastrear» (ventana del perro): elige un sitio libre cerca y el perro va a escarbar.
+func dog_track() -> String:
+	var why := GS.dog_can_track(map_id)
+	if why == "" and (dog_node == null or not is_instance_valid(dog_node) or not dog_node.alive()):
+		why = "Tu perro no está aquí"
+	if why != "":
+		GS.message.emit(why)
+		return why
+	dog_node.track(_dig_spot())
+	GS.message.emit("%s olfatea el suelo y sale corriendo…" % str(GS.dog["name"]))
+	return ""
+
+
+func _dig_spot() -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var p0: Vector3 = player.global_position
+	var shape := SphereShape3D.new()
+	shape.radius = 1.0
+	for i in 40:
+		var p: Vector3
+		if not route.is_empty():
+			var L := float(route["length"])
+			var z := clampf(p0.z - rng.randf_range(8.0, 22.0) * (1.0 if rng.randf() < 0.7 else -1.0), -L + 6.0, -6.0)
+			p = Vector3(RouteBuilder.center_x(route, z) + rng.randf_range(-2.5, 2.5), 0, z)
+		else:
+			var a := rng.randf() * TAU
+			var r := rng.randf_range(10.0, 24.0)
+			p = p0 + Vector3(cos(a) * r, 0, sin(a) * r)
+			if absf(p.x) > _half - 4.0 or absf(p.z) > _half - 4.0:
+				continue
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = shape
+		q.transform = Transform3D(Basis(), p + Vector3(0, 1.1, 0))
+		q.collision_mask = 1
+		if space.intersect_shape(q, 1).is_empty():
+			return p
+	return p0 + player.facing() * 4.0
+
+
+## El perro ha escarbado: queda un alijo enterrado para registrarlo (uno por zona y día).
+func dog_found(spot: Vector3) -> void:
+	GS.dog["dug"][map_id] = GS.now()
+	_zone_container("alijo_enterrado", Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(spot.x, 0, spot.z)), "%s|alijo" % map_id, rng)
+	SFX.play("recoger")
+	GS.message.emit("¡%s ha desenterrado algo! Regístralo" % str(GS.dog.get("name", "Tu perro")))
+	GS.add_xp(int(DB.xp_value("dog_found", 15)))
+	GS.trace("perro: alijo en %s" % map_id)
+	_dirty = 0.1
+
+
+## Ventana del perro: «Quédate en el refugio» / «Ven conmigo».
+func dog_stay(stay: bool) -> void:
+	if not GS.has_dog():
+		return
+	GS.dog["stay"] = stay
+	var n := str(GS.dog["name"])
+	if dog_node and is_instance_valid(dog_node) and dog_node.alive():
+		if stay and map_id != "refugio":
+			GS.message.emit("%s vuelve al refugio a guardarlo" % n)
+			dog_node.queue_free()
+			dog_node = null
+		else:
+			dog_node.mode = "stay" if stay else "follow"
+			GS.message.emit(("%s se queda guardando el refugio" if stay else "%s se viene contigo") % n)
+	_dirty = 0.1
 
 
 func mount_horse() -> void:

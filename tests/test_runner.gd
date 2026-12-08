@@ -71,6 +71,8 @@ func _ready() -> void:
 	await test_asalto_refugio()
 	print("== Búnker bajo la Base Centinela")
 	await test_bunker()
+	print("== Perro de compañía")
+	await test_perro()
 	print("== Vigilante de cuelgues y coche del Pedregal")
 	await test_vigilante()
 	print("== Armas: cuerpo a cuerpo, a distancia, munición y duración")
@@ -4689,5 +4691,90 @@ func test_bunker() -> void:
 	w = await _new_world()
 	var hp_: Array = DB.maps["centinela"]["bunker_hatch"]
 	check(w.map_id == "centinela" and w.player.global_position.distance_to(Vector3(float(hp_[0]), 0, float(hp_[1]))) < 4.0, "al salir apareces junto a la escotilla")
+	w.queue_free()
+	await _frames(3)
+
+
+## Perro: herido en un camino, se adopta con venda y carne, sigue, ladra y marca, muerde, cae y se cura,
+## rastrea un alijo al día y se queda guardando el refugio.
+func test_perro() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	var rid: String = DB.routes.keys()[0]
+	var w := await _reload_zone(null, rid)
+	for c in get_tree().get_nodes_in_group("creature"):
+		c.global_position = Vector3(300, 0, 300)
+		c.home = c.global_position
+	check(w.dog_node == null, "en las pruebas el perro herido no sale solo")
+	var d: Node3D = w._maybe_hurt_dog(true)
+	await _pframes(2)
+	check(d != null and d.mode == "hurt" and d.is_in_group("dog") and not d.is_in_group("ally"), "en el camino hay un perro herido")
+	check(d.action_label() == "Ayudar al perro", "se le puede ayudar")
+	GS.remove_item("venda", GS.count("venda"))
+	for m in Dog.MEATS:
+		GS.remove_item(m, GS.count(m))
+	d.interact(w.player)
+	check(not GS.has_dog() and d.mode == "hurt", "sin venda ni carne no se viene")
+	GS.add_item("venda", 3)
+	GS.add_item("carne_cruda", 3)
+	d.interact(w.player)
+	check(GS.has_dog() and d.mode == "follow" and d.is_in_group("ally") and GS.count("venda") == 2 and GS.count("carne_cruda") == 2, "con venda y carne se cura y se viene contigo (%s)" % str(GS.dog.get("name", "")))
+	# te sigue
+	w.player.global_position = d.global_position + Vector3(0, 0, -9)
+	w.player.reset_physics_interpolation()
+	var d0: float = d.global_position.distance_to(w.player.global_position)
+	for i in 60:
+		await get_tree().physics_frame
+	check(d.global_position.distance_to(w.player.global_position) < d0 - 3.0, "te sigue")
+	# ladra, marca y muerde
+	var z: Node3D = w._spawn_event_zombie("infectado", w.player.global_position + Vector3(3.0, 0, -1.0), "prueba")
+	z.hp = 9999.0
+	z.aware = true
+	z.set_physics_process(false)
+	for i in 90:
+		await get_tree().physics_frame
+	check(d._barked.has(z.get_instance_id()) and z.get_children().any(func(n): return n is Label3D), "ladra y marca al infectado con un «!»")
+	for i in 240:
+		await get_tree().physics_frame
+		if z.hp < 9999.0:
+			break
+	check(z.hp < 9999.0, "muerde al que se te acerca")
+	z.take_damage(999999.0)
+	# cae y se cura
+	d.take_hit(999.0)
+	check(d.mode == "down" and not d.alive() and GS.dog["down"], "si le hacen mucho daño queda tumbado")
+	check(d.heal() and d.mode == "follow" and float(GS.dog["health"]) > 0.0, "con una venda vuelve a levantarse")
+	check(d.feed() and float(GS.dog["health"]) > 50.0, "darle de comer le cura")
+	# rastrear en la Arboleda
+	w = await _reload_zone(w, "arboleda")
+	d = w.dog_node
+	check(d != null and d.mode == "follow", "viaja contigo a otra zona")
+	check(GS.dog_can_track("refugio") != "" and GS.dog_can_track("arboleda") == "", "rastrea en las zonas, no en el refugio")
+	check(w.dog_track() == "" and d.mode == "track", "«Rastrear»: sale corriendo a buscar algo")
+	d.dig_at = d.global_position + Vector3(0.3, 0, 0)
+	for i in 300:
+		await get_tree().physics_frame
+		if d.mode != "track":
+			break
+	await _pframes(2)
+	var cache := get_tree().get_nodes_in_group("container").filter(func(b): return b.id == "alijo_enterrado")
+	check(cache.size() == 1 and cache[0].storage.any(func(it): return it != null), "escarba y deja un alijo con cosas")
+	check(w.dog_track() != "", "solo una vez al día por zona")
+	# se cae en combate y cambias de zona: te alcanza
+	GS.dog["down"] = true
+	GS.dog["health"] = 0.0
+	w = await _reload_zone(w, "pedregal")
+	check(w.dog_node != null and w.dog_node.mode == "follow" and float(GS.dog["health"]) >= 25.0, "al cambiar de zona se recupera un poco y te alcanza")
+	# guardar el refugio
+	w.dog_stay(true)
+	await _pframes(1)
+	check(w.dog_node == null and GS.dog["stay"], "«Quédate en el refugio»: se va a guardarlo")
+	w = await _reload_zone(w, "arboleda")
+	check(w.dog_node == null, "fuera del refugio no está")
+	w = await _reload_zone(w, "refugio")
+	check(w.dog_node != null and w.dog_node.mode == "stay", "en el refugio está guardándolo")
+	w.dog_stay(false)
+	check(w.dog_node.mode == "follow" and not GS.dog["stay"], "«Ven conmigo»: vuelve a seguirte")
+	check(GS.to_dict().get("dog", {}).get("name", "") == GS.dog["name"], "el perro se guarda con la partida")
 	w.queue_free()
 	await _frames(3)

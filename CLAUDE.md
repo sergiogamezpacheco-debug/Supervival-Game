@@ -185,3 +185,7 @@
   e `"indoor"` (`daynight.indoor`, sin viento/lluvia en `SFX`, sin borde de zona). `KeyDoor` (tarjeta, abierta un día en `GS.cleared`),
   `BunkerStairs` (escaleras y escotilla `"bunker_hatch"` de la Base Centinela), `world.go_floor(zona, sitio)`. Criaturas de la
   cuadrícula con `"exact": true`. Fotos `tools/bunker_shots.tscn`; test `SOLO=test_bunker`.
+- Perro (`docs/misiones.md`): `GS.dog` ({name, coat, health, stay, down, dug}), `Dog` (`scripts/world/dog.gd`: hurt/follow/stay/down/
+  track, grupo "ally" salvo herido), `DogModel` (pose en `_rig`), `world._spawn_dog/_maybe_hurt_dog/dog_track/dog_found/dog_stay`,
+  `hud.open_dog` (retrato con `open_speech("perro", …)`). Sonidos `ladrido`/`gemido` (al final de `tools/sonidos/generar.py`).
+  Test `SOLO=test_perro`; fotos `tools/perro_shots.tscn`.

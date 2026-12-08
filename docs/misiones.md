@@ -249,3 +249,21 @@ El trozo III ya no se compra en el mercader: está en el coche de mando del ased
 - Chatarreros dentro de la muralla (grupos con `"area"`), reaparecen despacio (`respawn` en segundos reales).
 - Camino `r_centinela_desguace` («Carretera del Desguace»): control de coches y coches abandonados.
 - Fotos: `tools/asedio_shots.tscn -- <dir>`. Test: `test_chatarreros`.
+
+
+## Perro de compañía
+
+- **Encuentro:** sin perro, al ir andando por un camino (nivel 3 o más) hay un 35 % de que aparezca uno **herido** junto al
+  sendero (`world._maybe_hurt_dog`, `dog_route_chance`); se oyen sus gemidos y sale un aviso. «Ayudar al perro» pide **una venda y
+  algo de carne** (cruda, asada, seca o en conserva): se cura, recibe un nombre y se viene contigo (`GS.adopt_dog`, `GS.dog`).
+- **Te sigue a todas partes** (también al búnker); si se queda atrás o atascado, aparece detrás de ti.
+- **Ladra y marca:** cuando un enemigo se acerca a 16 m le ladra (sonido `ladrido`), sale «¡Nala ladra! Algo se acerca» y le
+  pone un «!» rojo encima un par de segundos.
+- **Muerde** (12 cada 1,1 s) al enemigo que te ha visto y está a menos de 9 m de ti. Los infectados también le atacan (grupo
+  "ally"); a 0 de salud queda **tumbado**: una venda lo levanta (50 de salud). Si cambias de zona, se recupera a 25 y te alcanza.
+- **Su ventana** (tocarlo): salud, «Dar de comer» (+40), «Quédate en el refugio» / «Ven conmigo» y «Rastrear».
+- **Rastrear:** una vez al día por zona (no en el refugio, poblados ni búnker) corre a un sitio cercano, escarba y deja un
+  **alijo enterrado** (`alijo_enterrado`: comida, agua, vendas, munición, pólvora, piezas…). `world.dog_track/dog_found`.
+- **Guardar el refugio:** se queda dando vueltas junto a la casa y pelea con lo que entre (también en los asaltos).
+- Código: `scripts/world/dog.gd` (`Dog`), `scripts/world/dog_model.gd` (`DogModel`), `hud.open_dog`. Test `SOLO=test_perro`;
+  fotos `tools/perro_shots.tscn -- <dir>`.

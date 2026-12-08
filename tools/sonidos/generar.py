@@ -77,3 +77,16 @@ x = t(0.55); save('disparo_fusil', hp(noise(len(x)), 0.6) * env(len(x), a=0.001,
 x = t(0.3); save('arco', 0.7 * np.sin(2 * np.pi * (180 + 60 * np.exp(-x * 30)) * x) * env(len(x), a=0.002, decay=14) + 0.4 * lp(noise(len(x)), 0.35) * np.sin(np.pi * np.minimum(x / 0.2, 1)) * np.exp(-x * 8), 0.6)
 x = t(0.6); save('recargar', sum(hp(noise(len(x)), 0.5) * np.exp(-((x - c) * 60) ** 2) + 0.5 * np.sin(2 * np.pi * 1400 * x) * np.exp(-((x - c) * 70) ** 2) for c in (0.08, 0.3, 0.48)), 0.5)
 x = t(0.25); save('encasquillado', (0.6 * np.sin(2 * np.pi * 900 * x) + hp(noise(len(x)), 0.5)) * np.exp(-((x - 0.05) * 40) ** 2) + 0.3 * np.sign(np.sin(2 * np.pi * 120 * x)) * env(len(x), decay=20), 0.5)
+
+# Perro (añadidos al final para no cambiar los anteriores)
+def _ladrido(n0, f0):
+    x = t(0.16)
+    f = f0 * (1.0 + 0.5 * np.exp(-x * 30)) - 120 * x
+    body = np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.5 * np.sin(2 * np.pi * np.cumsum(f * 2.02) / SR)
+    rough = lp(noise(len(x)), 0.35) * 0.6
+    return (body + rough) * np.minimum(x / 0.01, 1) * np.exp(-x * 14)
+sil = np.zeros(int(SR * 0.09))
+save('ladrido', np.concatenate([_ladrido(0, 420), sil, _ladrido(1, 460)]), 0.75)
+x = t(0.9)
+f = 760 + 90 * np.sin(2 * np.pi * 3 * x) - 260 * x
+save('gemido', (np.sin(2 * np.pi * np.cumsum(f) / SR) * 0.8 + 0.15 * lp(noise(len(x)), 0.2)) * np.minimum(x / 0.08, 1) * np.exp(-np.maximum(x - 0.5, 0) * 6), 0.45)

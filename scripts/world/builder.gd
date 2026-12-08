@@ -517,6 +517,21 @@ static func container_mesh(id: String) -> Node3D:
 				root.add_child(part(box(Vector3(0.14, 0.13, 0.6)), uni, Vector3(x, 0.08, -0.18)))
 			var cc := {"soldado_caido_verde": Color("4fae4a"), "soldado_caido_amarilla": Color("e0b028"), "soldado_caido_roja": Color("c8322b")}
 			root.add_child(part(box(Vector3(0.12, 0.02, 0.17)), cc[id], Vector3(0.16, 0.33, 0.05), 1.5))
+		"alijo_enterrado":
+			# hoyo recién escarbado con montones de tierra y una caja de madera medio enterrada
+			var dirt := Color("5a4330")
+			root.add_child(part(cyl(0.62, 0.7, 0.06), dirt.darkened(0.35), Vector3(0, 0.02, 0)))
+			for k in 5:
+				var a := float(k) * TAU / 5.0 + 0.4
+				var mound := part(sphere(0.26 + 0.05 * (k % 2)), dirt.lightened(0.05 * (k % 3)), Vector3(cos(a) * 0.78, 0.02, sin(a) * 0.78))
+				mound.scale = Vector3(1.3, 0.45, 1.0)
+				mound.rotation.y = a
+				root.add_child(mound)
+			var crate := part(box(Vector3(0.62, 0.34, 0.44)), Color("7a5634"), Vector3(0, 0.12, 0))
+			crate.rotation_degrees = Vector3(8, 12, -6)
+			root.add_child(crate)
+			root.add_child(part(box(Vector3(0.64, 0.05, 0.46)), Color("5a3d22"), Vector3(0, 0.3, 0.02)))
+			root.add_child(part(box(Vector3(0.66, 0.06, 0.05)), Color("4b4f52"), Vector3(0, 0.22, -0.2)))
 		"caja_fuerte":
 			# caja fuerte de acero con rueda, manilla y bisagras
 			var st := Color("4a4f53")
