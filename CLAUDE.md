@@ -189,3 +189,6 @@
   track, grupo "ally" salvo herido), `DogModel` (pose en `_rig`), `world._spawn_dog/_maybe_hurt_dog/dog_track/dog_found/dog_stay`,
   `hud.open_dog` (retrato con `open_speech("perro", …)`). Sonidos `ladrido`/`gemido` (al final de `tools/sonidos/generar.py`).
   Test `SOLO=test_perro`; fotos `tools/perro_shots.tscn`.
+- Caravana (`docs/misiones.md`): `GS.caravan_today/caravan_routes/caravan_offers` (por día real, sin guardar), estación `caravana`
+  (trader sin `town`, `"rotate"`; recetas con `"offer"` filtradas por `station.offer_today`), `world._spawn_caravan/_caravan_rumor`,
+  Npc `buhonero`. DESARROLLO: `GS.dev_dog_next` / `GS.dev_caravan_next`. Test `SOLO=test_caravana`; fotos `tools/caravana_shots.tscn`.

@@ -657,6 +657,7 @@ func _fill_list() -> void:
 			_trust_row()
 			_trust_row("villamuralla")
 			_raid_row()
+			_spawn_row()
 			_log_row()
 			_toggle_row("Mostrar FPS", "show_fps")
 			_option_row("Motor gráfico (al reiniciar)", "renderer", RENDERERS)
@@ -689,6 +690,26 @@ func _raid_row() -> void:
 		)
 		h.add_child(b)
 		controls["raid_%s" % ("noche" if night == 1 else "dia")] = b
+
+
+## Para probar sin depender de la suerte: el perro herido o la caravana en el próximo camino que recorras andando.
+func _spawn_row() -> void:
+	var h := _hrow("En el próximo camino")
+	var bd := _btn("PERRO", 21, 140, 46)
+	bd.pressed.connect(func():
+		if GS.has_dog():
+			GS.message.emit("Ya tienes perro: %s" % str(GS.dog.get("name", "")))
+		else:
+			GS.dev_dog_next = true
+			GS.message.emit("En el próximo camino que recorras andando habrá un perro herido"))
+	h.add_child(bd)
+	controls["dev_dog"] = bd
+	var bc := _btn("CARAVANA", 21, 170, 46)
+	bc.pressed.connect(func():
+		GS.dev_caravan_next = true
+		GS.message.emit("En el próximo camino que recorras andando estará la caravana de Ruperto"))
+	h.add_child(bc)
+	controls["dev_caravan"] = bc
 
 
 ## Registro: lo que ha pasado en las últimas partidas (errores, cargas de zona, cuelgues).

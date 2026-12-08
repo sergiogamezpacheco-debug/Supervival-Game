@@ -67,8 +67,8 @@ Plan completo por fases (offline primero, online preparado): **[docs/hoja-de-rut
       Pendiente: más enemigos y tablas de botín.
 - [~] **Fase 5 – Contenido grande:** elegido por el usuario: ✅ asaltos al refugio con torreta casera,
       ✅ búnker de tres plantas bajo la Base Centinela con tarjetas y caja fuerte ([docs/zonas.md](docs/zonas.md)),
-      ✅ perro de compañía que ladra, muerde y rastrea alijos ([docs/misiones.md](docs/misiones.md)).
-      Pendiente: comerciante ambulante, Puerto de la Caleta y Central Nuclear.
+      ✅ perro de compañía que ladra, muerde y rastrea alijos, ✅ caravana de un buhonero por los caminos con ofertas raras
+      que cambian cada día ([docs/misiones.md](docs/misiones.md)). Pendiente: Puerto de la Caleta y Central Nuclear.
 - [ ] **Fase 6 – Online (Firebase):** cuentas, nube, asaltos a otras bases, clanes, chat.
 - [ ] **Fase 7 – Monetización:** moneda premium, aceleradores, pase de temporada, AdMob, compras.
 - [ ] **Fase 8 – Publicación** en Google Play.

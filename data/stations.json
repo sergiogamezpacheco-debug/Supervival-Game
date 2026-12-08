@@ -738,5 +738,18 @@
       "cartucho": 1
     },
     "ammo_max": 30
+  },
+  "caravana": {
+    "name": "Caravana de Ruperto",
+    "desc": "Un buhonero que va de camino en camino con su carro. Trae cosas raras que cambian cada día y acepta monedas de La Atalaya o fichas de Villamuralla.",
+    "trader": true,
+    "town": "",
+    "rotate": 5,
+    "levels": [
+      {
+        "cost": {}
+      }
+    ],
+    "unlock": 1
   }
 }

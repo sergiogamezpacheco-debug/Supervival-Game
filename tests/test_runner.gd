@@ -73,6 +73,8 @@ func _ready() -> void:
 	await test_bunker()
 	print("== Perro de compañía")
 	await test_perro()
+	print("== Caravana del buhonero")
+	await test_caravana()
 	print("== Vigilante de cuelgues y coche del Pedregal")
 	await test_vigilante()
 	print("== Armas: cuerpo a cuerpo, a distancia, munición y duración")
@@ -4776,5 +4778,66 @@ func test_perro() -> void:
 	w.dog_stay(false)
 	check(w.dog_node.mode == "follow" and not GS.dog["stay"], "«Ven conmigo»: vuelve a seguirte")
 	check(GS.to_dict().get("dog", {}).get("name", "") == GS.dog["name"], "el perro se guarda con la partida")
+	w.queue_free()
+	await _frames(3)
+
+
+## Caravana: algunos días en un camino, ofertas que cambian, paga con monedas o fichas, cambio de moneda,
+## y los botones de DESARROLLO (perro y caravana en el próximo camino).
+func test_caravana() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	GS.map_pieces = 3
+	var rs: Array = GS.caravan_routes()
+	check(not rs.is_empty() and rs.all(func(id): return DB.maps.has(str(DB.routes[id]["from"])) and DB.maps.has(str(DB.routes[id]["to"]))), "la caravana solo va por caminos entre zonas a las que se puede ir (%d)" % rs.size())
+	check(not "r_centinela_puerto" in rs, "no va al Puerto (aún cerrado)")
+	var with_c := 0
+	var offers_change := false
+	for day in range(20000, 20060):
+		var c: String = GS.caravan_today(day)
+		if day == 20000:
+			check(c == GS.caravan_today(day), "el mismo día, el mismo camino")
+		if c != "":
+			with_c += 1
+			if not c in rs:
+				check(false, "el camino del día %d existe" % day)
+		if GS.caravan_offers(day) != GS.caravan_offers(day + 1):
+			offers_change = true
+	check(with_c > 15 and with_c < 55, "algunos días sí y otros no (%d de 60)" % with_c)
+	var offs: Array = GS.caravan_offers()
+	check(offs.size() == 5 and offers_change, "cinco ofertas raras que cambian cada día")
+	# en un camino
+	var w := await _reload_zone(null, "r_refugio_arboleda")
+	check(get_tree().get_nodes_in_group("caravan").is_empty(), "en las pruebas no sale sola")
+	var st: Node3D = w._spawn_caravan(true)
+	await _pframes(2)
+	check(st != null and st.is_trader() and st.is_in_group("caravan"), "la caravana acampa en el camino con su mostrador")
+	check(get_tree().get_nodes_in_group("npc").any(func(n): return n.role == "buhonero"), "y Ruperto, el buhonero")
+	var today: Array = DB.recipes_for("caravana").filter(func(r): return st.offer_today(r))
+	check(today.size() == 5 * 2 + 4, "hoy: 5 ofertas en monedas y en fichas, cambio y venta (%d)" % today.size())
+	var r_m: Dictionary = today.filter(func(r): return r.has("offer") and r["cost"].has("vale_atalaya"))[0]
+	var r_f: Dictionary = today.filter(func(r): return r.has("offer") and r["cost"].has("ficha_villamuralla") and r["offer"] == r_m["offer"])[0]
+	var item := str(r_m["result"])
+	GS.remove_item(item, GS.count(item))
+	GS.add_item("vale_atalaya", int(r_m["cost"]["vale_atalaya"]))
+	var trust0 := GS.trust_of("atalaya")
+	check(st._trade(r_m, 1) == "" and GS.count(item) == int(r_m.get("qty", 1)) and GS.count("vale_atalaya") == 0, "se paga con monedas de La Atalaya (%s)" % item)
+	check(GS.trust_of("atalaya") == trust0, "comprarle no cambia la confianza con los poblados")
+	GS.add_item("ficha_villamuralla", int(r_f["cost"]["ficha_villamuralla"]))
+	check(st._trade(r_f, 1) == "" and GS.count(item) == 2 * int(r_m.get("qty", 1)), "o con fichas de Villamuralla")
+	var not_today: Array = DB.recipes_for("caravana").filter(func(r): return r.has("offer") and not str(r["offer"]) in offs)
+	GS.add_item("vale_atalaya", 200)
+	check(st._trade(not_today[0], 1) == "Hoy no trae eso", "lo que no trae hoy no se puede comprar")
+	var ex: Dictionary = DB.recipes_for("caravana").filter(func(r): return r["id"] == "car_cambio_mf")[0]
+	var f0 := GS.count("ficha_villamuralla")
+	check(st._trade(ex, 1) == "" and GS.count("ficha_villamuralla") == f0 + 3, "cambia 4 monedas por 3 fichas")
+	# botones de DESARROLLO
+	GS.dev_caravan_next = true
+	w = await _reload_zone(w, "r_refugio_pedregal")
+	check(get_tree().get_nodes_in_group("caravan").size() == 1 and not GS.dev_caravan_next, "DESARROLLO: la caravana en el próximo camino")
+	GS.dog = {}
+	GS.dev_dog_next = true
+	w = await _reload_zone(w, "r_refugio_arboleda")
+	check(w.dog_node != null and w.dog_node.mode == "hurt" and not GS.dev_dog_next, "DESARROLLO: un perro herido en el próximo camino")
 	w.queue_free()
 	await _frames(3)

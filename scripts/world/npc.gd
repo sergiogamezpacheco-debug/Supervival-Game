@@ -78,6 +78,10 @@ const LOOKS := {
 	"nieto": {"look": {"sex": "m", "skin": 1, "hair": 2, "hair_color": 2, "mouth": 1},
 		"outfit": {"torso": "camiseta", "piernas": "pantalon_tela", "pies": "zapatillas"},
 		"tint": {"camiseta": "7a3a2a"}},
+	# Ruperto, el buhonero de la caravana
+	"buhonero": {"look": {"sex": "m", "skin": 2, "hair": 2, "hair_color": 3, "mouth": 1},
+		"outfit": {"cabeza": "gorra", "torso": "chaqueta_piel", "piernas": "pantalon_tela", "pies": "botas"},
+		"tint": {"chaqueta_piel": "8a4a2a", "gorra": "3d5a6a", "pantalon_tela": "4a4038"}},
 	# vigía del puesto de tu refugio
 	"vigia": {"look": {"sex": "m", "skin": 1, "hair": 1, "hair_color": 1, "mouth": 2},
 		"outfit": {"cabeza": "gorra", "torso": "chaqueta_piel", "piernas": "pantalon_cargo", "pies": "botas", "manos": "guantes"},

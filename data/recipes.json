@@ -2551,5 +2551,421 @@
     "unlock": 1,
     "cat": "Comprar",
     "trust_gain": 2
+  },
+  {
+    "id": "car_m_rifle_cerrojo",
+    "result": "rifle_cerrojo",
+    "qty": 1,
+    "station": "caravana",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "vale_atalaya": 60
+    },
+    "unlock": 1,
+    "cat": "Con monedas",
+    "offer": "rifle_cerrojo",
+    "trust_gain": 0
+  },
+  {
+    "id": "car_f_rifle_cerrojo",
+    "result": "rifle_cerrojo",
+    "qty": 1,
+    "station": "caravana",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 70
+    },
+    "unlock": 1,
+    "cat": "Con fichas",
+    "offer": "rifle_cerrojo",
+    "trust_gain": 0
+  },
+  {
+    "id": "car_m_arco_compuesto",
+    "result": "arco_compuesto",
+    "qty": 1,
+    "station": "caravana",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "vale_atalaya": 45
+    },
+    "unlock": 1,
+    "cat": "Con monedas",
+    "offer": "arco_compuesto",
+    "trust_gain": 0
+  },
+  {
+    "id": "car_f_arco_compuesto",
+    "result": "arco_compuesto",
+    "qty": 1,
+    "station": "caravana",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 50
+    },
+    "unlock": 1,
+    "cat": "Con fichas",
+    "offer": "arco_compuesto",
+    "trust_gain": 0
+  },
+  {
+    "id": "car_m_mochila_tactica",
+    "result": "mochila_tactica",
+    "qty": 1,
+    "station": "caravana",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "vale_atalaya": 30
+    },
+    "unlock": 1,
+    "cat": "Con monedas",
+    "offer": "mochila_tactica",
+    "trust_gain": 0
+  },
+  {
+    "id": "car_f_mochila_tactica",
+    "result": "mochila_tactica",
+    "qty": 1,
+    "station": "caravana",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 35
+    },
+    "unlock": 1,
+    "cat": "Con fichas",
+    "offer": "mochila_tactica",
+    "trust_gain": 0
+  },
+  {
+    "id": "car_m_chaleco",
+    "result": "chaleco",
+    "qty": 1,
+    "station": "caravana",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "vale_atalaya": 18
+    },
+    "unlock": 1,
+    "cat": "Con monedas",
+    "offer": "chaleco",
+    "trust_gain": 0
+  },
+  {
+    "id": "car_f_chaleco",
+    "result": "chaleco",
+    "qty": 1,
+    "station": "caravana",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 16
+    },
+    "unlock": 1,
+    "cat": "Con fichas",
+    "offer": "chaleco",
+    "trust_gain": 0
+  },
+  {
+    "id": "car_m_estimulante",
+    "result": "estimulante",
+    "qty": 2,
+    "station": "caravana",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "vale_atalaya": 18
+    },
+    "unlock": 1,
+    "cat": "Con monedas",
+    "offer": "estimulante",
+    "trust_gain": 0
+  },
+  {
+    "id": "car_f_estimulante",
+    "result": "estimulante",
+    "qty": 2,
+    "station": "caravana",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 20
+    },
+    "unlock": 1,
+    "cat": "Con fichas",
+    "offer": "estimulante",
+    "trust_gain": 0
+  },
+  {
+    "id": "car_m_circuito_avanzado",
+    "result": "circuito_avanzado",
+    "qty": 2,
+    "station": "caravana",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "vale_atalaya": 16
+    },
+    "unlock": 1,
+    "cat": "Con monedas",
+    "offer": "circuito_avanzado",
+    "trust_gain": 0
+  },
+  {
+    "id": "car_f_circuito_avanzado",
+    "result": "circuito_avanzado",
+    "qty": 2,
+    "station": "caravana",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 18
+    },
+    "unlock": 1,
+    "cat": "Con fichas",
+    "offer": "circuito_avanzado",
+    "trust_gain": 0
+  },
+  {
+    "id": "car_m_bateria",
+    "result": "bateria",
+    "qty": 2,
+    "station": "caravana",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "vale_atalaya": 10
+    },
+    "unlock": 1,
+    "cat": "Con monedas",
+    "offer": "bateria",
+    "trust_gain": 0
+  },
+  {
+    "id": "car_f_bateria",
+    "result": "bateria",
+    "qty": 2,
+    "station": "caravana",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 12
+    },
+    "unlock": 1,
+    "cat": "Con fichas",
+    "offer": "bateria",
+    "trust_gain": 0
+  },
+  {
+    "id": "car_m_tarjeta_verde",
+    "result": "tarjeta_verde",
+    "qty": 1,
+    "station": "caravana",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "vale_atalaya": 25
+    },
+    "unlock": 1,
+    "cat": "Con monedas",
+    "offer": "tarjeta_verde",
+    "trust_gain": 0
+  },
+  {
+    "id": "car_f_tarjeta_verde",
+    "result": "tarjeta_verde",
+    "qty": 1,
+    "station": "caravana",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 25
+    },
+    "unlock": 1,
+    "cat": "Con fichas",
+    "offer": "tarjeta_verde",
+    "trust_gain": 0
+  },
+  {
+    "id": "car_m_bala_rifle",
+    "result": "bala_rifle",
+    "qty": 8,
+    "station": "caravana",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "vale_atalaya": 8
+    },
+    "unlock": 1,
+    "cat": "Con monedas",
+    "offer": "bala_rifle",
+    "trust_gain": 0
+  },
+  {
+    "id": "car_f_bala_rifle",
+    "result": "bala_rifle",
+    "qty": 8,
+    "station": "caravana",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 9
+    },
+    "unlock": 1,
+    "cat": "Con fichas",
+    "offer": "bala_rifle",
+    "trust_gain": 0
+  },
+  {
+    "id": "car_m_traje_buzo",
+    "result": "traje_buzo",
+    "qty": 1,
+    "station": "caravana",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "vale_atalaya": 35
+    },
+    "unlock": 1,
+    "cat": "Con monedas",
+    "offer": "traje_buzo",
+    "trust_gain": 0
+  },
+  {
+    "id": "car_f_traje_buzo",
+    "result": "traje_buzo",
+    "qty": 1,
+    "station": "caravana",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 40
+    },
+    "unlock": 1,
+    "cat": "Con fichas",
+    "offer": "traje_buzo",
+    "trust_gain": 0
+  },
+  {
+    "id": "car_m_botiquin",
+    "result": "botiquin",
+    "qty": 2,
+    "station": "caravana",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "vale_atalaya": 12
+    },
+    "unlock": 1,
+    "cat": "Con monedas",
+    "offer": "botiquin",
+    "trust_gain": 0
+  },
+  {
+    "id": "car_f_botiquin",
+    "result": "botiquin",
+    "qty": 2,
+    "station": "caravana",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 14
+    },
+    "unlock": 1,
+    "cat": "Con fichas",
+    "offer": "botiquin",
+    "trust_gain": 0
+  },
+  {
+    "id": "car_m_polvora",
+    "result": "polvora",
+    "qty": 10,
+    "station": "caravana",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "vale_atalaya": 6
+    },
+    "unlock": 1,
+    "cat": "Con monedas",
+    "offer": "polvora",
+    "trust_gain": 0
+  },
+  {
+    "id": "car_f_polvora",
+    "result": "polvora",
+    "qty": 10,
+    "station": "caravana",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 7
+    },
+    "unlock": 1,
+    "cat": "Con fichas",
+    "offer": "polvora",
+    "trust_gain": 0
+  },
+  {
+    "id": "car_cambio_mf",
+    "result": "ficha_villamuralla",
+    "qty": 3,
+    "station": "caravana",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "vale_atalaya": 4
+    },
+    "unlock": 1,
+    "cat": "Cambio",
+    "trust_gain": 0
+  },
+  {
+    "id": "car_cambio_fm",
+    "result": "vale_atalaya",
+    "qty": 3,
+    "station": "caravana",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 4
+    },
+    "unlock": 1,
+    "cat": "Cambio",
+    "trust_gain": 0
+  },
+  {
+    "id": "car_vender_piel",
+    "result": "vale_atalaya",
+    "qty": 2,
+    "station": "caravana",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "piel": 5
+    },
+    "unlock": 1,
+    "cat": "Vender",
+    "trust_gain": 0
+  },
+  {
+    "id": "car_vender_chatarra",
+    "result": "ficha_villamuralla",
+    "qty": 2,
+    "station": "caravana",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "chatarra": 15
+    },
+    "unlock": 1,
+    "cat": "Vender",
+    "trust_gain": 0
   }
 ]

@@ -51,7 +51,10 @@ var train_ready: Dictionary = {} # ejercicio -> hora (unix) en que se puede volv
 var testing := false           # los tests no muestran la pantalla de creación
 var dog: Dictionary = {}         # tu perro: {"name", "coat", "health", "stay", "down", "dug": {zona: unix}} (vacío si no tienes)
 var raid: Dictionary = {}        # asaltos al refugio: {"next": unix del próximo, "count": cuántos, "won": rechazados}
-var test_events := false       # en los tests, los encuentros (supervivientes en apuros) solo salen si se pide
+var test_events := false
+var dev_dog_next := false        # Ajustes > DESARROLLO: perro herido en el próximo camino
+var dev_caravan_next := false    # Ajustes > DESARROLLO: la caravana en el próximo camino
+var caravan_told := -1           # día (unix/86400) en que ya se avisó de dónde está la caravana       # en los tests, los encuentros (supervivientes en apuros) solo salen si se pide
 var pending_drop: Array = []
 var invulnerable := 0.0         # segundos sin recibir golpes (esquivando)
 var forced_hour := -1.0        # >= 0: hora fija (tests y capturas)
@@ -1593,6 +1596,50 @@ func load_game() -> Dictionary:
 #             "where": id de la zona donde está o "stable" (en su cuadra de La Atalaya), "mounted"}
 
 const HORSE_NAMES := ["Tormenta", "Canela", "Lucero", "Azabache"]
+
+
+# ------------------------------------------------------------------ caravana
+
+## Caminos por los que puede pasar la caravana: los que unen dos zonas a las que ya puedes ir.
+func caravan_routes() -> Array:
+	var out: Array = []
+	for id in DB.routes:
+		var r: Dictionary = DB.routes[id]
+		if DB.maps.has(str(r.get("from", ""))) and DB.maps.has(str(r.get("to", ""))) and int(r.get("part", 1)) <= maxi(map_pieces, 1):
+			out.append(str(id))
+	out.sort()
+	return out
+
+
+## Algunos días (`caravan_chance`) la caravana de Ruperto acampa en uno de esos caminos todo el día real. "" si hoy no.
+func caravan_today(day := -1) -> String:
+	if day < 0:
+		day = int(now() / 86400.0)
+	var rr := RandomNumberGenerator.new()
+	rr.seed = hash("caravana%d" % day)
+	if rr.randf() > float(DB.bal("caravan_chance", 0.6)):
+		return ""
+	var rs := caravan_routes()
+	return "" if rs.is_empty() else str(rs[rr.randi() % rs.size()])
+
+
+## Las ofertas raras de hoy (cambian cada día): ids de "offer" de sus recetas.
+func caravan_offers(day := -1) -> Array:
+	if day < 0:
+		day = int(now() / 86400.0)
+	var pool: Array = []
+	for r in DB.recipes:
+		if str(r.get("station", "")) == "caravana" and r.has("offer") and not str(r["offer"]) in pool:
+			pool.append(str(r["offer"]))
+	pool.sort()
+	var rr := RandomNumberGenerator.new()
+	rr.seed = hash("ofertas%d" % day)
+	for i in range(pool.size() - 1, 0, -1):
+		var j := rr.randi_range(0, i)
+		var tmp = pool[i]
+		pool[i] = pool[j]
+		pool[j] = tmp
+	return pool.slice(0, int(DB.stations.get("caravana", {}).get("rotate", 5)))
 
 
 # ------------------------------------------------------------------ perro

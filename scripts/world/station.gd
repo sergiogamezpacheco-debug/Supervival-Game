@@ -39,6 +39,7 @@ const SIZES := {
 	"banco_electronica": Vector3(1.7, 1.2, 0.9),
 	"puesto_vigia": Vector3(1.8, 4.8, 1.8),
 	"torreta_casera": Vector3(1.6, 3.4, 1.6),
+	"caravana": Vector3(3.6, 2.6, 2.0),
 }
 
 var id := ""
@@ -94,6 +95,11 @@ func is_chest() -> bool:
 
 
 ## Puesto de un comerciante (La Atalaya): las "recetas" son cambios al momento.
+## Caravana: las ofertas raras cambian cada día (GS.caravan_offers).
+func offer_today(r: Dictionary) -> bool:
+	return not r.has("offer") or str(r["offer"]) in GS.caravan_offers()
+
+
 func is_trader() -> bool:
 	return bool(DB.stations.get(id, {}).get("trader", false))
 
@@ -472,6 +478,8 @@ func start(recipe_id: String, count := 1) -> String:
 
 ## Cambio con un comerciante: al momento. Sube la confianza con el poblado.
 func _trade(r: Dictionary, count: int) -> String:
+	if r.has("offer") and not offer_today(r):
+		return "Hoy no trae eso"
 	if GS.trust_of(town()) < int(r.get("trust", 0)):
 		return "Necesitas %d de confianza con el poblado" % int(r.get("trust", 0))
 	if not GS.pay(cost_times(r, count)):
@@ -480,7 +488,8 @@ func _trade(r: Dictionary, count: int) -> String:
 	if left > 0:
 		get_tree().call_group("world", "spawn_bag", global_position + Vector3(0, 0, -1.2), [GS.make_item(str(r["result"]), left)], false)
 		GS.message.emit("No te cabe todo: lo dejo en el suelo")
-	GS.add_trust(town(), int(r.get("trust_gain", 1)) * count)
+	if town() != "":
+		GS.add_trust(town(), int(r.get("trust_gain", 1)) * count)
 	SFX.play("fabricar")
 	return ""
 

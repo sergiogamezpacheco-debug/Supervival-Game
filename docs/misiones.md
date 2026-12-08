@@ -267,3 +267,21 @@ El trozo III ya no se compra en el mercader: está en el coche de mando del ased
 - **Guardar el refugio:** se queda dando vueltas junto a la casa y pelea con lo que entre (también en los asaltos).
 - Código: `scripts/world/dog.gd` (`Dog`), `scripts/world/dog_model.gd` (`DogModel`), `hud.open_dog`. Test `SOLO=test_perro`;
   fotos `tools/perro_shots.tscn -- <dir>`.
+
+
+## Caravana de Ruperto (comerciante ambulante)
+
+- **Cuándo y dónde:** algunos días reales (60 %, `caravan_chance`) la caravana acampa todo el día en uno de los caminos que unen
+  dos zonas a las que ya puedes ir (`GS.caravan_today()`, igual para todo el día). Al llegar a cualquier zona, una vez al día,
+  sale el rumor: «Dicen que hoy la caravana de Ruperto está en: …». En ese camino, a mitad del recorrido, junto al sendero:
+  carromato de lona a rayas con mostrador, la mula, una hoguera y Ruperto (`world._spawn_caravan`).
+- **Su puesto** (estación `caravana`, comerciante sin poblado, no da ni pide confianza):
+  - **Con monedas** / **Con fichas:** 5 cosas raras al día de una lista de 12 (`"offer"` en `recipes.json`, `"rotate": 5`,
+    `GS.caravan_offers()`): rifle de cerrojo, arco compuesto, mochila táctica, chaleco, estimulantes, circuitos avanzados,
+    baterías, tarjeta verde del búnker, balas de rifle, traje de buzo, botiquines y pólvora. Cada una se paga con monedas de
+    La Atalaya o con fichas de Villamuralla.
+  - **Cambio:** 4 monedas → 3 fichas y 4 fichas → 3 monedas.
+  - **Vender:** 5 pieles → 2 monedas; 15 de chatarra → 2 fichas.
+- Ajustes → DESARROLLO → **En el próximo camino: PERRO / CARAVANA** (`GS.dev_dog_next`, `GS.dev_caravan_next`) los hacen salir
+  en el siguiente camino que recorras andando.
+- Test `SOLO=test_caravana`; fotos `tools/caravana_shots.tscn -- <dir>`.

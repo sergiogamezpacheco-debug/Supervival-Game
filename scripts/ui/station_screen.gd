@@ -16,7 +16,7 @@ const ROW_BG := Color(0.13, 0.12, 0.095, 0.84)
 const ROW_LINE := Color("4d4536")
 const PANEL_BG := Color(0.07, 0.065, 0.05, 0.8)
 const W := 1280.0
-const TAB_ORDER := ["Obra", "Comprar", "Vender", "Herramientas", "Armas", "Distancia", "De fuego", "Munición", "Trampas", "Ropa", "Mochilas", "Platos", "Comida", "Conservas",
+const TAB_ORDER := ["Obra", "Comprar", "Con monedas", "Con fichas", "Cambio", "Vender", "Herramientas", "Armas", "Distancia", "De fuego", "Munición", "Trampas", "Ropa", "Mochilas", "Platos", "Comida", "Conservas",
 	"Medicamentos", "Medicinas", "Explosivos", "Alquimia", "Líquidos", "Circuitos", "Energía", "Dispositivos",
 	"Componentes", "Recursos", "Almacenamiento", "Baúles", "Estanterías", "Armarios", "Compost", "Residuos", "Suelo", "Combustible", "Agua", "Fuego", "Reparar", "Mejorar"]
 
@@ -420,6 +420,8 @@ func _all_entries() -> Array:
 				"cost": {str(fid): 1}, "icon": str(fid),
 				"desc": "%s gasta uno por disparo. Le caben %d." % [who, int(station.fuel_max())]})
 	for r in DB.recipes_for(station.id):
+		if not station.offer_today(r):
+			continue   # caravana: hoy no trae esto
 		out.append({"kind": "recipe", "r": r, "tab": recipe_cat(r), "name": DB.item_name(str(r["result"])),
 			"cost": r.get("cost", {}), "desc": str(DB.item(str(r["result"])).get("desc", "")), "icon": str(r["result"])})
 	if station.burns():
@@ -770,6 +772,11 @@ func tick() -> void:
 		_prog_bar.value = (g.hp / mh) if g and is_instance_valid(g) else 0.0
 		_prog_text.text = ("Vida %d/%d" % [maxi(int(g.hp), 0), int(mh)]) if g and is_instance_valid(g) and g.alive() else ("Rota" if g is Turret else "Abatido")
 		_prog_time.text = "Alcance %d m" % int(station.watch_stat("range", 18.0))
+	elif station.is_trader() and station.town() == "":   # caravana: sin confianza; qué trae hoy
+		_prog_label.text = "HOY TRAE"
+		_prog_bar.value = 1.0
+		_prog_text.text = "%d cosas raras" % GS.caravan_offers().size()
+		_prog_time.text = "Cambian mañana"
 	elif station.is_trader():
 		var tv := GS.trust_of(station.town())
 		_prog_label.text = "CONFIANZA"

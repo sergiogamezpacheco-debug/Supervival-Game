@@ -141,6 +141,8 @@ func _ready() -> void:
 		GS.trace("  camino montado")
 	_spawn_horse()
 	_spawn_dog()
+	_spawn_caravan()
+	_caravan_rumor()
 	spawn_mission_items()
 
 	GS.died.connect(_on_player_died)
@@ -1691,6 +1693,72 @@ func _spawn_horse() -> void:
 	horse_node.reset_physics_interpolation()
 
 
+# ------------------------------------------------------------------ caravana
+
+## La caravana de Ruperto: algunos días acampa en un camino (GS.caravan_today). Carro con mostrador (estación
+## "caravana", ofertas que cambian cada día), la mula, una hoguera y el buhonero.
+func _spawn_caravan(force := false) -> Node3D:
+	if route.is_empty():
+		return null
+	if not force and not GS.dev_caravan_next:
+		if GS.testing and not GS.test_events:
+			return null
+		if GS.caravan_today() != map_id:
+			return null
+	GS.dev_caravan_next = false
+	var z := -float(route["length"]) * 0.55
+	var cx := RouteBuilder.center_x(route, z)
+	var at := Vector3(cx + 4.2, 0, z)
+	for n in get_tree().get_nodes_in_group("resource"):   # despeja el sitio
+		if (n as Node3D).global_position.distance_to(at) < 7.0:
+			n.queue_free()
+	var st := StationScript.new()
+	st.stage = DB.station_phases("caravana").size()
+	st.setup("caravana", 1, "z|caravana", 1)   # el mostrador mira al camino
+	st.position = at
+	st.add_to_group("caravan")
+	add_child(st)
+	var mule := HorseModel.new(2, false)
+	mule.position = at + Vector3(0.6, 0, -3.4)
+	mule.rotation.y = PI * 0.08
+	add_child(mule)
+	var npc := Npc.new("buhonero", {"name": "Ruperto", "work": "idle"})
+	npc.position = at + Vector3(-1.9, 0, 0.9)
+	npc.rotation.y = PI / 2.0
+	add_child(npc)
+	var fire := Node3D.new()
+	fire.position = at + Vector3(-0.8, 0, 3.2)
+	for k in 4:
+		var log_ := Builder.part(Builder.cyl(0.07, 0.07, 0.8), Color("5e3b1f"), Vector3(0, 0.08, 0))
+		log_.rotation = Vector3(PI / 2.0, k * PI / 4.0, 0)
+		fire.add_child(log_)
+	fire.add_child(Builder.part(Builder.sphere(0.2, 0.35), Color(1.0, 0.55, 0.15), Vector3(0, 0.2, 0), 3.0))
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.7, 0.4)
+	l.light_energy = 1.2
+	l.omni_range = 6.0
+	l.position = Vector3(0, 0.8, 0)
+	fire.add_child(l)
+	add_child(fire)
+	GS.message.emit("La caravana de Ruperto ha acampado en este camino")
+	GS.trace("caravana en %s" % map_id)
+	return st
+
+
+## Una vez al día, al llegar a cualquier zona: dónde está hoy la caravana.
+func _caravan_rumor() -> void:
+	if GS.testing and not GS.test_events:
+		return
+	var day := int(GS.now() / 86400.0)
+	if GS.caravan_told == day:
+		return
+	var rid := GS.caravan_today()
+	if rid == "" or rid == map_id:
+		return
+	GS.caravan_told = day
+	GS.message.emit("Dicen que hoy la caravana de Ruperto está en: %s" % str(DB.routes[rid].get("name", rid)))
+
+
 # ------------------------------------------------------------------ perro
 
 ## Tu perro te acompaña a todas partes (salvo si lo has dejado guardando el refugio). Sin perro, en los caminos
@@ -1716,11 +1784,12 @@ func _spawn_dog() -> void:
 func _maybe_hurt_dog(force := false) -> Node3D:
 	if GS.has_dog() or route.is_empty():
 		return null
-	if not force:
+	if not force and not GS.dev_dog_next:
 		if GS.testing and not GS.test_events:
 			return null
 		if GS.level < int(DB.bal("dog_level", 3)) or randf() > float(DB.bal("dog_route_chance", 0.35)):
 			return null
+	GS.dev_dog_next = false
 	var z := -float(route["length"]) * 0.45
 	var d := Dog.new("hurt")
 	add_child(d)

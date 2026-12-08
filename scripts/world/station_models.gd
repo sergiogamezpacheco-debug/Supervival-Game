@@ -115,6 +115,7 @@ static func make(kind: String, level: int) -> Node3D:
 		"armario_reforzado": _armario_reforzado(root)
 		"puesto_vigia": _vigia(root, level)
 		"torreta_casera": _torreta(root, level)
+		"caravana": _caravana(root)
 		_:
 			return null
 	_fase = 0
@@ -885,3 +886,49 @@ static func _torreta(r: Node3D, level: int) -> void:
 		_p(head, _box(Vector3(0.7, 0.05, 0.05)), Color("a36a3c"), Vector3(0, 0.27, -0.31))
 	# hueco del escudo para los cañones
 	_p(head, _box(Vector3(0.22, 0.14, 0.06)), Color("1f2224"), Vector3(0, 0.06, -0.33))
+
+
+# ------------------------------------------------------------ caravana del buhonero
+## Carromato de lona a rayas (eje largo en X) con el mostrador delante (-Z): tablero sobre caballetes con género,
+## toldo que sale de la lona y farolillo.
+static func _caravana(r: Node3D) -> void:
+	_fase = 0
+	var wood := Color("7a5232")
+	_p(r, _box(Vector3(3.4, 0.7, 1.8)), wood, Vector3(0, 1.0, 0.35))                  # caja del carro
+	_p(r, _box(Vector3(3.5, 0.08, 1.9)), WOOD_D, Vector3(0, 1.38, 0.35))
+	for x in [-1.1, -0.35, 0.4, 1.15]:
+		_p(r, _box(Vector3(0.06, 0.66, 1.82)), WOOD_D, Vector3(x, 1.0, 0.35))
+	for x in [-1.15, 1.15]:
+		for z in [-0.6, 1.3]:
+			_p(r, _cyl(0.52, 0.52, 0.12, 12), Color("4a3422"), Vector3(x, 0.52, z), Vector3(90, 0, 0))
+			_p(r, _cyl(0.1, 0.1, 0.16, 8), METAL_D, Vector3(x, 0.52, z), Vector3(90, 0, 0))
+			for k in 4:
+				_p(r, _box(Vector3(0.05, 0.92, 0.05)), WOOD_L, Vector3(x, 0.52, z + (0.07 if z > 0 else -0.07)), Vector3(0, 0, k * 45.0))
+	# lona: medio cilindro a rayas sobre la caja
+	for k in 6:
+		var x := -1.45 + k * 0.58
+		_p(r, _cyl(0.98, 0.98, 0.58, 14), Color("e8dcc0") if k % 2 == 0 else Color("b8402e"), Vector3(x, 1.4, 0.35), Vector3(0, 0, 90))
+	for x in [-1.72, 1.72]:
+		_p(r, _cyl(0.99, 0.99, 0.04, 14), WOOD_D, Vector3(x, 1.4, 0.35), Vector3(0, 0, 90))
+	# lanza para enganchar la mula
+	_p(r, _box(Vector3(1.6, 0.08, 0.08)), WOOD_D, Vector3(-2.4, 0.7, 0.35))
+	_fase = 1
+	# toldo y mostrador delante
+	_p(r, _box(Vector3(2.8, 0.04, 1.2)), Color("c9a24a"), Vector3(0, 2.05, -1.05), Vector3(-18, 0, 0))
+	for x in [-1.35, 1.35]:
+		_p(r, _box(Vector3(0.06, 1.9, 0.06)), WOOD_D, Vector3(x, 0.95, -1.6))
+	_p(r, _box(Vector3(2.4, 0.08, 0.7)), PLANK, Vector3(0, 0.85, -1.25))
+	for x in [-1.0, 1.0]:
+		_p(r, _box(Vector3(0.08, 0.85, 0.6)), WOOD_D, Vector3(x, 0.42, -1.25), Vector3(0, 0, 12))
+	# género: tarros, rollos de tela, cajita de munición, una lata, botellas
+	_p(r, _cyl(0.09, 0.09, 0.22, 8), Color("9fc2c0"), Vector3(-0.85, 1.0, -1.2))
+	_p(r, _cyl(0.08, 0.08, 0.2, 8), Color("d9b04a"), Vector3(-0.62, 0.99, -1.32))
+	_p(r, _cyl(0.1, 0.1, 0.5, 8), Color("6b8a4a"), Vector3(-0.2, 0.98, -1.15), Vector3(0, 0, 90))
+	_p(r, _cyl(0.1, 0.1, 0.5, 8), Color("8a4a6b"), Vector3(-0.2, 1.15, -1.15), Vector3(0, 0, 90))
+	_p(r, _box(Vector3(0.34, 0.18, 0.22)), Color("4b5a3a"), Vector3(0.35, 0.98, -1.3))
+	_p(r, _cyl(0.06, 0.06, 0.28, 8), Color("3d6e3a"), Vector3(0.75, 1.03, -1.15))
+	_p(r, _cyl(0.06, 0.06, 0.24, 8), Color("7a3a2a"), Vector3(0.9, 1.01, -1.3))
+	_glow(r, _box(Vector3(0.14, 0.2, 0.14)), Color(1.0, 0.8, 0.4), Vector3(1.2, 1.7, -1.55), 2.0)
+	# cartel
+	_p(r, _box(Vector3(1.3, 0.32, 0.05)), Color("e9dcc0"), Vector3(0, 1.75, -1.62))
+	_p(r, _box(Vector3(1.1, 0.06, 0.06)), Color("b8402e"), Vector3(0, 1.75, -1.65))
