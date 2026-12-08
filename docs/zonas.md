@@ -155,3 +155,27 @@ dibujada con una **cuadrícula de texto** de casillas de 2,5 m (`scripts/world/b
 - **Caja fuerte** (`caja_fuerte`): fusil de asalto, subfusil, rifle, munición, chaleco, mochila táctica, vendas avanzadas…
 - Escaleras: «Bajar» y «Subir» (`world.go_floor(zona, sitio)`); al subir de la -1 sales junto a la escotilla.
 - Test: `SOLO=test_bunker`. Fotos: `tools/bunker_shots.tscn -- <dir>`.
+
+
+## Puerto de la Caleta (parte III)
+
+Zona `puerto` (nivel 18, trozo III; se llega por la Carretera de la Costa desde la Base Centinela o con el viaje rápido).
+Pueblo pesquero con cuatro casas registrables, playa, dos muelles de tablas, barcas varadas y a flote, el faro y un
+**barco abandonado** amarrado al muelle grande (`"harbor"` en maps.json, `scripts/world/harbor.gd`).
+
+- **Mar:** `"water"` admite rectángulos: `"sea"` (honda: sin traje de buzo no se entra), `"sea_shallow"` (la orilla, frena)
+  y `"dry"` (muelles, pasarela y cubierta del barco: se pisan). Ni árboles, ni rocas, ni infectados salen en el agua.
+- **Pesca** (`FishSpot`, `world.fish_action`): seis sitios con ondas al final de los muelles y en la orilla. Con la
+  **caña de pescar** en la mochila (banco de trabajo, nivel 5: 2 troncos, 3 cuerdas, 1 clavo), «Pescar» lanza el anzuelo
+  (sale el corcho y el sedal). A los 3-7 s pica: el corcho se hunde, vibra y el botón dice **«¡Tira!»** durante 1,5 s.
+  A tiempo sacas un **pescado** (70 %), una **lubina** (20 %) o basura (una lata o una botella). Antes de tiempo se asusta;
+  tarde, se escapa. Cada pez gasta 1 de la caña; cada sitio da 5 peces por visita. Moverte recoge el sedal.
+  En la hoguera: pescado asado (8 s) y lubina asada (14 s). El perro también come pescado.
+- **Barco:** cubierta transitable con borda, puente de mando, grúa, bote salvavidas y la **escotilla de carga**
+  (`"bunker_hatch"` + `"hatch_style": "barco"`), que baja a:
+  - **Bodega** (`barco_bodega`): cajas de la carga, taquillas y ahogados. Un **marinero ahogado** lleva la **llave de la
+    sala de máquinas**, que abre la puerta de la bajada (`KeyDoor`, se queda en la cerradura un día).
+  - **Sala de máquinas** (`barco_maquinas`, nivel 20): motores (`M` en la cuadrícula) y el **capitán ahogado** (360 de
+    vida, golpe de 26) guardando el **cofre del capitán** (traje de buzo, revólver, rifle, munición, botiquines, monedas…).
+  Las dos plantas usan el constructor del búnker (`Bunker.build`) con `"boxes"`, `"vault"` y colores propios.
+- Test `SOLO=test_puerto`; fotos `tools/puerto_shots.tscn -- <dir>`.

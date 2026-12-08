@@ -41,6 +41,7 @@ func setup(p_card: String, p_key: String, width: float, along_x: bool) -> void:
 	for z in [-0.14, 0.14]:
 		add_child(Builder.part(Builder.box(Vector3(0.18, 0.3, 0.06)), Color("26292b"), Vector3(width / 2.0 - 0.12, 1.0, z * 2.0)))
 	_lamp = Builder.part(Builder.box(Vector3(0.1, 0.06, 0.32)), Color(0.9, 0.2, 0.15), Vector3(width / 2.0 - 0.12, 1.25, 0), 2.0)
+	_lamp.material_override = _lamp.material_override.duplicate()   # (los de Builder se comparten: si no, se encenderían todas)
 	add_child(_lamp)
 	_shape = CollisionShape3D.new()
 	var b := BoxShape3D.new()

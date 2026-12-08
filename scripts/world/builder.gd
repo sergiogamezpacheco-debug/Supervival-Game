@@ -285,6 +285,16 @@ static func tool_mesh(item_id: String) -> Node3D:
 	var root := Node3D.new()
 	if item_id == "":
 		return root
+	if item_id == "cana_pescar":
+		# caña a lo largo de +Y desde el puño, con carrete y anillas (la punta queda en (0, 2.05, 0))
+		root.add_child(part(cyl(0.012, 0.024, 2.1), Color("6b4a2c"), Vector3(0, 1.0, 0)))
+		root.add_child(part(cyl(0.03, 0.03, 0.3), Color("2b2b2b"), Vector3(0, 0.05, 0)))
+		var reel := part(cyl(0.055, 0.055, 0.05), Color("3d4246"), Vector3(0.05, 0.25, 0))
+		reel.rotation.z = PI / 2.0
+		root.add_child(reel)
+		for k in 3:
+			root.add_child(part(sphere(0.018), Color("c9c9c4"), Vector3(0.02, 0.6 + k * 0.5, 0)))
+		return root
 	if item_id == "molotov":
 		# botella con líquido ámbar y trapo atado al cuello
 		root.add_child(part(cyl(0.09, 0.1, 0.26), Color(0.55, 0.75, 0.6, 0.6), Vector3(0, 0.13, 0)))
@@ -517,6 +527,28 @@ static func container_mesh(id: String) -> Node3D:
 				root.add_child(part(box(Vector3(0.14, 0.13, 0.6)), uni, Vector3(x, 0.08, -0.18)))
 			var cc := {"soldado_caido_verde": Color("4fae4a"), "soldado_caido_amarilla": Color("e0b028"), "soldado_caido_roja": Color("c8322b")}
 			root.add_child(part(box(Vector3(0.12, 0.02, 0.17)), cc[id], Vector3(0.16, 0.33, 0.05), 1.5))
+		"marinero_ahogado":
+			# marinero boca abajo, empapado, con chubasquero amarillo; la llave asoma del bolsillo
+			root.add_child(part(box(Vector3(1.5, 0.02, 1.1)), Color("2a3a3a"), Vector3(-0.1, 0.01, 0.15)))
+			root.add_child(part(box(Vector3(0.54, 0.26, 0.74)), Color("d8b22a"), Vector3(0, 0.14, 0)))
+			root.add_child(part(sphere(0.15), Color("6f8a74"), Vector3(0, 0.14, -0.55)))
+			root.add_child(part(sphere(0.16), Color("1f2a3a"), Vector3(0, 0.2, -0.6)))
+			for x in [-0.13, 0.13]:
+				root.add_child(part(box(Vector3(0.18, 0.16, 0.82)), Color("394450"), Vector3(x, 0.09, 0.74)))
+				root.add_child(part(box(Vector3(0.2, 0.18, 0.26)), Color("2a2a24"), Vector3(x, 0.1, 1.2)))
+			for x in [-0.38, 0.38]:
+				root.add_child(part(box(Vector3(0.14, 0.13, 0.6)), Color("d8b22a"), Vector3(x, 0.08, -0.18)))
+			root.add_child(part(box(Vector3(0.06, 0.03, 0.14)), Color("c9a24a"), Vector3(0.18, 0.3, 0.1), 1.2))
+		"cofre_capitan":
+			# cofre de madera con herrajes de latón y el ancla grabada
+			root.add_child(part(box(Vector3(1.1, 0.5, 0.66)), Color("5e3b1f"), Vector3(0, 0.25, 0)))
+			var lid := part(cyl(0.33, 0.33, 1.1), Color("6e4a2c"), Vector3(0, 0.5, 0))
+			lid.rotation.z = PI / 2.0
+			root.add_child(lid)
+			for x in [-0.45, 0.0, 0.45]:
+				root.add_child(part(box(Vector3(0.06, 0.52, 0.68)), Color("c9a24a"), Vector3(x, 0.26, 0)))
+			root.add_child(part(box(Vector3(0.16, 0.18, 0.04)), Color("c9a24a"), Vector3(0, 0.42, -0.34), 0.6))
+			root.add_child(part(box(Vector3(1.15, 0.05, 0.7)), Color("3a2414"), Vector3(0, 0.02, 0)))
 		"alijo_enterrado":
 			# hoyo recién escarbado con montones de tierra y una caja de madera medio enterrada
 			var dirt := Color("5a4330")

@@ -1292,5 +1292,66 @@
     "color": "c8322b",
     "desc": "Tarjeta del oficial al mando. Abre la cámara acorazada de la planta -3.",
     "weight": 0.05
+  },
+  "cana_pescar": {
+    "name": "Caña de pescar",
+    "type": "tool",
+    "tool": "rod",
+    "damage": 4,
+    "durability": 40,
+    "gather_mult": 1,
+    "stack": 1,
+    "desc": "Para pescar en el mar y en los muelles del Puerto de la Caleta. Se gasta un poco con cada pez.",
+    "weight": 0.8
+  },
+  "pescado": {
+    "name": "Pescado",
+    "type": "consumable",
+    "stack": 20,
+    "food": 5,
+    "heal": -3,
+    "desc": "Recién sacado del agua. Mejor asado en la hoguera.",
+    "weight": 0.3,
+    "spoil": 86400,
+    "source": "Se pesca con caña en el Puerto de la Caleta."
+  },
+  "pescado_grande": {
+    "name": "Lubina",
+    "type": "consumable",
+    "stack": 10,
+    "food": 8,
+    "heal": -3,
+    "desc": "Una buena pieza. Asada quita mucha hambre.",
+    "weight": 0.8,
+    "spoil": 86400,
+    "source": "Se pesca con caña en el Puerto de la Caleta."
+  },
+  "pescado_asado": {
+    "name": "Pescado asado",
+    "type": "consumable",
+    "stack": 20,
+    "food": 20,
+    "heal": 3,
+    "desc": "Pescado a la brasa: quita hambre y sienta bien.",
+    "weight": 0.25,
+    "spoil": 259200
+  },
+  "lubina_asada": {
+    "name": "Lubina asada",
+    "type": "consumable",
+    "stack": 10,
+    "food": 40,
+    "heal": 6,
+    "desc": "Lubina entera a la brasa. Un banquete.",
+    "weight": 0.6,
+    "spoil": 259200
+  },
+  "llave_maquinas": {
+    "name": "Llave de la sala de máquinas",
+    "type": "quest",
+    "stack": 5,
+    "color": "c9a24a",
+    "desc": "Llave de latón con una chapa: «Sala de máquinas». Abre la puerta de abajo del barco del Puerto de la Caleta.",
+    "weight": 0.05
   }
 }

@@ -2967,5 +2967,44 @@
     "unlock": 1,
     "cat": "Vender",
     "trust_gain": 0
+  },
+  {
+    "id": "cana_pescar",
+    "result": "cana_pescar",
+    "qty": 1,
+    "station": "banco_trabajo",
+    "level": 1,
+    "time": 20,
+    "cost": {
+      "madera": 2,
+      "cuerda": 3,
+      "clavos": 1
+    },
+    "unlock": 5,
+    "cat": "Herramientas"
+  },
+  {
+    "id": "pescado_asado",
+    "result": "pescado_asado",
+    "qty": 1,
+    "station": "hoguera",
+    "level": 1,
+    "time": 8,
+    "cost": {
+      "pescado": 1
+    },
+    "unlock": 1
+  },
+  {
+    "id": "lubina_asada",
+    "result": "lubina_asada",
+    "qty": 1,
+    "station": "hoguera",
+    "level": 1,
+    "time": 14,
+    "cost": {
+      "pescado_grande": 1
+    },
+    "unlock": 1
   }
 ]

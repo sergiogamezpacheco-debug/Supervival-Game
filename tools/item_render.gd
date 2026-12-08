@@ -15,7 +15,8 @@ const IDS := ["hacha_hierro", "pico_hierro", "machete", "casco_obra", "chaqueta_
 	"flecha", "virote", "bala_9mm", "cartucho", "bala_fusil", "bala_rifle", "casquillo_pistola", "cartucho_vacio", "casquillo_fusil", "plomo",
 	"botiquin_ines", "album_fotos", "caja_herramientas", "radio_vieja",
 	"cemento", "varilla_hierro", "caja_provisiones", "diario_explorador", "caja_medicamentos", "ficha_villamuralla", "planos_chatarreros",
-	"tarjeta_verde", "tarjeta_amarilla", "tarjeta_roja"]
+	"tarjeta_verde", "tarjeta_amarilla", "tarjeta_roja",
+	"cana_pescar", "pescado", "pescado_grande", "pescado_asado", "lubina_asada", "llave_maquinas"]
 
 var vp: SubViewport
 var cam: Camera3D
@@ -527,6 +528,80 @@ func _planos_chatarreros() -> float:
 	_p(_cyl(0.13, 0.13, 1.25, 14), Color("4a7aaa"), Vector3(0.05, 0.16, -0.42), Vector3(0, 0, 90), Vector3.ONE, g)
 	_p(_cyl(0.135, 0.135, 0.08, 14), Color("c8322b"), Vector3(0.05, 0.16, -0.42), Vector3(0, 0, 90), Vector3.ONE, g)
 	return 2.1
+
+
+func _cana_pescar() -> float:
+	# caña en diagonal con carrete, anillas y el sedal con anzuelo colgando
+	var g := _group(Vector3(0, 0, 0), Vector3(0, 0, -52))
+	_p(_cyl(0.025, 0.05, 2.6, 8), Color("6b4a2c"), Vector3(0, 0.0, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.07, 0.07, 0.45, 8), Color("2b2b2b"), Vector3(0, -1.05, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.12, 0.12, 0.1, 12), Color("3d4246"), Vector3(0.12, -0.7, 0), Vector3(0, 0, 90), Vector3.ONE, g)
+	_p(_cyl(0.05, 0.05, 0.12, 8), Color("c9c9c4"), Vector3(0.2, -0.7, 0), Vector3(0, 0, 90), Vector3.ONE, g)
+	for k in 4:
+		_p(_cyl(0.03, 0.03, 0.02, 8), Color("c9c9c4"), Vector3(0.04, -0.3 + k * 0.4, 0), Vector3(0, 0, 90), Vector3.ONE, g)
+	var tip := Vector3(0, 1.3, 0)
+	_p(_cyl(0.006, 0.006, 0.9, 4), Color("e8e8e0"), tip + Vector3(0.0, -0.45, 0), Vector3(0, 0, 52), Vector3.ONE, g)
+	_p(_box(Vector3(0.1, 0.14, 0.03)), Color("c8322b"), Vector3(0.62, 0.55, 0), Vector3.ZERO, Vector3.ONE, stage)
+	return 2.9
+
+
+## Pez low poly: cuerpo afilado, cola, aleta y ojo. `big` = lubina (más oscura y con rayas).
+func _fish(g: Node3D, back: Color, belly: Color, big: bool, cooked := false) -> void:
+	var l := 1.25 if big else 1.0
+	_p(_box(Vector3(0.62 * l, 0.36 * l, 0.16 * l)), back, Vector3(0, 0.05 * l, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.6 * l, 0.16 * l, 0.17 * l)), belly, Vector3(0, -0.12 * l, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.3 * l, 0.26 * l, 0.14 * l)), back.lightened(0.05), Vector3(0.42 * l, 0.0, 0), Vector3(0, 0, -8), Vector3.ONE, g)
+	_p(_box(Vector3(0.14 * l, 0.14 * l, 0.12 * l)), back.lightened(0.1), Vector3(0.6 * l, -0.02 * l, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.22 * l, 0.2 * l, 0.12 * l)), back, Vector3(-0.38 * l, 0.02 * l, 0), Vector3.ZERO, Vector3.ONE, g)
+	for sgn in [-1.0, 1.0]:   # cola en V
+		_p(_box(Vector3(0.3 * l, 0.12 * l, 0.05 * l)), back.darkened(0.1), Vector3(-0.58 * l, sgn * 0.12 * l, 0), Vector3(0, 0, sgn * 35), Vector3.ONE, g)
+	_p(_box(Vector3(0.3 * l, 0.14 * l, 0.03 * l)), back.darkened(0.15), Vector3(0.0, 0.26 * l, 0), Vector3(0, 0, -10), Vector3.ONE, g)   # aleta
+	_p(_cyl(0.04 * l, 0.04 * l, 0.18 * l, 10), Color("f2efe6") if not cooked else Color("e9dcc0"), Vector3(0.52 * l, 0.06 * l, 0), Vector3(90, 0, 0), Vector3.ONE, g)
+	_p(_cyl(0.022 * l, 0.022 * l, 0.19 * l, 8), Color("15110e"), Vector3(0.53 * l, 0.06 * l, 0), Vector3(90, 0, 0), Vector3.ONE, g)
+	if big or cooked:
+		for k in 3:   # rayas o marcas de la parrilla
+			_p(_box(Vector3(0.03 * l, 0.34 * l, 0.175 * l)), Color("3a2a1a") if cooked else back.darkened(0.3), Vector3(-0.15 * l + k * 0.18 * l, 0.02 * l, 0), Vector3(0, 0, 20), Vector3.ONE, g)
+
+
+func _pescado() -> float:
+	_fish(_group(Vector3.ZERO, Vector3(0, 35, 0)), Color("7d98a8"), Color("dfe6ea"), false)
+	return 1.5
+
+
+func _pescado_grande() -> float:
+	_fish(_group(Vector3.ZERO, Vector3(0, 35, 0)), Color("5a6e78"), Color("d0d8dc"), true)
+	return 1.9
+
+
+func _pescado_asado() -> float:
+	var g := _group(Vector3.ZERO, Vector3(0, 35, 0))
+	_fish(g, Color("b07a3a"), Color("d8b070"), false, true)
+	_p(_cyl(0.025, 0.025, 1.7, 6), Color("8a6a46"), Vector3(0, 0, 0), Vector3(0, 0, 90), Vector3.ONE, g)   # palo
+	return 1.8
+
+
+func _lubina_asada() -> float:
+	_p(_cyl(0.75, 0.68, 0.08, 20), Color("e9e2cf"), Vector3(0, -0.28, 0))   # plato
+	_p(_cyl(0.6, 0.6, 0.085, 20), Color("d4cbb4"), Vector3(0, -0.275, 0))
+	var g := _group(Vector3(0, -0.05, 0), Vector3(90, 35, 0))
+	_fish(g, Color("a8702e"), Color("d8b070"), true, true)
+	_p(_cyl(0.13, 0.13, 0.04, 12), Color("f0e04a"), Vector3(0.48, -0.2, 0.34))   # limón
+	_p(_cyl(0.11, 0.11, 0.045, 12), Color("faf3b0"), Vector3(0.48, -0.2, 0.34))
+	return 1.9
+
+
+func _llave_maquinas() -> float:
+	# llave de latón con anilla y chapa colgada
+	var g := _group(Vector3.ZERO, Vector3(0, 20, -30))
+	var brass := Color("c9a24a")
+	_p(_cyl(0.22, 0.22, 0.06, 16), brass, Vector3(-0.55, 0, 0), Vector3(90, 0, 0), Vector3.ONE, g)
+	_p(_cyl(0.11, 0.11, 0.07, 12), Color("2b2418"), Vector3(-0.55, 0, 0), Vector3(90, 0, 0), Vector3.ONE, g)
+	_p(_box(Vector3(0.95, 0.09, 0.06)), brass, Vector3(0.0, 0, 0), Vector3.ZERO, Vector3.ONE, g)
+	for k in 3:
+		_p(_box(Vector3(0.08, 0.12 + 0.05 * (k % 2), 0.06)), brass.darkened(0.1), Vector3(0.28 + k * 0.1, -0.09, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.36, 0.22, 0.03)), Color("b8b8ae"), Vector3(-0.72, -0.34, 0.04), Vector3(0, 0, 18), Vector3.ONE, g)
+	_p(_box(Vector3(0.26, 0.04, 0.035)), Color("2b2b2b"), Vector3(-0.72, -0.32, 0.05), Vector3(0, 0, 18), Vector3.ONE, g)
+	return 1.8
 
 
 func _tarjeta_verde() -> float:

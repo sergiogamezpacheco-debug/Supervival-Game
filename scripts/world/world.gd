@@ -255,7 +255,7 @@ func _free_spot(min_dist: float, avoid_center: float, square := true) -> Vector3
 		var inside := maxf(absf(rel.x), absf(rel.z)) < avoid_center if square else rel.length() < avoid_center
 		if inside:
 			continue
-		var ok := true
+		var ok := water_depth(p) == 0   # nada de árboles ni infectados en el agua
 		for k in _keepout:
 			if p.distance_to(k[0]) < float(k[1]):
 				ok = false
@@ -286,13 +286,24 @@ func water_depth(p: Vector3) -> int:
 	var bw: Array = w.get("boardwalk", [])
 	if bw.size() == 2 and _on_segment(p, bw[0], bw[1], 1.0):
 		return 0
+	for r in w.get("dry", []):   # muelles, pasarela y cubierta del barco (Puerto)
+		if _in_rect(p, r):
+			return 0
 	for c in w.get("deep", []):
 		if Vector2(p.x - float(c[0]), p.z - float(c[1])).length() < float(c[2]):
 			return 2
+	if _in_rect(p, w.get("sea", [])):
+		return 2
 	for c in w.get("shallow", []):
 		if Vector2(p.x - float(c[0]), p.z - float(c[1])).length() < float(c[2]):
 			return 1
+	if _in_rect(p, w.get("sea_shallow", [])):
+		return 1
 	return 0
+
+
+static func _in_rect(p: Vector3, r: Array) -> bool:
+	return r.size() == 4 and p.x >= float(r[0]) and p.x <= float(r[2]) and p.z >= float(r[1]) and p.z <= float(r[3])
 
 
 static func _on_segment(p: Vector3, a: Array, b: Array, half_w: float) -> bool:
@@ -317,6 +328,14 @@ func _build_water() -> void:
 	add_child(node)
 	var shallow := Color("5a8476")
 	var deep := Color("2f5a62")
+	for k in [["sea_shallow", Color("5f9a94"), 0.035], ["sea", Color("2a5a6e"), 0.05]]:   # el mar (Puerto): rectángulos
+		var r: Array = w.get(k[0], [])
+		if r.size() == 4:
+			var size := Vector3(float(r[2]) - float(r[0]) + 60.0, 0.04, float(r[3]) - float(r[1]) + (60.0 if k[0] == "sea" else 0.0))
+			var ctr := Vector3((float(r[0]) + float(r[2])) / 2.0, float(k[2]), (float(r[1]) + float(r[3])) / 2.0 + (30.0 if k[0] == "sea" else 0.0))
+			node.add_child(Builder.part(Builder.box(size), k[1], ctr))
+			if k[0] == "sea_shallow":   # espuma en la orilla
+				node.add_child(Builder.part(Builder.box(Vector3(size.x, 0.045, 0.5)), Color("e6efe9"), Vector3(ctr.x, 0.04, float(r[1]) + 0.25)))
 	for c in w.get("shallow", []):
 		node.add_child(Builder.part(_disc(float(c[2]), 0.04), shallow, Vector3(float(c[0]), 0.03, float(c[1]))))
 		node.add_child(Builder.part(_disc(float(c[2]) + 0.6, 0.02), Color("4a4630"), Vector3(float(c[0]), 0.015, float(c[1]))))
@@ -444,10 +463,16 @@ func _spawn_prefabs() -> void:
 		for e in bk["enemies"]:
 			crs.append({"type": e[0], "at": [e[1].x, e[1].z], "exact": true, "respawn": map.get("respawn", [86400, 108000])})
 		map["creatures"] = crs
+	if map.has("harbor"):   # Puerto de la Caleta: muelles, barco, faro, barcas y sitios de pesca
+		_keepout.append_array(Harbor.build(self, map["harbor"]))
+		for f in map["harbor"].get("fish", []):
+			var spot := FishSpot.new()
+			spot.position = Vector3(float(f[0]), 0, float(f[1]))
+			add_child(spot)
 	if map.has("bunker_hatch"):   # Base Centinela: la escotilla que baja al búnker
 		var hp_: Array = map["bunker_hatch"]
 		var hatch := BunkerStairs.new()
-		hatch.setup_hatch(str(map.get("bunker_to", "bunker_1")))
+		hatch.setup_hatch(str(map.get("bunker_to", "bunker_1")), str(map.get("hatch_style", "bunker")))
 		hatch.position = Vector3(float(hp_[0]), 0, float(hp_[1]))
 		add_child(hatch)
 		_keepout.append([hatch.position, 4.0])
@@ -647,7 +672,8 @@ func _process(delta: float) -> void:
 				label = "Disparar"   # también sin objetivo: dispara hacia delante
 		hud.set_action(label, player.action_info())
 		_update_aim_ring()
-		hud.set_status("Envenenado" if GS.poison > 0.0 else raid_status())
+		_update_fishing(delta)
+		hud.set_status("Envenenado" if GS.poison > 0.0 else (raid_status() if not _raid.is_empty() else fish_status()))
 
 	if build_mode != "":
 		_update_build()
@@ -1507,6 +1533,7 @@ func _build_route() -> void:
 ## Cambio de zona: aviso de «Cargando…» (se dibuja antes de que el móvil se ponga a montar la
 ## zona nueva) y queda apuntado en el registro.
 func _change_zone() -> void:
+	stop_fishing()
 	_raid_abandon()
 	_horse_follows()
 	_leave_encounters()
@@ -1691,6 +1718,132 @@ func _spawn_horse() -> void:
 	var p: Vector3 = player.global_position
 	horse_node.global_position = p if GS.horse_mounted() else p + Vector3(1.6, 0, 1.2)
 	horse_node.reset_physics_interpolation()
+
+
+# ------------------------------------------------------------------ pesca
+
+var _fish: Dictionary = {}       # pescando: {"spot", "t" (s hasta que pique), "bite" (s para tirar), "from", "rod", "line"}
+
+
+## Botón de acción sobre un sitio de pesca: lanzar o, si ya pica, tirar.
+func fish_action(spot: Node3D) -> void:
+	if not _fish.is_empty() and _fish["spot"] == spot:
+		_reel()
+		return
+	var i := GS.best_tool("rod")
+	if i < 0:
+		GS.message.emit("Necesitas una caña de pescar (se hace en el banco de trabajo)")
+		SFX.play("error", -6.0)
+		return
+	if spot.stock <= 0:
+		GS.message.emit("Aquí ya no pican: prueba en otro sitio")
+		return
+	stop_fishing()
+	_fish = {"spot": spot, "t": rng.randf_range(float(DB.bal("fish_wait_min", 3.0)), float(DB.bal("fish_wait_max", 7.0))),
+		"bite": 0.0, "from": player.global_position}
+	spot.set_fishing(true)
+	var to: Vector3 = spot.global_position - player.global_position
+	if player.has_method("face_to"):
+		player.face_to(spot.global_position)
+	elif player.get("_visual"):
+		player._visual.rotation.y = atan2(-to.x, -to.z)
+	var rod := Builder.tool_mesh("cana_pescar")
+	rod.rotation_degrees = Vector3(-35, 0, 0)
+	if player.get("_visual") and player._visual.hand:
+		player._visual.hand.add_child(rod)
+	_fish["rod"] = rod
+	var line := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.006
+	cm.bottom_radius = 0.006
+	cm.height = 1.0
+	cm.radial_segments = 3
+	line.mesh = cm
+	line.material_override = Builder.mat(Color("e8e8e0"))
+	add_child(line)
+	_fish["line"] = line
+	SFX.play("lanzar", -8.0)
+	GS.message.emit("Lanzas el anzuelo… cuando se hunda el corcho, toca ¡TIRA!")
+
+
+func stop_fishing() -> void:
+	if _fish.is_empty():
+		return
+	if is_instance_valid(_fish["spot"]):
+		_fish["spot"].set_fishing(false)
+	for k in ["rod", "line"]:
+		if _fish.has(k) and is_instance_valid(_fish[k]):
+			_fish[k].queue_free()
+	_fish = {}
+
+
+func fish_status() -> String:
+	if _fish.is_empty():
+		return ""
+	return "¡Pica! ¡Tira!" if float(_fish["bite"]) > 0.0 else "Pescando…"
+
+
+func _update_fishing(delta: float) -> void:
+	if _fish.is_empty():
+		return
+	var spot: Node3D = _fish["spot"]
+	if not is_instance_valid(spot) or GS.dead or player.global_position.distance_to(_fish["from"]) > 0.8 or GS.best_tool("rod") < 0:
+		stop_fishing()
+		return
+	# sedal de la punta de la caña al corcho
+	if _fish.has("rod") and is_instance_valid(_fish["rod"]) and _fish["rod"].is_inside_tree():
+		var a: Vector3 = _fish["rod"].to_global(Vector3(0, 2.05, 0))
+		var b: Vector3 = spot.bobber.global_position + Vector3(0, 0.15, 0)
+		var ln: MeshInstance3D = _fish["line"]
+		ln.global_position = (a + b) / 2.0
+		ln.scale = Vector3(1, maxf(a.distance_to(b), 0.01), 1)
+		if a.distance_to(b) > 0.01:
+			ln.look_at(b, Vector3.UP if absf((b - a).normalized().dot(Vector3.UP)) < 0.99 else Vector3.RIGHT)
+			ln.rotate_object_local(Vector3.RIGHT, PI / 2.0)
+	if float(_fish["bite"]) > 0.0:
+		_fish["bite"] = float(_fish["bite"]) - delta
+		if float(_fish["bite"]) <= 0.0:
+			spot.biting = false
+			_fish["t"] = rng.randf_range(float(DB.bal("fish_wait_min", 3.0)), float(DB.bal("fish_wait_max", 7.0)))
+			GS.message.emit("Se ha escapado… vuelve a esperar")
+		return
+	_fish["t"] = float(_fish["t"]) - delta
+	if float(_fish["t"]) <= 0.0:
+		_fish["bite"] = float(DB.bal("fish_window", 1.5))
+		spot.biting = true
+		SFX.play("clic", -2.0)
+		SFX.vibrate(60)
+
+
+## Tirar: si pica, sacas el pez (a veces una lubina, a veces basura); si no, se asusta.
+func _reel() -> void:
+	var spot: Node3D = _fish["spot"]
+	if float(_fish["bite"]) <= 0.0:
+		_fish["t"] = rng.randf_range(float(DB.bal("fish_wait_min", 3.0)), float(DB.bal("fish_wait_max", 7.0)))
+		GS.message.emit("Demasiado pronto: el pez se ha asustado")
+		return
+	var roll := rng.randf()
+	var id := "pescado"
+	if roll < float(DB.bal("fish_junk", 0.1)):
+		id = "lata_vacia" if rng.randf() < 0.5 else "botella_vacia"
+	elif roll < float(DB.bal("fish_junk", 0.1)) + float(DB.bal("fish_big", 0.2)):
+		id = "pescado_grande"
+	var left := GS.add_item(id, 1)
+	if left > 0:
+		spawn_bag(player.global_position + player.facing() * -0.8, [GS.make_item(id, left)], false)
+	fly_icon(id, spot.global_position)
+	GS.wear_slot_item(GS.best_tool("rod"))
+	GS.add_xp(int(DB.xp_value("fish", 6)))
+	SFX.play("recoger")
+	GS.message.emit("¡Has sacado %s!" % DB.item_name(id).to_lower() if id.begins_with("pescado") else "Solo era %s…" % DB.item_name(id).to_lower())
+	spot.stock -= 1
+	spot.biting = false
+	_fish["bite"] = 0.0
+	_fish["t"] = rng.randf_range(float(DB.bal("fish_wait_min", 3.0)), float(DB.bal("fish_wait_max", 7.0)))
+	_dirty = 0.1
+	if spot.stock <= 0:
+		GS.message.emit("Ya no pican más aquí")
+		stop_fishing()
 
 
 # ------------------------------------------------------------------ caravana

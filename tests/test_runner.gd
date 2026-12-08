@@ -75,6 +75,8 @@ func _ready() -> void:
 	await test_perro()
 	print("== Caravana del buhonero")
 	await test_caravana()
+	print("== Puerto de la Caleta: mar, pesca y barco")
+	await test_puerto()
 	print("== Vigilante de cuelgues y coche del Pedregal")
 	await test_vigilante()
 	print("== Armas: cuerpo a cuerpo, a distancia, munición y duración")
@@ -2416,6 +2418,8 @@ func test_crafting_tree() -> void:
 	for id in DB.items:   # casquillos: los sueltan las armas al disparar
 		if bool(DB.items[id].get("ranged", false)) and DB.items[id].has("casing"):
 			loot.append(str(DB.items[id]["casing"]))
+		if DB.items[id].has("source"):   # pescado: se pesca en el Puerto
+			loot.append(str(id))
 	var bad := []
 	for r in DB.recipes:
 		for id in r["cost"]:
@@ -4790,7 +4794,7 @@ func test_caravana() -> void:
 	GS.map_pieces = 3
 	var rs: Array = GS.caravan_routes()
 	check(not rs.is_empty() and rs.all(func(id): return DB.maps.has(str(DB.routes[id]["from"])) and DB.maps.has(str(DB.routes[id]["to"]))), "la caravana solo va por caminos entre zonas a las que se puede ir (%d)" % rs.size())
-	check(not "r_centinela_puerto" in rs, "no va al Puerto (aún cerrado)")
+	check(not "r_via_puerto_estacion" in rs, "no va a la Estación (aún cerrada)")
 	var with_c := 0
 	var offers_change := false
 	for day in range(20000, 20060):
@@ -4839,5 +4843,96 @@ func test_caravana() -> void:
 	GS.dev_dog_next = true
 	w = await _reload_zone(w, "r_refugio_arboleda")
 	check(w.dog_node != null and w.dog_node.mode == "hurt" and not GS.dev_dog_next, "DESARROLLO: un perro herido en el próximo camino")
+	w.queue_free()
+	await _frames(3)
+
+
+## Puerto: mar honda, muelles y cubierta secos, pesca con caña, bodega con ahogados y la llave, sala de máquinas
+## con el capitán y su cofre.
+func test_puerto() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	GS.map_pieces = 3
+	check(DB.world_map.has("puerto") and DB.maps.has("puerto"), "el Puerto de la Caleta ya se puede visitar")
+	var w := await _reload_zone(null, "puerto")
+	for c in get_tree().get_nodes_in_group("creature"):
+		c.global_position = Vector3(-55, 0, -55)
+		c.home = c.global_position
+		c.set_physics_process(false)
+	check(w.water_depth(Vector3(0, 0, 45)) == 2 and w.water_depth(Vector3(0, 0, 26)) == 1 and w.water_depth(Vector3(0, 0, 0)) == 0, "mar: honda lejos, poco honda en la orilla, tierra en el pueblo")
+	check(w.water_depth(Vector3(-20, 0, 45)) == 0 and w.water_depth(Vector3(-10.5, 0, 45)) == 0 and w.water_depth(Vector3(-16, 0, 37.5)) == 0, "muelle, pasarela y cubierta del barco se pisan")
+	check(w.get_node_or_null("PuertoChoque") != null and w.get_node("PuertoChoque").get_child_count() > 8, "el barco tiene borda y puente con choque")
+	check(get_tree().get_nodes_in_group("resource").all(func(r): return w.water_depth(r.global_position) == 0), "no hay árboles ni rocas en el agua")
+	# pesca
+	var spots := get_tree().get_nodes_in_group("fish_spot")
+	check(spots.size() == 6, "seis sitios de pesca")
+	var spot: Node3D = spots[0]
+	w.player.global_position = spot.global_position + Vector3(0, 0, -1.6)
+	w.player.reset_physics_interpolation()
+	for i in GS.slots.size():
+		if GS.slots[i] != null and str(GS.slots[i]["id"]) == "cana_pescar":
+			GS.slots[i] = null
+	spot.interact(w.player)
+	check(w._fish.is_empty(), "sin caña no se pesca")
+	check(DB.recipes.any(func(r): return r["id"] == "cana_pescar" and r["station"] == "banco_trabajo"), "la caña se hace en el banco de trabajo")
+	GS.add_item("cana_pescar", 1)
+	var dur0: int = GS.slots[GS.best_tool("rod")]["dur"]
+	spot.interact(w.player)
+	check(not w._fish.is_empty() and spot.fishing and spot.bobber.visible and spot.action_label() == "Esperando…", "con caña: lanzas y sale el corcho")
+	spot.interact(w.player)
+	check(not w._fish.is_empty() and w._fish["bite"] == 0.0, "tirar antes de tiempo asusta al pez")
+	w._fish["t"] = 0.01
+	await _pframes(3)
+	await _frames(3)
+	check(spot.biting and spot.action_label() == "¡Tira!" and w.fish_status() == "¡Pica! ¡Tira!", "cuando pica, el botón dice ¡Tira!")
+	var n0: int = GS.count("pescado") + GS.count("pescado_grande") + GS.count("lata_vacia") + GS.count("botella_vacia")
+	spot.interact(w.player)
+	var n1: int = GS.count("pescado") + GS.count("pescado_grande") + GS.count("lata_vacia") + GS.count("botella_vacia")
+	check(n1 == n0 + 1 and spot.stock == 4, "a tiempo: sacas algo del agua")
+	check(int(GS.slots[GS.best_tool("rod")]["dur"]) == dur0 - 1, "la caña se gasta un poco")
+	w._fish["t"] = 0.01
+	await _frames(3)
+	w._fish["bite"] = 0.01
+	await _frames(5)
+	check(not spot.biting and not w._fish.is_empty(), "si no tiras a tiempo, se escapa")
+	w.player.global_position += Vector3(3, 0, 0)
+	await _frames(3)
+	check(w._fish.is_empty() and not spot.bobber.visible, "si te mueves, recoges el sedal")
+	check(DB.recipes.any(func(r): return r["id"] == "pescado_asado" and r["station"] == "hoguera"), "el pescado se asa en la hoguera")
+	# el barco
+	var hatch: Node3D = null
+	for n in get_tree().get_nodes_in_group("bunker_stairs"):
+		if n.hatch:
+			hatch = n
+	check(hatch != null and hatch.style == "barco" and hatch.dest == "barco_bodega" and hatch.action_label() == "Bajar a la bodega", "en la cubierta, la escotilla de carga baja a la bodega")
+	for id in ["barco_bodega", "barco_maquinas"]:
+		var cfg: Dictionary = DB.maps[id]["bunker"]
+		check(cfg["grid"].all(func(r): return str(r).length() == str(cfg["grid"][0]).length()), "%s: cuadrícula rectangular" % id)
+	var g1: Array = DB.maps["barco_bodega"]["bunker"]["grid"]
+	check(_bunker_reach(g1, "U", "k", false) and not _bunker_reach(g1, "U", "D", false) and _bunker_reach(g1, "U", "D", true), "bodega: la llave se alcanza y abre la bajada")
+	check(_bunker_reach(DB.maps["barco_maquinas"]["bunker"]["grid"], "U", "X", false), "sala de máquinas: se llega al cofre")
+	hatch.interact(w.player)
+	w.queue_free()
+	await _frames(3)
+	w = await _new_world()
+	check(w.map_id == "barco_bodega" and w.daynight.indoor, "bajas a la bodega")
+	check(get_tree().get_nodes_in_group("creature").filter(func(c): return c.kind == "ahogado").size() >= 5, "la bodega está llena de ahogados")
+	check(get_tree().get_nodes_in_group("container").any(func(b): return b.id == "marinero_ahogado" and b.storage.any(func(it): return it != null and it["id"] == "llave_maquinas")), "un marinero ahogado lleva la llave de la sala de máquinas")
+	check(get_tree().get_nodes_in_group("container").any(func(b): return b.id == "cajas_almacen"), "cajas de la carga")
+	var door: Node3D = get_tree().get_nodes_in_group("key_door")[0]
+	check(door.card == "llave_maquinas", "la puerta de abajo pide esa llave")
+	w = await _reload_zone(w, "barco_maquinas")
+	check(get_tree().get_nodes_in_group("creature").any(func(c): return c.kind == "capitan_ahogado"), "en la sala de máquinas espera el capitán")
+	check(get_tree().get_nodes_in_group("container").any(func(b): return b.id == "cofre_capitan" and b.storage.filter(func(it): return it != null).size() >= 4), "su cofre tiene buen botín")
+	check(w.get_node("ParedesBunker").get_child_count() > 6, "motores y paredes con choque")
+	# subir de la bodega te deja en la cubierta
+	w = await _reload_zone(w, "barco_bodega")
+	for n in get_tree().get_nodes_in_group("bunker_stairs"):
+		if n.up:
+			n.interact(w.player)
+	w.queue_free()
+	await _frames(3)
+	w = await _new_world()
+	check(w.map_id == "puerto" and w.water_depth(w.player.global_position) == 0 and w.player.global_position.distance_to(Vector3(-10.5, 0, 38)) < 4.0, "al subir sales a la cubierta, junto a la escotilla")
 	w.queue_free()
 	await _frames(3)

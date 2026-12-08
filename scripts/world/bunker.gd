@@ -4,12 +4,15 @@ class_name Bunker
 ##   U  escalera arriba   D  escalera abajo    1 2 3  puerta que pide la tarjeta de su planta
 ##   c  caja militar      t  taquilla          k  soldado caído con la tarjeta   X  caja fuerte
 ##   z  infectado   s  soldado   b  blindado   p  purulento   r  corredora   S  sargento
+##   a  ahogado     C  capitán ahogado         M  máquina (motor del barco: bloque sólido)
+## El barco del Puerto usa lo mismo: "boxes" cambia qué mueble sale en c/t y "vault" el de la X.
 ## Colores opcionales: "floor_col", "wall", "light". "floor" es el número de planta.
 ## Cada casilla mide `cell` m. El centro de la cuadrícula es el origen de la zona.
 ## `build` monta suelo, paredes (una malla y pocas cajas de choque), focos, escaleras y puertas, y devuelve lo que
 ## el mundo tiene que poner: contenedores y criaturas.
 
-const ENEMIES := {"z": "infectado", "s": "soldado", "b": "blindado", "p": "purulento", "r": "corredora", "S": "sargento"}
+const ENEMIES := {"z": "infectado", "s": "soldado", "b": "blindado", "p": "purulento", "r": "corredora", "S": "sargento",
+	"a": "ahogado", "C": "capitan_ahogado"}
 const BOXES := {"c": "caja_militar", "t": "taquilla_militar", "X": "caja_fuerte"}
 const WALL_H := 1.6   # más altas tapan al personaje con la cámara desde arriba
 
@@ -123,13 +126,16 @@ static func build(root: Node3D, cfg: Dictionary, map_id: String) -> Dictionary:
 			if ENEMIES.has(ch):
 				out["enemies"].append([ENEMIES[ch], p])
 			elif BOXES.has(ch) or ch == "k":
-				var kind: String = str(cfg.get("key", "soldado_caido_verde")) if ch == "k" else str(BOXES[ch])
+				var boxes: Dictionary = cfg.get("boxes", {})
+				var kind: String = str(cfg.get("key", "soldado_caido_verde")) if ch == "k" else (str(cfg.get("vault", "caja_fuerte")) if ch == "X" else str(boxes.get(ch, BOXES[ch])))
 				var rot := _wall_side(g, i, j)
 				var off := Vector3.ZERO if ch == "k" else Vector3(0, 0, c * 0.32).rotated(Vector3.UP, rot * PI / 2.0)
 				out["containers"].append([kind, Transform3D(Basis(Vector3.UP, rot * PI / 2.0 + PI), p + off), "%s|c%d" % [map_id, n_box]])
 				n_box += 1
 			elif ch == "L":
 				_lamp(root, p, str(cfg.get("light", "ffd9a0")))
+			elif ch == "M":
+				_engine(root, body, p, c)
 			elif ch == "U" or ch == "D":
 				var st := BunkerStairs.new()
 				st.setup(ch == "U", cfg, map_id)
@@ -187,3 +193,29 @@ static func _lamp(root: Node3D, p: Vector3, col: String) -> void:
 	l.omni_attenuation = 1.1
 	l.position = Vector3(0, 1.9, 0)
 	n.add_child(l)
+
+
+## Motor del barco: bloque de máquina con tuberías y volante (ocupa la casilla, con choque).
+static func _engine(root: Node3D, body: StaticBody3D, p: Vector3, c: float) -> void:
+	var n := Node3D.new()
+	n.position = p
+	root.add_child(n)
+	var steel := Color("5d6a6e")
+	var rust := Color("7a4a32")
+	n.add_child(Builder.part(Builder.box(Vector3(c * 0.85, 1.2, c * 0.6)), steel, Vector3(0, 0.6, 0)))
+	n.add_child(Builder.part(Builder.box(Vector3(c * 0.9, 0.12, c * 0.66)), rust, Vector3(0, 1.22, 0)))
+	for k in 3:
+		var cyl := Builder.part(Builder.cyl(0.16, 0.16, 0.5), steel.lightened(0.1), Vector3(-0.6 + k * 0.6, 1.5, 0))
+		n.add_child(cyl)
+	var pipe := Builder.part(Builder.cyl(0.07, 0.07, c * 0.9), rust.darkened(0.1), Vector3(0, 1.05, c * 0.34))
+	pipe.rotation.z = PI / 2.0
+	n.add_child(pipe)
+	var wheel := Builder.part(Builder.cyl(0.22, 0.22, 0.04), Color("b8402e"), Vector3(c * 0.45, 0.9, 0))
+	wheel.rotation.z = PI / 2.0
+	n.add_child(wheel)
+	var sh := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(c * 0.9, 1.6, c * 0.7)
+	sh.shape = bs
+	sh.position = p + Vector3(0, 0.8, 0)
+	body.add_child(sh)

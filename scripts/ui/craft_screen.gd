@@ -200,6 +200,8 @@ func show_tip(k: int) -> void:
 ## De dónde sale un objeto: qué se recoge, en qué banco se fabrica y si lo sueltan animales o se encuentra.
 static func sources_text(id: String) -> String:
 	var parts := PackedStringArray()
+	if DB.item(id).has("source"):   # p. ej. el pescado: «Se pesca en los muelles…»
+		parts.append(str(DB.item(id)["source"]))
 	var gather := PackedStringArray()
 	for rid in DB.resources:
 		if str(DB.resources[rid].get("yield", "")) == id:

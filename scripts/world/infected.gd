@@ -39,6 +39,11 @@ const KINDS := {
 	"ahogado": {"look": {"sex": "m", "hair": 1, "hair_color": 0, "eyes": 4, "mouth": 2, "skin_color": Color("6f8a74")}, "phys": {"fuerza": 0.3},
 		"outfit": {"torso": "camiseta", "piernas": "pantalon_tela", "pies": "botas"},
 		"tint": {"camiseta": Color("3d4a44"), "pantalon_tela": Color("394450"), "botas": Color("2a2a24")}, "scale": Vector3(1.15, 1.0, 1.15), "top": 2.0},
+	# Capitán ahogado: el del barco del Puerto; enorme, con gorra y chaquetón de capitán empapados
+	"capitan_ahogado": {"look": {"sex": "m", "hair": 1, "hair_color": 3, "eyes": 4, "mouth": 4, "skin_color": Color("63806c")}, "phys": {"fuerza": 1.0},
+		"outfit": {"cabeza": "gorra", "torso": "chaqueta_piel", "piernas": "pantalon_tela", "pies": "botas"},
+		"tint": {"gorra": Color("1f2a3a"), "chaqueta_piel": Color("24324a"), "pantalon_tela": Color("2a3038"), "botas": Color("1d1a16")},
+		"scale": Vector3(1.4, 1.3, 1.4), "top": 2.55},
 	# Coloso: gigante azulado sin camisa, hombreras de chapa y cicatrices
 	"coloso": {"look": {"sex": "m", "hair": 0, "hair_color": 1, "eyes": 2, "mouth": 4, "skin_color": Color("7e8fa8")}, "phys": {"fuerza": 1.0}, "outfit": {"piernas": "pantalon_cargo", "pies": "botas"},
 		"tint": {"pantalon_cargo": Color("9a8a5e"), "botas": Color("4a3a2c")}, "scale": Vector3(1.95, 1.62, 1.95), "top": 3.2},

@@ -192,3 +192,9 @@
 - Caravana (`docs/misiones.md`): `GS.caravan_today/caravan_routes/caravan_offers` (por día real, sin guardar), estación `caravana`
   (trader sin `town`, `"rotate"`; recetas con `"offer"` filtradas por `station.offer_today`), `world._spawn_caravan/_caravan_rumor`,
   Npc `buhonero`. DESARROLLO: `GS.dev_dog_next` / `GS.dev_caravan_next`. Test `SOLO=test_caravana`; fotos `tools/caravana_shots.tscn`.
+- Puerto (`docs/zonas.md`): `"harbor"` en maps.json (`Harbor.build`: playa, muelles, barco con borda/puente con choque, faro,
+  barcas; `"fish"` = `FishSpot`), agua por rectángulos `"sea"`/`"sea_shallow"`/`"dry"` en `world.water_depth`; `_free_spot` evita el
+  agua. Pesca: `world.fish_action/_update_fishing/_reel/stop_fishing/fish_status`, herramienta `"tool": "rod"`. Barco por dentro =
+  plantas `barco_bodega`/`barco_maquinas` con `Bunker.build` (`a` ahogado, `C` capitán, `M` motor, `"boxes"`, `"vault"`), escotilla
+  `"hatch_style": "barco"`. Ojo: los materiales de `Builder.mat` se comparten (duplicar antes de cambiar color o alfa).
+  Test `SOLO=test_puerto`; fotos `tools/puerto_shots.tscn`.

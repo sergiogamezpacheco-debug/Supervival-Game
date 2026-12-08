@@ -8,7 +8,7 @@ extends CharacterBody3D
 ##   "track"  ha olido algo: va corriendo a un sitio, escarba y deja un alijo enterrado (world.dog_found).
 ## Está en el grupo "ally": los infectados también le atacan (`take_hit`).
 
-const MEATS := ["carne_cruda", "carne_asada", "carne_seca", "conserva_carne"]
+const MEATS := ["carne_cruda", "carne_asada", "carne_seca", "conserva_carne", "pescado", "pescado_asado"]
 
 var mode := "follow"
 var model: DogModel

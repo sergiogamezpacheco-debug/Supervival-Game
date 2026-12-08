@@ -6,7 +6,8 @@ extends Node3D
 var up := true
 var dest := ""                 # zona a la que lleva
 var at := Vector3.ZERO         # dónde apareces allí
-var hatch := false             # escotilla en la Base Centinela
+var hatch := false             # escotilla en la Base Centinela (o la de carga del barco del Puerto)
+var style := "bunker"          # "bunker" | "barco"
 
 
 func setup(p_up: bool, cfg: Dictionary, _map_id: String) -> void:
@@ -17,7 +18,7 @@ func setup(p_up: bool, cfg: Dictionary, _map_id: String) -> void:
 		dest = str(cfg.get("up", "centinela"))
 		var dcfg: Dictionary = DB.maps.get(dest, {}).get("bunker", {})
 		if dcfg.is_empty():   # la planta -1 sale a la escotilla de la Base Centinela
-			var h: Array = DB.maps.get(dest, {}).get("bunker_hatch", [0, 0])
+			var h: Array = DB.maps.get(dest, {}).get("bunker_hatch", [0, 0])   # en el Puerto: la escotilla del barco
 			at = Vector3(float(h[0]), 0, float(h[1]) + 2.2)
 		else:
 			at = Bunker.arrive_at(dcfg, "D")
@@ -28,7 +29,8 @@ func setup(p_up: bool, cfg: Dictionary, _map_id: String) -> void:
 
 
 ## La escotilla de la Base Centinela, que baja a la planta -1.
-func setup_hatch(to: String) -> void:
+func setup_hatch(to: String, p_style := "bunker") -> void:
+	style = p_style
 	hatch = true
 	up = false
 	dest = to
@@ -48,7 +50,7 @@ func interact_reach() -> float:
 
 func action_label() -> String:
 	if hatch:
-		return "Bajar al búnker"
+		return "Bajar a la bodega" if style == "barco" else "Bajar al búnker"
 	return "Subir" if up else "Bajar"
 
 
@@ -65,6 +67,28 @@ func interact(_by: Node3D) -> void:
 
 func _model() -> void:
 	var metal := Color("5b6064")
+	if hatch and style == "barco":
+		# escotilla de carga del barco: brocal de chapa, tapa de tablas abierta y escalerilla
+		add_child(Builder.part(Builder.box(Vector3(2.2, 0.4, 2.2)), Color("6e4a3a"), Vector3(0, 0.2, 0)))
+		add_child(Builder.part(Builder.box(Vector3(1.6, 0.42, 1.6)), Color("0d0e0d"), Vector3(0, 0.21, 0)))
+		var tapa := Builder.part(Builder.box(Vector3(1.7, 0.08, 1.7)), Color("7a5a3a"), Vector3(0, 0.95, -1.0))
+		tapa.rotation_degrees.x = 75
+		add_child(tapa)
+		for x in [-0.5, 0.0, 0.5]:
+			var tabla := Builder.part(Builder.box(Vector3(0.06, 0.1, 1.7)), Color("5a3d22"), Vector3(x, 0.97, -0.95))
+			tabla.rotation_degrees.x = 75
+			add_child(tabla)
+		for x in [-0.25, 0.25]:
+			add_child(Builder.part(Builder.cyl(0.025, 0.025, 0.7), Color("9a9a90"), Vector3(x, 0.55, 0.55)))
+		var sbb := StaticBody3D.new()
+		var shb := CollisionShape3D.new()
+		var bb := BoxShape3D.new()
+		bb.size = Vector3(2.0, 0.6, 2.0)
+		shb.shape = bb
+		shb.position.y = 0.3
+		sbb.add_child(shb)
+		add_child(sbb)
+		return
 	if hatch:
 		# escotilla de hormigón con tapa de acero abierta y barandilla
 		add_child(Builder.part(Builder.box(Vector3(2.2, 0.35, 2.2)), Color("8d8c84"), Vector3(0, 0.17, 0)))
