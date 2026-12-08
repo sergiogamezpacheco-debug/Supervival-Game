@@ -33,3 +33,45 @@ Las estaciones que ya había (carpintería, horno, hoguera) usan también los mo
 - El suelo se puede poner debajo de los muebles (suben con él). Una pared se puede poner junto a un mueble mientras no lo
   atraviese (`base._crosses_edge` con el tamaño de `Station.SIZES` y su giro): en paralelo sí, de través no. Lo mismo al
   colocar o mover un mueble junto a paredes.
+
+## Asaltos al refugio: vida de las piezas, reparar, valla de pinchos y puesto de vigía
+
+Tras rechazar el asedio de La Atalaya (`asedio_chatarreros` entregada) y con nivel 10, los **Chatarreros asaltan tu refugio**
+(`"raid"` en `maps.json` → refugio; `world.start_raid/_update_raid/_check_raid`). El primero llega entre 20 y 40 min después;
+los siguientes, cada 3-6 h reales (`GS.raid.next`), **de día o de noche** según la hora a la que toque. Hace falta tener al
+menos 4 paredes, puertas o vallas. Nada más entrar en el refugio hay 45 s de margen.
+
+- **Aviso** y 30 s de cuenta atrás («Asalto en N s» bajo las barras); luego «Asalto: quedan N».
+- **De día:** un coche blindado (2 chatarreros y 1 tirador dentro) y 2 a pie; a los 45 s, 3 más por los lados.
+- **De noche:** coche con escopetero, infectados atraídos por el ruido y una segunda oleada mezclada con una corredora.
+- Entran por el lado más despejado de árboles (`_raid_side`); los puntos de `maps.json` están escritos desde el norte y se giran.
+- **El coche** (`ArmoredCar.rams`) va hacia el centro de tus paredes y **embiste** (`ram_damage` 250 por golpe, marcha atrás y
+  otra vez); su tripulación baja en el primer choque. Su torreta solo te dispara si te ve (las paredes tapan).
+- **Los de a pie** (`creature.breaker`) que se topan con una pieza la golpean (`raid_wall_mult` ×2 de su daño) hasta romperla o
+  hasta verte (puerta abierta, hueco). Los tiradores sin línea de tiro se acercan y también golpean.
+- **Rechazado** (sin atacantes en pie): +160 PX y los restos del coche para registrar. **Si te vas o caes** en pleno asalto,
+  rompen las 2 piezas más cercanas a su lado, dañan otras 4 a la mitad y se van (`_raid_abandon`).
+- Ajustes → DESARROLLO → **Asalto al refugio: DÍA / NOCHE** lo lanza al momento para probarlo.
+
+**Vida de las piezas.** Cada pieza tiene la vida de su tier (`hp` en `structures.json`); al recibir un golpe sale una barra
+encima. A 0 se rompe (`base.destroy`): desaparece y deja un 25 % de su material en escombros. El daño se guarda con la partida
+(`"hp"` en la pieza). Mejorar una pieza la deja con la vida completa.
+
+**Reparar.** Construir → **Reparar** (la pieza apuntada) o **Reparar todo** (todas las dañadas, marcadas en verde). Cuesta la
+mitad del material de la pieza en proporción al daño, al menos 1 de cada (`base.repair_cost`).
+
+**Valla de pinchos** (`valla_pinchos`, kind `spikes`): va en un borde **sin necesitar cimiento** (en la tierra, delante de la casa).
+Hiere a lo que la toca (`damage`) cada 1,2 s y cada pinchazo la gasta (`wear`). Los coches no se pinchan.
+
+| Tier | Coste | Vida | Daño | Nivel |
+|---|---|---|---|---|
+| Valla de estacas | 6 troncos, 2 cuerdas | 260 | 12 | 6 |
+| Valla de pinchos de hierro | 3 varillas de hierro, 2 placas de metal | 700 | 22 | 16 |
+
+**Puesto de vigía** (`puesto_vigia`, Fabricar → Estaciones, nivel 11, tres fases: patas → plataforma y escalera → tejadillo):
+torre de 3 m con un **vigía con ballesta** (`Npc` rol `vigia`, `station.guard`) que dispara a infectados, animales hostiles y
+Chatarreros a su alcance. **Cada disparo gasta un virote** que le dejas en su ventana (pestaña VIROTES, caben 40). Nivel 1:
+18 m y 140 de vida; nivel 2 (chapas y tejado de metal, nivel 18): 24 m y 260. Si lo abaten, vuelve al regresar al refugio.
+Los coches blindados le disparan primero.
+
+Fotos: `xvfb-run ... res://tools/asalto_shots.tscn -- <dir>`.

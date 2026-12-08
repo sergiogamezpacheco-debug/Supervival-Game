@@ -44,6 +44,9 @@ var _shoot_cd := 0.0
 var _los_cd := 0.0
 var _los := true                  # ¿ve a su objetivo sin una pared por medio?
 var _t := 0.0
+var breaker := false              # asalto al refugio: si una pared le corta el paso, la golpea hasta romperla
+var _wall: Node3D = null          # pared (o puerta, o valla) que está rompiendo
+var _wall_cd := 0.0
 
 static var _flash_mat: StandardMaterial3D
 const HazardScript := preload("res://scripts/world/hazard.gd")
@@ -277,7 +280,9 @@ func _physics_process(delta: float) -> void:
 			_lunge_cd = stat("lunge_cd", 4.0)
 		if _lunge > 0.0:
 			speed *= stat("lunge_speed", 1.5)
-		if data.has("shoot") and _ranged_ai(delta, to_player, dist):
+		if breaker and _wall != null and _break_wall(delta):
+			pass   # golpeando la pared que le corta el paso
+		elif data.has("shoot") and _ranged_ai(delta, to_player, dist):
 			pass   # se para y dispara (o se queda quieto en su torre)
 		elif data.get("static", false):
 			_face(to_player)
@@ -285,7 +290,8 @@ func _physics_process(delta: float) -> void:
 			move = to_player.normalized() * speed
 		elif _attack_cd <= 0.0:
 			_attack()
-		_face(to_player)
+		if _wall == null:
+			_face(to_player)
 	elif behavior() == "passive" and (dist < stat("flee_range", 6.0) * (_player.sight_factor() if _player and _player.has_method("sight_factor") else 1.0) or dist < heard * 0.7 or (provoked > 0.0 and dist < 14.0)):
 		move = -to_player.normalized() * speed
 		_face(move)
@@ -307,6 +313,8 @@ func _physics_process(delta: float) -> void:
 		velocity = move
 		move_and_slide()
 		position.y = 0.0
+		if breaker and _wall == null and move.length() > 0.1:
+			_find_wall()
 	_t += delta
 	_aim_w = move_toward(_aim_w, 1.0 if (data.has("shoot") and aware and dist < stat_shoot("range", 12.0) * 1.2) else 0.0, delta * 4.0)
 	if _shot_t >= 0.0:
@@ -332,6 +340,43 @@ func _physics_process(delta: float) -> void:
 		_attack_t = maxf(_attack_t - delta / 0.4, 0.0)
 		if dist < 32.0 or _attack_t > 0.0:   # lejos de la cámara no hace falta animar
 			Infected.pose(_model, _walk_phase, _walk_amount, 1.0 - _attack_t if _attack_t > 0.0 else 0.0, _special_pose())
+
+
+## Asalto: ¿se ha topado con una pieza del refugio? La toma como objetivo.
+func _find_wall() -> void:
+	for i in get_slide_collision_count():
+		var col := get_slide_collision(i).get_collider() as Node
+		if col and col.is_in_group("structure") and str(col.get("kind")) != "foundation" and float(col.get("hp")) > 0.0:
+			_wall = col
+			_wall_cd = 1.0
+			return
+
+
+## Golpea la pared que le corta el paso. Cada segundo mira si ya te ve (puerta abierta, pared rota): entonces la deja.
+func _break_wall(delta: float) -> bool:
+	if not is_instance_valid(_wall) or _wall.is_queued_for_deletion() or float(_wall.hp) <= 0.0:
+		_wall = null
+		return false
+	_wall_cd -= delta
+	var tgt: Node3D = _target if _target != null and is_instance_valid(_target) else _player
+	if _wall_cd <= 0.0:
+		_wall_cd = 1.0
+		if tgt and has_line_to(tgt):
+			_wall = null
+			return false
+	var to_w := _wall.global_position - global_position
+	to_w.y = 0.0
+	# distancia a la pieza a lo ancho (las paredes miden 2 m): si se ha separado, se vuelve a acercar
+	var along: Vector3 = _wall.global_basis.x.normalized()
+	var off := to_w - along * clampf(to_w.dot(along), -0.9, 0.9)
+	_face(off)
+	if off.length() > stat("attack_range", 1.4) + 0.35:
+		_special_move = off.normalized() * stat("speed", 2.3)   # se mueve con el resto (y anda)
+	elif _attack_cd <= 0.0:
+		_attack_cd = stat("attack_interval", 1.2)
+		_attack_t = 1.0
+		_wall.take_hit(stat("attack_damage", 8) * float(DB.bal("raid_wall_mult", 2.0)) * float(data.get("wall_mult", 1.0)), self)
+	return true
 
 
 func stat_shoot(key: String, fallback: float) -> float:

@@ -78,6 +78,10 @@ const LOOKS := {
 	"nieto": {"look": {"sex": "m", "skin": 1, "hair": 2, "hair_color": 2, "mouth": 1},
 		"outfit": {"torso": "camiseta", "piernas": "pantalon_tela", "pies": "zapatillas"},
 		"tint": {"camiseta": "7a3a2a"}},
+	# vigía del puesto de tu refugio
+	"vigia": {"look": {"sex": "m", "skin": 1, "hair": 1, "hair_color": 1, "mouth": 2},
+		"outfit": {"cabeza": "gorra", "torso": "chaqueta_piel", "piernas": "pantalon_cargo", "pies": "botas", "manos": "guantes"},
+		"tint": {"chaqueta_piel": "54613f", "gorra": "54613f"}},
 	"cocinera_m": {"look": {"sex": "m", "skin": 0, "hair": 0, "hair_color": 4, "mouth": 1},
 		"outfit": {"torso": "camiseta", "piernas": "pantalon_tela", "pies": "botas"},
 		"tint": {"camiseta": "e2dccb"}},
@@ -104,6 +108,8 @@ var weapon := ""            # arquero: "arco_recurvo" o "ballesta" (en la mano, 
 var _aim := 0.0
 var _aim_shot := -1.0
 var hp := 100.0              # los vigías de las torres pueden caer (asedio de los Chatarreros)
+var ammo_src: Node3D = null  # puesto de vigía del refugio: cada disparo gasta un virote de la torre (`fuel`)
+var reach := 0.0             # alcance propio (0 = el de los arqueros de los poblados)
 var _dead_t := -1.0
 
 signal died(npc: Node3D)
@@ -128,7 +134,7 @@ func _ready() -> void:
 	model = make_model(role)
 	add_child(model)
 	_t = randf() * 10.0
-	if role == "arquero":
+	if role == "arquero" or role == "vigia":
 		add_to_group("archer")
 	if weapon == "" and (role == "arquero" or str(info.get("weapon", "")) != ""):
 		weapon = str(info.get("weapon", "arco_recurvo"))
@@ -136,7 +142,7 @@ func _ready() -> void:
 		model.hand.add_child(Builder.tool_mesh(weapon))
 	# los que están quietos no se atraviesan
 	var work := str(info.get("work", ""))
-	if work != "patrol" and work != "carry" and role != "arquero":
+	if work != "patrol" and work != "carry" and role != "arquero" and role != "vigia":
 		var body := StaticBody3D.new()
 		var cs := CollisionShape3D.new()
 		var cap := CapsuleShape3D.new()
@@ -251,7 +257,7 @@ func _process(delta: float) -> void:
 			model.pose("Sitting_Idle_Loop", _t, 1.0)
 		"talk":
 			model.pose("Idle_Talking_Loop", _t, 1.0, CharacterModel.UPPER)
-	if role == "arquero":
+	if role == "arquero" or role == "vigia":
 		_archer(delta)
 	if weapon != "":
 		model.animate_aim(_aim, _aim_shot, -1.0)
@@ -285,7 +291,7 @@ func _walk_path(delta: float) -> void:
 ## Arquero: mira al infectado más cercano dentro del alcance y le dispara cada poco.
 func _archer(delta: float) -> void:
 	_shot_cd -= delta
-	var rng_m := float(DB.bal("archer_range", 20.0))
+	var rng_m := reach if reach > 0.0 else float(DB.bal("archer_range", 20.0))
 	var best: Node3D = null
 	var bd := rng_m
 	for e in get_tree().get_nodes_in_group("enemy"):
@@ -303,7 +309,11 @@ func _archer(delta: float) -> void:
 	if best:
 		var to := best.global_position - global_position
 		model.rotation.y = atan2(-to.x, -to.z) - global_rotation.y
-		if _shot_cd <= 0.0:
+		if _shot_cd <= 0.0 and ammo_src and float(ammo_src.fuel) < 1.0:
+			_shot_cd = 1.0   # sin virotes: apunta pero no dispara
+		elif _shot_cd <= 0.0:
+			if ammo_src:
+				ammo_src.fuel = float(ammo_src.fuel) - 1.0
 			# la ballesta pega más fuerte pero tarda más en cargar
 			_shot_cd = float(DB.bal("archer_cooldown", 1.8)) * (1.6 if weapon == "ballesta" else 1.0)
 			_aim_shot = 0.0

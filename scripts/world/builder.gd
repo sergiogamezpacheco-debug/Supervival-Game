@@ -850,6 +850,23 @@ static func structure_mesh(kind: String, color: Color) -> Node3D:
 			hinge.add_child(part(box(Vector3(1.4, 2.2, 0.12)), color, Vector3(0.7, 1.1, 0)))
 			hinge.add_child(part(sphere(0.06), Color("d4b45a"), Vector3(1.2, 1.1, -0.1)))
 			root.add_child(hinge)
+		"spikes":
+			# caballo de frisa: un travesaño con estacas afiladas cruzadas en X hacia los dos lados
+			var dark := color.darkened(0.35)
+			var beam := part(cyl(0.09, 0.09, 2.0), dark, Vector3(0, 0.62, 0))
+			beam.rotation_degrees.z = 90
+			root.add_child(beam)
+			for i in 5:
+				var x := -0.8 + 0.4 * float(i)
+				for sgn in [-1.0, 1.0]:
+					var st := Node3D.new()
+					st.position = Vector3(x, 0.62, 0)
+					st.rotation_degrees.x = 48.0 * sgn
+					st.add_child(part(cyl(0.045, 0.06, 1.25), color, Vector3(0, 0.1, 0)))
+					st.add_child(part(cyl(0.0, 0.045, 0.22), color.lightened(0.25), Vector3(0, 0.83, 0)))
+					root.add_child(st)
+			for x in [-0.95, 0.95]:   # patas
+				root.add_child(part(box(Vector3(0.12, 0.62, 0.12)), dark, Vector3(x, 0.31, 0)))
 	return root
 
 

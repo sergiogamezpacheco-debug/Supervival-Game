@@ -37,6 +37,7 @@ const SIZES := {
 	"destileria": Vector3(1.5, 1.7, 1.0),
 	"mesa_quimica": Vector3(1.6, 1.1, 0.9),
 	"banco_electronica": Vector3(1.7, 1.2, 0.9),
+	"puesto_vigia": Vector3(1.8, 4.8, 1.8),
 }
 
 var id := ""
@@ -51,6 +52,7 @@ var water_t := 0.0           # …hasta este momento (unix)
 var fuel := 0.0              # generador: segundos de energía; cocina y destilería: segundos de fuego
 var coal := 0.0              # parte del fuego que viene de un combustible rápido (carbón en la hoguera): cocina antes
 var _visual: Node3D
+var guard: Npc = null        # puesto de vigía: el vigía con su ballesta (gasta `fuel` = virotes)
 
 
 func setup(p_id: String, p_level: int, p_key: String, p_rot: int) -> void:
@@ -71,6 +73,18 @@ func setup(p_id: String, p_level: int, p_key: String, p_rot: int) -> void:
 	add_child(shape)
 	_resize_storage()
 	_rebuild()
+
+
+## Puesto de vigía: una torre con un vigía que dispara con ballesta a lo que se acerque (gasta virotes).
+func is_watch() -> bool:
+	return DB.stations.get(id, {}).has("watch")
+
+
+func watch_stat(key: String, fallback: float) -> float:
+	var v: Variant = DB.stations.get(id, {}).get("watch", {}).get(key, fallback)
+	if v is Array:
+		return float((v as Array)[clampi(level - 1, 0, (v as Array).size() - 1)])
+	return float(v)
 
 
 ## Almacenaje: cofre, baúles, estanterías y armarios (los que tienen "storage" en stations.json).
@@ -189,6 +203,8 @@ func drink() -> float:
 
 ## Qué se puede echar y cuántos segundos de energía o de fuego da cada unidad.
 func fuel_table() -> Dictionary:
+	if is_watch():
+		return DB.stations[id].get("ammo", {"virote": 1})
 	if DB.stations.get(id, {}).has("fuel"):   # la hoguera lleva su propia tabla (troncos, leña, carbón)
 		return DB.stations[id]["fuel"]
 	if burns():
@@ -197,6 +213,8 @@ func fuel_table() -> Dictionary:
 
 
 func fuel_max() -> float:
+	if is_watch():
+		return float(DB.stations[id].get("ammo_max", 40))
 	if DB.stations.get(id, {}).has("fuel_max"):
 		return float(DB.stations[id]["fuel_max"])
 	return float(DB.bal("stove_max", 1800)) if burns() else float(DB.bal("generator_max", 3600))
@@ -206,8 +224,10 @@ func fuel_max() -> float:
 func add_fuel(item_id: String) -> String:
 	var per := fuel_table()
 	if not per.has(item_id):
-		return "Eso no sirve de combustible"
+		return "Eso no sirve de munición" if is_watch() else "Eso no sirve de combustible"
 	if fuel >= fuel_max():
+		if is_watch():
+			return "El vigía ya tiene todos los virotes que le caben"
 		return "El depósito está lleno" if not burns() else "El fuego ya está al máximo"
 	if not GS.remove_item(item_id, 1):
 		return "No tienes %s" % DB.item_name(item_id)
@@ -324,7 +344,25 @@ func _rebuild() -> void:
 	_visual = Builder.merge(_visual)
 	_visual.rotation_degrees.y = rot * 90.0
 	add_child(_visual)
+	if is_watch():
+		_place_guard()
 
+
+## El vigía arriba de la torre (vuelve con toda su vida al cargar la zona o al mejorarla).
+func _place_guard() -> void:
+	if guard and is_instance_valid(guard):
+		guard.queue_free()
+	guard = null
+	if not is_built():
+		return
+	guard = Npc.new("vigia")
+	guard.weapon = "ballesta"
+	guard.ammo_src = self
+	guard.reach = watch_stat("range", 18.0)
+	guard.hp = watch_stat("hp", 140.0)
+	guard.position = Vector3(0, watch_stat("height", 3.1), 0)
+	guard.died.connect(func(_n): GS.message.emit("¡Han abatido a tu vigía! Volverá a su puesto cuando vuelvas al refugio"))
+	add_child(guard)
 
 # ------------------------------------------------------------ interacción
 

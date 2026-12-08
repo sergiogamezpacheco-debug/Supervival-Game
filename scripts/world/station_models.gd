@@ -113,6 +113,7 @@ static func make(kind: String, level: int) -> Node3D:
 		"armario_madera": _armario_madera(root)
 		"armario_metal": _armario_metal(root)
 		"armario_reforzado": _armario_reforzado(root)
+		"puesto_vigia": _vigia(root, level)
 		_:
 			return null
 	_fase = 0
@@ -764,3 +765,68 @@ static func under_construction(visual: Node3D, done: int, total: int, size: Vect
 	_p(root, _box(Vector3(sx * 2.0, 0.05, 0.01)), Color("e8b84a"), Vector3(0, 0.55, -sz))
 	root.set_meta("en_obra", true)
 	return root
+
+
+# ------------------------------------------------------------ puesto de vigía
+## Torre de madera de 3 m con barandilla, escalera atrás (+Z) y tejadillo; el vigía va encima (station.gd).
+## Nivel 2: chapas atornilladas en la barandilla y tejado de metal.
+static func _vigia(r: Node3D, level: int) -> void:
+	var top := 3.0
+	_fase = 0
+	for x in [-1, 1]:
+		for z in [-1, 1]:
+			_stick(r, Vector3(x * 0.82, 0, z * 0.82), Vector3(x * 0.68, top, z * 0.68), 0.075, WOOD, 6)
+	# riostras en X en los cuatro lados
+	for k in 4:
+		var a := k * PI / 2.0
+		var u := Vector3(cos(a), 0, sin(a))
+		var v := Vector3(-u.z, 0, u.x)
+		var p0 := u * 0.78
+		_stick(r, p0 + v * 0.78 + Vector3(0, 0.3, 0), p0 - v * 0.72 + Vector3(0, 1.55, 0), 0.035, WOOD_D)
+		_stick(r, p0 - v * 0.78 + Vector3(0, 0.3, 0), p0 + v * 0.72 + Vector3(0, 1.55, 0), 0.035, WOOD_D)
+		_stick(r, p0 * 0.9 + v * 0.72 + Vector3(0, 1.7, 0), p0 * 0.9 - v * 0.72 + Vector3(0, 2.75, 0), 0.03, WOOD_D)
+	_fase = 1
+	# plataforma
+	_p(r, _box(Vector3(1.8, 0.1, 1.8)), WOOD_D, Vector3(0, top - 0.05, 0))
+	for i in 6:
+		_p(r, _box(Vector3(1.86, 0.05, 0.28)), PLANK if i % 2 == 0 else WOOD_L, Vector3(0, top + 0.03, -0.75 + i * 0.3))
+	# barandilla: postes y dos travesaños (detrás queda el hueco de la escalera)
+	var rail_h := 0.95
+	for x in [-1, 1]:
+		for z in [-1, 1]:
+			_p(r, _box(Vector3(0.09, rail_h, 0.09)), WOOD, Vector3(x * 0.86, top + rail_h / 2.0, z * 0.86))
+	for y in [0.5, 0.92]:
+		_p(r, _box(Vector3(1.8, 0.07, 0.07)), WOOD_L, Vector3(0, top + y, -0.86))
+		_p(r, _box(Vector3(0.07, 0.07, 1.8)), WOOD_L, Vector3(-0.86, top + y, 0))
+		_p(r, _box(Vector3(0.07, 0.07, 1.8)), WOOD_L, Vector3(0.86, top + y, 0))
+		_p(r, _box(Vector3(0.9, 0.07, 0.07)), WOOD_L, Vector3(-0.45, top + y, 0.86))
+	if level >= 2:   # chapas en la barandilla
+		var plate := Color("7d8489")
+		_p(r, _box(Vector3(1.7, 0.75, 0.04)), plate, Vector3(0, top + 0.45, -0.9), Vector3(0, 0, 1.5))
+		_p(r, _box(Vector3(0.04, 0.75, 1.7)), plate.darkened(0.1), Vector3(-0.9, top + 0.45, 0), Vector3(2, 0, 0))
+		_p(r, _box(Vector3(0.04, 0.75, 1.7)), plate.lightened(0.05), Vector3(0.9, top + 0.45, 0), Vector3(-1.5, 0, 0))
+		for x in [-0.6, 0.0, 0.6]:
+			_p(r, _cyl(0.03, 0.03, 0.02, 6), METAL_D, Vector3(x, top + 0.7, -0.93), Vector3(90, 0, 0))
+	# escalera de mano por detrás
+	for x in [-0.22, 0.22]:
+		_stick(r, Vector3(0.3 + x, 0, 1.35), Vector3(0.3 + x, top + 0.05, 0.9), 0.035, WOOD_L)
+	for i in 9:
+		var t := (float(i) + 0.6) / 9.6
+		var p := Vector3(0.3, 0, 1.35).lerp(Vector3(0.3, top + 0.05, 0.9), t)
+		_p(r, _box(Vector3(0.48, 0.04, 0.05)), WOOD_D, p)
+	_fase = 2
+	# tejadillo a un agua sobre cuatro palos
+	for x in [-1, 1]:
+		for z in [-1, 1]:
+			var h := 1.75 if z < 0 else 1.5
+			_p(r, _box(Vector3(0.07, h, 0.07)), WOOD, Vector3(x * 0.82, top + h / 2.0, z * 0.82))
+	var roof := Color("6f6a5e") if level >= 2 else Color("8d6b44")
+	_p(r, _box(Vector3(2.1, 0.06, 2.1)), roof, Vector3(0, top + 1.66, 0), Vector3(-7, 0, 0))
+	if level < 2:   # tablas del tejado
+		for i in 5:
+			_p(r, _box(Vector3(0.05, 0.03, 2.1)), WOOD_D, Vector3(-0.84 + i * 0.42, top + 1.71, 0), Vector3(-7, 0, 0))
+	else:
+		for i in 6:
+			_p(r, _box(Vector3(0.04, 0.05, 2.1)), Color("5a564c"), Vector3(-0.9 + i * 0.36, top + 1.71, 0), Vector3(-7, 0, 0))
+	# farol
+	_glow(r, _box(Vector3(0.12, 0.16, 0.12)), Color(1.0, 0.75, 0.35), Vector3(0.7, top + 1.3, -0.7), 2.0)

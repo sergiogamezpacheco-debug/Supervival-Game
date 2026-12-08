@@ -100,7 +100,167 @@
       "chance": 0.25
     },
     "unlock": 1,
-    "piece": 1
+    "piece": 1,
+    "raid": {
+      "after": "asedio_chatarreros",
+      "min_level": 10,
+      "first": [
+        1200,
+        2400
+      ],
+      "every": [
+        10800,
+        21600
+      ],
+      "grace": 45,
+      "min_walls": 4,
+      "delay": 30,
+      "leave_breaks": 2,
+      "warn_day": "Se oye un motor por el camino… ¡los Chatarreros vienen a por tu refugio!",
+      "warn_night": "Faros entre los árboles… ¡los Chatarreros asaltan tu refugio esta noche!",
+      "start": "¡Ya están aquí! Defiende tu refugio",
+      "win": "¡Has rechazado el asalto! Registra lo que han dejado",
+      "left": "Mientras no estabas, los Chatarreros han destrozado parte del refugio",
+      "xp": 160,
+      "day": [
+        {
+          "t": 0,
+          "cars": [
+            {
+              "from": [
+                0,
+                42
+              ],
+              "crew": [
+                [
+                  "chatarrero",
+                  2
+                ],
+                [
+                  "chatarrero_tirador",
+                  1
+                ]
+              ]
+            }
+          ],
+          "spawn": [
+            [
+              "chatarrero",
+              2
+            ]
+          ],
+          "from": [
+            [
+              -12,
+              40
+            ],
+            [
+              12,
+              40
+            ]
+          ]
+        },
+        {
+          "t": 45,
+          "spawn": [
+            [
+              "chatarrero",
+              2
+            ],
+            [
+              "chatarrero_escopeta",
+              1
+            ]
+          ],
+          "from": [
+            [
+              -40,
+              18
+            ],
+            [
+              40,
+              18
+            ]
+          ],
+          "msg": "¡Más Chatarreros por los lados!"
+        }
+      ],
+      "night": [
+        {
+          "t": 0,
+          "cars": [
+            {
+              "from": [
+                0,
+                42
+              ],
+              "crew": [
+                [
+                  "chatarrero",
+                  2
+                ],
+                [
+                  "chatarrero_escopeta",
+                  1
+                ]
+              ]
+            }
+          ],
+          "spawn": [
+            [
+              "infectado",
+              3
+            ]
+          ],
+          "from": [
+            [
+              -30,
+              38
+            ],
+            [
+              30,
+              38
+            ]
+          ]
+        },
+        {
+          "t": 35,
+          "spawn": [
+            [
+              "chatarrero",
+              2
+            ],
+            [
+              "chatarrero_tirador",
+              1
+            ],
+            [
+              "infectado",
+              3
+            ],
+            [
+              "corredora",
+              1
+            ]
+          ],
+          "from": [
+            [
+              -40,
+              18
+            ],
+            [
+              40,
+              18
+            ],
+            [
+              0,
+              42
+            ]
+          ],
+          "msg": "El ruido atrae a los infectados… ¡y llegan más Chatarreros!"
+        }
+      ]
+    }
   },
   "arboleda": {
     "name": "La Arboleda",

@@ -62,8 +62,12 @@ Plan completo por fases (offline primero, online preparado): **[docs/hoja-de-rut
       ✅ poblados cerrados sin confianza (avisan y disparan), encuentros con supervivientes en apuros, escoltas que pueden caer,
       ✅ los Chatarreros: enemigos humanos con armas, coches blindados, asedio de La Atalaya (da el trozo III), El Desguace
       (su pueblo) y misiones de exploración con emboscadas, escoltas, rescates y caza.
+      ✅ asaltos de los Chatarreros a tu refugio de día y de noche: coche blindado que embiste, paredes con vida que se
+      rompen y se reparan, valla de pinchos y puesto de vigía con ballesta ([docs/estructuras.md](docs/estructuras.md)).
       Pendiente: más enemigos y tablas de botín.
-- [ ] **Fase 5 – Contenido grande:** búnker, granja, vehículos, mascota, eventos.
+- [~] **Fase 5 – Contenido grande:** elegido por el usuario: ✅ asaltos al refugio (1.ª entrega), búnker bajo la Base
+      Centinela, perro de compañía, comerciante ambulante, Puerto de la Caleta y Central Nuclear. Pendiente también:
+      torreta casera y trampas para los asaltos.
 - [ ] **Fase 6 – Online (Firebase):** cuentas, nube, asaltos a otras bases, clanes, chat.
 - [ ] **Fase 7 – Monetización:** moneda premium, aceleradores, pase de temporada, AdMob, compras.
 - [ ] **Fase 8 – Publicación** en Google Play.

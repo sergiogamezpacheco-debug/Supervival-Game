@@ -7,6 +7,7 @@ extends Node3D
 ##    y necesitan un cimiento al menos a un lado.
 
 signal drop_items(pos: Vector3, items: Array)
+signal changed   # una pieza rota en un asalto: hay que guardar
 
 const StructureScript := preload("res://scripts/world/structure.gd")
 const StationScript := preload("res://scripts/world/station.gd")
@@ -103,7 +104,7 @@ func floor_height(p: Vector3) -> float:
 
 static func is_edge_piece(id: String) -> bool:
 	var k := str(DB.structures.get(id, {}).get("kind", ""))
-	return k == "wall" or k == "door"
+	return k == "wall" or k == "door" or k == "spikes"
 
 
 static func place_cost(id: String) -> Dictionary:
@@ -150,8 +151,11 @@ func check_place(id: String, c: Vector2i, side: int, player_pos: Vector3, rot :=
 		if edges.has(ekey(e)):
 			return "Ya hay algo en ese borde"
 		var cells := edge_cells(e)
-		if not (has_foundation(cells[0]) or has_foundation(cells[1])):
+		var spikes := str(DB.structures.get(id, {}).get("kind", "")) == "spikes"   # la valla de pinchos va sobre la tierra
+		if not spikes and not (has_foundation(cells[0]) or has_foundation(cells[1])):
 			return "Necesita un cimiento al lado"
+		if spikes and _blocked_by_world(edge_center(e), 0.9):
+			return "Hay árboles o rocas en medio"
 		var ec := edge_center(e)
 		var along := Vector2(player_pos.x - ec.x, player_pos.z - ec.z)
 		var lateral := absf(along.x) if e.z == 0 else absf(along.y)
@@ -325,7 +329,7 @@ func upgrade_all_list() -> Array:
 	for d in [foundations, edges]:
 		for k in d:
 			var n: Node3D = d[k]
-			if is_instance_valid(n) and n.tier == low:
+			if is_instance_valid(n) and n.tier == low and n.tier < n.max_tier():
 				out.append(n)
 	return out
 
@@ -414,7 +418,7 @@ func can_demolish(n: Node3D) -> String:
 			return "Quita antes lo que hay encima"
 		for s in 4:
 			var e := edge_of(c, s)
-			if edges.has(ekey(e)):
+			if edges.has(ekey(e)) and edges[ekey(e)].kind != "spikes":
 				var cells := edge_cells(e)
 				var other: Vector2i = cells[0] if cells[1] == c else cells[1]
 				if not has_foundation(other):
@@ -447,6 +451,90 @@ func demolish(n: Node3D) -> bool:
 	GS.message.emit("Desmontado: %s" % n.display_name())
 	n.queue_free()
 	_refresh_heights()
+	return true
+
+
+# ------------------------------------------------------------ asaltos
+
+## Rota en un asalto (paredes, puertas, pinchos): se quita sin devolver nada y quedan unos restos.
+func destroy(n: Node3D) -> void:
+	if n == null or not is_instance_valid(n) or n.is_queued_for_deletion():
+		return
+	if n.kind == "foundation":
+		foundations.erase(n.key)
+	else:
+		edges.erase(n.key)
+	var bits: Array = []
+	for id in (n.tier_data().get("cost", {}) as Dictionary):   # entre los escombros queda algo del material
+		var q := int(floor(float(n.tier_data()["cost"][id]) * float(DB.bal("raid_debris", 0.25))))
+		if q > 0:
+			bits.append(GS.make_item(str(id), q))
+	if not bits.is_empty():
+		drop_items.emit(n.global_position, bits)
+	GS.message.emit("¡Han roto: %s!" % n.display_name())
+	GS.trace("asalto: rota %s (%s)" % [n.display_name(), n.key])
+	n.remove_from_group("structure")
+	n.queue_free()
+	_refresh_heights()
+	changed.emit()
+
+
+## Piezas con daños (las que hay que reparar).
+func damaged_list() -> Array:
+	var out: Array = []
+	for d in [edges, foundations]:
+		for k in d:
+			var n: Node3D = d[k]
+			if is_instance_valid(n) and not n.is_queued_for_deletion() and n.damaged():
+				out.append(n)
+	return out
+
+
+## Reparar cuesta la mitad de lo que costó la pieza en proporción al daño (al menos 1 de cada).
+func repair_cost(n: Node3D) -> Dictionary:
+	if n == null or not n.is_in_group("structure") or not n.damaged():
+		return {}
+	var lost: float = 1.0 - n.hp / n.max_hp()
+	var out := {}
+	var cost: Dictionary = n.tier_data().get("cost", {})
+	for id in cost:
+		out[id] = maxi(1, int(ceil(float(cost[id]) * float(DB.bal("repair_part", 0.5)) * lost)))
+	return out
+
+
+func repair_all_cost(list: Array) -> Dictionary:
+	var out := {}
+	for n in list:
+		var c := repair_cost(n)
+		for id in c:
+			out[id] = int(out.get(id, 0)) + int(c[id])
+	return out
+
+
+func repair(n: Node3D) -> bool:
+	var cost := repair_cost(n)
+	if cost.is_empty():
+		GS.message.emit("No tiene daños")
+		return false
+	if not GS.build_pay(cost):
+		GS.message.emit("Faltan materiales")
+		return false
+	n.repair()
+	GS.message.emit("Reparado: %s" % n.display_name())
+	return true
+
+
+func repair_all() -> bool:
+	var list := damaged_list()
+	if list.is_empty():
+		GS.message.emit("No hay nada que reparar")
+		return false
+	if not GS.build_pay(repair_all_cost(list)):
+		GS.message.emit("Faltan materiales")
+		return false
+	for n in list:
+		n.repair()
+	GS.message.emit("Reparadas %d piezas" % list.size())
 	return true
 
 
@@ -494,5 +582,7 @@ func load_list(list: Array) -> void:
 		elif DB.structures.has(id):
 			var tiers: Array = DB.structures[id]["tiers"]
 			var n := _spawn_structure(id, clampi(int(e.get("tier", 0)), 0, tiers.size() - 1), key)
+			if e.has("hp"):
+				n.hp = clampf(float(e["hp"]), 1.0, n.max_hp())
 			if bool(e.get("open", false)):
 				n.interact(null)

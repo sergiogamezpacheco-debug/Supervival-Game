@@ -413,6 +413,11 @@ func _all_entries() -> Array:
 		out.append({"kind": "fill", "tab": "Agua", "name": "Llenar botellas", "cost": {"botella_vacia": 1}, "icon": "agua_sucia",
 			"desc": "Cada botella vacía se llena con %d de agua: sale agua sucia, que se hierve en la cocina de campo o se destila." % int(DB.bal("bottle_water", 10))})
 		return out
+	if station.is_watch():
+		for fid in station.fuel_table():
+			out.append({"kind": "fuel", "id": str(fid), "tab": "Virotes", "name": "Dejar %s" % DB.item_name(str(fid)).to_lower(),
+				"cost": {str(fid): 1}, "icon": str(fid),
+				"desc": "El vigía gasta uno por disparo. Le caben %d." % int(station.fuel_max())})
 	for r in DB.recipes_for(station.id):
 		out.append({"kind": "recipe", "r": r, "tab": recipe_cat(r), "name": DB.item_name(str(r["result"])),
 			"cost": r.get("cost", {}), "desc": str(DB.item(str(r["result"])).get("desc", "")), "icon": str(r["result"])})
@@ -707,6 +712,8 @@ func _max_qty() -> int:
 	var e: Dictionary = entries[selected]
 	if e["kind"] == "recipe":
 		return maxi(1, StationScript().max_times(e["r"]))
+	if e["kind"] == "fuel" and station.is_watch():
+		return clampi(mini(GS.count(str(e["id"])), int(station.fuel_max() - station.fuel)), 1, 40)
 	if e["kind"] == "fuel":
 		return clampi(GS.count(str(e["id"])), 1, 20)
 	if e["kind"] == "fill":
@@ -755,6 +762,13 @@ func tick() -> void:
 		_prog_bar.value = 0.0
 		_prog_text.text = ""
 		_prog_time.text = ""
+	elif station.is_watch():
+		var g: Npc = station.guard
+		var mh: float = station.watch_stat("hp", 140.0)
+		_prog_label.text = "VIGÍA"
+		_prog_bar.value = (g.hp / mh) if g and is_instance_valid(g) else 0.0
+		_prog_text.text = ("Vida %d/%d" % [maxi(int(g.hp), 0), int(mh)]) if g and is_instance_valid(g) and g.alive() else "Abatido"
+		_prog_time.text = "Alcance %d m" % int(station.watch_stat("range", 18.0))
 	elif station.is_trader():
 		var tv := GS.trust_of(station.town())
 		_prog_label.text = "CONFIANZA"
@@ -774,10 +788,16 @@ func tick() -> void:
 		_prog_time.text = ("%s listo" % nm) if station.is_done() else ("Tiempo: %s" % _clock(station.time_left()))
 	# Energía: el generador (y lo que gasta energía); el resto no la necesita
 	var gen: Node3D = station if station.is_generator() and station.is_built() else (station._generator() if station.is_built() and station.needs_power() else null)
-	var show_energy: bool = station.is_built() and (station.is_generator() or station.needs_power() or station.burns())
+	var show_energy: bool = station.is_built() and (station.is_generator() or station.needs_power() or station.burns() or station.is_watch())
 	for n in _energy_nodes:
 		n.visible = show_energy
-	if show_energy and station.burns():
+	_energy_label.text = "MUNICIÓN" if station.is_watch() else ("FUEGO" if station.burns() else "ENERGÍA")
+	if show_energy and station.is_watch():
+		_energy_icon.texture = DB.item_icon("virote")
+		_energy_bar.value = station.fuel / station.fuel_max()
+		_energy_text.text = "%d/%d" % [int(station.fuel), int(station.fuel_max())]
+		_energy_time.text = "VIROTES" if station.fuel >= 1.0 else "¡SIN VIROTES!"
+	elif show_energy and station.burns():
 		_energy_icon.texture = _tex("res://assets/icons/estaciones/llama.png")
 		var fm: float = station.fuel_max()
 		_energy_bar.value = station.fuel / fm
@@ -818,7 +838,7 @@ func tick() -> void:
 			action_btn.text = "AÑADIR"
 			action_btn.disabled = e.get("done", false) or int(e["i"]) != station.stage or not GS.build_has(e["cost"])
 		"fuel":
-			action_btn.text = "ECHAR"
+			action_btn.text = "DEJAR" if station.is_watch() else "ECHAR"
 			action_btn.disabled = GS.count(str(e["id"])) <= 0
 		"repair":
 			action_btn.text = "REPARAR"

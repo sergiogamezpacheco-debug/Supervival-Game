@@ -102,5 +102,35 @@
         "unlock": 20
       }
     ]
+  },
+  "valla_pinchos": {
+    "name": "Valla de pinchos",
+    "kind": "spikes",
+    "tiers": [
+      {
+        "name": "Valla de estacas",
+        "cost": {
+          "madera": 6,
+          "cuerda": 2
+        },
+        "hp": 260,
+        "color": "9a7148",
+        "unlock": 6,
+        "damage": 12,
+        "wear": 5
+      },
+      {
+        "name": "Valla de pinchos de hierro",
+        "cost": {
+          "varilla_hierro": 3,
+          "placa_metal": 2
+        },
+        "hp": 700,
+        "color": "8a8f94",
+        "unlock": 16,
+        "damage": 22,
+        "wear": 4
+      }
+    ]
   }
 }

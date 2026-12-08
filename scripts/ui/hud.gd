@@ -1001,9 +1001,21 @@ func _build_build_menu() -> void:
 	dem.pressed.connect(func(): _pick_build("demolish", ""))
 	tools.add_child(dem)
 	v.add_child(tools)
+	# reparar lo que han roto los asaltos (en otra fila: en una sola no caben)
+	var tools2 := HBoxContainer.new()
+	tools2.add_theme_constant_override("separation", 12)
+	var rp := Button.new()
+	rp.text = "Reparar"
+	rp.pressed.connect(func(): _pick_build("repair", ""))
+	tools2.add_child(rp)
+	var rpa := Button.new()
+	rpa.text = "Reparar todo"
+	rpa.pressed.connect(func(): _pick_build("repair_all", ""))
+	tools2.add_child(rpa)
+	v.add_child(tools2)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size = Vector2(720, 380)
+	scroll.custom_minimum_size = Vector2(720, 330)
 	v.add_child(scroll)
 	_build_list = VBoxContainer.new()
 	_build_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1124,6 +1136,8 @@ func set_build_info(visible_bar: bool, mode: String, text: String, ok: bool) -> 
 		"place": _build_confirm.text = "Colocar"
 		"upgrade": _build_confirm.text = "Mejorar"
 		"upgrade_all": _build_confirm.text = "Mejorar todo"
+		"repair": _build_confirm.text = "Reparar"
+		"repair_all": _build_confirm.text = "Reparar todo"
 		"demolish": _build_confirm.text = "Desmontar"
 		"move": _build_confirm.text = "Coger"
 		"moving": _build_confirm.text = "Dejar aquí"

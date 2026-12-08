@@ -67,6 +67,8 @@ func _ready() -> void:
 	await test_marismas()
 	print("== Refugio: casi sin infectados")
 	await test_refugio_infectados()
+	print("== Asaltos de los Chatarreros al refugio")
+	await test_asalto_refugio()
 	print("== Vigilante de cuelgues y coche del Pedregal")
 	await test_vigilante()
 	print("== Armas: cuerpo a cuerpo, a distancia, munición y duración")
@@ -4367,3 +4369,172 @@ func test_chatarreros() -> void:
 
 
 
+
+
+## Casa de 2x2 casillas alrededor del origen con paredes en todo el borde. Devuelve las paredes.
+func _test_house(base: Node3D) -> Array:
+	var cells := [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 0)]
+	for c in cells:
+		base._spawn_structure("cimiento", 0, base.ckey(c))
+	var walls: Array = []
+	for c in cells:
+		for sd in 4:
+			var e: Vector3i = base.edge_of(c, sd)
+			var ec: Array = base.edge_cells(e)
+			var other: Vector2i = ec[0] if ec[1] == c else ec[1]
+			if not other in cells and not base.edges.has(base.ekey(e)):
+				walls.append(base._spawn_structure("pared", 0, base.ekey(e)))
+	return walls
+
+
+## Asaltos al refugio: paredes con vida, reparar, valla de pinchos, coche que embiste, saqueadores que rompen
+## paredes, día y noche, abandonar el asalto y el puesto de vigía con virotes.
+func test_asalto_refugio() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	GS.missions = {}
+	GS.raid = {}
+	var w := await _reload_zone(null, "refugio")
+	var base: Node3D = w.base
+	var walls := _test_house(base)
+	check(walls.size() == 8, "casa de prueba con 8 paredes")
+	w.player.global_position = Vector3(0, 0.2, 0)
+	w.player.reset_physics_interpolation()
+	# --- vida, guardado y reparación
+	var wall: Node3D = walls[0]
+	wall.take_hit(150.0)
+	check(wall.damaged() and is_equal_approx(wall.hp, wall.max_hp() - 150.0), "una pared golpeada pierde vida")
+	var rc: Dictionary = base.repair_cost(wall)
+	check(not rc.is_empty() and int(rc.get("tablon", 0)) >= 1, "repararla cuesta material (%s)" % str(rc))
+	var wkey: String = wall.key
+	w.save()   # se recarga la zona desde la partida guardada (sin borrarla)
+	w.queue_free()
+	await _frames(3)
+	w = await _new_world()
+	base = w.base
+	wall = base.edges.get(wkey)
+	check(wall != null and wall.damaged() and absf(wall.hp - (wall.max_hp() - 150.0)) < 1.0, "el daño se guarda con la partida")
+	GS.add_item("tablon", 20)
+	w.build_mode = "repair_all"
+	w._update_build()
+	check(w._build_ok, "Reparar todo: hay una pieza dañada y material")
+	check(base.repair_all() and not wall.damaged(), "Reparar todo la deja como nueva")
+	w.exit_build()
+	var n_edges: int = base.edges.size()
+	wall.take_hit(99999.0)
+	await _pframes(2)
+	check(base.edges.size() == n_edges - 1 and not base.edges.has(wkey), "a 0 de vida la pared se rompe")
+	base._spawn_structure("pared", 0, wkey)
+	# --- valla de pinchos: sin cimiento, hiere a lo que la toca y se gasta
+	var sc := Vector2i(5, 5)
+	check(base.check_place("valla_pinchos", sc, 0, Vector3(0, 0, 0)) == "", "la valla de pinchos va sin cimiento")
+	var spk: Node3D = base._spawn_structure("valla_pinchos", 0, base.ekey(base.edge_of(sc, 0)))
+	var shp: float = spk.hp
+	var z: Node3D = w._spawn_event_zombie("infectado", spk.global_position + Vector3(0.3, 0, 0.4), "prueba")
+	var zhp: float = float(z.data.get("health", 10))
+	await _frames(20)
+	check(z.hp < zhp and spk.hp < shp, "los pinchos hieren al infectado que los toca (%.0f → %.0f) y se gastan" % [zhp, z.hp])
+	z.take_damage(99999.0)
+	# --- asalto: bloqueado hasta rechazar el asedio de La Atalaya
+	check(not w.raid_unlocked(), "sin el asedio de La Atalaya no hay asaltos")
+	GS.missions["asedio_chatarreros"] = {"state": "done", "t": GS.now()}
+	check(w.raid_unlocked(), "tras el asedio, los Chatarreros vienen a por tu refugio")
+	GS.test_events = true
+	w._raid_here = 0.0
+	w._update_raid(1.0)
+	check(GS.raid.has("next") and float(GS.raid["next"]) > GS.now() + 600.0, "el primer asalto llega un rato después")
+	GS.raid["next"] = GS.now() - 1.0
+	w._update_raid(1.0)
+	check(not w.raid_active(), "nada más llegar al refugio no hay asalto")
+	w._raid_here = 100.0
+	w._update_raid(1.0)
+	check(w.raid_active() and w._raid["phase"] == "wait" and not w._raid["night"], "a su hora empieza el asalto (de día) con aviso")
+	check(w.raid_status().begins_with("Asalto en"), "la cuenta atrás sale en pantalla (%s)" % w.raid_status())
+	check(float(GS.raid["next"]) > GS.now() + 3600.0, "el siguiente queda para dentro de unas horas")
+	w._update_raid(30.0)
+	w._update_raid(1.0)
+	var cars := get_tree().get_nodes_in_group("vehicle")
+	check(cars.size() == 1 and cars[0].rams, "llega un coche blindado que embiste")
+	check(_creatures_of("chatarrero").size() >= 2 and _creatures_of("chatarrero").all(func(c): return c.breaker), "y Chatarreros a pie que rompen paredes")
+	var car: Node3D = cars[0]
+	check(car.global_position.distance_to(car.goal) > 8.0, "el coche sale fuera de la casa (%.0f m)" % car.global_position.distance_to(car.goal))
+	# el coche contra la pared norte (z = 2)
+	w.player.global_position = Vector3(0, 0.2, 0)
+	var north: Node3D = base.edges.get(base.ekey(base.edge_of(Vector2i(0, 0), 2)))
+	car.global_position = Vector3(1.0, 0, 8.0)
+	car.goal = Vector3(1.0, 0, -1.0)
+	car._visual.rotation.y = 0.0
+	car.reset_physics_interpolation()
+	await _frames(1)
+	check(not car.has_line_to(w.player), "la torreta no te ve a través de las paredes")
+	var north2: Node3D = base.edges.get(base.ekey(base.edge_of(Vector2i(-1, 0), 2)))   # el coche es ancho: puede dar en las dos
+	var nhp: float = north.hp + north2.hp
+	for i in 120:
+		await get_tree().physics_frame
+		if not is_instance_valid(north) or not is_instance_valid(north2) or north.hp + north2.hp < nhp:
+			break
+	check(not is_instance_valid(north) or not is_instance_valid(north2) or north.hp + north2.hp < nhp, "el coche embiste la pared")
+	check(car.get_meta("crew_out", false), "en el primer choque baja su tripulación")
+	check(not car.arrived, "y sigue embistiendo (marcha atrás y otra vez)")
+	car.take_damage(99999.0)
+	await _pframes(2)
+	# un Chatarrero contra la pared: se topa con ella y la golpea
+	await _kill_tagged("raid")
+	for k in base.edges:
+		base.edges[k].repair()
+	var br: Node3D = w._spawn_event_zombie("chatarrero", Vector3(-1.0, 0, 5.0), "raid")
+	br.aware = true
+	br._called = 60.0
+	br.hp = 9999.0
+	var target_wall: Node3D = base.edges.get(base.ekey(base.edge_of(Vector2i(-1, 0), 2)))
+	var thp: float = target_wall.hp
+	for i in 400:
+		await get_tree().physics_frame
+		if target_wall.hp < thp:
+			break
+	check(br._wall != null and target_wall.hp < thp, "el Chatarrero golpea la pared que le corta el paso (%.0f → %.0f)" % [thp, target_wall.hp])
+	br.take_damage(999999.0)
+	# acabar con todos: asalto rechazado
+	w._update_raid(60.0)
+	await _kill_tagged("raid")
+	for v in get_tree().get_nodes_in_group("vehicle"):
+		v.take_damage(99999.0)
+	await _pframes(2)
+	var xp0 := GS.xp
+	w._update_raid(1.0)
+	check(not w.raid_active() and int(GS.raid.get("won", 0)) == 1, "sin atacantes en pie, asalto rechazado")
+	check(get_tree().get_nodes_in_group("container").any(func(c): return c.id == "restos_blindado"), "quedan los restos del coche para registrarlos")
+	# --- de noche vienen infectados detrás; si te vas, rompen piezas
+	check(w.start_raid(1) and w._raid["night"], "asalto de noche")
+	w._update_raid(31.0)
+	w._update_raid(1.0)
+	check(_creatures_of("infectado").filter(func(c): return c.get_meta("event", "") == "raid").size() >= 3, "de noche el ruido trae infectados")
+	var before: int = base.edges.size()
+	w._raid_abandon()
+	await _pframes(2)
+	check(not w.raid_active() and base.edges.size() == before - 2, "si te vas en pleno asalto, rompen dos piezas (%d → %d)" % [before, base.edges.size()])
+	check(get_tree().get_nodes_in_group("creature").filter(func(c): return c.get_meta("event", "") == "raid" and float(c.hp) > 0.0 and not c.is_queued_for_deletion()).is_empty(), "y se marchan")
+	# --- puesto de vigía: dispara con virotes
+	var st: Node3D = base._spawn_station("puesto_vigia", 1, base.ckey(Vector2i(-6, -6)), 0)
+	await _pframes(2)
+	check(st.is_watch() and st.guard != null and st.guard.is_in_group("archer") and st.guard.weapon == "ballesta", "el puesto de vigía tiene un vigía con ballesta")
+	var tz: Node3D = w._spawn_event_zombie("infectado", st.global_position + Vector3(6, 0, 0), "prueba")
+	tz.hp = 9999.0
+	for i in 60:
+		await get_tree().process_frame
+	check(is_equal_approx(tz.hp, 9999.0), "sin virotes no dispara")
+	GS.add_item("virote", 10)
+	check(st.add_fuel("virote") == "" and st.add_fuel("virote") == "" and int(st.fuel) == 2, "se le dejan virotes")
+	for i in 200:
+		await get_tree().process_frame
+		if tz.hp < 9999.0:
+			break
+	check(tz.hp < 9999.0 and st.fuel < 2.0, "con virotes dispara y los gasta (%d)" % int(st.fuel))
+	tz.take_damage(999999.0)
+	check(int(st.watch_stat("range", 0)) == 18 and st.max_level() == 2, "nivel 1: 18 m de alcance; se mejora a nivel 2")
+	st.set_level(2)
+	await _pframes(1)
+	check(st.guard != null and int(st.guard.reach) == 24, "a nivel 2 llega más lejos (%d m)" % int(st.guard.reach))
+	GS.test_events = false
+	w.queue_free()
+	await _frames(3)

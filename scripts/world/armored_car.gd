@@ -5,6 +5,8 @@ extends "res://scripts/world/creature.gd"
 ## vigías de las torres (Npc grupo "archer"), a ti si te acercas o si ya no quedan. Las flechas no le hacen nada
 ## (los arqueros no le apuntan); de frente las chapas paran la mitad. Al morir el mundo deja sus restos
 ## (contenedor "restos_blindado"); el que lleva banderín (`carries_map`) tiene el trozo III del mapa.
+## En los asaltos al refugio (`rams`) va hacia tu casa y embiste las paredes: golpe ("ram_damage"), marcha atrás y otra
+## vez, hasta abrir hueco; la tripulación baja en el primer choque. Ahí su tirador solo dispara si te ve.
 
 signal arrived_at(car: Node3D)
 
@@ -14,6 +16,9 @@ var carries_map := false
 var crew: Array = []          # [[tipo, cuántos]] que bajan al llegar
 var _turret: Node3D
 var _gunner: CharacterModel
+var rams := false             # asalto: embiste las paredes del refugio
+var _ram_back := 0.0          # segundos de marcha atrás tras un choque
+var _ram_cd := 0.0
 
 
 func _ready() -> void:
@@ -65,7 +70,13 @@ func _physics_process(delta: float) -> void:
 	_update_bar(delta)
 	_shoot_cd = maxf(_shoot_cd - delta, 0.0)
 	_t += delta
-	if not arrived:
+	_ram_cd = maxf(_ram_cd - delta, 0.0)
+	if not arrived and _ram_back > 0.0:
+		_ram_back -= delta
+		velocity = _visual.global_basis.z.normalized() * 2.6   # marcha atrás para coger carrerilla
+		move_and_slide()
+		position.y = 0.0
+	elif not arrived:
 		var to := goal - global_position
 		to.y = 0.0
 		if to.length() < 0.8:
@@ -78,7 +89,9 @@ func _physics_process(delta: float) -> void:
 			velocity = dir * stat("speed", 4.0)
 			move_and_slide()
 			position.y = 0.0
-			if get_slide_collision_count() > 0 and get_real_velocity().length() < 0.3:
+			if rams and _ram():
+				pass
+			elif get_slide_collision_count() > 0 and get_real_velocity().length() < 0.3:
 				arrived = true   # se ha topado con algo: se queda ahí
 				arrived_at.emit(self)
 	var t := _pick_target()
@@ -88,7 +101,8 @@ func _physics_process(delta: float) -> void:
 		_turret.rotation.y = lerp_angle(_turret.rotation.y, atan2(-tt.x, -tt.z) - _visual.rotation.y, clampf(delta * 5.0, 0.0, 1.0))
 		if _shoot_cd <= 0.0:
 			_shoot_cd = stat_shoot("interval", 1.0) * randf_range(0.85, 1.2)
-			fire_at(t, _turret.global_position - global_position + Vector3(0, 0.5, 0))
+			if not rams or has_line_to(t):   # en el refugio las paredes te tapan
+				fire_at(t, _turret.global_position - global_position + Vector3(0, 0.5, 0))
 	if _shot_t >= 0.0:
 		_shot_t += delta / 0.3
 		if _shot_t >= 1.0:
@@ -97,6 +111,25 @@ func _physics_process(delta: float) -> void:
 		_gunner.animate_walk(0.0, 0.0)
 		_gunner.animate_idle(_t, 1.0)
 		_gunner.animate_aim(_aim_w, _shot_t, -1.0)
+
+
+## Asalto: si ha chocado con una pieza del refugio, la embiste. Devuelve si era una pieza.
+func _ram() -> bool:
+	for i in get_slide_collision_count():
+		var col := get_slide_collision(i).get_collider() as Node
+		if col == null or not col.is_in_group("structure") or str(col.get("kind")) == "foundation":
+			continue
+		if _ram_cd <= 0.0:
+			_ram_cd = float(data.get("ram_cd", 2.4))
+			_ram_back = float(data.get("ram_back", 0.9))
+			SFX.play("reventar", -2.0, 0.1)
+			col.take_hit(float(data.get("ram_damage", 250)), self)
+			var tw := create_tween()
+			tw.tween_property(_visual, "rotation:x", -0.06, 0.08)
+			tw.tween_property(_visual, "rotation:x", 0.0, 0.25)
+			arrived_at.emit(self)   # la tripulación baja en el primer choque (el mundo lo hace una vez)
+		return true
+	return false
 
 
 ## A quién dispara la torreta: a ti si estás cerca; si no, al vigía vivo más cercano a tiro; si no hay, a ti o a tus escoltas.

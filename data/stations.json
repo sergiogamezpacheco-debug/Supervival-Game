@@ -612,5 +612,61 @@
       }
     ],
     "unlock": 1
+  },
+  "puesto_vigia": {
+    "name": "Puesto de vigía",
+    "desc": "Torre con un vigía y su ballesta: dispara a los infectados y a los Chatarreros que se acerquen al refugio. Cada disparo gasta un virote: déjale virotes en la torre.",
+    "levels": [
+      {
+        "cost": {}
+      },
+      {
+        "cost": {
+          "placa_metal": 6,
+          "varilla_hierro": 4,
+          "tornillos": 6
+        },
+        "unlock": 18
+      }
+    ],
+    "phases": [
+      {
+        "name": "Patas y riostras",
+        "cost": {
+          "madera": 12,
+          "cuerda": 4
+        }
+      },
+      {
+        "name": "Plataforma y escalera",
+        "cost": {
+          "tablon": 10,
+          "clavos": 12
+        }
+      },
+      {
+        "name": "Tejadillo",
+        "cost": {
+          "tablon": 4,
+          "madera": 4
+        }
+      }
+    ],
+    "unlock": 11,
+    "watch": {
+      "range": [
+        18,
+        24
+      ],
+      "hp": [
+        140,
+        260
+      ],
+      "height": 3.1
+    },
+    "ammo": {
+      "virote": 1
+    },
+    "ammo_max": 40
   }
 }

@@ -656,6 +656,7 @@ func _fill_list() -> void:
 			_level_row()
 			_trust_row()
 			_trust_row("villamuralla")
+			_raid_row()
 			_log_row()
 			_toggle_row("Mostrar FPS", "show_fps")
 			_option_row("Motor gráfico (al reiniciar)", "renderer", RENDERERS)
@@ -669,6 +670,25 @@ func _change(key: String, value: Variant) -> void:
 	SFX.apply()
 	apply_graphics(world)
 	_set_dirty(true)
+
+
+## Asalto de los Chatarreros a tu refugio ya mismo (para probarlo sin esperar horas): de día o de noche.
+func _raid_row() -> void:
+	var h := _hrow("Asalto al refugio")
+	for k in [["DÍA", 0], ["NOCHE", 1]]:
+		var b := _btn(str(k[0]), 21, 120, 46)
+		var night: int = k[1]
+		b.pressed.connect(func():
+			var w: Node = world if world and is_instance_valid(world) else get_tree().get_first_node_in_group("world")
+			if w == null or not w.has_method("start_raid") or w.map.get("raid", {}).is_empty():
+				GS.message.emit("Los asaltos solo ocurren en el refugio")
+			elif w.raid_active():
+				GS.message.emit("Ya hay un asalto en marcha")
+			elif w.start_raid(night):
+				GS.message.emit("Asalto en camino: cierra Ajustes y prepárate")
+		)
+		h.add_child(b)
+		controls["raid_%s" % ("noche" if night == 1 else "dia")] = b
 
 
 ## Registro: lo que ha pasado en las últimas partidas (errores, cargas de zona, cuelgues).

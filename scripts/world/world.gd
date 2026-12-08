@@ -42,7 +42,7 @@ var _dirty := -1.0   # segundos desde que cambió la mochila sin guardar (-1 = n
 var _half := 45.0
 
 # Modo construir
-var build_mode := ""        # "" | place | upgrade | upgrade_all | demolish | move (elegir) | moving (llevándolo)
+var build_mode := ""        # "" | place | upgrade | upgrade_all | repair | repair_all | demolish | move (elegir) | moving (llevándolo)
 var _moving: Node3D = null  # banco o mueble que se está cambiando de sitio
 var horse_node: Node3D = null    # tu caballo en esta zona (GS.horse)
 var _stalls: Array = []          # cuadra de La Atalaya: dónde va cada caballo
@@ -122,6 +122,7 @@ func _ready() -> void:
 		base = BaseScript.new(base_half)
 		add_child(base)
 		base.drop_items.connect(func(pos: Vector3, items: Array): spawn_bag(pos, items, false))
+		base.changed.connect(func(): _dirty = maxf(_dirty, 0.0))
 
 	if route.is_empty():
 		_spawn_prefabs()
@@ -622,7 +623,7 @@ func _process(delta: float) -> void:
 				label = "Disparar"   # también sin objetivo: dispara hacia delante
 		hud.set_action(label, player.action_info())
 		_update_aim_ring()
-		hud.set_status("Envenenado" if GS.poison > 0.0 else "")
+		hud.set_status("Envenenado" if GS.poison > 0.0 else raid_status())
 
 	if build_mode != "":
 		_update_build()
@@ -636,6 +637,7 @@ func _process(delta: float) -> void:
 		_check_camp_cleared()
 		_update_encounters()
 		_update_siege(1.0)
+		_update_raid(1.0)
 		_update_ambush()
 		# La comida de los cofres también se estropea (las conservas no)
 		for st in get_tree().get_nodes_in_group("station"):
@@ -1214,6 +1216,29 @@ func _update_build() -> void:
 				if why != "" and why != "Faltan materiales":
 					text += "\n" + why
 			mesh_key = "all|%d|%d" % [list.size(), list[0].tier if not list.is_empty() else -1]
+		"repair_all":
+			var rl: Array = base.damaged_list()
+			var rc: Dictionary = base.repair_all_cost(rl)
+			_build_ok = not rl.is_empty() and GS.build_has(rc)
+			text = "No hay nada que reparar" if rl.is_empty() else "Reparar %d piezas dañadas\n%s" % [rl.size(), DB.cost_text(rc)]
+			mesh_key = "rep|%d" % rl.size()
+		"repair":
+			var rn: Node3D = base.target_at(_build_cell, _build_side)
+			if rn != null and not rn.is_in_group("structure"):
+				rn = null
+			if rn == null:
+				_build_ok = false
+				text = "Acércate a la pared, puerta o valla que quieras reparar"
+			elif not rn.damaged():
+				_build_ok = false
+				text = "%s no tiene daños" % rn.display_name()
+			else:
+				var rcost: Dictionary = base.repair_cost(rn)
+				_build_ok = GS.build_has(rcost)
+				text = "Reparar %s (%d%%)\n%s" % [rn.display_name(), roundi(100.0 * rn.hp / rn.max_hp()), DB.cost_text(rcost)]
+				pos = rn.global_position
+				rot_y = rn.rotation_degrees.y
+			mesh_key = "sel|repair|%s" % (rn.get_instance_id() if rn else 0)
 		"move":
 			var c: Vector2i = _build_cell
 			var n: Node3D = base.objects.get(base.ckey(c))
@@ -1262,6 +1287,8 @@ func _update_ghost(mesh_key: String, pos: Vector3, rot_y: float) -> void:
 			_ghost = null
 		if build_mode == "upgrade_all":
 			_ghost = _upgrade_all_marks()
+		elif build_mode == "repair_all":
+			_ghost = _upgrade_all_marks(base.damaged_list(), Color(0.35, 0.95, 0.45, 0.35))
 		elif build_mode == "place" or build_mode == "moving":
 			if DB.structures.has(build_id):
 				_ghost = Builder.structure_mesh(str(DB.structures[build_id]["kind"]), Color.WHITE)
@@ -1270,21 +1297,21 @@ func _update_ghost(mesh_key: String, pos: Vector3, rot_y: float) -> void:
 			Builder.tint(_ghost, Builder.ghost_mat(_build_ok))
 		elif not mesh_key.ends_with("|0"):
 			_ghost = Node3D.new()
-			var col := Color(1.0, 0.85, 0.2, 0.35) if build_mode == "upgrade" else (Color(0.3, 0.7, 1.0, 0.35) if build_mode == "move" else Color(1.0, 0.25, 0.2, 0.35))
+			var col := Color(1.0, 0.85, 0.2, 0.35) if build_mode == "upgrade" else (Color(0.3, 0.7, 1.0, 0.35) if build_mode == "move" else (Color(0.35, 0.95, 0.45, 0.35) if build_mode == "repair" else Color(1.0, 0.25, 0.2, 0.35)))
 			_ghost.add_child(Builder.part(Builder.box(Vector3(2.2, 2.9, 2.2)), col, Vector3(0, 1.45, 0), 0.5))
 		if _ghost:
 			add_child(_ghost)
-	if _ghost and build_mode != "upgrade_all":
+	if _ghost and build_mode != "upgrade_all" and build_mode != "repair_all":
 		_ghost.global_position = pos
 		_ghost.rotation_degrees.y = rot_y
 
 
-## Mejorar toda la casa: un recuadro amarillo sobre cada pieza que se va a mejorar.
-func _upgrade_all_marks() -> Node3D:
+## Mejorar (o reparar) toda la casa: un recuadro amarillo (verde) sobre cada pieza que se va a tocar.
+func _upgrade_all_marks(list: Variant = null, col := Color(1.0, 0.85, 0.2, 0.35)) -> Node3D:
 	var g := Node3D.new()
-	for n in base.upgrade_all_list():
+	for n in (base.upgrade_all_list() if list == null else list):
 		var m := Builder.part(Builder.box(Vector3(2.1, 0.08, 2.1) if n.kind == "foundation" else Vector3(2.1, 2.8, 0.3)),
-			Color(1.0, 0.85, 0.2, 0.35), Vector3.ZERO, 0.5)
+			col, Vector3.ZERO, 0.5)
 		m.position = n.global_position + Vector3(0, 0.2 if n.kind == "foundation" else 1.5, 0)
 		m.rotation = n.global_rotation
 		g.add_child(m)
@@ -1306,6 +1333,11 @@ func confirm_build() -> bool:
 			done = n != null and base.upgrade(n)
 		"upgrade_all":
 			done = base.upgrade_all()
+		"repair":
+			var rn: Node3D = base.target_at(c, side)
+			done = rn != null and rn.is_in_group("structure") and base.repair(rn)
+		"repair_all":
+			done = base.repair_all()
 		"move":
 			# coger: se esconde donde estaba y se lleva como fantasma
 			var m: Node3D = base.objects.get(base.ckey(c))
@@ -1449,6 +1481,7 @@ func _build_route() -> void:
 ## Cambio de zona: aviso de «Cargando…» (se dibuja antes de que el móvil se ponga a montar la
 ## zona nueva) y queda apuntado en el registro.
 func _change_zone() -> void:
+	_raid_abandon()
 	_horse_follows()
 	_leave_encounters()
 	GS.mark(GS.STEP_ZONE)
@@ -1985,6 +2018,7 @@ func _spawn_event_zombie(kind: String, pos: Vector3, tag: String) -> Node3D:
 	cr.home = pos
 	cr.position = pos
 	cr.set_meta("event", tag)
+	cr.breaker = tag == "raid"   # los del asalto rompen las paredes que les cortan el paso
 	cr.killed.connect(_on_creature_killed)
 	add_child(cr)
 	cr.reset_physics_interpolation()
@@ -2273,6 +2307,8 @@ func _check_arrivals() -> void:
 
 var _siege: Dictionary = {}     # asedio en marcha: {"id", "phase" wait|run, "t", "elapsed", "wave", "enemies", "lost"}
 var _ambush: Dictionary = {}    # exploración con emboscada: {"id", "pos", "triggered", "enemies", "marker"}
+var _raid: Dictionary = {}      # asalto al refugio: {"phase" wait|run, "t", "elapsed", "wave", "enemies", "night", "dir", "car", "goal"}
+var _raid_here := 0.0           # segundos en el refugio (nada más llegar no hay asalto)
 
 
 func _siege_running() -> bool:
@@ -2286,6 +2322,7 @@ func spawn_car(from: Vector3, to: Vector3, crew: Array, carries_map: bool, tag: 
 	car.goal = to
 	car.carries_map = carries_map and GS.map_pieces < 3
 	car.crew = crew
+	car.rams = tag == "raid"
 	car.position = from
 	car.home = from
 	car.set_meta("event", tag)
@@ -2411,6 +2448,237 @@ func _update_siege(dt: float) -> void:
 		_siege = {}
 		GS.inventory_changed.emit()
 		_dirty = 0.1
+
+
+# ------------------------------------------------------------ asaltos al refugio
+
+## Asaltos de los Chatarreros a tu refugio ("raid" en maps.json): tras rechazarlos en La Atalaya, cada pocas horas
+## reales vuelven, de día o de noche (de noche traen infectados detrás). Un coche blindado embiste tus paredes y su
+## tripulación y los de a pie rompen lo que les corte el paso. Si te vas o caes, rompen unas piezas y se marchan.
+func raid_unlocked() -> bool:
+	var cfg: Dictionary = map.get("raid", {})
+	if cfg.is_empty() or base == null:
+		return false
+	var after := str(cfg.get("after", ""))
+	if after != "" and str(GS.missions.get(after, {}).get("state", "")) != "done":
+		return false
+	return GS.level >= int(cfg.get("min_level", 1))
+
+
+func raid_active() -> bool:
+	return not _raid.is_empty()
+
+
+## Lo que sale en la línea de estado: cuenta atrás o enemigos que quedan.
+func raid_status() -> String:
+	if _raid.is_empty():
+		return ""
+	if _raid["phase"] == "wait":
+		return "Asalto en %d s" % maxi(int(ceil(float(_raid["t"]))), 0)
+	return "Asalto: quedan %d" % _alive_list(_raid["enemies"]).size()
+
+
+func _update_raid(dt: float) -> void:
+	if _raid.is_empty():
+		_check_raid(dt)
+		return
+	var cfg: Dictionary = map.get("raid", {})
+	if GS.dead:
+		_raid_abandon(true)
+		return
+	if _raid["phase"] == "wait":
+		_raid["t"] = float(_raid["t"]) - dt
+		var left := int(ceil(float(_raid["t"])))
+		if left == 10:
+			GS.message.emit("¡Diez segundos! Ciérrate bien")
+		if float(_raid["t"]) <= 0.0:
+			_raid["phase"] = "run"
+			GS.message.emit(str(cfg.get("start", "¡Ya están aquí!")))
+			SFX.play("grito", -4.0)
+		return
+	_raid["elapsed"] = float(_raid["elapsed"]) + dt
+	var waves: Array = cfg.get("night" if _raid["night"] else "day", [])
+	while int(_raid["wave"]) < waves.size() and float(_raid["elapsed"]) >= float(waves[int(_raid["wave"])].get("t", 0)):
+		_spawn_wave(_raid_wave(waves[int(_raid["wave"])]), _raid["enemies"], "raid")
+		_raid["wave"] = int(_raid["wave"]) + 1
+	if int(_raid["wave"]) >= waves.size() and _alive_list(_raid["enemies"]).is_empty():
+		GS.raid["won"] = int(GS.raid.get("won", 0)) + 1
+		GS.message.emit(str(cfg.get("win", "¡Has rechazado el asalto!")))
+		SFX.play("nivel")
+		GS.add_xp(int(cfg.get("xp", 150)))
+		GS.trace("asalto al refugio rechazado (%s)" % ("noche" if _raid["night"] else "día"))
+		_raid = {}
+		_dirty = 0.1
+
+
+## ¿Toca asalto? Cada segundo en el refugio: desbloqueado, pasado el tiempo y con paredes que asaltar.
+func _check_raid(dt: float) -> void:
+	var cfg: Dictionary = map.get("raid", {})
+	if cfg.is_empty() or not route.is_empty() or GS.dead or GS.loading:
+		return
+	if GS.testing and not GS.test_events:
+		return
+	_raid_here += dt
+	if not raid_unlocked():
+		return
+	if not GS.raid.has("next"):   # el primero, un rato después de desbloquearse
+		var f: Array = cfg.get("first", [1200, 2400])
+		GS.raid["next"] = GS.now() + rng.randf_range(float(f[0]), float(f[1]))
+		_dirty = 0.1
+		return
+	if GS.now() < float(GS.raid["next"]) or _raid_here < float(cfg.get("grace", 45)):
+		return
+	if _raid_walls().size() < int(cfg.get("min_walls", 4)):
+		GS.raid["next"] = GS.now() + 1800.0   # aún no hay casa que asaltar
+		return
+	start_raid()
+
+
+## Paredes, puertas y vallas del refugio (lo que se puede asaltar).
+func _raid_walls() -> Array:
+	var out: Array = []
+	if base:
+		for k in base.edges:
+			if is_instance_valid(base.edges[k]) and not base.edges[k].is_queued_for_deletion():
+				out.append(base.edges[k])
+	return out
+
+
+## Empieza un asalto ya (también desde Ajustes > DESARROLLO). `night` -1 = según la hora; 0 día; 1 noche.
+func start_raid(night := -1) -> bool:
+	var cfg: Dictionary = map.get("raid", {})
+	if cfg.is_empty() or base == null or not _raid.is_empty() or not route.is_empty():
+		return false
+	var is_night: bool = GS.is_night() if night < 0 else night == 1
+	var goal := _raid_goal()
+	var side := _raid_side(goal)
+	_raid = {"phase": "wait", "t": float(cfg.get("delay", 30)), "elapsed": 0.0, "wave": 0, "enemies": [],
+		"night": is_night, "dir": side[0], "far": side[1], "goal": goal}
+	var e: Array = cfg.get("every", [10800, 21600])
+	GS.raid["next"] = GS.now() + rng.randf_range(float(e[0]), float(e[1]))
+	GS.raid["count"] = int(GS.raid.get("count", 0)) + 1
+	GS.message.emit(str(cfg.get("warn_night" if is_night else "warn_day", "¡Vienen a por tu refugio!")))
+	SFX.play("grito", -6.0)
+	GS.trace("asalto al refugio: empieza en %d s (%s, desde %d°)" % [int(_raid["t"]), "noche" if is_night else "día", roundi(rad_to_deg(float(side[0])))])
+	_dirty = 0.1
+	return true
+
+
+## Hacia dónde va el coche: el centro de tus paredes (o del refugio si no hay).
+func _raid_goal() -> Vector3:
+	var walls := _raid_walls()
+	if walls.is_empty():
+		return Vector3.ZERO
+	var c := Vector3.ZERO
+	for w in walls:
+		c += (w as Node3D).global_position
+	c /= float(walls.size())
+	return Vector3(c.x, 0, c.z)
+
+
+## Por qué lado entran: el de los cuatro con el camino más despejado de árboles y rocas hasta la casa.
+## Devuelve [ángulo, metros libres desde la casa].
+func _raid_side(goal: Vector3) -> Array:
+	var best := [0.0, 0.0]
+	var angles := [0.0, PI / 2.0, PI, -PI / 2.0]
+	angles.shuffle()
+	for a in angles:
+		var dir := Vector3(sin(a), 0, cos(a))
+		var free := _free_run(goal, dir, 42.0)
+		if free > float(best[1]) + 0.5:
+			best = [a, free]
+	return best
+
+
+## Metros libres desde `from` hacia `dir` (rayos a la altura del coche, a los dos lados); las piezas del refugio,
+## los bancos y las criaturas no cuentan.
+func _free_run(from: Vector3, dir: Vector3, max_d: float) -> float:
+	var space := get_world_3d().direct_space_state
+	var side := Vector3(dir.z, 0, -dir.x)
+	var best := max_d
+	for off in [-1.1, 0.0, 1.1]:
+		var a := from + side * float(off) + Vector3(0, 0.9, 0)
+		var b := a + dir * max_d
+		var excl: Array[RID] = []
+		for i in 12:
+			var q := PhysicsRayQueryParameters3D.create(a, b, 1)
+			q.exclude = excl
+			var hit := space.intersect_ray(q)
+			if hit.is_empty():
+				break
+			var col: Object = hit.get("collider")
+			if col is Node and ((col as Node).is_in_group("structure") or (col as Node).is_in_group("station") or (col as Node).is_in_group("creature") or (col as Node).is_in_group("player")):
+				excl.append(hit["rid"])
+				continue
+			best = minf(best, (hit["position"] as Vector3 - a).length())
+			break
+	return best
+
+
+## La oleada del lado elegido: los puntos de maps.json (escritos desde el norte) girados; el coche, hacia tu casa.
+func _raid_wave(w: Dictionary) -> Dictionary:
+	var ang := float(_raid["dir"])
+	var goal: Vector3 = _raid["goal"]
+	var out := w.duplicate(true)
+	var froms: Array = []
+	var lim := float(_half) - 3.0
+	for f in w.get("from", []):
+		var p := _rot_xz(Vector2(float(f[0]), float(f[1])), ang)
+		froms.append([clampf(goal.x + p.x, -lim, lim), clampf(goal.z + p.y, -lim, lim)])
+	if not froms.is_empty():
+		out["from"] = froms
+	var cars: Array = []
+	for cd in w.get("cars", []):
+		var c: Dictionary = (cd as Dictionary).duplicate(true)
+		var fa: Array = cd.get("from", [0, 42])
+		var dir := Vector3(sin(ang), 0, cos(ang))
+		var reach := 6.0   # nunca dentro de la casa: más allá de la pared más lejana
+		for wl in _raid_walls():
+			reach = maxf(reach, ((wl as Node3D).global_position - goal).length() + 5.0)
+		var dist := clampf(minf(Vector2(float(fa[0]), float(fa[1])).length(), float(_raid["far"]) - 3.0), reach, float(_half) - 3.0)
+		var start := goal + dir * dist
+		c["from"] = [clampf(start.x, -lim, lim), clampf(start.z, -lim, lim)]
+		c["to"] = [goal.x, goal.z]
+		cars.append(c)
+	if not cars.is_empty():
+		out["cars"] = cars
+	return out
+
+
+static func _rot_xz(p: Vector2, ang: float) -> Vector2:
+	# (0, z) apunta hacia +Z; el lado elegido apunta hacia (sin a, cos a)
+	return Vector2(p.x * cos(ang) + p.y * sin(ang), -p.x * sin(ang) + p.y * cos(ang))
+
+
+## Te vas o caes en pleno asalto: rompen unas piezas (las más cercanas a por donde venían), dañan otras y se van.
+func _raid_abandon(fell := false) -> void:
+	if _raid.is_empty():
+		return
+	var cfg: Dictionary = map.get("raid", {})
+	var running: bool = _raid["phase"] == "run"
+	var enemies: Array = _raid["enemies"]
+	var dir := Vector3(sin(float(_raid["dir"])), 0, cos(float(_raid["dir"])))
+	var from: Vector3 = (_raid["goal"] as Vector3) + dir * 40.0
+	_raid = {}
+	for e in _alive_list(enemies):
+		e.queue_free()
+	if not running:
+		GS.trace("asalto al refugio: te has ido antes de que llegaran")
+		return
+	var walls := _raid_walls()
+	walls.sort_custom(func(a, b): return a.global_position.distance_to(from) < b.global_position.distance_to(from))
+	var broken := 0
+	for i in walls.size():
+		var w: Node3D = walls[i]
+		if i < int(cfg.get("leave_breaks", 2)):
+			w.take_hit(w.hp + 1.0)
+			broken += 1
+		elif i < int(cfg.get("leave_breaks", 2)) * 3:
+			w.take_hit(w.hp * 0.5)
+	GS.message.emit("Has caído: los Chatarreros han destrozado parte del refugio y se han ido" if fell else str(cfg.get("left", "Los Chatarreros han destrozado parte del refugio")))
+	GS.trace("asalto al refugio: abandonado (%d piezas rotas)" % broken)
+	if base:
+		save()
 
 
 ## Una oleada: infectados o Chatarreros a pie desde `from` (al azar entre esos puntos) y coches.

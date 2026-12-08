@@ -49,6 +49,7 @@ var route_loot: Dictionary = {}  # muebles registrados en los caminos: clave -> 
 var dead_until: Dictionary = {}  # mapa -> {criatura: hora (unix) en que vuelve} (grupos con "respawn")
 var train_ready: Dictionary = {} # ejercicio -> hora (unix) en que se puede volver a entrenar
 var testing := false           # los tests no muestran la pantalla de creación
+var raid: Dictionary = {}        # asaltos al refugio: {"next": unix del próximo, "count": cuántos, "won": rechazados}
 var test_events := false       # en los tests, los encuentros (supervivientes en apuros) solo salen si se pide
 var pending_drop: Array = []
 var invulnerable := 0.0         # segundos sin recibir golpes (esquivando)
@@ -496,6 +497,7 @@ func new_game() -> void:
 	cleared = {}
 	horse = {}
 	events = {}
+	raid = {}
 	reset_stats()
 	inventory_changed.emit()
 
@@ -1451,6 +1453,7 @@ func to_dict() -> Dictionary:
 		"cleared": cleared,
 		"horse": horse,
 		"events": events,
+		"raid": raid,
 	}
 
 
@@ -1520,6 +1523,7 @@ func from_dict(d: Dictionary) -> void:
 	trust = d.get("trust", {}) if d.get("trust") is Dictionary else {}
 	missions = d.get("missions", {}) if d.get("missions") is Dictionary else {}
 	cleared = d.get("cleared", {}) if d.get("cleared") is Dictionary else {}
+	raid = d.get("raid", {}) if d.get("raid") is Dictionary else {}
 	horse = d.get("horse", {}) if d.get("horse") is Dictionary else {}
 	events = d.get("events", {}) if d.get("events") is Dictionary else {}
 	if not horse.is_empty():

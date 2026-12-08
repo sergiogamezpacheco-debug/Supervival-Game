@@ -702,6 +702,9 @@
       "sound": "disparo_fusil"
     },
     "loot": {},
-    "ability": "Todoterreno con chapas soldadas y un tirador en la torreta. Las flechas no le hacen nada; de frente para la mitad. El fuego (molotov) le quema."
+    "ability": "Todoterreno con chapas soldadas y un tirador en la torreta. Las flechas no le hacen nada; de frente para la mitad. El fuego (molotov) le quema. En los asaltos embiste las paredes de tu refugio.",
+    "ram_damage": 250,
+    "ram_cd": 2.4,
+    "ram_back": 0.9
   }
 }

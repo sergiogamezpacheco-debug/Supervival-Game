@@ -173,3 +173,10 @@
   `"on_towers"`. Los Npc arqueros tienen `hp/take_hit/died`. Ojo en tests: llamar a un método de un nodo ya liberado
   cuelga Godot (señal 11): los arqueros de La Atalaya matan lo que se acerque a la empalizada.
 
+- Asaltos al refugio (`docs/estructuras.md`): `"raid"` en maps.json (refugio), `world.start_raid(night)/_update_raid/_check_raid/
+  _raid_abandon/raid_status`, `GS.raid` ({next, count, won}); tras `asedio_chatarreros` y nivel 10. En tests solo con
+  `GS.test_events`. Piezas con vida: `structure.take_hit/repair/max_hp/damaged`, `base.destroy/repair/repair_all/damaged_list`,
+  modos `repair`/`repair_all`. Coche `ArmoredCar.rams` embiste; criaturas `breaker` golpean la pieza que les corta el paso
+  (`creature._find_wall/_break_wall`). Valla `kind: spikes` (sin cimiento, `structure.prick`). Puesto de vigía: estación con
+  `"watch"` (`station.is_watch/watch_stat`, `guard` = Npc `vigia` con `ammo_src`; virotes en `station.fuel`). Fotos:
+  `tools/asalto_shots.tscn -- <dir>`. Test suelto: `SOLO=test_asalto_refugio`.
