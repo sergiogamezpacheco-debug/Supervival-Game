@@ -17,6 +17,7 @@ var rain: CPUParticles3D
 var light := 1.0           # luz efectiva (día y lluvia), 0..1
 var rain_amount := 0.0
 var _lantern_on := false
+var indoor := false        # búnker: luz fija de bajo tierra, linterna siempre y sin lluvia
 var _day_bg: Color
 var _day_fog: Color
 var _day_amb: Color
@@ -68,6 +69,20 @@ func setup(p_env: Environment, p_sun: DirectionalLight3D, p_player: Node3D) -> v
 
 func update(delta: float, instant := false) -> void:
 	if env == null:
+		return
+	if indoor:
+		light = 0.0
+		rain_amount = 0.0
+		rain.emitting = false
+		sun.light_energy = 0.0
+		sun.shadow_enabled = false
+		env.ambient_light_color = Color("6f7a70")
+		env.ambient_light_energy = 0.42
+		env.background_color = Color("050605")
+		env.fog_light_color = Color("0b0d0b")
+		env.fog_density = 0.035
+		lantern.light_energy = 2.0
+		_lantern_on = true
 		return
 	var day := GS.daylight()
 	var wet := 1.0 if GS.raining() else 0.0

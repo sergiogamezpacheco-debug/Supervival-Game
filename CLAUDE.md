@@ -179,4 +179,9 @@
   modos `repair`/`repair_all`. Coche `ArmoredCar.rams` embiste; criaturas `breaker` golpean la pieza que les corta el paso
   (`creature._find_wall/_break_wall`). Valla `kind: spikes` (sin cimiento, `structure.prick`). Puesto de vigía: estación con
   `"watch"` (`station.is_watch/watch_stat`, `guard` = Npc `vigia` con `ammo_src`; virotes en `station.fuel`). Fotos:
-  `tools/asalto_shots.tscn -- <dir>`. Test suelto: `SOLO=test_asalto_refugio`.
+  `tools/asalto_shots.tscn -- <dir>`. Test suelto: `SOLO=test_asalto_refugio`. Torreta casera: `"watch": {"turret": true}` →
+  `Turret` (`scripts/world/turret.gd`, cabeza = nodo "Cabeza" con meta `no_merge` en el modelo), dispara por encima de las paredes.
+- Búnker (`docs/zonas.md`): plantas `bunker_1..3` en maps.json con `"bunker"` (cuadrícula de texto, leyenda en `scripts/world/bunker.gd`)
+  e `"indoor"` (`daynight.indoor`, sin viento/lluvia en `SFX`, sin borde de zona). `KeyDoor` (tarjeta, abierta un día en `GS.cleared`),
+  `BunkerStairs` (escaleras y escotilla `"bunker_hatch"` de la Base Centinela), `world.go_floor(zona, sitio)`. Criaturas de la
+  cuadrícula con `"exact": true`. Fotos `tools/bunker_shots.tscn`; test `SOLO=test_bunker`.

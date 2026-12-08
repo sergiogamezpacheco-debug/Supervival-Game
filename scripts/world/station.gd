@@ -38,6 +38,7 @@ const SIZES := {
 	"mesa_quimica": Vector3(1.6, 1.1, 0.9),
 	"banco_electronica": Vector3(1.7, 1.2, 0.9),
 	"puesto_vigia": Vector3(1.8, 4.8, 1.8),
+	"torreta_casera": Vector3(1.6, 3.4, 1.6),
 }
 
 var id := ""
@@ -52,7 +53,7 @@ var water_t := 0.0           # …hasta este momento (unix)
 var fuel := 0.0              # generador: segundos de energía; cocina y destilería: segundos de fuego
 var coal := 0.0              # parte del fuego que viene de un combustible rápido (carbón en la hoguera): cocina antes
 var _visual: Node3D
-var guard: Npc = null        # puesto de vigía: el vigía con su ballesta (gasta `fuel` = virotes)
+var guard: Node3D = null     # puesto de vigía (Npc con ballesta) o torreta casera (Turret); gasta `fuel` = munición
 
 
 func setup(p_id: String, p_level: int, p_key: String, p_rot: int) -> void:
@@ -355,14 +356,27 @@ func _place_guard() -> void:
 	guard = null
 	if not is_built():
 		return
+	if DB.stations[id]["watch"].get("turret", false):
+		var t := Turret.new()
+		t.ammo_src = self
+		t.reach = watch_stat("range", 13.0)
+		t.hp = watch_stat("hp", 200.0)
+		t.damage = watch_stat("damage", 30.0)
+		t.interval = watch_stat("interval", 1.1)
+		t.head = _visual.find_child("Cabeza", true, false) as Node3D
+		t.died.connect(func(_n): GS.message.emit("¡Han destrozado tu torreta! Volverá a funcionar cuando vuelvas al refugio"))
+		add_child(t)
+		guard = t
+		return
 	guard = Npc.new("vigia")
-	guard.weapon = "ballesta"
-	guard.ammo_src = self
-	guard.reach = watch_stat("range", 18.0)
-	guard.hp = watch_stat("hp", 140.0)
-	guard.position = Vector3(0, watch_stat("height", 3.1), 0)
-	guard.died.connect(func(_n): GS.message.emit("¡Han abatido a tu vigía! Volverá a su puesto cuando vuelvas al refugio"))
-	add_child(guard)
+	var g: Npc = guard
+	g.weapon = "ballesta"
+	g.ammo_src = self
+	g.reach = watch_stat("range", 18.0)
+	g.hp = watch_stat("hp", 140.0)
+	g.position = Vector3(0, watch_stat("height", 3.1), 0)
+	g.died.connect(func(_n): GS.message.emit("¡Han abatido a tu vigía! Volverá a su puesto cuando vuelvas al refugio"))
+	add_child(g)
 
 # ------------------------------------------------------------ interacción
 

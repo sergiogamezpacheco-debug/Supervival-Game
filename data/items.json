@@ -1268,5 +1268,29 @@
     "stack": 1,
     "desc": "Los planos de los próximos ataques del Desguazador. Llévaselos a Elena, en La Atalaya.",
     "weight": 0.4
+  },
+  "tarjeta_verde": {
+    "name": "Tarjeta verde",
+    "type": "quest",
+    "stack": 5,
+    "color": "4fae4a",
+    "desc": "Tarjeta de acceso del búnker de la Base Centinela. Abre la puerta verde de la planta -1 (se queda en el lector).",
+    "weight": 0.05
+  },
+  "tarjeta_amarilla": {
+    "name": "Tarjeta amarilla",
+    "type": "quest",
+    "stack": 5,
+    "color": "e0b028",
+    "desc": "Tarjeta de acceso del búnker. Abre la puerta amarilla de la planta -2 (se queda en el lector).",
+    "weight": 0.05
+  },
+  "tarjeta_roja": {
+    "name": "Tarjeta roja",
+    "type": "quest",
+    "stack": 5,
+    "color": "c8322b",
+    "desc": "Tarjeta del oficial al mando. Abre la cámara acorazada de la planta -3.",
+    "weight": 0.05
   }
 }

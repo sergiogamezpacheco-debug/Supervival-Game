@@ -90,6 +90,8 @@ func _ready() -> void:
 	route = DB.routes.get(map_id, {})
 	if route.is_empty():
 		map = DB.maps.get(map_id, {})
+		if map.has("bunker"):
+			map = map.duplicate(true)   # sus criaturas salen de la cuadrícula (_spawn_prefabs)
 	else:
 		# andando por un camino entre dos zonas (cada vez cambia: no se guarda)
 		map = {"name": route.get("name", map_id), "size": float(route["length"]) * 2.0 + 80.0, "seed": hash(map_id),
@@ -144,6 +146,7 @@ func _ready() -> void:
 	if not world.is_empty() and route.is_empty():
 		_load_world(world)
 	daynight = DayNightScript.new()
+	daynight.indoor = bool(map.get("indoor", false))   # búnker: siempre a oscuras, con linterna y sin lluvia
 	add_child(daynight)
 	daynight.setup(_env, _sun, player)
 	_update_clock()
@@ -390,6 +393,8 @@ var _edge_cd := 0.0
 ## Al llegar andando al borde de la zona se abre el mapa (para ir a otro sitio, andando o viajando);
 ## el jugador vuelve un paso atrás para que no se abra otra vez sin querer.
 func _check_zone_edge(delta: float) -> void:
+	if map.get("indoor", false):
+		return   # bajo tierra no hay borde: se sale por la escalera
 	_edge_cd = maxf(_edge_cd - delta, 0.0)
 	var p: Vector3 = player.global_position
 	var lim := _half - 1.2
@@ -427,6 +432,21 @@ func _update_water(delta: float) -> void:
 
 func _spawn_prefabs() -> void:
 	_build_water()
+	if map.has("bunker"):   # planta del búnker: paredes, puertas con tarjeta, escaleras, cajas y quién la guarda
+		var bk: Dictionary = Bunker.build(self, map["bunker"], map_id)
+		for cb in bk["containers"]:
+			_zone_container(str(cb[0]), cb[1], str(cb[2]), rng)
+		var crs: Array = map.get("creatures", []).duplicate()
+		for e in bk["enemies"]:
+			crs.append({"type": e[0], "at": [e[1].x, e[1].z], "exact": true, "respawn": map.get("respawn", [86400, 108000])})
+		map["creatures"] = crs
+	if map.has("bunker_hatch"):   # Base Centinela: la escotilla que baja al búnker
+		var hp_: Array = map["bunker_hatch"]
+		var hatch := BunkerStairs.new()
+		hatch.setup_hatch(str(map.get("bunker_to", "bunker_1")))
+		hatch.position = Vector3(float(hp_[0]), 0, float(hp_[1]))
+		add_child(hatch)
+		_keepout.append([hatch.position, 4.0])
 	# poblado amurallado (La Atalaya): empalizada, torres con arqueros, casas, huertos
 	if map.has("settlement"):
 		var marks: Array = []
@@ -550,7 +570,7 @@ func _spawn_creatures() -> void:
 			for j in (1 if not points.is_empty() else rng.randi_range(int(size[0]), int(size[1]))):
 				var c := CreatureScript.new()
 				c.setup(kind)
-				c.home = center if not points.is_empty() else center + Vector3(rng.randf_range(-2, 2), 0, rng.randf_range(-2, 2))
+				c.home = center if not points.is_empty() or g.get("exact", false) else center + Vector3(rng.randf_range(-2, 2), 0, rng.randf_range(-2, 2))
 				c.position = c.home
 				c.killed.connect(_on_creature_killed)
 				add_child(c)
@@ -1388,6 +1408,8 @@ func has_key_item(id: String) -> bool:
 
 ## Zona de la que "estás" a efectos del mapa (en un camino, la de salida).
 func here_id() -> String:
+	if map.has("bunker"):
+		return "centinela"   # el búnker está debajo de la Base Centinela
 	return map_id if route.is_empty() else (GS.route_from if GS.route_from != "" else str(route["from"]))
 
 
@@ -1546,6 +1568,25 @@ func travel_to(id: String) -> String:
 	return ""
 
 
+## Escaleras del búnker y su escotilla: cambia de planta y apareces en `at`.
+func go_floor(id: String, at: Vector3) -> void:
+	if not DB.maps.has(id):
+		return
+	if build_mode != "":
+		exit_build()
+	hud.close_panels()
+	save()
+	GS.route_from = ""
+	var dest: Dictionary = GS.maps_state.get(id, {})
+	dest["player"] = [at.x, at.z]
+	GS.current_map = id
+	GS.save_game(dest)
+	GS.trace("búnker: a %s" % id)
+	travelled.emit(id)
+	if get_tree().current_scene == self:
+		_change_zone()
+
+
 # ------------------------------------------------------- muerte y botín
 
 func _on_player_died() -> void:
@@ -1682,6 +1723,8 @@ func send_horse_home() -> void:
 
 ## Al cambiar de zona, tu caballo viene contigo si vas montado o lo tienes cerca.
 func _horse_follows() -> void:
+	if DB.maps.get(GS.current_map, {}).has("bunker") or map.has("bunker"):
+		return   # el caballo no baja al búnker: espera arriba
 	if GS.horse_here(map_id) and map_id != GS.current_map:
 		if GS.horse_mounted() or (horse_node and is_instance_valid(horse_node) and horse_node.global_position.distance_to(player.global_position) < 25.0):
 			GS.horse["where"] = GS.current_map

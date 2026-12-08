@@ -133,3 +133,25 @@ hay personajes con rutinas, comercio y misiones.
 4. Armas a distancia y munición, Torreviga, Sector 9 y Los Cuervos.
 5. Radiación y Central Nuclear junto con el online (grupos), que es lo que necesita.
 6. Mapa del mundo definitivo (una de las 3 propuestas de interfaz).
+
+
+## Búnker bajo la Base Centinela (3 plantas)
+
+En la Base Centinela, al oeste de los barracones, hay una **escotilla** (`"bunker_hatch"` en maps.json, `BunkerStairs.setup_hatch`)
+que baja al búnker. Cada planta es una zona propia (`bunker_1`, `bunker_2`, `bunker_3`, con `"indoor": true` y `"bunker"`),
+dibujada con una **cuadrícula de texto** de casillas de 2,5 m (`scripts/world/bunker.gd`, leyenda en su cabecera): paredes de
+1,6 m, focos, escaleras, cajas, taquillas, soldados caídos y criaturas en su casilla. No salen en el mapa del mundo.
+
+| Planta | Nivel | Guardianes | Tarjeta (en un soldado caído) | Abre |
+|---|---|---|---|---|
+| -1 | 16 | infectados, un soldado | verde | la puerta verde, que lleva a la escalera de bajada |
+| -2 | 18 | soldados, blindados, purulento, corredora | amarilla | la puerta amarilla, hacia la -3 |
+| -3 | 20 | soldados, blindados, purulento, corredora y **el sargento** | roja | la **cámara acorazada** con la caja fuerte |
+
+- Bajo tierra siempre está oscuro: linterna encendida, focos de obra y sin lluvia ni viento (`daynight.indoor`, `SFX`).
+- **Puertas con tarjeta** (`KeyDoor`): la tarjeta se queda en el lector y la puerta queda abierta **un día** (`GS.cleared[clave]`);
+  luego se cierra y la tarjeta vuelve a su soldado (los contenedores se rellenan cada día, `house_refill_seconds`).
+- Los guardianes vuelven al cabo de un día (`"respawn"`). El caballo se queda arriba.
+- **Caja fuerte** (`caja_fuerte`): fusil de asalto, subfusil, rifle, munición, chaleco, mochila táctica, vendas avanzadas…
+- Escaleras: «Bajar» y «Subir» (`world.go_floor(zona, sitio)`); al subir de la -1 sales junto a la escotilla.
+- Test: `SOLO=test_bunker`. Fotos: `tools/bunker_shots.tscn -- <dir>`.

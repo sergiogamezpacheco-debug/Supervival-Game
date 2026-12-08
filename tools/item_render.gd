@@ -14,7 +14,8 @@ const IDS := ["hacha_hierro", "pico_hierro", "machete", "casco_obra", "chaqueta_
 	"pistola", "revolver", "escopeta_recortada", "escopeta", "subfusil", "fusil_asalto", "rifle_cerrojo",
 	"flecha", "virote", "bala_9mm", "cartucho", "bala_fusil", "bala_rifle", "casquillo_pistola", "cartucho_vacio", "casquillo_fusil", "plomo",
 	"botiquin_ines", "album_fotos", "caja_herramientas", "radio_vieja",
-	"cemento", "varilla_hierro", "caja_provisiones", "diario_explorador", "caja_medicamentos", "ficha_villamuralla", "planos_chatarreros"]
+	"cemento", "varilla_hierro", "caja_provisiones", "diario_explorador", "caja_medicamentos", "ficha_villamuralla", "planos_chatarreros",
+	"tarjeta_verde", "tarjeta_amarilla", "tarjeta_roja"]
 
 var vp: SubViewport
 var cam: Camera3D
@@ -526,6 +527,37 @@ func _planos_chatarreros() -> float:
 	_p(_cyl(0.13, 0.13, 1.25, 14), Color("4a7aaa"), Vector3(0.05, 0.16, -0.42), Vector3(0, 0, 90), Vector3.ONE, g)
 	_p(_cyl(0.135, 0.135, 0.08, 14), Color("c8322b"), Vector3(0.05, 0.16, -0.42), Vector3(0, 0, 90), Vector3.ONE, g)
 	return 2.1
+
+
+func _tarjeta_verde() -> float:
+	return _tarjeta(Color("4fae4a"))
+
+
+func _tarjeta_amarilla() -> float:
+	return _tarjeta(Color("e0b028"))
+
+
+func _tarjeta_roja() -> float:
+	return _tarjeta(Color("c8322b"))
+
+
+## Tarjeta de acceso militar: plástico blanco gastado, franja de color, foto, chip dorado y código de barras.
+func _tarjeta(col: Color) -> float:
+	var g := _group(Vector3.ZERO, Vector3(0, -28, 0))
+	var card := Node3D.new()
+	card.rotation_degrees = Vector3(0, 0, 0)
+	g.add_child(card)
+	_p(_box(Vector3(1.5, 0.05, 0.95)), Color("e4e1d6"), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, card)
+	_p(_box(Vector3(1.5, 0.055, 0.26)), col, Vector3(0, 0.002, -0.345), Vector3.ZERO, Vector3.ONE, card)
+	_p(_box(Vector3(0.36, 0.057, 0.42)), Color("8c9aa6"), Vector3(-0.47, 0.003, 0.14), Vector3.ZERO, Vector3.ONE, card)   # foto
+	_p(_box(Vector3(0.16, 0.06, 0.12)), Color("6a5a4a"), Vector3(-0.47, 0.004, 0.08), Vector3.ZERO, Vector3.ONE, card)
+	_p(_box(Vector3(0.24, 0.058, 0.18)), Color("d4b04a"), Vector3(0.1, 0.004, 0.0), Vector3.ZERO, Vector3.ONE, card)    # chip
+	for k in 7:   # código de barras
+		_p(_box(Vector3(0.025 if k % 3 else 0.045, 0.058, 0.2)), Color("2b2b2b"), Vector3(0.3 + k * 0.06, 0.004, 0.27), Vector3.ZERO, Vector3.ONE, card)
+	for k in 2:   # texto
+		_p(_box(Vector3(0.5, 0.057, 0.04)), Color("7a7870"), Vector3(0.2, 0.003, -0.12 + k * 0.08), Vector3.ZERO, Vector3.ONE, card)
+	_p(_cyl(0.05, 0.05, 0.06, 10), Color("bcb9ae"), Vector3(0.6, 0.0, -0.36), Vector3.ZERO, Vector3.ONE, card)   # agujero de la pinza
+	return 1.9
 
 
 func _radio_vieja() -> float:

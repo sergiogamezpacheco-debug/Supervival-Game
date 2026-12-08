@@ -101,6 +101,12 @@ func _process(delta: float) -> void:
 	_t = 0.5
 	var day := GS.daylight()
 	var rain := GS.raining()
+	if DB.maps.get(GS.current_map, {}).get("indoor", false):   # búnker: ni viento, ni grillos, ni lluvia
+		_fade("viento", -40.0)
+		_fade("grillos", -60.0)
+		_fade("lluvia", -60.0)
+		_fade("musica", -16.0)
+		return
 	_fade("viento", -22.0 if day > 0.5 else -30.0)
 	_fade("grillos", -60.0 if day > 0.5 or rain else -20.0)
 	_fade("lluvia", -12.0 if rain else -60.0)

@@ -662,11 +662,81 @@
         140,
         260
       ],
-      "height": 3.1
+      "height": 3.1,
+      "label": "VIGÍA",
+      "ammo_label": "VIROTES"
     },
     "ammo": {
       "virote": 1
     },
     "ammo_max": 40
+  },
+  "torreta_casera": {
+    "name": "Torreta casera",
+    "desc": "Escopeta de dos cañones sobre un andamio de tubos: gira sola y dispara por encima de tus paredes a lo que se acerque. Cada disparo gasta un cartucho que le dejas en su caja.",
+    "levels": [
+      {
+        "cost": {}
+      },
+      {
+        "cost": {
+          "placa_metal": 6,
+          "circuito": 2,
+          "bateria": 1,
+          "tornillos": 8
+        },
+        "unlock": 22
+      }
+    ],
+    "phases": [
+      {
+        "name": "Andamio de tubos",
+        "cost": {
+          "varilla_hierro": 6,
+          "tornillos": 10
+        }
+      },
+      {
+        "name": "Escopeta y mecanismo giratorio",
+        "cost": {
+          "componentes": 6,
+          "placa_metal": 2,
+          "cable_cobre": 2
+        }
+      },
+      {
+        "name": "Escudo de chapa",
+        "cost": {
+          "placa_metal": 3,
+          "tornillos": 6
+        }
+      }
+    ],
+    "unlock": 16,
+    "watch": {
+      "turret": true,
+      "label": "TORRETA",
+      "range": [
+        13,
+        17
+      ],
+      "hp": [
+        220,
+        360
+      ],
+      "damage": [
+        30,
+        40
+      ],
+      "interval": [
+        1.1,
+        0.8
+      ],
+      "ammo_label": "CARTUCHOS"
+    },
+    "ammo": {
+      "cartucho": 1
+    },
+    "ammo_max": 30
   }
 }

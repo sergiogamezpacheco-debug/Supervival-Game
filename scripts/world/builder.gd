@@ -502,6 +502,37 @@ static func container_mesh(id: String) -> Node3D:
 			for x in [-0.36, 0.36]:
 				root.add_child(part(box(Vector3(0.14, 0.13, 0.6)), Color("5a6a4a"), Vector3(x, 0.08, -0.25)))
 			root.add_child(part(box(Vector3(0.42, 0.22, 0.4)), Color("7a5a32"), Vector3(0, 0.36, 0.05)))
+		"soldado_caido_verde", "soldado_caido_amarilla", "soldado_caido_roja":
+			# soldado muerto boca arriba con casco y uniforme; la tarjeta asoma del bolsillo
+			var uni := Color("4d5a3a") if id != "soldado_caido_roja" else Color("5a5a44")
+			root.add_child(part(box(Vector3(1.5, 0.02, 1.1)), Color("3a1814"), Vector3(-0.1, 0.01, 0.15)))
+			root.add_child(part(box(Vector3(0.52, 0.24, 0.72)), uni, Vector3(0, 0.13, 0)))
+			root.add_child(part(box(Vector3(0.5, 0.1, 0.5)), Color("3e4630"), Vector3(0, 0.27, -0.05)))   # chaleco
+			root.add_child(part(sphere(0.15), Color("b98e6c"), Vector3(0, 0.14, -0.55)))
+			root.add_child(part(sphere(0.18), Color("46523a"), Vector3(0, 0.2, -0.58)))                  # casco
+			for x in [-0.13, 0.13]:
+				root.add_child(part(box(Vector3(0.18, 0.16, 0.82)), uni.darkened(0.15), Vector3(x, 0.09, 0.74)))
+				root.add_child(part(box(Vector3(0.2, 0.18, 0.26)), Color("2a2522"), Vector3(x, 0.1, 1.2)))
+			for x in [-0.38, 0.38]:
+				root.add_child(part(box(Vector3(0.14, 0.13, 0.6)), uni, Vector3(x, 0.08, -0.18)))
+			var cc := {"soldado_caido_verde": Color("4fae4a"), "soldado_caido_amarilla": Color("e0b028"), "soldado_caido_roja": Color("c8322b")}
+			root.add_child(part(box(Vector3(0.12, 0.02, 0.17)), cc[id], Vector3(0.16, 0.33, 0.05), 1.5))
+		"caja_fuerte":
+			# caja fuerte de acero con rueda, manilla y bisagras
+			var st := Color("4a4f53")
+			root.add_child(part(box(Vector3(1.0, 1.3, 0.9)), st, Vector3(0, 0.65, 0)))
+			root.add_child(part(box(Vector3(0.86, 1.14, 0.04)), st.lightened(0.12), Vector3(0, 0.66, -0.46)))
+			var wheel := part(cyl(0.17, 0.17, 0.06), Color("b9a050"), Vector3(-0.05, 0.75, -0.5))
+			wheel.rotation_degrees.x = 90
+			root.add_child(wheel)
+			for k in 4:
+				var spoke := part(box(Vector3(0.04, 0.42, 0.03)), Color("8a7638"), Vector3(-0.05, 0.75, -0.53))
+				spoke.rotation_degrees.z = k * 45.0
+				root.add_child(spoke)
+			root.add_child(part(box(Vector3(0.06, 0.3, 0.06)), Color("8a8f93"), Vector3(0.3, 0.6, -0.5)))
+			for y in [0.25, 1.05]:
+				root.add_child(part(box(Vector3(0.06, 0.18, 0.08)), Color("2a2d30"), Vector3(-0.45, y, -0.47)))
+			root.add_child(part(box(Vector3(1.04, 0.08, 0.94)), Color("2f3336"), Vector3(0, 0.04, 0)))
 		"arsenal_centinela":   # el arsenal de los supervivientes: como el armero de la base
 			_house_furniture(root, "armero_militar")
 		"alacena", "nevera", "fregadero", "botiquin_pared", "ropero", "mesilla", "aparador", "banco_garaje", "bidon", \

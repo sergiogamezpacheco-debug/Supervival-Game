@@ -414,10 +414,11 @@ func _all_entries() -> Array:
 			"desc": "Cada botella vacía se llena con %d de agua: sale agua sucia, que se hierve en la cocina de campo o se destila." % int(DB.bal("bottle_water", 10))})
 		return out
 	if station.is_watch():
+		var who := "La torreta" if station.watch_stat("turret", 0.0) > 0.0 else "El vigía"
 		for fid in station.fuel_table():
-			out.append({"kind": "fuel", "id": str(fid), "tab": "Virotes", "name": "Dejar %s" % DB.item_name(str(fid)).to_lower(),
+			out.append({"kind": "fuel", "id": str(fid), "tab": "Munición", "name": "Dejar %s" % DB.item_name(str(fid)).to_lower(),
 				"cost": {str(fid): 1}, "icon": str(fid),
-				"desc": "El vigía gasta uno por disparo. Le caben %d." % int(station.fuel_max())})
+				"desc": "%s gasta uno por disparo. Le caben %d." % [who, int(station.fuel_max())]})
 	for r in DB.recipes_for(station.id):
 		out.append({"kind": "recipe", "r": r, "tab": recipe_cat(r), "name": DB.item_name(str(r["result"])),
 			"cost": r.get("cost", {}), "desc": str(DB.item(str(r["result"])).get("desc", "")), "icon": str(r["result"])})
@@ -763,11 +764,11 @@ func tick() -> void:
 		_prog_text.text = ""
 		_prog_time.text = ""
 	elif station.is_watch():
-		var g: Npc = station.guard
+		var g: Node3D = station.guard
 		var mh: float = station.watch_stat("hp", 140.0)
-		_prog_label.text = "VIGÍA"
+		_prog_label.text = str(DB.stations[station.id]["watch"].get("label", "VIGÍA"))
 		_prog_bar.value = (g.hp / mh) if g and is_instance_valid(g) else 0.0
-		_prog_text.text = ("Vida %d/%d" % [maxi(int(g.hp), 0), int(mh)]) if g and is_instance_valid(g) and g.alive() else "Abatido"
+		_prog_text.text = ("Vida %d/%d" % [maxi(int(g.hp), 0), int(mh)]) if g and is_instance_valid(g) and g.alive() else ("Rota" if g is Turret else "Abatido")
 		_prog_time.text = "Alcance %d m" % int(station.watch_stat("range", 18.0))
 	elif station.is_trader():
 		var tv := GS.trust_of(station.town())
@@ -793,10 +794,12 @@ func tick() -> void:
 		n.visible = show_energy
 	_energy_label.text = "MUNICIÓN" if station.is_watch() else ("FUEGO" if station.burns() else "ENERGÍA")
 	if show_energy and station.is_watch():
-		_energy_icon.texture = DB.item_icon("virote")
+		var aid: String = str(station.fuel_table().keys()[0])
+		var aname: String = str(DB.stations[station.id]["watch"].get("ammo_label", "MUNICIÓN"))
+		_energy_icon.texture = DB.item_icon(aid)
 		_energy_bar.value = station.fuel / station.fuel_max()
 		_energy_text.text = "%d/%d" % [int(station.fuel), int(station.fuel_max())]
-		_energy_time.text = "VIROTES" if station.fuel >= 1.0 else "¡SIN VIROTES!"
+		_energy_time.text = aname if station.fuel >= 1.0 else "¡SIN %s!" % aname
 	elif show_energy and station.burns():
 		_energy_icon.texture = _tex("res://assets/icons/estaciones/llama.png")
 		var fm: float = station.fuel_max()

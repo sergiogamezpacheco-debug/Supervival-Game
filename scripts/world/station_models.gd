@@ -114,6 +114,7 @@ static func make(kind: String, level: int) -> Node3D:
 		"armario_metal": _armario_metal(root)
 		"armario_reforzado": _armario_reforzado(root)
 		"puesto_vigia": _vigia(root, level)
+		"torreta_casera": _torreta(root, level)
 		_:
 			return null
 	_fase = 0
@@ -830,3 +831,57 @@ static func _vigia(r: Node3D, level: int) -> void:
 			_p(r, _box(Vector3(0.04, 0.05, 2.1)), Color("5a564c"), Vector3(-0.9 + i * 0.36, top + 1.71, 0), Vector3(-7, 0, 0))
 	# farol
 	_glow(r, _box(Vector3(0.12, 0.16, 0.12)), Color(1.0, 0.75, 0.35), Vector3(0.7, top + 1.3, -0.7), 2.0)
+
+
+# ------------------------------------------------------------ torreta casera
+## Andamio de tubos con la cabeza a 2,8 m (dispara por encima de las paredes). La cabeza ("Cabeza", sin fundir para que
+## gire) lleva una escopeta de dos cañones ("Canon", retrocede al disparar), un escudo de chapa y la caja de cartuchos.
+## Nivel 2: escudo grande remachado, mira y batería con cable.
+static func _torreta(r: Node3D, level: int) -> void:
+	var top := 2.55
+	_fase = 0
+	var pipe := Color("6d7377")
+	for k in 4:
+		var a := PI / 4.0 + k * PI / 2.0
+		var foot := Vector3(cos(a) * 0.72, 0, sin(a) * 0.72)
+		_stick(r, foot, Vector3(cos(a) * 0.22, top, sin(a) * 0.22), 0.045, pipe)
+		_p(r, _box(Vector3(0.22, 0.05, 0.22)), METAL_D, foot + Vector3(0, 0.025, 0))
+	for y in [0.7, 1.6]:   # anillos de refuerzo
+		var rr: float = 0.72 - (0.5 * float(y) / top)
+		for k in 4:
+			var a0 := PI / 4.0 + k * PI / 2.0
+			var a1 := a0 + PI / 2.0
+			_stick(r, Vector3(cos(a0) * rr, y, sin(a0) * rr), Vector3(cos(a1) * rr, y, sin(a1) * rr), 0.03, METAL_D)
+	_fase = 1
+	_p(r, _cyl(0.34, 0.34, 0.1, 12), METAL_D, Vector3(0, top, 0))
+	_p(r, _cyl(0.16, 0.2, 0.18, 10), METAL, Vector3(0, top + 0.13, 0))
+	var head := Node3D.new()
+	head.name = "Cabeza"
+	head.set_meta("no_merge", true)
+	head.position = Vector3(0, top + 0.3, 0)
+	r.add_child(head)
+	_p(head, _box(Vector3(0.34, 0.26, 0.62)), Color("4f5357"), Vector3(0, 0.02, 0.05))       # cajón del mecanismo
+	_p(head, _box(Vector3(0.1, 0.22, 0.32)), Color("6a4a2e"), Vector3(0, -0.12, 0.42), Vector3(-20, 0, 0))   # culata
+	var canon := Node3D.new()
+	canon.name = "Canon"
+	head.add_child(canon)
+	for x in [-0.045, 0.045]:
+		_p(canon, _cyl(0.04, 0.04, 0.9, 8), Color("2f3234"), Vector3(x, 0.06, -0.62), Vector3(90, 0, 0))
+	_p(canon, _box(Vector3(0.2, 0.06, 0.5)), Color("6a4a2e"), Vector3(0, -0.02, -0.38))     # guardamanos
+	_p(head, _box(Vector3(0.18, 0.16, 0.24)), Color("5d6b3a"), Vector3(0.28, -0.04, 0.08))  # caja de cartuchos
+	_p(head, _box(Vector3(0.2, 0.03, 0.04)), Color("b33a2a"), Vector3(0.28, 0.05, 0.08))
+	_fase = 2
+	var plate := Color("7d8489")
+	if level >= 2:
+		_p(head, _box(Vector3(0.95, 0.7, 0.05)), plate, Vector3(0, 0.05, -0.32), Vector3(-8, 0, 0))
+		for x in [-0.4, -0.13, 0.13, 0.4]:
+			for y in [-0.22, 0.32]:
+				_p(head, _cyl(0.025, 0.025, 0.02, 6), RIVET, Vector3(x, 0.05 + y, -0.35), Vector3(82, 0, 0))
+		_p(head, _cyl(0.035, 0.035, 0.3, 8), Color("26292b"), Vector3(0, 0.2, -0.05), Vector3(90, 0, 0))  # mira
+		_p(r, _box(Vector3(0.3, 0.22, 0.2)), Color("2e3134"), Vector3(0.45, 0.4, 0.2))         # batería
+		_stick(r, Vector3(0.45, 0.52, 0.2), Vector3(0.12, top + 0.05, 0.05), 0.012, Color("b33a2a"), 4)
+	else:
+		_p(head, _box(Vector3(0.7, 0.5, 0.04)), plate.darkened(0.1), Vector3(0, 0.0, -0.3), Vector3(-6, 0, 3))
+		_p(head, _box(Vector3(0.7, 0.05, 0.05)), Color("a36a3c"), Vector3(0, 0.27, -0.31))
+	# hueco del escudo para los cañones
+	_p(head, _box(Vector3(0.22, 0.14, 0.06)), Color("1f2224"), Vector3(0, 0.06, -0.33))

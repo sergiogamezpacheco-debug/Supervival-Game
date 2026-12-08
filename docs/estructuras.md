@@ -74,4 +74,11 @@ Chatarreros a su alcance. **Cada disparo gasta un virote** que le dejas en su ve
 18 m y 140 de vida; nivel 2 (chapas y tejado de metal, nivel 18): 24 m y 260. Si lo abaten, vuelve al regresar al refugio.
 Los coches blindados le disparan primero.
 
-Fotos: `xvfb-run ... res://tools/asalto_shots.tscn -- <dir>`.
+**Torreta casera** (`torreta_casera`, Fabricar → Estaciones, nivel 16, tres fases: andamio de tubos → escopeta y mecanismo
+giratorio → escudo de chapa): escopeta de dos cañones a 2,8 m de altura que gira sola (`Turret`, `scripts/world/turret.gd`;
+la cabeza es el nodo "Cabeza" del modelo, sin fundir) y dispara **por encima de tus paredes** a lo que se acerque.
+**Cada disparo gasta un cartucho** (le caben 30). Nivel 1: 13 m, 30 de daño cada 1,1 s, 220 de vida; nivel 2 (escudo
+remachado, mira y batería, nivel 22): 17 m, 40 cada 0,8 s, 360. No hace nada a los coches blindados, pero ellos le disparan:
+rota, vuelve a funcionar al regresar al refugio. Las trampas de pinchos (`trampa_pinchos`) también sirven contra los asaltos.
+
+Fotos: `xvfb-run ... res://tools/asalto_shots.tscn -- <dir>` y `tools/bunker_shots.tscn -- <dir>` (torreta).

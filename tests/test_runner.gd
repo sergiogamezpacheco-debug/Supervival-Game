@@ -69,6 +69,8 @@ func _ready() -> void:
 	await test_refugio_infectados()
 	print("== Asaltos de los Chatarreros al refugio")
 	await test_asalto_refugio()
+	print("== Búnker bajo la Base Centinela")
+	await test_bunker()
 	print("== Vigilante de cuelgues y coche del Pedregal")
 	await test_vigilante()
 	print("== Armas: cuerpo a cuerpo, a distancia, munición y duración")
@@ -122,6 +124,8 @@ func test_data() -> void:
 		for id in DB.creatures[c].get("loot", {}):
 			check(DB.items.has(str(id)), "criatura %s suelta %s, que existe" % [c, id])
 	for m in DB.maps:
+		if DB.maps[m].has("bunker"):
+			continue   # las plantas del búnker se bajan por la escotilla de la Base Centinela
 		check(DB.world_map.has(m), "el mapa %s aparece en el mapa del mundo" % m)
 		for pf in DB.maps[m].get("prefabs", []):
 			for c in pf.get("containers", []):
@@ -4488,11 +4492,14 @@ func test_asalto_refugio() -> void:
 	br.hp = 9999.0
 	var target_wall: Node3D = base.edges.get(base.ekey(base.edge_of(Vector2i(-1, 0), 2)))
 	var thp: float = target_wall.hp
-	for i in 400:
+	var hit_wall: Node3D = null
+	for i in 500:
 		await get_tree().physics_frame
-		if target_wall.hp < thp:
+		if br._wall != null:
+			hit_wall = br._wall
+		if hit_wall != null and target_wall.hp < thp:
 			break
-	check(br._wall != null and target_wall.hp < thp, "el Chatarrero golpea la pared que le corta el paso (%.0f → %.0f)" % [thp, target_wall.hp])
+	check(hit_wall == target_wall and target_wall.hp < thp, "el Chatarrero golpea la pared que le corta el paso (%.0f → %.0f)" % [thp, target_wall.hp])
 	br.take_damage(999999.0)
 	# acabar con todos: asalto rechazado
 	w._update_raid(60.0)
@@ -4535,6 +4542,152 @@ func test_asalto_refugio() -> void:
 	st.set_level(2)
 	await _pframes(1)
 	check(st.guard != null and int(st.guard.reach) == 24, "a nivel 2 llega más lejos (%d m)" % int(st.guard.reach))
+	st.fuel = 0.0   # que el vigía no dispare a lo de la torreta
+	# --- torreta casera: gira y dispara cartuchos por encima de las paredes
+	var tu: Node3D = base._spawn_station("torreta_casera", 1, base.ckey(Vector2i(-6, 4)), 0)
+	await _pframes(2)
+	check(tu.guard is Turret and tu.guard.head != null and tu.guard.is_in_group("archer"), "la torreta tiene cabeza giratoria")
+	var tw_key: String = base.ekey(base.edge_of(Vector2i(-6, 4), 1))
+	base._spawn_structure("pared", 0, tw_key)   # una pared en medio
+	var tt: Node3D = w._spawn_event_zombie("infectado", tu.global_position + Vector3(5, 0, 0), "prueba")
+	tt.hp = 9999.0
+	for i in 60:
+		await get_tree().physics_frame
+	check(is_equal_approx(tt.hp, 9999.0), "sin cartuchos no dispara")
+	GS.add_item("cartucho", 10)
+	check(tu.add_fuel("cartucho") == "" and int(tu.fuel) == 1, "se le dejan cartuchos")
+	for i in 200:
+		await get_tree().physics_frame
+		if tt.hp < 9999.0:
+			break
+	check(tt.hp < 9999.0 and int(tu.fuel) == 0, "dispara por encima de la pared y gasta el cartucho (%.0f)" % tt.hp)
+	tt.take_damage(999999.0)
+	tu.guard.take_hit(99999.0)
+	check(not tu.guard.alive(), "los coches pueden destrozarla")
 	GS.test_events = false
+	w.queue_free()
+	await _frames(3)
+
+
+## ¿Se puede llegar de `a` a `b` en la cuadrícula del búnker? `doors` = si se pasa por las puertas con tarjeta.
+func _bunker_reach(grid: Array, a: String, b: String, doors: bool) -> bool:
+	var start := Vector2i(-1, -1)
+	var goal := Vector2i(-1, -1)
+	for i in grid.size():
+		if str(grid[i]).find(a) >= 0:
+			start = Vector2i(i, str(grid[i]).find(a))
+		if str(grid[i]).find(b) >= 0:
+			goal = Vector2i(i, str(grid[i]).find(b))
+	var seen := {start: true}
+	var q := [start]
+	while not q.is_empty():
+		var c: Vector2i = q.pop_front()
+		if c == goal:
+			return true
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = c + d
+			if n.x < 0 or n.x >= grid.size() or n.y < 0 or n.y >= str(grid[n.x]).length() or seen.has(n):
+				continue
+			var ch := str(grid[n.x])[n.y]
+			if ch == "#" or (ch in ["1", "2", "3"] and not doors):
+				continue
+			seen[n] = true
+			q.append(n)
+	return false
+
+
+## Búnker: escotilla en la Base Centinela, tres plantas con tarjetas, puertas, escaleras, enemigos y caja fuerte.
+func test_bunker() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	for id in ["bunker_1", "bunker_2", "bunker_3"]:
+		var cfg: Dictionary = DB.maps[id]["bunker"]
+		var grid: Array = cfg["grid"]
+		check(grid.all(func(r): return str(r).length() == str(grid[0]).length()), "%s: cuadrícula rectangular" % id)
+		check(_bunker_reach(grid, "U", "k", false), "%s: la tarjeta se alcanza sin abrir puertas" % id)
+		var goal := "D" if cfg.has("down") else "X"
+		check(not _bunker_reach(grid, "U", goal, false) and _bunker_reach(grid, "U", goal, true), "%s: para llegar a %s hace falta la tarjeta" % [id, goal])
+		check(DB.containers.has(str(cfg["key"])) and str(DB.containers[cfg["key"]]["fixed"][0]["id"]) == str(cfg["door"]), "%s: el soldado caído lleva la tarjeta de su puerta" % id)
+	# la escotilla
+	var w := await _reload_zone(null, "centinela")
+	var hatch: Node3D = null
+	for n in get_tree().get_nodes_in_group("bunker_stairs"):
+		if n.hatch:
+			hatch = n
+	check(hatch != null and hatch.dest == "bunker_1", "en la Base Centinela hay una escotilla al búnker")
+	GS.level = 10
+	hatch.interact(w.player)
+	check(GS.current_map == "centinela", "con nivel bajo la escotilla está atrancada")
+	GS.level = 100
+	hatch.interact(w.player)
+	check(GS.current_map == "bunker_1", "con nivel, la escotilla baja a la planta -1")
+	w.queue_free()
+	await _frames(3)
+	w = await _new_world()
+	check(w.map_id == "bunker_1" and w.daynight.indoor and w.daynight.lantern.light_energy > 1.0, "bajo tierra: a oscuras y con la linterna")
+	var u: Vector3 = Bunker.find(DB.maps["bunker_1"]["bunker"], "U")
+	check(w.player.global_position.distance_to(u) < 3.0, "apareces junto a la escalera de subida")
+	check(w.get_node_or_null("ParedesBunker") != null and w.get_node("ParedesBunker").get_child_count() > 10, "paredes con choque")
+	var ens := get_tree().get_nodes_in_group("creature").filter(func(c): return not c.is_queued_for_deletion())
+	var n_z := 0
+	for r in DB.maps["bunker_1"]["bunker"]["grid"]:
+		for ch in str(r):
+			if Bunker.ENEMIES.has(ch):
+				n_z += 1
+	check(ens.size() == n_z, "los infectados de la cuadrícula están en su sitio (%d de %d)" % [ens.size(), n_z])
+	var key_box: Node3D = null
+	for b in get_tree().get_nodes_in_group("container"):
+		if b.id == "soldado_caido_verde":
+			key_box = b
+	check(key_box != null and key_box.storage.any(func(it): return it != null and it["id"] == "tarjeta_verde"), "el soldado caído tiene la tarjeta verde")
+	# la puerta verde
+	var door: Node3D = get_tree().get_nodes_in_group("key_door")[0]
+	check(door.can_interact() and door.card == "tarjeta_verde", "la puerta pide la tarjeta verde")
+	door.interact(w.player)
+	check(not door.is_open, "sin tarjeta no se abre")
+	GS.add_item("tarjeta_verde", 1)
+	door.interact(w.player)
+	check(door.is_open and GS.count("tarjeta_verde") == 0 and GS.cleared.has(door.key), "con la tarjeta se abre y la tarjeta se queda en el lector")
+	# bajar a la -2
+	var down: Node3D = null
+	var up: Node3D = null
+	for n in get_tree().get_nodes_in_group("bunker_stairs"):
+		if n.up:
+			up = n
+		else:
+			down = n
+	check(up.dest == "centinela" and down.dest == "bunker_2", "escaleras: arriba a la Base Centinela, abajo a la planta -2")
+	down.interact(w.player)
+	check(GS.current_map == "bunker_2", "bajas a la planta -2")
+	w.queue_free()
+	await _frames(3)
+	w = await _new_world()
+	check(w.map_id == "bunker_2" and w.player.global_position.distance_to(Bunker.find(DB.maps["bunker_2"]["bunker"], "U")) < 3.0, "en la -2, junto a su escalera")
+	check(get_tree().get_nodes_in_group("creature").any(func(c): return c.kind == "blindado"), "en la -2 hay blindados")
+	# la puerta de la -1 sigue abierta al volver
+	for n in get_tree().get_nodes_in_group("bunker_stairs"):
+		if n.up:
+			n.interact(w.player)
+	w.queue_free()
+	await _frames(3)
+	w = await _new_world()
+	check(w.map_id == "bunker_1" and get_tree().get_nodes_in_group("key_door")[0].is_open, "la puerta verde sigue abierta un día")
+	check(w.player.global_position.distance_to(Bunker.find(DB.maps["bunker_1"]["bunker"], "D")) < 3.0, "al subir apareces junto a la escalera de bajada")
+	# la -3: sargento, tarjeta roja y caja fuerte
+	w = await _reload_zone(w, "bunker_3")
+	check(get_tree().get_nodes_in_group("creature").any(func(c): return c.kind == "sargento"), "en la -3 espera el sargento")
+	var safe := get_tree().get_nodes_in_group("container").filter(func(b): return b.id == "caja_fuerte")
+	check(safe.size() == 1 and safe[0].storage.filter(func(it): return it != null).size() >= 4, "la caja fuerte tiene botín militar")
+	check(get_tree().get_nodes_in_group("key_door")[0].card == "tarjeta_roja", "la cámara acorazada pide la tarjeta roja")
+	# salir arriba desde la -1 te deja en la escotilla
+	w = await _reload_zone(w, "bunker_1")
+	for n in get_tree().get_nodes_in_group("bunker_stairs"):
+		if n.up:
+			n.interact(w.player)
+	w.queue_free()
+	await _frames(3)
+	w = await _new_world()
+	var hp_: Array = DB.maps["centinela"]["bunker_hatch"]
+	check(w.map_id == "centinela" and w.player.global_position.distance_to(Vector3(float(hp_[0]), 0, float(hp_[1]))) < 4.0, "al salir apareces junto a la escotilla")
 	w.queue_free()
 	await _frames(3)
