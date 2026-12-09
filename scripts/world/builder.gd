@@ -580,6 +580,136 @@ static func container_mesh(id: String) -> Node3D:
 			for y in [0.25, 1.05]:
 				root.add_child(part(box(Vector3(0.06, 0.18, 0.08)), Color("2a2d30"), Vector3(-0.45, y, -0.47)))
 			root.add_child(part(box(Vector3(1.04, 0.08, 0.94)), Color("2f3336"), Vector3(0, 0.04, 0)))
+		"caja_repuestos":   # armario metálico de repuestos del taller, con una puerta entornada
+			var gr := Color("5a6a6e")
+			root.add_child(part(box(Vector3(1.3, 1.9, 0.6)), gr, Vector3(0, 0.95, 0)))
+			root.add_child(part(box(Vector3(0.6, 1.8, 0.03)), gr.darkened(0.15), Vector3(-0.32, 0.95, -0.31)))
+			var dr := part(box(Vector3(0.6, 1.8, 0.03)), gr.darkened(0.1), Vector3(0.55, 0.95, -0.5))
+			dr.rotation.y = -0.9
+			root.add_child(dr)
+			for y in [0.45, 0.95, 1.45]:
+				root.add_child(part(box(Vector3(0.58, 0.04, 0.5)), Color("3a3e40"), Vector3(0.3, y, 0.0)))
+			root.add_child(part(box(Vector3(0.3, 0.2, 0.3)), Color("b8963e"), Vector3(0.3, 1.05, -0.05)))
+			root.add_child(part(cyl(0.1, 0.1, 0.25), Color("8a8f93"), Vector3(0.35, 0.6, -0.05)))
+			root.add_child(part(box(Vector3(0.4, 0.12, 0.01)), Color("d9b21f"), Vector3(-0.32, 1.6, -0.33)))
+		"maniobras_desguazada":   # locomotora de maniobras vieja y oxidada (a lo largo de Z), con el capó levantado
+			var yel := Color("b8962e")
+			var rust := Color("7a4a32")
+			root.add_child(part(box(Vector3(2.3, 0.35, 7.0)), Color("2a2a2a"), Vector3(0, 1.0, 0)))
+			root.add_child(part(box(Vector3(1.7, 1.6, 4.2)), yel, Vector3(0, 2.0, -1.2)))
+			root.add_child(part(box(Vector3(1.72, 0.6, 1.8)), rust, Vector3(0.0, 2.3, -2.0)))
+			root.add_child(part(box(Vector3(2.3, 2.4, 2.2)), yel.darkened(0.08), Vector3(0, 2.4, 2.2)))
+			root.add_child(part(box(Vector3(2.4, 0.14, 2.4)), Color("45484a"), Vector3(0, 3.65, 2.2)))
+			for x in [-1.16, 1.16]:
+				root.add_child(part(box(Vector3(0.03, 0.6, 1.4)), Color("26323a"), Vector3(x, 2.9, 2.2)))
+				root.add_child(part(box(Vector3(0.04, 1.2, 1.6)), rust, Vector3(x * 1.01, 1.9, -0.4)))
+			var lid := part(box(Vector3(1.6, 0.06, 1.6)), yel, Vector3(0.9, 2.9, -2.6))
+			lid.rotation.z = -1.0
+			root.add_child(lid)
+			for z in [-2.4, 2.4]:
+				for x in [-0.75, 0.75]:
+					var wh := part(cyl(0.48, 0.48, 0.14), Color("34302e"), Vector3(x, 0.5, z))
+					wh.rotation.z = PI / 2.0
+					root.add_child(wh)
+			for z in [-3.55, 3.55]:
+				root.add_child(part(box(Vector3(2.3, 0.4, 0.12)), Color("c43a2e"), Vector3(0, 1.0, z)))
+		"cajon_mercancias":   # cajón de madera reventado, con flejes, caído del tren de mercancías
+			root.add_child(part(box(Vector3(1.7, 1.1, 1.2)), Color("8a6a44"), Vector3(0, 0.55, 0)))
+			for x in [-0.6, 0.0, 0.6]:
+				root.add_child(part(box(Vector3(0.06, 1.12, 1.22)), Color("4b4f52"), Vector3(x, 0.55, 0)))
+			var tabla := part(box(Vector3(1.0, 0.05, 0.25)), Color("9a7a50"), Vector3(0.3, 0.05, -0.9))
+			tabla.rotation.y = 0.5
+			root.add_child(tabla)
+			root.add_child(part(box(Vector3(0.7, 0.1, 0.02)), Color("1d1d1b"), Vector3(-0.3, 0.8, -0.61)))
+		"consigna":   # taquillas de consigna con puertas numeradas, alguna forzada
+			var lk := Color("8a9296")
+			root.add_child(part(box(Vector3(1.8, 1.9, 0.5)), lk, Vector3(0, 0.95, 0)))
+			for i in 3:
+				for j in 3:
+					var forced := (i + j * 2) % 4 == 1
+					var dp := part(box(Vector3(0.54, 0.56, 0.03)), lk.darkened(0.2 if forced else 0.08), Vector3(-0.6 + i * 0.6, 0.35 + j * 0.62, -0.26))
+					if forced:
+						dp.rotation.y = 0.7
+						dp.position.x += 0.18
+						dp.position.z -= 0.15
+					root.add_child(dp)
+					root.add_child(part(box(Vector3(0.08, 0.05, 0.02)), Color("d8c87a"), Vector3(-0.8 + i * 0.6, 0.55 + j * 0.62, -0.28)))
+		"maletas":   # maletas y bolsas de viaje amontonadas en el andén
+			root.add_child(part(box(Vector3(0.8, 0.55, 0.3)), Color("6a3a2a"), Vector3(-0.3, 0.28, 0.1)))
+			root.add_child(part(box(Vector3(0.7, 0.45, 0.28)), Color("2f4a6a"), Vector3(0.35, 0.23, -0.15)))
+			var lay := part(box(Vector3(0.75, 0.25, 0.5)), Color("5a5a4a"), Vector3(0.1, 0.68, 0.0))
+			lay.rotation.y = 0.4
+			root.add_child(lay)
+			root.add_child(part(cyl(0.18, 0.18, 0.6), Color("8a4a32"), Vector3(-0.45, 0.18, -0.3)))
+			root.add_child(part(box(Vector3(0.3, 0.04, 0.04)), Color("1d1d1b"), Vector3(-0.3, 0.6, 0.1)))
+		"pupitre_senalero":   # pupitre de enclavamientos: palancas de colores y el panel de la vía
+			var wd := Color("6a4a30")
+			root.add_child(part(box(Vector3(1.7, 0.9, 0.7)), wd, Vector3(0, 0.45, 0)))
+			var panel := part(box(Vector3(1.6, 0.05, 0.5)), Color("2e3a40"), Vector3(0, 0.98, -0.05))
+			panel.rotation.x = -0.3
+			root.add_child(panel)
+			for k in 7:
+				var lv := part(box(Vector3(0.05, 0.6, 0.05)), [Color("c43a2e"), Color("2f4a8a"), Color("d9b21f")][k % 3], Vector3(-0.65 + k * 0.22, 1.2, 0.2))
+				lv.rotation.x = 0.25 if k % 2 == 0 else -0.2
+				root.add_child(lv)
+			root.add_child(part(box(Vector3(1.2, 0.02, 0.02)), Color("e6e0d0"), Vector3(0, 1.0, -0.15), 0.6))
+		"taquilla_tecnico":   # taquilla gris con el trébol de radiación amarillo
+			root.add_child(part(box(Vector3(0.6, 1.85, 0.5)), Color("7a8084"), Vector3(0, 0.93, 0)))
+			for k in 3:
+				root.add_child(part(box(Vector3(0.3, 0.02, 0.02)), Color("3a3e40"), Vector3(0, 1.55 + k * 0.06, -0.26)))
+			root.add_child(part(box(Vector3(0.22, 0.22, 0.01)), Color("d9b21f"), Vector3(0, 1.2, -0.255)))
+			root.add_child(part(box(Vector3(0.08, 0.08, 0.015)), Color("1d1d1b"), Vector3(0, 1.2, -0.262)))
+			root.add_child(part(box(Vector3(0.03, 0.16, 0.04)), Color("2a2d30"), Vector3(0.2, 1.0, -0.27)))
+		"armario_nbq":   # armario de protección con el traje colgado a la vista y máscaras
+			var gr := Color("c9c5b6")
+			root.add_child(part(box(Vector3(1.4, 1.9, 0.5)), gr, Vector3(0, 0.95, 0)))
+			root.add_child(part(box(Vector3(1.3, 1.8, 0.02)), Color("2a2e30"), Vector3(0, 0.95, -0.24)))
+			root.add_child(part(box(Vector3(0.5, 1.2, 0.12)), Color("d9b21f"), Vector3(-0.3, 1.0, -0.2)))
+			root.add_child(part(sphere(0.15), Color("d9b21f"), Vector3(-0.3, 1.68, -0.2)))
+			for k in 2:
+				root.add_child(part(sphere(0.12), Color("3a3e40"), Vector3(0.35, 1.5 - k * 0.45, -0.18)))
+				root.add_child(part(cyl(0.06, 0.06, 0.08), Color("5a6a5a"), Vector3(0.35, 1.42 - k * 0.45, -0.28)))
+			root.add_child(part(box(Vector3(1.42, 0.12, 0.52)), Color("d9b21f"), Vector3(0, 1.84, 0)))
+		"consola_reactor":   # consola de mando con pantallas apagadas, pilotos y un trébol
+			root.add_child(part(box(Vector3(1.8, 0.85, 0.8)), Color("8a8f86"), Vector3(0, 0.43, 0)))
+			var desk := part(box(Vector3(1.8, 0.06, 0.6)), Color("5a5f5a"), Vector3(0, 0.92, -0.05))
+			desk.rotation.x = -0.35
+			root.add_child(desk)
+			root.add_child(part(box(Vector3(1.8, 0.7, 0.2)), Color("7a7f78"), Vector3(0, 1.3, 0.32)))
+			for k in 3:
+				root.add_child(part(box(Vector3(0.45, 0.35, 0.02)), Color("1a2220"), Vector3(-0.55 + k * 0.55, 1.35, 0.21)))
+			for k in 6:
+				root.add_child(part(cyl(0.035, 0.035, 0.03), [Color("c43a2e"), Color("4fae4a"), Color("d9b21f")][k % 3], Vector3(-0.7 + k * 0.28, 0.97, -0.12), 1.2))
+		"bidones_residuos":   # bidones amarillos de residuos con trébol y uno volcado
+			for b in [[-0.4, 0.0], [0.35, 0.15], [0.0, -0.35]]:
+				var c := Vector3(float(b[0]), 0, float(b[1]))
+				root.add_child(part(cyl(0.3, 0.3, 0.9), Color("c9a22a"), c + Vector3(0, 0.45, 0)))
+				root.add_child(part(cyl(0.31, 0.31, 0.12), Color("1d1d1b"), c + Vector3(0, 0.55, 0)))
+			var fall := part(cyl(0.3, 0.3, 0.9), Color("b8922a"), Vector3(0.8, 0.3, -0.3))
+			fall.rotation.z = PI / 2.0
+			root.add_child(fall)
+			root.add_child(part(cyl(0.6, 0.6, 0.02), Color("6fe05a"), Vector3(1.3, 0.02, -0.3), 1.0))
+		"tecnico_caido":   # técnico boca abajo con el traje amarillo y la máscara puesta
+			var suit := Color("d9b21f")
+			root.add_child(part(box(Vector3(0.56, 0.26, 0.76)), suit, Vector3(0, 0.14, 0)))
+			root.add_child(part(sphere(0.17), suit.darkened(0.1), Vector3(0, 0.18, -0.56)))
+			root.add_child(part(cyl(0.07, 0.07, 0.1), Color("3a3e40"), Vector3(0, 0.12, -0.72)))
+			for x in [-0.13, 0.13]:
+				root.add_child(part(box(Vector3(0.18, 0.16, 0.82)), suit, Vector3(x, 0.09, 0.74)))
+				root.add_child(part(box(Vector3(0.2, 0.18, 0.26)), Color("2a2a24"), Vector3(x, 0.1, 1.2)))
+			for x in [-0.38, 0.38]:
+				root.add_child(part(box(Vector3(0.14, 0.13, 0.6)), suit, Vector3(x, 0.08, -0.18)))
+			root.add_child(part(box(Vector3(0.18, 0.08, 0.12)), Color("3a3e40"), Vector3(0.6, 0.04, 0.2)))
+		"contenedor_plomo":   # contenedor de plomo con asas, tapa atornillada y el trébol
+			root.add_child(part(cyl(0.55, 0.6, 1.0), Color("5a5f62"), Vector3(0, 0.5, 0)))
+			root.add_child(part(cyl(0.6, 0.6, 0.14), Color("45494c"), Vector3(0, 1.07, 0)))
+			for k in 8:
+				var a := float(k) / 8.0 * TAU
+				root.add_child(part(cyl(0.04, 0.04, 0.05), Color("8a8f93"), Vector3(cos(a) * 0.5, 1.16, sin(a) * 0.5)))
+			root.add_child(part(box(Vector3(0.36, 0.36, 0.02)), Color("d9b21f"), Vector3(0, 0.55, -0.58)))
+			root.add_child(part(box(Vector3(0.12, 0.12, 0.02)), Color("1d1d1b"), Vector3(0, 0.55, -0.6)))
+			for x in [-0.62, 0.62]:
+				root.add_child(part(box(Vector3(0.08, 0.1, 0.3)), Color("3a3e40"), Vector3(x, 0.8, 0)))
 		"arsenal_centinela":   # el arsenal de los supervivientes: como el armero de la base
 			_house_furniture(root, "armero_militar")
 		"alacena", "nevera", "fregadero", "botiquin_pared", "ropero", "mesilla", "aparador", "banco_garaje", "bidon", \

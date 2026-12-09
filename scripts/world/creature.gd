@@ -154,6 +154,7 @@ func take_damage(dmg: float, crit := false, blocked := false, sfx := "golpe") ->
 	if hp <= 0.0:
 		return
 	hp -= dmg
+	_since_hit = 0.0
 	provoked = 15.0
 	aware = true
 	_lost = 0.0
@@ -195,6 +196,7 @@ func call_to(seconds: float) -> void:
 
 var _lod_acc := 0.0
 var _lod_skip := 0
+var _since_hit := 0.0   # mutantes de la Central: si no les das en un rato, se curan solos ("regen")
 
 
 func _physics_process(delta: float) -> void:
@@ -215,6 +217,11 @@ func _physics_process(delta: float) -> void:
 			_lod_acc = 0.0
 		else:
 			_lod_acc = 0.0
+	if data.has("regen"):
+		_since_hit += delta
+		if _since_hit > stat("regen_delay", 3.0) and hp < stat("health", 50):
+			hp = minf(hp + stat("regen", 6.0) * delta, stat("health", 50))
+			_bar_time = maxf(_bar_time, 0.5)
 	_attack_cd = maxf(_attack_cd - delta, 0.0)
 	provoked = maxf(provoked - delta, 0.0)
 	_called = maxf(_called - delta, 0.0)
@@ -480,6 +487,8 @@ func _attack(mult := 1.0) -> void:
 	GS.hit(stat("attack_damage", 8) * mult)
 	if data.has("poison"):
 		GS.poison_for(stat("poison", 5.0))
+	if data.has("rad_hit"):   # mutantes: cada golpe es una dosis de radiación (el traje la frena)
+		GS.rad = minf(GS.rad + stat("rad_hit", 3.0) * (1.0 - GS.rad_protection()), 100.0)
 	if _player and _player.has_method("hurt_flash"):
 		_player.hurt_flash()
 	if data.has("knockback") and _player and _player.has_method("push"):

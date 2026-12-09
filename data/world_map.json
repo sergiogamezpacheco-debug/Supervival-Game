@@ -117,7 +117,7 @@
     ],
     "piece": 3,
     "level": "roja",
-    "desc": "Estación de tren: vagones, andenes y almacenes."
+    "desc": "Estación de tren con andenes, talleres y vagones descarrilados. La locomotora está averiada: tráele las piezas y combustible y te llevará a la Central."
   },
   "central": {
     "name": "Central Nuclear",
@@ -127,7 +127,7 @@
     ],
     "piece": 3,
     "level": "radiactiva",
-    "desc": "Origen de las mutaciones. Radiación y mutantes que solo caen en grupo."
+    "desc": "La Central Nuclear: radiación, charcos que queman y manadas de mutantes que se regeneran. Hace falta traje NBQ, máscara y pastillas de yodo."
   },
   "desguace": {
     "name": "El Desguace",

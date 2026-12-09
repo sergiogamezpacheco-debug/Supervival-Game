@@ -2896,5 +2896,741 @@
       108000
     ],
     "creatures": []
+  },
+  "estacion": {
+    "name": "Estación de tren",
+    "size": 120,
+    "seed": 9411,
+    "spawn": [
+      0,
+      46
+    ],
+    "ground": "7d7a5e",
+    "fog": 0.012,
+    "unlock": 20,
+    "piece": 3,
+    "railyard": {
+      "tracks": [
+        [
+          -60,
+          60,
+          -6
+        ],
+        [
+          -60,
+          46,
+          -13
+        ],
+        [
+          -50,
+          24,
+          -21
+        ]
+      ],
+      "stops": [
+        [
+          46,
+          -13
+        ],
+        [
+          24,
+          -21
+        ],
+        [
+          -50,
+          -21
+        ]
+      ],
+      "platform": [
+        -36,
+        22,
+        -4.3,
+        -0.8
+      ],
+      "posts": [
+        -30,
+        16,
+        -1.6
+      ],
+      "tower": [
+        -50,
+        -30
+      ],
+      "derailed": [
+        [
+          -25,
+          -27,
+          0.25
+        ],
+        [
+          -10,
+          -29,
+          -0.35
+        ]
+      ],
+      "wagons": [
+        [
+          2,
+          -21
+        ],
+        [
+          16,
+          -21
+        ]
+      ],
+      "paved": [
+        -30,
+        30,
+        1,
+        22
+      ],
+      "fence": [
+        -60,
+        60,
+        -34
+      ]
+    },
+    "train": {
+      "loco": [
+        8,
+        -6
+      ],
+      "dest": "central",
+      "tank": 30,
+      "trip": 3,
+      "stages": [
+        {
+          "name": "Motor diésel",
+          "cost": {
+            "bomba_inyeccion": 1,
+            "componentes": 6,
+            "tornillos": 12,
+            "placa_metal": 3
+          },
+          "xp": 60,
+          "say": "El motor diésel está abierto y le falta la bomba de inyección. En el taller del fondo había un armario de repuestos."
+        },
+        {
+          "name": "Arranque y baterías",
+          "cost": {
+            "motor_arranque": 1,
+            "bateria": 2,
+            "cable_cobre": 6
+          },
+          "xp": 60,
+          "say": "Ahora el arranque: el motor de arranque está quemado. La vieja locomotora de maniobras del final de la vía dos tiene uno, pero ahí duerme un hinchado."
+        },
+        {
+          "name": "Frenos",
+          "cost": {
+            "valvula_freno": 1,
+            "varilla_hierro": 4,
+            "componentes": 2
+          },
+          "xp": 60,
+          "say": "Los frenos están agarrotados: falta la válvula de freno. Iba en el tren de mercancías que descarriló detrás de la estación."
+        },
+        {
+          "name": "Llenar el depósito",
+          "cost": {
+            "combustible": 10
+          },
+          "fuel": 10,
+          "xp": 80,
+          "say": "Ya solo falta llenar el depósito: diez bidones de combustible y nos vamos."
+        }
+      ]
+    },
+    "houses": [
+      [
+        "estacion",
+        -6,
+        5,
+        0,
+        "d8c9a4",
+        "7a3a2a"
+      ],
+      [
+        "taller_tren",
+        40,
+        6,
+        0,
+        "9a8f80",
+        "4f5458"
+      ],
+      [
+        "cabina",
+        -46,
+        2,
+        0,
+        "c9b48a",
+        "6a3a2a"
+      ]
+    ],
+    "prefabs": [
+      {
+        "type": "",
+        "pos": [
+          40,
+          -13
+        ],
+        "containers": [
+          {
+            "type": "maniobras_desguazada",
+            "offset": [
+              0,
+              0
+            ]
+          }
+        ],
+        "rot": 1
+      },
+      {
+        "type": "",
+        "pos": [
+          -17,
+          -24.5
+        ],
+        "containers": [
+          {
+            "type": "cajon_mercancias",
+            "offset": [
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "type": "",
+        "pos": [
+          -22,
+          -2.4
+        ],
+        "containers": [
+          {
+            "type": "maletas",
+            "offset": [
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "type": "",
+        "pos": [
+          -20,
+          16
+        ],
+        "containers": [
+          {
+            "type": "coche",
+            "offset": [
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "type": "",
+        "pos": [
+          16,
+          18
+        ],
+        "containers": [
+          {
+            "type": "coche",
+            "offset": [
+              0,
+              0
+            ]
+          }
+        ],
+        "rot": 1
+      },
+      {
+        "type": "",
+        "pos": [
+          9,
+          -24.5
+        ],
+        "containers": [
+          {
+            "type": "cajas_almacen",
+            "offset": [
+              0,
+              0
+            ]
+          }
+        ]
+      }
+    ],
+    "resources": {
+      "pino": 8,
+      "roca": 6,
+      "chatarra": 14,
+      "hierba": 12,
+      "arbusto": 6,
+      "ramas": 6,
+      "piedras": 6
+    },
+    "creatures": [
+      {
+        "type": "infectado",
+        "groups": 7,
+        "size": [
+          1,
+          3
+        ],
+        "min_dist": 14
+      },
+      {
+        "type": "corredora",
+        "groups": 2,
+        "size": [
+          1,
+          2
+        ],
+        "min_dist": 16
+      },
+      {
+        "type": "acorazado",
+        "groups": 1,
+        "size": [
+          1,
+          1
+        ],
+        "area": [
+          32,
+          -18,
+          48,
+          -9
+        ]
+      },
+      {
+        "type": "purulento",
+        "groups": 1,
+        "size": [
+          1,
+          1
+        ],
+        "area": [
+          -30,
+          -32,
+          -6,
+          -22
+        ]
+      },
+      {
+        "type": "infectado",
+        "groups": 2,
+        "size": [
+          2,
+          3
+        ],
+        "area": [
+          -32,
+          -32,
+          -4,
+          -22
+        ]
+      },
+      {
+        "type": "gritona",
+        "groups": 1,
+        "size": [
+          1,
+          1
+        ],
+        "min_dist": 20
+      }
+    ],
+    "night": {
+      "type": "infectado",
+      "count": 5
+    }
+  },
+  "central": {
+    "name": "Central Nuclear",
+    "size": 130,
+    "seed": 9511,
+    "spawn": [
+      -50,
+      52
+    ],
+    "ground": "6f6f58",
+    "fog": 0.016,
+    "unlock": 22,
+    "piece": 3,
+    "needs_train": true,
+    "railyard": {
+      "tracks": [
+        [
+          -65,
+          -12,
+          30
+        ]
+      ],
+      "stops": [
+        [
+          -12,
+          30
+        ]
+      ],
+      "platform": [
+        -48,
+        -16,
+        31.7,
+        35.0
+      ],
+      "posts": [
+        -44,
+        -20,
+        34.0
+      ]
+    },
+    "train": {
+      "loco": [
+        -22,
+        30
+      ],
+      "dest": "estacion"
+    },
+    "plant": {
+      "reactor": [
+        0,
+        -30,
+        10.0
+      ],
+      "towers": [
+        [
+          36,
+          -46,
+          10.0
+        ],
+        [
+          -36,
+          -48,
+          9.0
+        ]
+      ],
+      "turbines": [
+        28,
+        -14,
+        28,
+        11
+      ],
+      "transformers": [
+        40,
+        12
+      ],
+      "fence": {
+        "x0": -44,
+        "x1": 58,
+        "z0": -60,
+        "z1": 18,
+        "gaps": {
+          "s": [
+            [
+              -12,
+              -3
+            ],
+            [
+              20,
+              26
+            ]
+          ],
+          "w": [
+            [
+              -12,
+              -4
+            ]
+          ],
+          "e": [
+            [
+              0,
+              6
+            ]
+          ]
+        }
+      },
+      "drums": [
+        [
+          -6,
+          -9
+        ],
+        [
+          48,
+          -27
+        ],
+        [
+          -28,
+          8
+        ],
+        [
+          22,
+          4
+        ]
+      ],
+      "sandbags": [
+        [
+          -14,
+          22
+        ],
+        [
+          -4,
+          22
+        ]
+      ]
+    },
+    "radiation": {
+      "base": 0.05,
+      "spots": [
+        [
+          -2,
+          -15,
+          5,
+          0.8
+        ],
+        [
+          24,
+          -30,
+          6,
+          1.0
+        ],
+        [
+          -28,
+          -28,
+          5,
+          0.7
+        ],
+        [
+          47,
+          -6,
+          4,
+          0.9
+        ],
+        [
+          8,
+          10,
+          3.5,
+          0.6
+        ]
+      ]
+    },
+    "bunker_hatch": [
+      0,
+      -17.5
+    ],
+    "bunker_to": "central_reactor",
+    "hatch_style": "reactor",
+    "houses": [
+      [
+        "sala_control",
+        -24,
+        -6,
+        2,
+        "b9b6aa",
+        "5a5f62"
+      ],
+      [
+        "laboratorio",
+        10,
+        6,
+        2,
+        "d0ccbe",
+        "5a5f62"
+      ]
+    ],
+    "prefabs": [
+      {
+        "type": "",
+        "pos": [
+          -9,
+          24
+        ],
+        "containers": [
+          {
+            "type": "camion_militar",
+            "offset": [
+              0,
+              0
+            ]
+          }
+        ],
+        "rot": 1
+      },
+      {
+        "type": "",
+        "pos": [
+          -6,
+          -9
+        ],
+        "containers": [
+          {
+            "type": "bidones_residuos",
+            "offset": [
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "type": "",
+        "pos": [
+          48,
+          -27
+        ],
+        "containers": [
+          {
+            "type": "bidones_residuos",
+            "offset": [
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "type": "",
+        "pos": [
+          30,
+          -2
+        ],
+        "containers": [
+          {
+            "type": "tecnico_caido",
+            "offset": [
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "type": "",
+        "pos": [
+          -40,
+          40
+        ],
+        "containers": [
+          {
+            "type": "coche",
+            "offset": [
+              0,
+              0
+            ]
+          }
+        ]
+      }
+    ],
+    "resources": {
+      "chatarra": 16,
+      "roca": 8,
+      "hierba": 8,
+      "arbusto": 4,
+      "piedras": 6
+    },
+    "creatures": [
+      {
+        "type": "mutante",
+        "groups": 4,
+        "size": [
+          3,
+          4
+        ],
+        "min_dist": 20
+      },
+      {
+        "type": "infectado",
+        "groups": 4,
+        "size": [
+          2,
+          3
+        ],
+        "min_dist": 14
+      },
+      {
+        "type": "soldado",
+        "groups": 2,
+        "size": [
+          1,
+          2
+        ],
+        "min_dist": 16
+      },
+      {
+        "type": "corredora",
+        "groups": 2,
+        "size": [
+          1,
+          2
+        ],
+        "min_dist": 18
+      }
+    ],
+    "night": {
+      "type": "mutante",
+      "count": 4
+    }
+  },
+  "central_reactor": {
+    "name": "Central Nuclear · sótano del reactor",
+    "size": 60,
+    "seed": 9531,
+    "spawn": [
+      -21.25,
+      -11.25
+    ],
+    "ground": "0c0d0c",
+    "fog": 0.035,
+    "indoor": true,
+    "unlock": 24,
+    "radiation": {
+      "base": 0.3,
+      "spots": [
+        [
+          8.75,
+          6.25,
+          5,
+          1.2
+        ]
+      ]
+    },
+    "bunker": {
+      "floor": 1,
+      "cell": 2.5,
+      "grid": [
+        "####################",
+        "#U...#....t#.......#",
+        "#....#..m..#..c.c..#",
+        "#.L......m.....L...#",
+        "#....#.....#.m.....#",
+        "##.#######.####.####",
+        "#.....m.#.....m....#",
+        "#.c.L...#..L...#.t.#",
+        "#..m....#.....A#...#",
+        "#####.###...X..#.c.#",
+        "#t......#......#.m.#",
+        "####################"
+      ],
+      "up": "central",
+      "light": "a8ffb0",
+      "wall": "5a5f5a",
+      "floor_col": "4a4f48",
+      "boxes": {
+        "c": "consola_reactor",
+        "t": "taquilla_tecnico"
+      },
+      "vault": "contenedor_plomo"
+    },
+    "respawn": [
+      86400,
+      108000
+    ],
+    "creatures": []
   }
 }

@@ -5,6 +5,7 @@ class_name Bunker
 ##   c  caja militar      t  taquilla          k  soldado caído con la tarjeta   X  caja fuerte
 ##   z  infectado   s  soldado   b  blindado   p  purulento   r  corredora   S  sargento
 ##   a  ahogado     C  capitán ahogado         M  máquina (motor del barco: bloque sólido)
+##   m  mutante     A  mutante alfa (reactor de la Central)
 ## El barco del Puerto usa lo mismo: "boxes" cambia qué mueble sale en c/t y "vault" el de la X.
 ## Colores opcionales: "floor_col", "wall", "light". "floor" es el número de planta.
 ## Cada casilla mide `cell` m. El centro de la cuadrícula es el origen de la zona.
@@ -12,7 +13,7 @@ class_name Bunker
 ## el mundo tiene que poner: contenedores y criaturas.
 
 const ENEMIES := {"z": "infectado", "s": "soldado", "b": "blindado", "p": "purulento", "r": "corredora", "S": "sargento",
-	"a": "ahogado", "C": "capitan_ahogado"}
+	"a": "ahogado", "C": "capitan_ahogado", "m": "mutante", "A": "mutante_alfa"}
 const BOXES := {"c": "caja_militar", "t": "taquilla_militar", "X": "caja_fuerte"}
 const WALL_H := 1.6   # más altas tapan al personaje con la cámara desde arriba
 

@@ -95,6 +95,8 @@ func _roll_loot(rng: RandomNumberGenerator) -> void:
 		var fd := DB.item(str(f["id"]))
 		if str(fd.get("type", "")) == "map_piece" and int(fd.get("piece", 2)) <= GS.map_pieces:
 			continue
+		if fd.has("rail_stage") and (GS.rail_stage() > int(fd["rail_stage"]) or GS.count(str(f["id"])) > 0):
+			continue   # pieza del tren que ya pusiste o que ya llevas
 		if slot < storage.size():
 			storage[slot] = GS.make_item(str(f["id"]), int(f.get("qty", 1)))
 			slot += 1

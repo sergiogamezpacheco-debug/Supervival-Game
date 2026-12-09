@@ -3006,5 +3006,67 @@
       "pescado_grande": 1
     },
     "unlock": 1
+  },
+  {
+    "id": "contador_geiger",
+    "result": "contador_geiger",
+    "qty": 1,
+    "station": "banco_electronica",
+    "level": 1,
+    "time": 90,
+    "cost": {
+      "circuito": 2,
+      "bateria": 1,
+      "placa_metal": 1,
+      "cable_cobre": 3
+    },
+    "unlock": 22,
+    "cat": "Dispositivos"
+  },
+  {
+    "id": "traje_nbq",
+    "result": "traje_nbq",
+    "qty": 1,
+    "station": "mesa_costura",
+    "level": 2,
+    "time": 600,
+    "cost": {
+      "tela_resistente": 5,
+      "cuero": 3,
+      "plomo": 3,
+      "cuerda": 2
+    },
+    "unlock": 22,
+    "cat": "Ropa"
+  },
+  {
+    "id": "mascara_gas",
+    "result": "mascara_gas",
+    "qty": 1,
+    "station": "mesa_costura",
+    "level": 1,
+    "time": 120,
+    "cost": {
+      "cuero": 2,
+      "carbon": 3,
+      "tarro_cristal": 1,
+      "cuerda": 1
+    },
+    "unlock": 21,
+    "cat": "Ropa"
+  },
+  {
+    "id": "pastillas_yodo",
+    "result": "pastillas_yodo",
+    "qty": 2,
+    "station": "mesa_quimica",
+    "level": 1,
+    "time": 30,
+    "cost": {
+      "sal": 2,
+      "acido": 1
+    },
+    "unlock": 21,
+    "cat": "Medicamentos"
   }
 ]

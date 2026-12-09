@@ -30,6 +30,8 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 |---|---|---|
 | Carbón | Troncos 3 | 1 |
 | Carne asada | Carne cruda 1 | 1 |
+| Pescado asado | Pescado 1 | 1 |
+| Lubina asada | Lubina 1 | 1 |
 
 ## Horno de fundición
 | Resultado | Ingredientes | Nivel |
@@ -64,6 +66,7 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Armario de metal (estación nv 2) | Lingote de hierro 15, Placas de metal 8, Tornillos 10 | 18 |
 | Armario reforzado (estación nv 2) | Tablón 20, Lingote de hierro 12, Cuero curtido 6 | 20 |
 | Varilla de hierro x2 (estación nv 2) | Lingote de hierro 1 | 18 |
+| Caña de pescar | Troncos 2, Cuerda 3, Clavos 1 | 5 |
 
 ## Banco de armas
 | Resultado | Ingredientes | Nivel |
@@ -113,6 +116,8 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Mochila de excursión (estación nv 2) | Mochila de lona 1, Cuero curtido 3, Tela resistente 4, Cuerda 4 | 16 |
 | Mochila táctica (estación nv 3) | Mochila de excursión 1, Tela resistente 6, Cuero curtido 4, Acero forjado 2, Componentes 2 | 25 |
 | Traje de buzo (estación nv 2) | Tela resistente 4, Cuero curtido 4, Cuerda 2 | 12 |
+| Traje NBQ (estación nv 2) | Tela resistente 5, Cuero curtido 3, Plomo 3, Cuerda 2 | 22 |
+| Máscara de gas | Cuero curtido 2, Carbón 3, Tarro de cristal 1, Cuerda 1 | 21 |
 
 ## Mesa de cantería
 | Resultado | Ingredientes | Nivel |
@@ -189,6 +194,7 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Circuito básico | Componentes 2, Cable de cobre 2 | 23 |
 | Circuito avanzado | Circuito básico 2, Cable de cobre 3, Lingote de cobre 1 | 23 |
 | Batería | Lingote de cobre 1, Ácido 1, Componentes 1 | 23 |
+| Contador Geiger | Circuito básico 2, Batería 1, Placas de metal 1, Cable de cobre 3 | 22 |
 
 ## Mesa química · necesita el generador
 | Resultado | Ingredientes | Nivel |
@@ -198,6 +204,7 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Estimulante | Agua purificada 1, Bayas 3, Azufre 1 | 21 |
 | Cóctel molotov | Botella vacía 1, Combustible 1, Tela 1 | 21 |
 | Ácido | Azufre 2, Agua purificada 1 | 21 |
+| Pastillas de yodo x2 | Sal 2, Ácido 1 | 21 |
 
 ## Mercader
 | Resultado | Ingredientes | Nivel |
@@ -272,6 +279,38 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Estimulante | Ficha de Villamuralla 12 | 1 |
 | Conserva de carne x2 | Ficha de Villamuralla 4 | 1 |
 | Agua purificada x2 | Ficha de Villamuralla 2 | 1 |
+
+## Caravana de Ruperto
+| Resultado | Ingredientes | Nivel |
+|---|---|---|
+| Rifle de cerrojo | Moneda de La Atalaya 60 | 1 |
+| Rifle de cerrojo | Ficha de Villamuralla 70 | 1 |
+| Arco compuesto | Moneda de La Atalaya 45 | 1 |
+| Arco compuesto | Ficha de Villamuralla 50 | 1 |
+| Mochila táctica | Moneda de La Atalaya 30 | 1 |
+| Mochila táctica | Ficha de Villamuralla 35 | 1 |
+| Chaleco táctico | Moneda de La Atalaya 18 | 1 |
+| Chaleco táctico | Ficha de Villamuralla 16 | 1 |
+| Estimulante x2 | Moneda de La Atalaya 18 | 1 |
+| Estimulante x2 | Ficha de Villamuralla 20 | 1 |
+| Circuito avanzado x2 | Moneda de La Atalaya 16 | 1 |
+| Circuito avanzado x2 | Ficha de Villamuralla 18 | 1 |
+| Batería x2 | Moneda de La Atalaya 10 | 1 |
+| Batería x2 | Ficha de Villamuralla 12 | 1 |
+| Tarjeta verde | Moneda de La Atalaya 25 | 1 |
+| Tarjeta verde | Ficha de Villamuralla 25 | 1 |
+| Balas de rifle x8 | Moneda de La Atalaya 8 | 1 |
+| Balas de rifle x8 | Ficha de Villamuralla 9 | 1 |
+| Traje de buzo | Moneda de La Atalaya 35 | 1 |
+| Traje de buzo | Ficha de Villamuralla 40 | 1 |
+| Botiquín x2 | Moneda de La Atalaya 12 | 1 |
+| Botiquín x2 | Ficha de Villamuralla 14 | 1 |
+| Pólvora x10 | Moneda de La Atalaya 6 | 1 |
+| Pólvora x10 | Ficha de Villamuralla 7 | 1 |
+| Ficha de Villamuralla x3 | Moneda de La Atalaya 4 | 1 |
+| Moneda de La Atalaya x3 | Ficha de Villamuralla 4 | 1 |
+| Moneda de La Atalaya x2 | Piel 5 | 1 |
+| Ficha de Villamuralla x2 | Chatarra 15 | 1 |
 
 ## Mecánicas
 - **Fuego propio** (cocina de campo y destilería): pestaña *Fuego* para echar troncos (1 min), carbón (3 min) o

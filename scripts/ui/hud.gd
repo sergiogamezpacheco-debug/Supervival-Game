@@ -1657,6 +1657,13 @@ func _update_map_info() -> void:
 			txt += "\nBloqueado: necesitas nivel %d." % need_lv
 			can = false
 			walk = false
+		if DB.maps[_map_selected].get("needs_train", false):
+			if GS.rail_fixed():
+				txt += "\nEn tren desde la Estación: gasta combustible del depósito, no energía."
+			else:
+				txt += "\nBloqueado: la vía está cortada hasta que arregles el tren de la Estación."
+				can = false
+				walk = false
 		var key := str(DB.maps[_map_selected].get("key_item", ""))
 		if key != "":
 			var has_key := false

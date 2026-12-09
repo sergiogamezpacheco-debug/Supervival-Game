@@ -50,7 +50,7 @@ func interact_reach() -> float:
 
 func action_label() -> String:
 	if hatch:
-		return "Bajar a la bodega" if style == "barco" else "Bajar al búnker"
+		return "Bajar a la bodega" if style == "barco" else ("Bajar al reactor" if style == "reactor" else "Bajar al búnker")
 	return "Subir" if up else "Bajar"
 
 

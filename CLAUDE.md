@@ -198,3 +198,14 @@
   plantas `barco_bodega`/`barco_maquinas` con `Bunker.build` (`a` ahogado, `C` capitán, `M` motor, `"boxes"`, `"vault"`), escotilla
   `"hatch_style": "barco"`. Ojo: los materiales de `Builder.mat` se comparten (duplicar antes de cambiar color o alfa).
   Test `SOLO=test_puerto`; fotos `tools/puerto_shots.tscn`.
+- Estación de tren (`docs/zonas.md`): `"railyard"` en maps.json (`RailYard.build`: vías, toperas, andén, volcados, vagones),
+  `Locomotive` (`scripts/world/locomotive.gd`, nodo en la puerta de la cabina; `refresh()` según la fase), `GS.rail`
+  ({stage, fuel, at}, `rail_repair/rail_refuel/rail_fixed`), fases en maps.estacion > `"train"` > `"stages"`, piezas con
+  `"rail_stage"` (no salen si ya están puestas), `world.train_dialog/_train_repair/train_go` (usa `go_floor`), Npc LOOK
+  `maquinista`. `"needs_train"` en un mapa = cortado hasta arreglar el tren (`_travel_block`, mapa del HUD, caravana).
+  Test `SOLO=test_estacion`; fotos `tools/estacion_shots.tscn -- <dir>` (también la Central).
+- Central Nuclear: `"plant"` (`NuclearPlant.build`), `"radiation"` ({base, spots [x,z,r,dosis]}; `world.rad_at`,
+  `_update_radiation`, `rad_status`), `GS.rad`/`rad_rate`/`rad_tick`/`rad_protection` (`"rad"` en la ropa), `GS.has_geiger()`
+  (herramienta `"tool": "geiger"`), consumible `"rad_cure"`. Criaturas `"regen"`/`"regen_delay"` y `"rad_hit"`; mutantes en
+  `Infected.KINDS` (llagas con `_glow`). Sótano `central_reactor` (`m`/`A` en la cuadrícula, `"hatch_style": "reactor"`).
+  `world.here_id()` sube por la cadena de `"up"` de las plantas. Test `SOLO=test_central`.

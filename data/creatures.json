@@ -733,5 +733,66 @@
       ]
     },
     "ability": "El capitán no dejó su barco: enorme, lento y con un golpe terrible. Guarda la sala de máquinas."
+  },
+  "mutante": {
+    "name": "Mutante",
+    "behavior": "aggressive",
+    "health": 150,
+    "xp": 34,
+    "speed": 2.7,
+    "aggro_range": 11.0,
+    "attack_range": 1.4,
+    "attack_damage": 15,
+    "attack_interval": 1.2,
+    "respawn": 150,
+    "regen": 9,
+    "regen_delay": 3.0,
+    "rad_hit": 3,
+    "loot": {
+      "tela": [
+        0,
+        2
+      ],
+      "componentes": [
+        0,
+        1
+      ],
+      "acido": [
+        0,
+        1
+      ]
+    },
+    "ability": "Van en manada y la radiación los cura: si dejas de pegarle unos segundos, se regenera. Hay que tumbarlos de seguido y entre todos. Cada golpe suyo es una dosis de radiación."
+  },
+  "mutante_alfa": {
+    "name": "Mutante alfa",
+    "behavior": "aggressive",
+    "health": 800,
+    "xp": 320,
+    "speed": 2.2,
+    "aggro_range": 12.0,
+    "attack_range": 1.9,
+    "attack_damage": 32,
+    "attack_interval": 1.6,
+    "respawn": 86400,
+    "regen": 14,
+    "regen_delay": 4.0,
+    "rad_hit": 8,
+    "knockback": 7.0,
+    "loot": {
+      "circuito_avanzado": [
+        1,
+        2
+      ],
+      "vendas_avanzadas": [
+        1,
+        2
+      ],
+      "pastillas_yodo": [
+        2,
+        4
+      ]
+    },
+    "ability": "El que manda en el reactor: enorme, se regenera y su golpe te lanza y te llena de radiación."
   }
 }

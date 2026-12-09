@@ -16,7 +16,8 @@ const IDS := ["hacha_hierro", "pico_hierro", "machete", "casco_obra", "chaqueta_
 	"botiquin_ines", "album_fotos", "caja_herramientas", "radio_vieja",
 	"cemento", "varilla_hierro", "caja_provisiones", "diario_explorador", "caja_medicamentos", "ficha_villamuralla", "planos_chatarreros",
 	"tarjeta_verde", "tarjeta_amarilla", "tarjeta_roja",
-	"cana_pescar", "pescado", "pescado_grande", "pescado_asado", "lubina_asada", "llave_maquinas"]
+	"cana_pescar", "pescado", "pescado_grande", "pescado_asado", "lubina_asada", "llave_maquinas",
+	"bomba_inyeccion", "motor_arranque", "valvula_freno", "contador_geiger", "traje_nbq", "mascara_gas", "pastillas_yodo"]
 
 var vp: SubViewport
 var cam: Camera3D
@@ -1006,3 +1007,122 @@ func _trozo_mapa_2() -> float:
 
 func _trozo_mapa_3() -> float:
 	return _trozo_mapa()
+
+
+# ------------------------------------------------------------------ Estación de tren y Central Nuclear
+
+func _bomba_inyeccion() -> float:
+	# bomba de inyección: cuerpo de aluminio con seis racores de latón y el tubo de gasóleo
+	var g := _group(Vector3.ZERO, Vector3(0, 25, 0))
+	var al := Color("aeb4b6")
+	_p(_box(Vector3(1.5, 0.5, 0.5)), al, Vector3(0, 0, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(1.6, 0.12, 0.62)), al.darkened(0.2), Vector3(0, -0.3, 0), Vector3.ZERO, Vector3.ONE, g)
+	for k in 6:
+		_p(_cyl(0.07, 0.08, 0.3, 8), Color("c9a24a"), Vector3(-0.6 + k * 0.24, 0.4, 0), Vector3.ZERO, Vector3.ONE, g)
+		_p(_cyl(0.09, 0.09, 0.06, 6), Color("a8842e"), Vector3(-0.6 + k * 0.24, 0.3, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.28, 0.28, 0.2, 12), al.darkened(0.1), Vector3(0.85, 0, 0), Vector3(0, 0, 90), Vector3.ONE, g)
+	_p(_cyl(0.12, 0.12, 0.25, 8), Color("3a3e40"), Vector3(1.0, 0, 0), Vector3(0, 0, 90), Vector3.ONE, g)
+	_p(_cyl(0.04, 0.04, 0.9, 6), Color("1f1f1f"), Vector3(-0.3, 0.1, 0.4), Vector3(0, 0, 90), Vector3.ONE, g)
+	return 2.2
+
+
+func _motor_arranque() -> float:
+	# motor de arranque: cilindro negro con su piñón y el relé encima
+	var g := _group(Vector3.ZERO, Vector3(0, 20, 0))
+	_p(_cyl(0.36, 0.36, 1.1, 14), Color("2e3134"), Vector3(0, 0, 0), Vector3(0, 0, 90), Vector3.ONE, g)
+	for x in [-0.5, 0.5]:
+		_p(_cyl(0.38, 0.38, 0.08, 14), Color("5a5f62"), Vector3(x, 0, 0), Vector3(0, 0, 90), Vector3.ONE, g)
+	_p(_cyl(0.18, 0.18, 0.3, 10), Color("b7bfc4"), Vector3(-0.75, 0, 0), Vector3(0, 0, 90), Vector3.ONE, g)
+	for k in 8:
+		_p(_box(Vector3(0.28, 0.06, 0.06)), Color("9aa2a6"), Vector3(-0.78, cos(k * PI / 4.0) * 0.2, sin(k * PI / 4.0) * 0.2), Vector3(k * 45.0, 0, 0), Vector3.ONE, g)
+	_p(_cyl(0.16, 0.16, 0.7, 10), Color("3a3e40"), Vector3(0.1, 0.42, 0), Vector3(0, 0, 90), Vector3.ONE, g)
+	_p(_cyl(0.05, 0.05, 0.12, 6), Color("c9a24a"), Vector3(0.45, 0.58, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.05, 0.05, 0.12, 6), Color("c43a2e"), Vector3(0.25, 0.58, 0), Vector3.ZERO, Vector3.ONE, g)
+	return 2.1
+
+
+func _valvula_freno() -> float:
+	# válvula de freno: cuerpo de fundición rojo con la palanca y dos bocas roscadas
+	var g := _group(Vector3.ZERO, Vector3(0, 30, 0))
+	var red := Color("b8322a")
+	_p(_box(Vector3(0.7, 0.7, 0.6)), red, Vector3(0, 0, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.3, 0.3, 0.2, 12), red.darkened(0.15), Vector3(0, 0.44, 0), Vector3.ZERO, Vector3.ONE, g)
+	for x in [-0.5, 0.5]:
+		_p(_cyl(0.13, 0.13, 0.35, 10), Color("c9a24a"), Vector3(x, -0.1, 0), Vector3(0, 0, 90), Vector3.ONE, g)
+		_p(_cyl(0.16, 0.16, 0.06, 6), Color("a8842e"), Vector3(x * 1.3, -0.1, 0), Vector3(0, 0, 90), Vector3.ONE, g)
+	_p(_cyl(0.05, 0.05, 0.25, 6), Color("3a3e40"), Vector3(0, 0.62, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.9, 0.08, 0.1)), Color("3a3e40"), Vector3(0.35, 0.75, 0), Vector3(0, 0, 12), Vector3.ONE, g)
+	_p(_cyl(0.08, 0.08, 0.16, 8), Color("1f1f1f"), Vector3(0.8, 0.84, 0), Vector3(0, 0, 90), Vector3.ONE, g)
+	return 2.0
+
+
+func _contador_geiger() -> float:
+	# contador Geiger: caja amarilla con la esfera de la aguja y la sonda unida por el cable
+	var g := _group(Vector3.ZERO, Vector3(0, 20, 0))
+	var y := Color("d9b21f")
+	_p(_box(Vector3(1.1, 0.6, 0.7)), y, Vector3(0, 0, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.6, 0.06, 0.5)), Color("e8e2c8"), Vector3(-0.15, 0.32, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.04, 0.07, 0.36)), Color("c43a2e"), Vector3(-0.15, 0.36, 0.0), Vector3(0, 35, 0), Vector3.ONE, g)
+	_p(_box(Vector3(0.62, 0.08, 0.08)), Color("2e3134"), Vector3(0.0, 0.6, 0), Vector3.ZERO, Vector3.ONE, g)
+	for x in [-0.28, 0.28]:
+		_p(_box(Vector3(0.06, 0.32, 0.06)), Color("2e3134"), Vector3(x, 0.44, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.07, 0.07, 0.12, 8), Color("2e3134"), Vector3(0.35, 0.33, 0.15), Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.11, 0.11, 0.9, 10), Color("6a6f72"), Vector3(0.2, -0.38, 0.75), Vector3(0, 70, 90), Vector3.ONE, g)
+	_p(_cyl(0.03, 0.03, 0.5, 6), Color("1f1f1f"), Vector3(0.55, -0.2, 0.45), Vector3(50, 0, 20), Vector3.ONE, g)
+	return 2.3
+
+
+func _traje_nbq() -> float:
+	# traje NBQ amarillo tendido: cuerpo, mangas y perneras, capucha, puños negros y franjas reflectantes
+	var rub := Color("d9b21f")
+	var g := _group(Vector3.ZERO, Vector3(-60, 20, 0))
+	_p(_box(Vector3(0.8, 1.0, 0.22)), rub, Vector3(0, 0.2, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.26, 0.3, 0.32, 10), rub.darkened(0.08), Vector3(0, 0.82, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.82, 0.07, 0.24)), Color("e6e6dc"), Vector3(0, 0.05, 0.01), Vector3.ZERO, Vector3.ONE, g)
+	for x in [-0.56, 0.56]:
+		var arm := Node3D.new()
+		arm.position = Vector3(x * 0.8, 0.62, 0)
+		arm.rotation_degrees = Vector3(0, 0, x * 60)
+		g.add_child(arm)
+		_p(_box(Vector3(0.24, 0.78, 0.2)), rub, Vector3(0, -0.32, 0), Vector3.ZERO, Vector3.ONE, arm)
+		_p(_box(Vector3(0.26, 0.12, 0.22)), Color("2a2c2e"), Vector3(0, -0.74, 0), Vector3.ZERO, Vector3.ONE, arm)
+	for x in [-0.21, 0.21]:
+		_p(_box(Vector3(0.3, 0.85, 0.22)), rub, Vector3(x, -0.68, 0), Vector3.ZERO, Vector3.ONE, g)
+		_p(_box(Vector3(0.32, 0.18, 0.24)), Color("2a2c2e"), Vector3(x, -1.12, 0), Vector3.ZERO, Vector3.ONE, g)
+		_p(_box(Vector3(0.31, 0.06, 0.23)), Color("e6e6dc"), Vector3(x, -0.6, 0.01), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.05, 0.85, 0.24)), Color("3a3e40"), Vector3(0, 0.25, 0.01), Vector3.ZERO, Vector3.ONE, g)
+	return 2.8
+
+
+func _mascara_gas() -> float:
+	# máscara de gas: careta de goma, dos visores redondos, el filtro delante y las correas
+	var g := _group(Vector3.ZERO, Vector3(0, 40, 0))
+	var rub := Color("3a3e40")
+	var face := SphereMesh.new()
+	face.radius = 0.6
+	face.height = 1.2
+	face.radial_segments = 12
+	face.rings = 6
+	_p(face, rub, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.15, 0.6), g)
+	for x in [-0.26, 0.26]:
+		_p(_cyl(0.2, 0.2, 0.12, 12), Color("6a6f72"), Vector3(x, 0.22, 0.34), Vector3(90, 0, 0), Vector3.ONE, g)
+		_p(_cyl(0.15, 0.15, 0.14, 12), Color("2a4a55"), Vector3(x, 0.22, 0.36), Vector3(90, 0, 0), Vector3.ONE, g)
+	_p(_cyl(0.24, 0.24, 0.4, 12), Color("5a6a5a"), Vector3(0, -0.32, 0.5), Vector3(70, 0, 0), Vector3.ONE, g)
+	_p(_cyl(0.25, 0.25, 0.06, 12), Color("3a4a3a"), Vector3(0, -0.39, 0.68), Vector3(70, 0, 0), Vector3.ONE, g)
+	for y in [0.45, -0.1]:
+		_p(_box(Vector3(1.3, 0.07, 0.05)), Color("2a2c2e"), Vector3(0, y, -0.12), Vector3.ZERO, Vector3.ONE, g)
+	return 2.0
+
+
+func _pastillas_yodo() -> float:
+	# blíster de pastillas de yodo con su caja blanca y la franja azul
+	var g := _group(Vector3.ZERO, Vector3(0, -25, 0))
+	_p(_box(Vector3(0.9, 0.5, 0.35)), Color("eceae2"), Vector3(-0.25, 0.05, -0.2), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.92, 0.14, 0.37)), Color("2f5a9a"), Vector3(-0.25, 0.12, -0.2), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.2, 0.2, 0.02)), Color("c43a2e"), Vector3(-0.5, 0.06, -0.01), Vector3.ZERO, Vector3.ONE, g)
+	var b := _group(Vector3(0.25, -0.25, 0.35), Vector3(15, 20, 0))
+	_p(_box(Vector3(0.9, 0.04, 0.6)), Color("c8ccd0"), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, b)
+	for i in 4:
+		for j in 2:
+			_p(_cyl(0.08, 0.09, 0.07, 10), Color("f2f0e6"), Vector3(-0.3 + i * 0.2, 0.04, -0.14 + j * 0.28), Vector3.ZERO, Vector3.ONE, b)
+	return 1.8

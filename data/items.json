@@ -1353,5 +1353,75 @@
     "color": "c9a24a",
     "desc": "Llave de latón con una chapa: «Sala de máquinas». Abre la puerta de abajo del barco del Puerto de la Caleta.",
     "weight": 0.05
+  },
+  "bomba_inyeccion": {
+    "name": "Bomba de inyección",
+    "type": "quest",
+    "stack": 1,
+    "color": "c9a24a",
+    "rail_stage": 0,
+    "weight": 3.0,
+    "desc": "Bomba de gasóleo de un motor diésel grande. La locomotora de la Estación no arranca sin ella."
+  },
+  "motor_arranque": {
+    "name": "Motor de arranque",
+    "type": "quest",
+    "stack": 1,
+    "color": "5a6a7a",
+    "rail_stage": 1,
+    "weight": 4.0,
+    "desc": "Motor eléctrico con su piñón. Hace girar el diésel de la locomotora hasta que prende."
+  },
+  "valvula_freno": {
+    "name": "Válvula de freno",
+    "type": "quest",
+    "stack": 1,
+    "color": "b8322a",
+    "rail_stage": 2,
+    "weight": 1.5,
+    "desc": "Válvula del freno de aire de un tren. Sin ella las ruedas siguen agarrotadas."
+  },
+  "contador_geiger": {
+    "name": "Contador Geiger",
+    "type": "tool",
+    "tool": "geiger",
+    "damage": 2,
+    "durability": 400,
+    "gather_mult": 1,
+    "stack": 1,
+    "weight": 0.6,
+    "desc": "Mide la radiación. Llevándolo en la mochila ves la dosis que recibes y lo oyes chasquear cerca de los charcos calientes."
+  },
+  "traje_nbq": {
+    "name": "Traje NBQ",
+    "type": "wear",
+    "stack": 1,
+    "slot": "torso",
+    "model": "traje_nbq",
+    "armor": 5,
+    "durability": 200,
+    "rad": 0.6,
+    "weight": 2.2,
+    "desc": "Traje de goma con capucha y forro de plomo. Frena el 60 % de la radiación."
+  },
+  "mascara_gas": {
+    "name": "Máscara de gas",
+    "type": "wear",
+    "stack": 1,
+    "slot": "cabeza",
+    "model": "mascara_gas",
+    "armor": 2,
+    "durability": 160,
+    "rad": 0.3,
+    "weight": 0.6,
+    "desc": "Careta con filtro de carbón. Frena el 30 % de la radiación; con el traje NBQ, casi toda."
+  },
+  "pastillas_yodo": {
+    "name": "Pastillas de yodo",
+    "type": "consumable",
+    "stack": 10,
+    "rad_cure": 40,
+    "weight": 0.05,
+    "desc": "Quitan 40 de radiación. Tómalas antes de que la dosis te empiece a quitar vida."
   }
 }

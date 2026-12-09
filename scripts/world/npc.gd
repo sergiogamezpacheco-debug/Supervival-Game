@@ -82,6 +82,10 @@ const LOOKS := {
 	"buhonero": {"look": {"sex": "m", "skin": 2, "hair": 2, "hair_color": 3, "mouth": 1},
 		"outfit": {"cabeza": "gorra", "torso": "chaqueta_piel", "piernas": "pantalon_tela", "pies": "botas"},
 		"tint": {"chaqueta_piel": "8a4a2a", "gorra": "3d5a6a", "pantalon_tela": "4a4038"}},
+	# Teodoro, el maquinista de la Estación: mono azul de faena, gorra de ferroviario y pelo canoso
+	"maquinista": {"look": {"sex": "m", "skin": 1, "hair": 1, "hair_color": 4, "mouth": 1},
+		"outfit": {"cabeza": "gorra", "torso": "chaqueta_piel", "piernas": "pantalon_cargo", "pies": "botas", "manos": "guantes"},
+		"tint": {"chaqueta_piel": "2f4a6a", "gorra": "1f2f45", "pantalon_cargo": "2f4a6a", "guantes": "6a5a3a"}},
 	# vigía del puesto de tu refugio
 	"vigia": {"look": {"sex": "m", "skin": 1, "hair": 1, "hair_color": 1, "mouth": 2},
 		"outfit": {"cabeza": "gorra", "torso": "chaqueta_piel", "piernas": "pantalon_cargo", "pies": "botas", "manos": "guantes"},

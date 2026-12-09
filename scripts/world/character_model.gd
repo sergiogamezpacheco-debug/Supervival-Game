@@ -30,6 +30,7 @@ const CLOTH := {
 	"guantes": Color("3d3732"), "mochila": Color("6b6243"),
 	"mochila_excursion": Color("3f5f73"), "mochila_tactica": Color("4b4d3f"),
 	"traje_buzo": Color("27313a"),
+	"traje_nbq": Color("d9b21f"), "mascara_gas": Color("3a3e40"),
 }
 
 var look := {"sex": "m", "skin": 1, "hair": 1, "hair_color": 1, "eyes": 0, "eye_color": 0, "nose": 0, "mouth": 1}
@@ -952,7 +953,7 @@ func _build_outfit(d: Dictionary) -> void:
 				sl.append([-sleeve_len, float(end_r[1]), float(end_r[2])])
 				_p(arm, loft(sl, 8, false), c)
 				_p(arm, loft([[-sleeve_len + 0.018, float(end_r[1]) * 1.08, float(end_r[2]) * 1.08], [-sleeve_len, float(end_r[1]) * 1.08, float(end_r[2]) * 1.08]], 8, false), c.darkened(0.15))
-			if t == "chaqueta_piel" or t == "traje_buzo":
+			if t == "chaqueta_piel" or t == "traje_buzo" or t == "traje_nbq":
 				var elbow: Node3D = j["elbow_" + tag]
 				_p(elbow, loft(grow(_fore_arm(d).slice(0, 3), 1.2), 8, false), c)
 				_p(elbow, loft([[-float(d["fore"]) * 0.6, 0.041 * ar, 0.038 * ar], [-float(d["fore"]) * 0.7, 0.04 * ar, 0.037 * ar]], 8, false), c.darkened(0.2))
@@ -969,6 +970,13 @@ func _build_outfit(d: Dictionary) -> void:
 			_p(spine, box(Vector3(0.012, 0.4 * s, 0.01)), Color("d9a925"), Vector3(0, 0.22 * s, -0.128 * ch))
 			for side in [-1, 1]:
 				_p(spine, box(Vector3(0.025, 0.3 * s, 0.012)), Color("3f6a8a"), Vector3(side * 0.11, 0.25 * s, -0.12 * ch))
+		elif t == "traje_nbq":   # traje de goma amarillo: cuello alto, cremallera, franjas reflectantes y puños negros
+			_p(spine, loft([[0.0, 0.085, 0.072], [0.07, 0.08, 0.07]], 9, false), c.darkened(0.08), Vector3(0, 0.44 * s, 0.005))
+			_p(spine, box(Vector3(0.014, 0.42 * s, 0.01)), Color("3a3e40"), Vector3(0, 0.22 * s, -0.128 * ch))
+			for y in [0.12, 0.3]:
+				_p(spine, box(Vector3(0.28, 0.02, 0.012)), Color("e6e6dc"), Vector3(0, y * s, -0.124 * ch))
+			for side in [-1, 1]:
+				_p(j["elbow_" + ("l" if side < 0 else "r")], loft([[-float(d["fore"]) * 0.55, 0.043 * ar, 0.04 * ar], [-float(d["fore"]) * 0.68, 0.043 * ar, 0.04 * ar]], 8, false), Color("2a2c2e"))
 		elif t == "chaleco":
 			_p(spine, box(Vector3(0.27, 0.3 * s, 0.035)), c, Vector3(0, 0.25 * s, -0.125 * ch))
 			_p(spine, box(Vector3(0.27, 0.32 * s, 0.035)), c, Vector3(0, 0.26 * s, 0.11 * ch))
@@ -1009,7 +1017,20 @@ func _build_outfit(d: Dictionary) -> void:
 	if cab != "":
 		var c4: Color = _cloth(cab)
 		var hr := grow(slice(_head_rings(), 0.2, 0.045), 1.12, 1.1)
-		if cab == "gorra":
+		if cab == "mascara_gas":   # careta de goma con dos visores redondos, el filtro delante y las correas
+			var gl := Color("2a3a40")
+			var mask := SphereMesh.new()
+			mask.radius = 0.08
+			mask.height = 0.16
+			mask.radial_segments = 10
+			mask.rings = 6
+			_p(j["head"], mask, c4, Vector3(0, 0.01, -0.062), Vector3.ZERO, Vector3(1.0, 1.1, 0.7))
+			for side in [-1, 1]:
+				_p(j["head"], loft([[0.0, 0.024, 0.024], [0.012, 0.024, 0.024]], 8), Color("6a6f72"), Vector3(side * 0.033, 0.035, -0.112), Vector3(PI / 2.0, 0, 0))
+				_p(j["head"], loft([[0.0, 0.019, 0.019], [0.014, 0.019, 0.019]], 8), gl, Vector3(side * 0.033, 0.035, -0.114), Vector3(PI / 2.0, 0, 0))
+			_p(j["head"], loft([[0.0, 0.03, 0.03], [0.05, 0.03, 0.03]], 8), Color("5a6a5a"), Vector3(0, -0.035, -0.115), Vector3(PI / 2.0 + 0.4, 0, 0))
+			_p(j["head"], loft([[0.0, 0.106, 0.112], [0.014, 0.106, 0.112]], 12, false), c4.darkened(0.2), Vector3(0, 0.045, 0.0))
+		elif cab == "gorra":
 			_p(j["head"], loft(hr, 12), c4, Vector3(0, 0.012, 0))
 			_p(j["head"], loft([[0.0, 0.07, 0.06, 0.0, -0.03], [0.006, 0.07, 0.06, 0.0, -0.03]], 8, true, 0.5, PI), c4.darkened(0.15), Vector3(0, 0.055, -0.06))
 		else:

@@ -51,6 +51,8 @@ var train_ready: Dictionary = {} # ejercicio -> hora (unix) en que se puede volv
 var testing := false           # los tests no muestran la pantalla de creación
 var dog: Dictionary = {}         # tu perro: {"name", "coat", "health", "stay", "down", "dug": {zona: unix}} (vacío si no tienes)
 var raid: Dictionary = {}        # asaltos al refugio: {"next": unix del próximo, "count": cuántos, "won": rechazados}
+var rail: Dictionary = {}        # tren de la Estación: {"stage": fases reparadas, "fuel": combustible en el depósito, "at": zona donde está}
+var rad := 0.0                   # radiación acumulada (0-100): la Central Nuclear
 var test_events := false
 var dev_dog_next := false        # Ajustes > DESARROLLO: perro herido en el próximo camino
 var dev_caravan_next := false    # Ajustes > DESARROLLO: la caravana en el próximo camino
@@ -502,6 +504,8 @@ func new_game() -> void:
 	horse = {}
 	events = {}
 	raid = {}
+	rail = {}
+	rad = 0.0
 	dog = {}
 	reset_stats()
 	inventory_changed.emit()
@@ -513,6 +517,7 @@ func reset_stats() -> void:
 	water = float(DB.bal("max_water", 100))
 	dead = false
 	poison = 0.0
+	rad = 0.0
 	stamina = max_stamina()
 	_food_timer = 0.0
 	_water_timer = 0.0
@@ -551,6 +556,9 @@ func tick(delta: float) -> void:
 		if dead:
 			return
 	horse_tick(delta)
+	rad_tick(delta)
+	if dead:
+		return
 	if food <= 0.0 or water <= 0.0:
 		damage(float(DB.bal("starving_damage_per_second", 1.0)) * delta)
 	elif changed:
@@ -887,6 +895,9 @@ func use_slot(i: int) -> void:
 			if bool(data.get("cure_poison", false)) and poison > 0.0:
 				poison = 0.0
 				message.emit("Veneno curado")
+			if data.has("rad_cure"):
+				rad = maxf(rad - float(data["rad_cure"]), 0.0)
+				message.emit("Radiación: %d" % int(rad))
 			if data.has("stamina"):
 				stamina = minf(max_stamina(), stamina + float(data["stamina"]) * max_stamina() / 100.0)
 			s["qty"] = int(s["qty"]) - 1
@@ -1459,6 +1470,8 @@ func to_dict() -> Dictionary:
 		"horse": horse,
 		"events": events,
 		"raid": raid,
+		"rail": rail,
+		"rad": rad,
 		"dog": dog,
 	}
 
@@ -1530,6 +1543,8 @@ func from_dict(d: Dictionary) -> void:
 	missions = d.get("missions", {}) if d.get("missions") is Dictionary else {}
 	cleared = d.get("cleared", {}) if d.get("cleared") is Dictionary else {}
 	raid = d.get("raid", {}) if d.get("raid") is Dictionary else {}
+	rail = d.get("rail", {}) if d.get("rail") is Dictionary else {}
+	rad = float(d.get("rad", 0.0))
 	dog = d.get("dog", {}) if d.get("dog") is Dictionary else {}
 	horse = d.get("horse", {}) if d.get("horse") is Dictionary else {}
 	events = d.get("events", {}) if d.get("events") is Dictionary else {}
@@ -1606,6 +1621,8 @@ func caravan_routes() -> Array:
 	for id in DB.routes:
 		var r: Dictionary = DB.routes[id]
 		if DB.maps.has(str(r.get("from", ""))) and DB.maps.has(str(r.get("to", ""))) and int(r.get("part", 1)) <= maxi(map_pieces, 1):
+			if DB.maps[str(r["from"])].get("needs_train", false) or DB.maps[str(r["to"])].get("needs_train", false):
+				continue   # la vía de la Central: no se puede ir hasta arreglar el tren
 			out.append(str(id))
 	out.sort()
 	return out
@@ -1645,6 +1662,95 @@ func caravan_offers(day := -1) -> Array:
 # ------------------------------------------------------------------ perro
 
 const DOG_NAMES := ["Canelo", "Nala", "Trueno", "Chispa", "Bruno", "Luna", "Tizón", "Rayo"]
+
+
+# ------------------------------------------------------------ radiación (Central Nuclear)
+var rad_rate := 0.0   # dosis por segundo donde estás ahora (la pone world cada fotograma; 0 fuera de la Central)
+
+
+## Lo que te protege la ropa (traje NBQ, máscara de gas): 0 = nada, 0,9 como mucho.
+func rad_protection() -> float:
+	return clampf(wear_bonus("rad"), 0.0, 0.9)
+
+
+## La dosis se acumula en `rad` (0-100) y baja sola lejos de la radiación. Pasado `rad_harm` te va quitando vida.
+func rad_tick(delta: float) -> void:
+	if rad_rate > 0.0:
+		rad = minf(rad + rad_rate * (1.0 - rad_protection()) * delta, 100.0)
+	elif rad > 0.0:
+		rad = maxf(rad - float(DB.bal("rad_decay", 0.04)) * delta, 0.0)
+	var harm := float(DB.bal("rad_harm", 40.0))
+	if rad > harm:
+		damage((rad - harm) / (100.0 - harm) * float(DB.bal("rad_damage", 1.2)) * delta)
+
+
+## Llevas un contador Geiger en la mochila: ves la dosis y suenan los chasquidos.
+func has_geiger() -> bool:
+	return best_tool("geiger") >= 0
+
+
+# ------------------------------------------------------------ tren de la Estación
+## Configuración (maps.json > estacion > "train"): fases de reparación, depósito y lo que gasta cada viaje.
+func rail_cfg() -> Dictionary:
+	return DB.maps.get("estacion", {}).get("train", {})
+
+
+func rail_stages() -> Array:
+	return rail_cfg().get("stages", [])
+
+
+func rail_stage() -> int:
+	return int(rail.get("stage", 0))
+
+
+func rail_fixed() -> bool:
+	return rail_stage() >= rail_stages().size()
+
+
+func rail_fuel() -> int:
+	return int(rail.get("fuel", 0))
+
+
+## Zona donde está ahora el tren (se queda donde lo dejaste).
+func rail_at() -> String:
+	return str(rail.get("at", "estacion"))
+
+
+## Repara la fase que toca con lo que llevas. Devuelve "" o por qué no se puede.
+func rail_repair() -> String:
+	if rail_fixed():
+		return "El tren ya está arreglado"
+	var st: Dictionary = rail_stages()[rail_stage()]
+	var cost: Dictionary = st.get("cost", {})
+	if not build_has(cost):
+		return "Te falta: %s" % missing_text(cost)
+	build_pay(cost)
+	rail["stage"] = rail_stage() + 1
+	rail["fuel"] = rail_fuel() + int(st.get("fuel", 0))
+	add_xp(int(st.get("xp", 40)))
+	inventory_changed.emit()
+	return ""
+
+
+## Echa al depósito todo el combustible que lleves (hasta llenarlo). Devuelve cuánto ha entrado.
+func rail_refuel() -> int:
+	var room := int(rail_cfg().get("tank", 30)) - rail_fuel()
+	var n := mini(count("combustible"), room)
+	if n <= 0:
+		return 0
+	remove_item("combustible", n)
+	rail["fuel"] = rail_fuel() + n
+	return n
+
+
+## Lo que falta de un coste, para los avisos («2 bomba de inyección, 3 componentes»).
+func missing_text(cost: Dictionary) -> String:
+	var out: Array = []
+	for k in cost:
+		var falta := int(cost[k]) - count(str(k))
+		if falta > 0:
+			out.append("%d %s" % [falta, DB.item_name(str(k)).to_lower()])
+	return ", ".join(out)
 
 
 func has_dog() -> bool:

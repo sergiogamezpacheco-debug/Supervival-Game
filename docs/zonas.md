@@ -52,7 +52,10 @@ Pueblo abandonado que se vacía y se vuelve a llenar cada cierto tiempo.
 
 ---
 
-## 6. Central Nuclear de Sierra Albarda 📝 — origen de las mutaciones
+## 6. Central Nuclear de Sierra Albarda 🛠️ — origen de las mutaciones
+
+> Primera versión hecha (radiación, traje NBQ, Geiger, mutantes que se regeneran, sótano del reactor con el alfa):
+> ver «Central Nuclear (parte III)» al final. Lo de abajo es el diseño completo; queda lo que pide el modo online.
 
 La avería del reactor contaminó el Valle: la radiación es lo que hace mutar a infectados y animales.
 Es la zona final y **no se puede limpiar en solitario**.
@@ -179,3 +182,67 @@ Pueblo pesquero con cuatro casas registrables, playa, dos muelles de tablas, bar
     vida, golpe de 26) guardando el **cofre del capitán** (traje de buzo, revólver, rifle, munición, botiquines, monedas…).
   Las dos plantas usan el constructor del búnker (`Bunker.build`) con `"boxes"`, `"vault"` y colores propios.
 - Test `SOLO=test_puerto`; fotos `tools/puerto_shots.tscn -- <dir>`.
+
+
+## Estación de tren (parte III)
+
+Zona `estacion` (nivel 20, trozo III; por la Vía del Litoral desde el Puerto o con el viaje rápido). Playa de vías
+(`"railyard"` en maps.json, `scripts/world/rail_yard.gd`): tres vías con toperas, andén con farolas, bancos y carteles,
+depósito de agua, dos vagones cerrados en la vía tres, dos vagones de mercancías **volcados** con la carga desparramada,
+la **estación** (vestíbulo con bancos, consigna y taquilla de billetes), el **taller** de locomotoras y la **cabina del
+señalero** (pupitre de palancas). Infectados, corredoras, una gritona, un purulento junto a los volcados y un **hinchado**
+que duerme junto a la vieja locomotora de maniobras.
+
+### La locomotora averiada (`Locomotive`, `scripts/world/locomotive.gd`)
+Diésel roja con dos coches de viajeros, junto al andén. Al lado de la cabina se habla con **Teodoro, el maquinista**
+(`world.train_dialog`, ventana de `hud.open_speech`). Se arregla por fases (`"train"` > `"stages"` en maps.json;
+estado en `GS.rail` = {stage, fuel, at}, se guarda):
+
+| Fase | Hace falta | Dónde está la pieza |
+|---|---|---|
+| 1. Motor diésel | bomba de inyección, 6 componentes, 12 tornillos, 3 placas de metal | armario de repuestos del **taller** |
+| 2. Arranque y baterías | motor de arranque, 2 baterías, 6 cables de cobre | **locomotora de maniobras** (la guarda el hinchado) |
+| 3. Frenos | válvula de freno, 4 varillas de hierro, 2 componentes | **cajón** del mercancías volcado |
+| 4. Llenar el depósito | 10 de combustible | se destila en la destilería |
+
+- Las tres piezas son objetos de misión (`"rail_stage"`) en contenedores con bengala (`"fixed"`); una vez puesta (o si
+  ya la llevas) no vuelve a salir. Con «Construir y fabricar sin materiales» (DESARROLLO) las fases no piden nada.
+- La locomotora cambia con cada fase: capó abierto con el motor a la vista → capó cerrado → luz en la cabina → sin calzos
+  ni cartel rojo → **faros encendidos y humo** por el escape.
+- **Arreglada:** Teodoro echa al depósito el combustible que lleves (hasta 30) y te lleva a la **Central** (o de vuelta):
+  cada viaje gasta 3 del depósito y **nada de energía de viaje**. El tren se queda donde lo dejaste (`GS.rail["at"]`):
+  si te vas de la Central andando, tendrás que volver allí a por él.
+- Hasta arreglarlo, la **vía a la Central está cortada** (`"needs_train"` en maps.json): ni viaje rápido ni andando
+  (`world._travel_block`), y la caravana no va por esa vía.
+- Test `SOLO=test_estacion`; fotos `tools/estacion_shots.tscn -- <dir>`.
+
+
+## Central Nuclear (parte III)
+
+Zona `central` (nivel 22, trozo III; en tren desde la Estación, o andando/viaje rápido una vez arreglado el tren).
+`"plant"` en maps.json (`scripts/world/nuclear_plant.gd`): edificio del **reactor** con su cúpula y la esclusa, dos
+**torres de refrigeración**, la **sala de turbinas**, el parque de **transformadores** con su torre de alta tensión, una
+**valla** perimetral con huecos, bidones de residuos, el control militar con sacos terreros y un camión, la **sala de
+control** (consolas, taquilla del técnico, armario de protección) y el **laboratorio**. El tren llega a su propio andén.
+
+### Radiación
+- `"radiation"` en maps.json: `"base"` (dosis por segundo en toda la zona) y `"spots"` = charcos verdes que brillan
+  `[x, z, radio, dosis]` (más dosis en el centro). `world.rad_at(p)` pone `GS.rad_rate` cada fotograma.
+- `GS.rad` (0–100) se acumula y baja sola lejos de la radiación (`rad_decay`). Pasado `rad_harm` (40) **quita vida**,
+  más cuanto más alta. Se pone a 0 al morir.
+- **Traje NBQ** (torso, 60 %) y **máscara de gas** (cabeza, 30 %): `"rad"` en la ropa; juntos frenan el 90 %
+  (`GS.rad_protection()`). Mesa de costura (traje: nivel 2, tela resistente, cuero, plomo y cuerda; máscara: nivel 1).
+- **Pastillas de yodo** (mesa de química): quitan 40 de radiación.
+- **Contador Geiger** (banco de electrónica; herramienta que va en la mochila): la línea de estado enseña la dosis
+  exacta («Radiación 37  +0,07/s») y **chasquea** más deprisa cuanto más dosis (`SFX "geiger"`). Sin él solo sabes si
+  es baja, media o alta.
+
+### Mutantes
+- **Mutante** (manadas de 3–4): rápido, piel gris verdosa con llagas que brillan. **Se regenera** si pasas unos segundos
+  sin pegarle (`"regen"`, `"regen_delay"` en creatures.json: hay que tumbarlo de seguido) y **cada golpe suyo es una
+  dosis de radiación** (`"rad_hit"`, la frena el traje). De noche llegan más.
+- **Mutante alfa**: el jefe del **sótano del reactor** (`central_reactor`, nivel 24, por la esclusa: `"hatch_style":
+  "reactor"`). 800 de vida, se regenera, su golpe te lanza y te irradia. Guarda el **contenedor de plomo** (fusil de
+  asalto, rifle, munición, traje NBQ, circuitos avanzados, estimulantes…). Radiación de fondo 0,3/s y un charco junto a él.
+  La cuadrícula usa `m` (mutante) y `A` (alfa) en `Bunker.ENEMIES`; consolas y taquillas del técnico con `"boxes"`.
+- Test `SOLO=test_central`.

@@ -455,6 +455,12 @@ func _update_water(delta: float) -> void:
 
 func _spawn_prefabs() -> void:
 	_build_water()
+	_build_radiation()
+	if map.has("railyard"):   # Estación de tren y andén de la Central: vías, andén, vagones
+		_keepout.append_array(RailYard.build(self, map["railyard"]))
+	if map.has("plant"):   # Central Nuclear: reactor, torres de refrigeración, turbinas, valla
+		_keepout.append_array(NuclearPlant.build(self, map["plant"]))
+	_spawn_train()
 	if map.has("bunker"):   # planta del búnker: paredes, puertas con tarjeta, escaleras, cajas y quién la guarda
 		var bk: Dictionary = Bunker.build(self, map["bunker"], map_id)
 		for cb in bk["containers"]:
@@ -645,6 +651,7 @@ func _process(delta: float) -> void:
 			_update_houses()
 		if map.has("water"):
 			_update_water(delta)
+		_update_radiation(delta)
 		if route.is_empty():
 			_check_zone_edge(delta)
 		if _town_gate:
@@ -673,7 +680,8 @@ func _process(delta: float) -> void:
 		hud.set_action(label, player.action_info())
 		_update_aim_ring()
 		_update_fishing(delta)
-		hud.set_status("Envenenado" if GS.poison > 0.0 else (raid_status() if not _raid.is_empty() else fish_status()))
+		var rs := rad_status()
+		hud.set_status("Envenenado" if GS.poison > 0.0 else (rs if rs != "" else (raid_status() if not _raid.is_empty() else fish_status())))
 
 	if build_mode != "":
 		_update_build()
@@ -1438,8 +1446,13 @@ func has_key_item(id: String) -> bool:
 
 ## Zona de la que "estás" a efectos del mapa (en un camino, la de salida).
 func here_id() -> String:
-	if map.has("bunker"):
-		return "centinela"   # el búnker está debajo de la Base Centinela
+	if map.has("bunker"):   # plantas de abajo (búnker, barco, reactor): la zona de arriba
+		var up := str(map["bunker"].get("up", "centinela"))
+		for _k in 6:
+			if not DB.maps.get(up, {}).has("bunker"):
+				break
+			up = str(DB.maps[up]["bunker"].get("up", "centinela"))
+		return up
 	return map_id if route.is_empty() else (GS.route_from if GS.route_from != "" else str(route["from"]))
 
 
@@ -1457,6 +1470,8 @@ func _travel_block(id: String) -> String:
 		return "Necesitas nivel %d para ir allí" % DB.map_unlock(id)
 	if not has_key_item(id):
 		return "Para ir allí necesitas %s" % str(DB.maps[id].get("key_text", DB.maps[id].get("key_item", "")))
+	if bool(DB.maps[id].get("needs_train", false)) and not GS.rail_fixed():
+		return "La vía a %s está cortada: arregla antes el tren de la Estación" % str(DB.maps[id].get("name", id))
 	if enemies_near(10.0):
 		return "Hay enemigos cerca: aléjate antes de viajar"
 	return ""
@@ -1612,7 +1627,7 @@ func go_floor(id: String, at: Vector3) -> void:
 	dest["player"] = [at.x, at.z]
 	GS.current_map = id
 	GS.save_game(dest)
-	GS.trace("búnker: a %s" % id)
+	GS.trace("cambio de planta o tren: a %s" % id)
 	travelled.emit(id)
 	if get_tree().current_scene == self:
 		_change_zone()
@@ -1775,6 +1790,170 @@ func stop_fishing() -> void:
 		if _fish.has(k) and is_instance_valid(_fish[k]):
 			_fish[k].queue_free()
 	_fish = {}
+
+
+# ------------------------------------------------------------ tren de la Estación
+var _loco: Node3D = null
+
+
+## La locomotora sale en la zona donde la dejaste (la Estación al principio, averiada).
+func _spawn_train() -> void:
+	var tc: Dictionary = map.get("train", {})
+	if tc.is_empty() or GS.rail_at() != map_id:
+		return
+	var lp: Array = tc.get("loco", [0, 0])
+	var loco := Locomotive.new()
+	loco.position = Locomotive.node_pos(Vector3(float(lp[0]), 0, float(lp[1])))
+	add_child(loco)
+	loco.setup()
+	_loco = loco
+
+
+## Coste de una fase con lo que llevas: «bomba de inyección 0/1, componentes 3/6».
+func _cost_line(cost: Dictionary) -> String:
+	var out: Array = []
+	for k in cost:
+		out.append("%s %d/%d" % [DB.item_name(str(k)).to_lower(), mini(GS.count(str(k)), int(cost[k])), int(cost[k])])
+	return ", ".join(out)
+
+
+## Hablar con Teodoro, el maquinista: qué falta para arreglar el tren o, ya arreglado, el viaje.
+func train_dialog(loco: Node3D = null) -> void:
+	if loco == null:
+		loco = _loco
+	var stages := GS.rail_stages()
+	var text := ""
+	var buttons: Array = []
+	if not GS.rail_fixed():
+		var st: Dictionary = stages[GS.rail_stage()]
+		if not GS.rail.get("met", false):
+			GS.rail["met"] = true
+			text = "Soy Teodoro, conducía esta máquina antes de todo esto. Si la ponemos en marcha, la vía llega hasta la Central Nuclear. "
+		text += "%s\n\nFase %d de %d · %s. Me hace falta: %s." % [str(st.get("say", "")), GS.rail_stage() + 1, stages.size(),
+			str(st.get("name", "")), _cost_line(st.get("cost", {}))]
+		buttons = [["Luego vuelvo", null], ["Entregar", func(): _train_repair(loco)]]
+	else:
+		var dest := str(map.get("train", {}).get("dest", ""))
+		var n := GS.rail_refuel()   # lo que traigas de combustible va al depósito
+		if n > 0:
+			SFX.play("beber")
+			text = "Echo al depósito los %d bidones que traes. " % n
+		var trip := int(GS.rail_cfg().get("trip", 3))
+		text += "Depósito: %d de %d de combustible; cada viaje gasta %d. " % [GS.rail_fuel(), int(GS.rail_cfg().get("tank", 30)), trip]
+		text += "¿Nos vamos a %s?" % str(DB.maps.get(dest, {}).get("name", dest)) if GS.rail_fuel() >= trip else \
+			"Así no llegamos: tráeme combustible (se destila en la destilería)."
+		buttons = [["Adiós", null]]
+		if GS.rail_fuel() >= trip and dest != "":
+			buttons.append(["Viajar", func(): train_go(dest)])
+	hud.open_speech("maquinista", "Teodoro", "La locomotora", text, buttons)
+
+
+func _train_repair(loco: Node3D) -> void:
+	var name_ := str(GS.rail_stages()[mini(GS.rail_stage(), GS.rail_stages().size() - 1)].get("name", ""))
+	var why := GS.rail_repair()
+	if why != "":
+		GS.message.emit(why)
+		SFX.play("error")
+		return
+	SFX.play("fabricar")
+	GS.message.emit("Tren: %s listo" % name_.to_lower() if not GS.rail_fixed() else "¡El tren está arreglado!")
+	GS.trace("tren: fase %d de %d" % [GS.rail_stage(), GS.rail_stages().size()])
+	if loco and is_instance_valid(loco):
+		loco.refresh()
+	save()
+	if GS.rail_fixed():
+		SFX.play("bocina")
+	call_deferred("train_dialog", loco)
+
+
+## Subirse al tren: gasta combustible del depósito (no energía de viaje) y apareces en el andén del otro lado.
+func train_go(dest: String) -> String:
+	var why := ""
+	var trip := int(GS.rail_cfg().get("trip", 3))
+	if not GS.rail_fixed():
+		why = "El tren aún no está arreglado"
+	elif GS.rail_fuel() < trip:
+		why = "Falta combustible en el depósito (%d de %d)" % [GS.rail_fuel(), trip]
+	elif not DB.maps.has(dest) or not DB.maps[dest].has("train"):
+		why = "El tren no va a ese sitio"
+	elif GS.level < DB.map_unlock(dest):
+		why = "Necesitas nivel %d para ir allí" % DB.map_unlock(dest)
+	elif DB.map_piece(dest) > GS.map_pieces:
+		why = "Te falta ese trozo del mapa"
+	if why != "":
+		GS.message.emit(why)
+		SFX.play("error")
+		return why
+	GS.rail["fuel"] = GS.rail_fuel() - trip
+	GS.rail["at"] = dest
+	SFX.play("bocina")
+	GS.message.emit("El tren arranca hacia %s" % str(DB.maps[dest].get("name", dest)))
+	var lp: Array = DB.maps[dest]["train"].get("loco", [0, 0])
+	go_floor(dest, Locomotive.platform_spot(Vector3(float(lp[0]), 0, float(lp[1]))))
+	return ""
+
+
+# ------------------------------------------------------------ radiación (Central Nuclear)
+var _geiger_t := 0.0
+var _rad_warned := false
+
+
+## Dosis por segundo en `p`: la de fondo de la zona y la de los charcos calientes (más en el centro).
+func rad_at(p: Vector3) -> float:
+	var rc: Dictionary = map.get("radiation", {})
+	if rc.is_empty():
+		return 0.0
+	var dose := float(rc.get("base", 0.0))
+	for s in rc.get("spots", []):
+		var d := Vector2(p.x - float(s[0]), p.z - float(s[1])).length()
+		if d < float(s[2]):
+			dose += float(s[3]) * (1.0 - d / float(s[2]) * 0.6)
+	return dose
+
+
+func _update_radiation(delta: float) -> void:
+	GS.rad_rate = rad_at(player.global_position)
+	if GS.rad_rate > 0.0 and GS.has_geiger():
+		# el contador chasquea más deprisa cuanto más dosis
+		_geiger_t -= delta
+		if _geiger_t <= 0.0:
+			SFX.play("geiger")
+			_geiger_t = randf_range(0.15, 1.0) / (0.4 + GS.rad_rate * (1.0 - GS.rad_protection()) * 6.0)
+	var harm := float(DB.bal("rad_harm", 40.0))
+	if GS.rad > harm and not _rad_warned:
+		_rad_warned = true
+		GS.message.emit("La radiación te está quitando vida: tómate unas pastillas de yodo y aléjate de los charcos")
+	elif GS.rad < harm - 10.0:
+		_rad_warned = false
+
+
+## Texto de la radiación para la línea de estado ("" si no hay). Con contador Geiger se ve la dosis exacta.
+func rad_status() -> String:
+	if GS.rad < 1.0 and GS.rad_rate <= 0.0:
+		return ""
+	if GS.has_geiger():
+		var t := "Radiación %d" % int(GS.rad)
+		if GS.rad_rate > 0.0:
+			t += "  +%s/s" % String.num(GS.rad_rate * (1.0 - GS.rad_protection()), 2).replace(".", ",")
+		return t
+	return "Radiación %s (sin contador Geiger)" % ("alta" if GS.rad > 60.0 else "media" if GS.rad > 30.0 else "baja")
+
+
+## Charcos radiactivos: discos verdes que brillan (los de "spots").
+func _build_radiation() -> void:
+	GS.rad_rate = 0.0
+	var rc: Dictionary = map.get("radiation", {})
+	if rc.is_empty() or map.has("bunker"):
+		return
+	var node := Node3D.new()
+	node.name = "Radiacion"
+	add_child(node)
+	for s in rc.get("spots", []):
+		var p := Vector3(float(s[0]), 0, float(s[1]))
+		var r := float(s[2])
+		node.add_child(Builder.part(_disc(r * 0.45, 0.03), Color("4fbf3a"), p + Vector3(0, 0.03, 0), 0.7))
+		node.add_child(Builder.part(_disc(r * 0.75, 0.02), Color("3f6a34"), p + Vector3(0, 0.02, 0)))
+		node.add_child(Builder.part(_disc(r, 0.015), Color("5a5c40"), p + Vector3(0, 0.012, 0)))
 
 
 func fish_status() -> String:

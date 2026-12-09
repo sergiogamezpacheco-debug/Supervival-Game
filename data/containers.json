@@ -2759,5 +2759,771 @@
         "weight": 2
       }
     ]
+  },
+  "caja_repuestos": {
+    "name": "Armario de repuestos",
+    "size": [
+      1.3,
+      1.9,
+      0.6
+    ],
+    "slots": 6,
+    "rolls": [
+      1,
+      3
+    ],
+    "fixed": [
+      {
+        "id": "bomba_inyeccion",
+        "qty": 1
+      }
+    ],
+    "loot": [
+      {
+        "id": "tornillos",
+        "qty": [
+          4,
+          10
+        ],
+        "weight": 4
+      },
+      {
+        "id": "componentes",
+        "qty": [
+          1,
+          3
+        ],
+        "weight": 3
+      },
+      {
+        "id": "placa_metal",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 2
+      },
+      {
+        "id": "cable_cobre",
+        "qty": [
+          1,
+          3
+        ],
+        "weight": 2
+      },
+      {
+        "id": "combustible",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 1
+      }
+    ]
+  },
+  "maniobras_desguazada": {
+    "name": "Locomotora de maniobras",
+    "size": [
+      2.4,
+      2.8,
+      7.2
+    ],
+    "slots": 6,
+    "rolls": [
+      1,
+      3
+    ],
+    "fixed": [
+      {
+        "id": "motor_arranque",
+        "qty": 1
+      }
+    ],
+    "loot": [
+      {
+        "id": "componentes",
+        "qty": [
+          1,
+          3
+        ],
+        "weight": 3
+      },
+      {
+        "id": "cable_cobre",
+        "qty": [
+          2,
+          4
+        ],
+        "weight": 3
+      },
+      {
+        "id": "bateria",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 1
+      },
+      {
+        "id": "chatarra",
+        "qty": [
+          2,
+          5
+        ],
+        "weight": 4
+      },
+      {
+        "id": "combustible",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 2
+      }
+    ]
+  },
+  "cajon_mercancias": {
+    "name": "Cajón de mercancías",
+    "size": [
+      1.7,
+      1.2,
+      1.2
+    ],
+    "slots": 6,
+    "rolls": [
+      2,
+      3
+    ],
+    "fixed": [
+      {
+        "id": "valvula_freno",
+        "qty": 1
+      }
+    ],
+    "loot": [
+      {
+        "id": "acero",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 2
+      },
+      {
+        "id": "placa_metal",
+        "qty": [
+          1,
+          3
+        ],
+        "weight": 3
+      },
+      {
+        "id": "varilla_hierro",
+        "qty": [
+          1,
+          3
+        ],
+        "weight": 3
+      },
+      {
+        "id": "tornillos",
+        "qty": [
+          3,
+          8
+        ],
+        "weight": 3
+      },
+      {
+        "id": "tela_resistente",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 2
+      }
+    ]
+  },
+  "consigna": {
+    "name": "Consigna de equipajes",
+    "size": [
+      1.8,
+      1.9,
+      0.5
+    ],
+    "slots": 6,
+    "rolls": [
+      1,
+      3
+    ],
+    "loot": [
+      {
+        "id": "tela",
+        "qty": [
+          1,
+          3
+        ],
+        "weight": 4
+      },
+      {
+        "id": "camiseta",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 2
+      },
+      {
+        "id": "chaqueta_piel",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 1
+      },
+      {
+        "id": "conserva_carne",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 2
+      },
+      {
+        "id": "agua_purificada",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 2
+      },
+      {
+        "id": "mochila_excursion",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 1
+      },
+      {
+        "id": "pastillas_yodo",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 1
+      },
+      {
+        "id": "venda",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 2
+      }
+    ]
+  },
+  "maletas": {
+    "name": "Maletas abandonadas",
+    "size": [
+      1.4,
+      0.6,
+      0.9
+    ],
+    "slots": 6,
+    "rolls": [
+      1,
+      3
+    ],
+    "loot": [
+      {
+        "id": "tela",
+        "qty": [
+          2,
+          4
+        ],
+        "weight": 4
+      },
+      {
+        "id": "camiseta",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 2
+      },
+      {
+        "id": "pantalon_tela",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 2
+      },
+      {
+        "id": "zapatillas",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 1
+      },
+      {
+        "id": "cuerda",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 2
+      },
+      {
+        "id": "conserva_bayas",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 2
+      },
+      {
+        "id": "venda",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 2
+      }
+    ]
+  },
+  "pupitre_senalero": {
+    "name": "Pupitre del señalero",
+    "size": [
+      1.7,
+      1.0,
+      0.7
+    ],
+    "slots": 6,
+    "rolls": [
+      1,
+      3
+    ],
+    "loot": [
+      {
+        "id": "circuito",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 2
+      },
+      {
+        "id": "cable_cobre",
+        "qty": [
+          2,
+          4
+        ],
+        "weight": 3
+      },
+      {
+        "id": "bateria",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 2
+      },
+      {
+        "id": "componentes",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 3
+      },
+      {
+        "id": "tornillos",
+        "qty": [
+          2,
+          6
+        ],
+        "weight": 2
+      }
+    ]
+  },
+  "taquilla_tecnico": {
+    "name": "Taquilla del técnico",
+    "size": [
+      0.6,
+      1.85,
+      0.5
+    ],
+    "slots": 6,
+    "rolls": [
+      1,
+      3
+    ],
+    "loot": [
+      {
+        "id": "mascara_gas",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 2
+      },
+      {
+        "id": "pastillas_yodo",
+        "qty": [
+          1,
+          3
+        ],
+        "weight": 4
+      },
+      {
+        "id": "traje_nbq",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 1
+      },
+      {
+        "id": "botiquin",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 2
+      },
+      {
+        "id": "tela_resistente",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 2
+      },
+      {
+        "id": "contador_geiger",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 1
+      },
+      {
+        "id": "conserva_carne",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 2
+      }
+    ]
+  },
+  "armario_nbq": {
+    "name": "Armario de protección",
+    "size": [
+      1.4,
+      1.9,
+      0.5
+    ],
+    "slots": 6,
+    "rolls": [
+      2,
+      3
+    ],
+    "loot": [
+      {
+        "id": "traje_nbq",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 2
+      },
+      {
+        "id": "mascara_gas",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 3
+      },
+      {
+        "id": "pastillas_yodo",
+        "qty": [
+          2,
+          4
+        ],
+        "weight": 4
+      },
+      {
+        "id": "vendas_avanzadas",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 2
+      },
+      {
+        "id": "contador_geiger",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 1
+      }
+    ]
+  },
+  "consola_reactor": {
+    "name": "Consola de control",
+    "size": [
+      1.8,
+      1.1,
+      0.8
+    ],
+    "slots": 6,
+    "rolls": [
+      1,
+      3
+    ],
+    "loot": [
+      {
+        "id": "circuito_avanzado",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 2
+      },
+      {
+        "id": "circuito",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 3
+      },
+      {
+        "id": "bateria",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 2
+      },
+      {
+        "id": "cable_cobre",
+        "qty": [
+          2,
+          5
+        ],
+        "weight": 3
+      },
+      {
+        "id": "componentes",
+        "qty": [
+          2,
+          4
+        ],
+        "weight": 3
+      }
+    ]
+  },
+  "bidones_residuos": {
+    "name": "Bidones de residuos",
+    "size": [
+      1.5,
+      1.0,
+      1.0
+    ],
+    "slots": 4,
+    "rolls": [
+      1,
+      2
+    ],
+    "loot": [
+      {
+        "id": "acido",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 3
+      },
+      {
+        "id": "combustible",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 2
+      },
+      {
+        "id": "plomo",
+        "qty": [
+          2,
+          4
+        ],
+        "weight": 3
+      },
+      {
+        "id": "chatarra",
+        "qty": [
+          2,
+          4
+        ],
+        "weight": 3
+      }
+    ]
+  },
+  "tecnico_caido": {
+    "name": "Técnico caído",
+    "size": [
+      0.9,
+      0.4,
+      1.8
+    ],
+    "slots": 6,
+    "rolls": [
+      2,
+      3
+    ],
+    "loot": [
+      {
+        "id": "pastillas_yodo",
+        "qty": [
+          1,
+          3
+        ],
+        "weight": 4
+      },
+      {
+        "id": "mascara_gas",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 2
+      },
+      {
+        "id": "contador_geiger",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 1
+      },
+      {
+        "id": "vendas_avanzadas",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 2
+      },
+      {
+        "id": "circuito",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 2
+      }
+    ]
+  },
+  "contenedor_plomo": {
+    "name": "Contenedor de plomo",
+    "size": [
+      1.2,
+      1.2,
+      1.2
+    ],
+    "slots": 8,
+    "rolls": [
+      4,
+      6
+    ],
+    "loot": [
+      {
+        "id": "fusil_asalto",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 2
+      },
+      {
+        "id": "rifle_cerrojo",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 1
+      },
+      {
+        "id": "bala_fusil",
+        "qty": [
+          20,
+          40
+        ],
+        "weight": 4
+      },
+      {
+        "id": "bala_rifle",
+        "qty": [
+          8,
+          16
+        ],
+        "weight": 3
+      },
+      {
+        "id": "traje_nbq",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 2
+      },
+      {
+        "id": "circuito_avanzado",
+        "qty": [
+          2,
+          3
+        ],
+        "weight": 3
+      },
+      {
+        "id": "bateria",
+        "qty": [
+          2,
+          3
+        ],
+        "weight": 2
+      },
+      {
+        "id": "estimulante",
+        "qty": [
+          1,
+          3
+        ],
+        "weight": 2
+      },
+      {
+        "id": "vendas_avanzadas",
+        "qty": [
+          2,
+          4
+        ],
+        "weight": 3
+      },
+      {
+        "id": "mochila_tactica",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 1
+      }
+    ]
   }
 }

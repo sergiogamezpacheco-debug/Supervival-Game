@@ -69,7 +69,10 @@ Plan completo por fases (offline primero, online preparado): **[docs/hoja-de-rut
       ✅ búnker de tres plantas bajo la Base Centinela con tarjetas y caja fuerte ([docs/zonas.md](docs/zonas.md)),
       ✅ perro de compañía que ladra, muerde y rastrea alijos, ✅ caravana de un buhonero por los caminos con ofertas raras
       que cambian cada día ([docs/misiones.md](docs/misiones.md)), ✅ Puerto de la Caleta con pesca y el barco abandonado
-      (bodega con ahogados y sala de máquinas con el capitán) ([docs/zonas.md](docs/zonas.md)). Pendiente: Central Nuclear.
+      (bodega con ahogados y sala de máquinas con el capitán), ✅ Estación de tren con la locomotora averiada que se arregla
+      por fases y te lleva a la ✅ Central Nuclear: radiación, traje NBQ, máscara, contador Geiger, pastillas de yodo,
+      mutantes que se regeneran y el sótano del reactor con el mutante alfa ([docs/zonas.md](docs/zonas.md)).
+      Pendiente: Valdecruces.
 - [ ] **Fase 6 – Online (Firebase):** cuentas, nube, asaltos a otras bases, clanes, chat.
 - [ ] **Fase 7 – Monetización:** moneda premium, aceleradores, pase de temporada, AdMob, compras.
 - [ ] **Fase 8 – Publicación** en Google Play.

@@ -488,6 +488,35 @@ const LAYOUTS := {
 		"floor": [["6a6458", -4.0, -3.0, 4.0, 3.0]],
 		"furniture": [["cajas_almacen", -2.8, 2.4, 0], ["caja_militar", 2.9, 2.2, 0]],
 		"props": [["armero_fusiles", 0.0, 2.85, 0], ["armero_fusiles", -3.85, -0.6, 90]]},
+	# Estación de tren (14 x 7): vestíbulo con bancos y consigna; la taquilla de billetes al fondo a la derecha
+	"estacion": {"size": [14.0, 7.0], "door": [-0.9, 0.9],
+		"walls": [[3.6, -3.5, 3.6, 3.5, [-2.6, -1.4]]],
+		"floor": [["b5ab94", -7.0, -3.5, 3.6, 3.5], ["8a6a48", 3.6, -3.5, 7.0, 3.5]],
+		"furniture": [["consigna", -6.62, 1.4, -90], ["consigna", -6.62, -1.0, -90], ["maquina_bebidas", 2.6, 3.1, 0],
+			["caja_registradora", 5.3, 0.2, 180], ["aparador", 5.4, 3.12, 0]],
+		"props": [["banco", -3.6, -0.4, 0], ["banco", -3.6, 1.6, 180], ["banco", -0.2, -0.4, 0], ["banco", -0.2, 1.6, 180],
+			["mostrador", 3.95, 1.0, 90]]},
+	# taller de locomotoras (12 x 8): banco, bidones y el armario de repuestos del fondo
+	"taller_tren": {"size": [12.0, 8.0], "door": [-1.6, 1.6], "walls": [],
+		"floor": [["5f5c56", -6.0, -4.0, 6.0, 4.0]],
+		"furniture": [["banco_garaje", -3.4, 3.6, 0], ["bidon", -5.4, 3.5, 0], ["cajas_almacen", 1.0, 3.45, 0],
+			["caja_repuestos", 4.6, 3.65, 0], ["bidon", 5.5, -3.0, 0]],
+		"props": [["yunque", -2.0, 0.2, 0], ["mesa", 2.2, 0.4, 90]]},
+	# cabina del señalero (5 x 4): el pupitre con las palancas
+	"cabina": {"size": [5.0, 4.0], "door": [-0.6, 0.6], "walls": [],
+		"floor": [["7a5a3a", -2.5, -2.0, 2.5, 2.0]],
+		"furniture": [["pupitre_senalero", 0.0, 1.6, 0], ["botiquin_pared", 2.32, -0.6, 90]]},
+	# Central Nuclear: sala de control (12 x 8) y laboratorio (8 x 6)
+	"sala_control": {"size": [12.0, 8.0], "door": [-0.9, 0.9], "walls": [],
+		"floor": [["8a8d86", -6.0, -4.0, 6.0, 4.0]],
+		"furniture": [["consola_reactor", -2.6, 3.55, 0], ["consola_reactor", 1.6, 3.55, 0], ["taquilla_tecnico", -5.65, -1.4, -90],
+			["armario_nbq", 5.6, -0.8, 90], ["mesa_mando", 3.4, -0.6, 0]],
+		"props": [["mesa", -2.4, -0.6, 0]]},
+	"laboratorio": {"size": [8.0, 6.0], "door": [-0.6, 0.6], "walls": [],
+		"floor": [["d8d8d0", -4.0, -3.0, 4.0, 3.0]],
+		"furniture": [["armario_nbq", -2.4, 2.7, 0], ["botiquin_pared", 3.72, 1.0, 90], ["aparador", 1.6, 2.62, 0],
+			["taquilla_tecnico", -3.65, -0.8, -90]],
+		"props": [["mesa", 0.6, -0.2, 0]]},
 }
 ## Tamaño (ancho x fondo) de cada distribución.
 static func layout_size(lay: String) -> Vector2:

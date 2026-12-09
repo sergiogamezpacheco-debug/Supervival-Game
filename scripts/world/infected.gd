@@ -44,6 +44,12 @@ const KINDS := {
 		"outfit": {"cabeza": "gorra", "torso": "chaqueta_piel", "piernas": "pantalon_tela", "pies": "botas"},
 		"tint": {"gorra": Color("1f2a3a"), "chaqueta_piel": Color("24324a"), "pantalon_tela": Color("2a3038"), "botas": Color("1d1a16")},
 		"scale": Vector3(1.4, 1.3, 1.4), "top": 2.55},
+	# Mutante de la Central: flaco, calvo, piel verde amarillenta con llagas que brillan y pantalón hecho jirones
+	"mutante": {"look": {"sex": "m", "hair": 0, "hair_color": 0, "eyes": 3, "mouth": 3, "skin_color": Color("93a37e")}, "phys": {"fuerza": 0.3},
+		"outfit": {"piernas": "pantalon_tela"}, "tint": {"pantalon_tela": Color("4e4a3a")}, "scale": Vector3(1.0, 1.06, 1.0), "top": 2.0},
+	# Mutante alfa: enorme, encorvado, con placas de hueso en los hombros y el lomo lleno de llagas
+	"mutante_alfa": {"look": {"sex": "m", "hair": 0, "hair_color": 0, "eyes": 2, "mouth": 4, "skin_color": Color("7f8a6a")}, "phys": {"fuerza": 1.0},
+		"outfit": {"piernas": "pantalon_cargo"}, "tint": {"pantalon_cargo": Color("3a3a2e")}, "scale": Vector3(1.65, 1.5, 1.65), "top": 3.0},
 	# Coloso: gigante azulado sin camisa, hombreras de chapa y cicatrices
 	"coloso": {"look": {"sex": "m", "hair": 0, "hair_color": 1, "eyes": 2, "mouth": 4, "skin_color": Color("7e8fa8")}, "phys": {"fuerza": 1.0}, "outfit": {"piernas": "pantalon_cargo", "pies": "botas"},
 		"tint": {"pantalon_cargo": Color("9a8a5e"), "botas": Color("4a3a2c")}, "scale": Vector3(1.95, 1.62, 1.95), "top": 3.2},
@@ -66,6 +72,25 @@ static func build(kind: String) -> CharacterModel:
 	c.scale = k.get("scale", Vector3.ONE)
 	c.set_meta("kind", kind)
 	return c
+
+
+static var _glow_mat: StandardMaterial3D
+
+
+## Llaga radiactiva: un bulto verde que brilla (mutantes de la Central).
+static func _glow(parent: Node3D, pos: Vector3, r: float) -> void:
+	if _glow_mat == null:
+		_glow_mat = StandardMaterial3D.new()
+		_glow_mat.albedo_color = Color("8cff5a")
+		_glow_mat.emission_enabled = true
+		_glow_mat.emission = Color("6fe04a")
+		_glow_mat.emission_energy_multiplier = 1.4
+	var w := MeshInstance3D.new()
+	w.mesh = Nature.blob(31, 0.3, 6, 3, false)
+	w.material_override = _glow_mat
+	w.position = pos
+	w.scale = Vector3(r, r, r * 0.6)
+	parent.add_child(w)
 
 
 static func _blob(parent: Node3D, seed_: int, color: Color, pos: Vector3, scl: Vector3, rot := Vector3.ZERO) -> MeshInstance3D:
@@ -118,6 +143,24 @@ static func dress(c: CharacterModel) -> void:
 	var hd: Node3D = c.j["head"]
 	var zf := -0.158 if kind in ["acorazado", "coloso"] else -0.118   # frente del pecho
 	match kind:
+		"mutante", "mutante_alfa":
+			# llagas verdes que brillan por la espalda, el pecho, los brazos y la cabeza
+			var big := kind == "mutante_alfa"
+			var spots := [[sp, Vector3(0.06, 0.3, 0.12)], [sp, Vector3(-0.07, 0.15, 0.115)], [sp, Vector3(0.0, 0.42, 0.11)],
+				[sp, Vector3(0.08, 0.22, zf)], [sp, Vector3(-0.05, 0.36, zf)], [hd, Vector3(0.05, 0.06, -0.06)],
+				[c.j["arm_l"], Vector3(-0.03, -0.1, 0.03)], [c.j["arm_r"], Vector3(0.035, -0.16, -0.02)]]
+			var k := 0
+			for sp_ in spots:
+				_glow(sp_[0], sp_[1], (0.034 + 0.012 * (k % 3)) * (1.0 if not big else 0.8))
+				k += 1
+			_blob(hd, 77, Color("2a1a08"), Vector3(0.005, -0.08, -0.1), Vector3(0.03, 0.02, 0.012))
+			if big:
+				for side in [-1.0, 1.0]:
+					var arm: Node3D = c.j["arm_l" if side < 0.0 else "arm_r"]
+					_spike(arm, BONE, Vector3(side * 0.03, 0.04, 0.0), 0.12, 0.03, Vector3(0.2, 0, side * -1.2))
+					_spike(arm, BONE, Vector3(side * 0.05, -0.02, 0.03), 0.09, 0.024, Vector3(0.5, 0, side * -1.0))
+				for i in 4:
+					_spike(sp, BONE, Vector3(0.0, 0.12 + i * 0.09, 0.12), 0.08 + 0.02 * (i % 2), 0.024, Vector3(1.2, 0, 0))
 		"gritona":
 			# Boca abierta de par en par y sangre por la barbilla
 			_blob(hd, 6, Color("2a0806"), Vector3(0.0, -0.078, -0.106), Vector3(0.034, 0.05, 0.014))

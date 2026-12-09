@@ -90,3 +90,10 @@ save('ladrido', np.concatenate([_ladrido(0, 420), sil, _ladrido(1, 460)]), 0.75)
 x = t(0.9)
 f = 760 + 90 * np.sin(2 * np.pi * 3 * x) - 260 * x
 save('gemido', (np.sin(2 * np.pi * np.cumsum(f) / SR) * 0.8 + 0.15 * lp(noise(len(x)), 0.2)) * np.minimum(x / 0.08, 1) * np.exp(-np.maximum(x - 0.5, 0) * 6), 0.45)
+
+# Tren y Central Nuclear (añadidos al final para no cambiar los anteriores)
+x = t(1.6)
+horn = sum(np.sign(np.sin(2 * np.pi * f * x)) * 0.5 + np.sin(2 * np.pi * f * x) for f in (311, 370, 466))
+save('bocina', lp(horn, 0.25) * np.minimum(x / 0.06, 1) * np.minimum((1.6 - x) / 0.25, 1), 0.7)
+x = t(0.03)
+save('geiger', (hp(noise(len(x)), 0.6) + 0.6 * np.sin(2 * np.pi * 2400 * x)) * np.exp(-x * 260), 0.35)

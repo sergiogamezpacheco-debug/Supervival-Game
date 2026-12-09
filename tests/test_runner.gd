@@ -77,6 +77,10 @@ func _ready() -> void:
 	await test_caravana()
 	print("== Puerto de la Caleta: mar, pesca y barco")
 	await test_puerto()
+	print("== Estación de tren: locomotora averiada y viaje a la Central")
+	await test_estacion()
+	print("== Central Nuclear: radiación, mutantes y reactor")
+	await test_central()
 	print("== Vigilante de cuelgues y coche del Pedregal")
 	await test_vigilante()
 	print("== Armas: cuerpo a cuerpo, a distancia, munición y duración")
@@ -4794,7 +4798,7 @@ func test_caravana() -> void:
 	GS.map_pieces = 3
 	var rs: Array = GS.caravan_routes()
 	check(not rs.is_empty() and rs.all(func(id): return DB.maps.has(str(DB.routes[id]["from"])) and DB.maps.has(str(DB.routes[id]["to"]))), "la caravana solo va por caminos entre zonas a las que se puede ir (%d)" % rs.size())
-	check(not "r_via_puerto_estacion" in rs, "no va a la Estación (aún cerrada)")
+	check("r_via_puerto_estacion" in rs and not "r_via_estacion_central" in rs, "va a la Estación, pero no por la vía de la Central")
 	var with_c := 0
 	var offers_change := false
 	for day in range(20000, 20060):
@@ -4936,3 +4940,195 @@ func test_puerto() -> void:
 	check(w.map_id == "puerto" and w.water_depth(w.player.global_position) == 0 and w.player.global_position.distance_to(Vector3(-10.5, 0, 38)) < 4.0, "al subir sales a la cubierta, junto a la escotilla")
 	w.queue_free()
 	await _frames(3)
+
+
+func _container_with(id: String) -> Node3D:
+	for b in get_tree().get_nodes_in_group("container"):
+		if b.id == id:
+			return b
+	return null
+
+
+func _has_item_in(b: Node3D, item: String) -> bool:
+	return b != null and b.storage.any(func(it): return it != null and str(it["id"]) == item)
+
+
+## Estación: la locomotora averiada se arregla por fases con piezas de la propia estación y combustible;
+## hasta entonces la Central está cortada. Arreglada, el tren te lleva (gastando combustible) y se queda allí.
+func test_estacion() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	GS.map_pieces = 3
+	check(DB.maps.has("estacion") and DB.maps.has("central") and GS.rail_stages().size() == 4, "Estación y Central en el mapa; el tren se arregla en 4 fases")
+	for k in ["bomba_inyeccion", "motor_arranque", "valvula_freno", "contador_geiger", "traje_nbq", "mascara_gas", "pastillas_yodo"]:
+		check(DB.items.has(k) and DB.item(k).has("weight"), "objeto nuevo con peso: %s" % k)
+	var w := await _reload_zone(null, "estacion")
+	check(w._travel_block("central").contains("cortada"), "con el tren averiado la vía a la Central está cortada")
+	var locos := get_tree().get_nodes_in_group("locomotive")
+	check(locos.size() == 1, "la locomotora está en la Estación")
+	var loco: Node3D = locos[0]
+	check(loco.stage == 0 and loco.position.distance_to(Locomotive.node_pos(Vector3(8, 0, -6))) < 0.1, "averiada, junto al andén")
+	check(w.get_node_or_null("EstacionChoque") != null and w.get_node("EstacionChoque").get_child_count() > 10, "vagones, topes y farolas tienen choque")
+	check(_has_item_in(_container_with("caja_repuestos"), "bomba_inyeccion"), "la bomba de inyección está en el armario del taller")
+	check(_has_item_in(_container_with("maniobras_desguazada"), "motor_arranque"), "el motor de arranque, en la vieja locomotora de maniobras")
+	check(_has_item_in(_container_with("cajon_mercancias"), "valvula_freno"), "la válvula de freno, en el cajón del mercancías volcado")
+	check(_container_with("consigna") != null and _container_with("pupitre_senalero") != null, "consigna en la estación y pupitre en la cabina del señalero")
+	check(get_tree().get_nodes_in_group("creature").any(func(c): return c.kind == "acorazado"), "un hinchado guarda la locomotora de maniobras")
+	for c in get_tree().get_nodes_in_group("creature"):
+		c.set_physics_process(false)
+	w.player.global_position = Locomotive.platform_spot(Vector3(8, 0, -6))
+	w.player.reset_physics_interpolation()
+	await _frames(3)
+	check(w.find_target() == loco and loco.action_label() == "Hablar con el maquinista", "en el andén, junto a la cabina, se habla con el maquinista")
+	for k in ["bomba_inyeccion", "componentes", "tornillos", "placa_metal"]:
+		GS.remove_item(k, GS.count(k))
+	loco.interact(w.player)
+	var txt: String = str(w.hud._dialog_box.find_child("Texto", true, false).text)
+	check(w.hud._dialog_panel.visible and "Teodoro" in txt and "bomba de inyección 0/1" in txt, "Teodoro te dice qué le falta al motor")
+	w.hud._dialog_box.find_child("Boton1", true, false).pressed.emit()
+	check(GS.rail_stage() == 0, "sin las piezas no se repara")
+	GS.add_item("bomba_inyeccion", 1)
+	GS.add_item("componentes", 8)
+	GS.add_item("tornillos", 12)
+	GS.add_item("placa_metal", 3)
+	loco.interact(w.player)
+	w.hud._dialog_box.find_child("Boton1", true, false).pressed.emit()
+	await _frames(3)
+	check(GS.rail_stage() == 1 and GS.count("bomba_inyeccion") == 0 and GS.count("componentes") == 2 and loco.stage == 1, "con las piezas, el motor queda arreglado")
+	check(w.hud._dialog_panel.visible and "motor de arranque" in str(w.hud._dialog_box.find_child("Texto", true, false).text), "y te cuenta lo siguiente que falta")
+	w = await _reload_zone(w, "estacion")
+	check(not _has_item_in(_container_with("caja_repuestos"), "bomba_inyeccion"), "la pieza ya puesta no vuelve a salir")
+	loco = get_tree().get_nodes_in_group("locomotive")[0]
+	GS.add_item("motor_arranque", 1)
+	GS.add_item("bateria", 2)
+	GS.add_item("cable_cobre", 6)
+	w._train_repair(loco)
+	GS.add_item("valvula_freno", 1)
+	GS.add_item("varilla_hierro", 4)
+	GS.add_item("componentes", 2)
+	w._train_repair(loco)
+	check(GS.rail_stage() == 3 and not GS.rail_fixed(), "arranque y frenos arreglados")
+	GS.remove_item("combustible", GS.count("combustible"))
+	GS.add_item("combustible", 10)
+	w._train_repair(loco)
+	await _frames(2)
+	check(GS.rail_fixed() and GS.rail_fuel() == 10 and loco.is_processing(), "con diez bidones el depósito se llena y echa humo")
+	check(w._travel_block("central") == "", "arreglado el tren, la Central se abre")
+	GS.add_item("combustible", 25)
+	w.hud.close_panels()
+	w.train_dialog(loco)
+	check(GS.rail_fuel() == 30 and GS.count("combustible") == 5, "Teodoro echa al depósito lo que traes (hasta 30)")
+	check(w.hud._dialog_box.find_child("Boton1", true, false).text == "Viajar", "y te ofrece viajar")
+	var lvl := GS.level
+	GS.level = 5
+	check(w.train_go("central") != "" and GS.rail_at() == "estacion", "sin nivel no te lleva")
+	GS.level = lvl
+	w.hud._dialog_box.find_child("Boton1", true, false).pressed.emit()
+	check(GS.rail_at() == "central" and GS.rail_fuel() == 27 and GS.current_map == "central", "el viaje gasta 3 de combustible y el tren se queda en la Central")
+	w.queue_free()
+	await _frames(3)
+	w = await _new_world()
+	check(w.map_id == "central" and get_tree().get_nodes_in_group("locomotive").size() == 1, "llegas a la Central con el tren")
+	var spot := Locomotive.platform_spot(Vector3(-22, 0, 30))
+	check(w.player.global_position.distance_to(spot) < 1.0, "bajas en el andén de la Central")
+	w = await _reload_zone(w, "estacion")
+	check(get_tree().get_nodes_in_group("locomotive").is_empty(), "sin el tren, el andén de la Estación está vacío")
+	w.queue_free()
+	await _frames(3)
+
+
+## Central Nuclear: la radiación se acumula (el traje NBQ y la máscara la frenan), quita vida pasado un límite y las
+## pastillas de yodo la bajan; el contador Geiger enseña la dosis; los mutantes se regeneran y sus golpes irradian.
+func test_central() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	GS.map_pieces = 3
+	GS.rail = {"stage": 4, "fuel": 10, "at": "estacion"}
+	var w := await _reload_zone(null, "central")
+	for c in get_tree().get_nodes_in_group("creature"):
+		c.global_position = Vector3(-60, 0, 60)
+		c.home = c.global_position
+		c.set_physics_process(false)
+	check(w.get_node_or_null("CentralChoque") != null and w.get_node("CentralChoque").get_child_count() > 10, "reactor, torres, turbinas y valla con choque")
+	check(get_tree().get_nodes_in_group("locomotive").is_empty(), "el tren se quedó en la Estación")
+	var base := float(DB.maps["central"]["radiation"]["base"])
+	check(is_equal_approx(w.rad_at(Vector3(-50, 0, 52)), base) and w.rad_at(Vector3(24, 0, -30)) > base + 0.5, "radiación de fondo y mucha más en los charcos")
+	check(w.get_node_or_null("Radiacion") != null, "los charcos radiactivos se ven")
+	GS.rad = 0.0
+	for k in GS.WEAR_SLOTS:
+		GS.worn[k] = null
+	w.player.global_position = Vector3(24, 0, -30)
+	w.player.reset_physics_interpolation()
+	w._update_radiation(0.0)
+	var r0 := GS.rad_rate
+	GS.rad_tick(10.0)
+	var naked := GS.rad
+	check(naked > 10.0, "en el charco la dosis sube deprisa")
+	GS.rad = 0.0
+	GS.worn["torso"] = GS.make_item("traje_nbq")
+	GS.worn["cabeza"] = GS.make_item("mascara_gas")
+	check(is_equal_approx(GS.rad_protection(), 0.9), "traje NBQ y máscara frenan el 90 %")
+	GS.rad_tick(10.0)
+	check(GS.rad < naked * 0.15, "con la protección casi no sube")
+	GS.rad = 80.0
+	GS.health = 100.0
+	GS.rad_rate = 0.0
+	GS.rad_tick(5.0)
+	check(GS.health < 100.0, "con mucha radiación se pierde vida")
+	GS.remove_item("pastillas_yodo", GS.count("pastillas_yodo"))
+	GS.add_item("pastillas_yodo", 1)
+	var before := GS.rad
+	for i in GS.slots.size():
+		if GS.slots[i] != null and GS.slots[i]["id"] == "pastillas_yodo":
+			GS.use_slot(i)
+			break
+	check(is_equal_approx(GS.rad, before - 40.0), "las pastillas de yodo quitan 40 de radiación")
+	GS.rad_rate = r0
+	while GS.best_tool("geiger") >= 0:
+		GS.slots[GS.best_tool("geiger")] = null
+	check(w.rad_status().contains("sin contador"), "sin contador Geiger no sabes cuánta dosis recibes")
+	GS.add_item("contador_geiger", 1)
+	check(w.rad_status().begins_with("Radiación ") and w.rad_status().contains("/s"), "con el contador ves la dosis")
+	SFX.played.clear()
+	w._geiger_t = 0.0
+	w._update_radiation(0.1)
+	check(SFX.played.has("geiger"), "y chasquea")
+	# mutantes
+	var muts := get_tree().get_nodes_in_group("creature").filter(func(c): return c.kind == "mutante")
+	check(muts.size() >= 8, "manadas de mutantes")
+	var m: Node3D = muts[0]
+	m.take_damage(100.0)
+	var hp0: float = m.hp
+	m._since_hit = 5.0
+	m.set_physics_process(true)
+	m._physics_process(1.0)
+	m.set_physics_process(false)
+	check(m.hp > hp0 + 5.0, "el mutante se regenera si dejas de pegarle")
+	GS.worn["torso"] = null
+	GS.worn["cabeza"] = null
+	GS.rad = 0.0
+	GS.invulnerable = 0.0
+	m._attack()
+	check(GS.rad >= 2.9, "su golpe es una dosis de radiación")
+	# recetas y reactor
+	check(DB.recipes.any(func(r): return r["id"] == "contador_geiger" and r["station"] == "banco_electronica"), "el contador Geiger se hace en el banco de electrónica")
+	check(DB.recipes.any(func(r): return r["id"] == "traje_nbq" and r["station"] == "mesa_costura"), "el traje NBQ, en la mesa de costura")
+	check(DB.recipes.any(func(r): return r["id"] == "pastillas_yodo" and r["station"] == "mesa_quimica"), "las pastillas de yodo, en la mesa de química")
+	var hatch: Node3D = null
+	for n in get_tree().get_nodes_in_group("bunker_stairs"):
+		if n.hatch:
+			hatch = n
+	check(hatch != null and hatch.dest == "central_reactor" and hatch.action_label() == "Bajar al reactor", "la esclusa baja al sótano del reactor")
+	var g: Array = DB.maps["central_reactor"]["bunker"]["grid"]
+	check(g.all(func(r): return str(r).length() == str(g[0]).length()) and _bunker_reach(g, "U", "X", false) and _bunker_reach(g, "U", "A", false), "reactor: se llega al alfa y al contenedor de plomo")
+	w = await _reload_zone(w, "central_reactor")
+	check(w.here_id() == "central", "el sótano está debajo de la Central")
+	check(get_tree().get_nodes_in_group("creature").any(func(c): return c.kind == "mutante_alfa"), "en el reactor espera el mutante alfa")
+	check(_container_with("contenedor_plomo") != null and _container_with("consola_reactor") != null, "consolas y el contenedor de plomo")
+	check(w.rad_at(Vector3.ZERO) >= 0.3, "dentro del reactor la radiación es mayor")
+	w = await _reload_zone(w, "puerto")
+	check(w.rad_at(w.player.global_position) == 0.0, "lejos de la Central no hay radiación")
+	w.queue_free()
+	await _frames(3)
+	GS.rad = 0.0
+	GS.rad_rate = 0.0
