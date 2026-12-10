@@ -65,14 +65,15 @@ Plan completo por fases (offline primero, online preparado): **[docs/hoja-de-rut
       ✅ asaltos de los Chatarreros a tu refugio de día y de noche: coche blindado que embiste, paredes con vida que se
       rompen y se reparan, valla de pinchos y puesto de vigía con ballesta ([docs/estructuras.md](docs/estructuras.md)).
       Pendiente: más enemigos y tablas de botín.
-- [~] **Fase 5 – Contenido grande:** elegido por el usuario: ✅ asaltos al refugio con torreta casera,
+- [x] **Fase 5 – Contenido grande:** elegido por el usuario: ✅ asaltos al refugio con torreta casera,
       ✅ búnker de tres plantas bajo la Base Centinela con tarjetas y caja fuerte ([docs/zonas.md](docs/zonas.md)),
       ✅ perro de compañía que ladra, muerde y rastrea alijos, ✅ caravana de un buhonero por los caminos con ofertas raras
       que cambian cada día ([docs/misiones.md](docs/misiones.md)), ✅ Puerto de la Caleta con pesca y el barco abandonado
       (bodega con ahogados y sala de máquinas con el capitán), ✅ Estación de tren con la locomotora averiada que se arregla
       por fases y te lleva a la ✅ Central Nuclear: radiación, traje NBQ, máscara, contador Geiger, pastillas de yodo,
-      mutantes que se regeneran y el sótano del reactor con el mutante alfa ([docs/zonas.md](docs/zonas.md)).
-      Pendiente: Valdecruces.
+      mutantes que se regeneran y el sótano del reactor con el mutante alfa, ✅ Valdecruces: pueblo abandonado con hordas
+      y gritonas que, limpio entero, queda vacío unas horas y luego se vuelve a llenar (y sus casas también), con perros
+      asilvestrados, ratas y apeadero del tren ([docs/zonas.md](docs/zonas.md)).
 - [ ] **Fase 6 – Online (Firebase):** cuentas, nube, asaltos a otras bases, clanes, chat.
 - [ ] **Fase 7 – Monetización:** moneda premium, aceleradores, pase de temporada, AdMob, compras.
 - [ ] **Fase 8 – Publicación** en Google Play.

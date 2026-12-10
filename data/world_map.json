@@ -100,14 +100,14 @@
     "desc": "Puerto pesquero con playa, muelles para pescar y un barco abandonado: en su bodega esperan los ahogados."
   },
   "valdecruces": {
-    "name": "Valdecruces (abandonado)",
+    "name": "Valdecruces",
     "pos": [
       0.36,
       0.735
     ],
     "piece": 3,
     "level": "roja",
-    "desc": "Pueblo abandonado junto a la vía."
+    "desc": "Pueblo abandonado junto a la vía, con farmacia, gasolinera, taller e iglesia. Lo toman hordas de infectados con gritonas; si lo limpias entero queda vacío unas horas, y luego se vuelve a llenar (y sus casas también)."
   },
   "estacion": {
     "name": "Estación de tren",

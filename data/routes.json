@@ -749,5 +749,62 @@
       ],
       "max": 2
     }
+  },
+  "r_via_valdecruces_estacion": {
+    "name": "Vía de Valdecruces",
+    "from": "valdecruces",
+    "to": "estacion",
+    "part": 3,
+    "length": 260,
+    "biome": "via",
+    "road": "via",
+    "borders": {
+      "left": "vallado",
+      "right": "terraplen"
+    },
+    "pois": [
+      {
+        "type": "vagon_volcado",
+        "at": 0.45,
+        "side": "right"
+      },
+      {
+        "type": "coches_abandonados",
+        "at": 0.75,
+        "side": "left"
+      }
+    ],
+    "resources": {
+      "chatarra": 8,
+      "arbusto": 6,
+      "hierba": 10,
+      "roca": 5,
+      "pino": 5
+    },
+    "creatures": [
+      {
+        "type": "infectado",
+        "groups": 3,
+        "size": [
+          2,
+          3
+        ]
+      },
+      {
+        "type": "perro_salvaje",
+        "groups": 1,
+        "size": [
+          2,
+          3
+        ]
+      }
+    ],
+    "variations": {
+      "obstacles": [
+        "vagoneta_suelta",
+        "arbol_caido"
+      ],
+      "max": 2
+    }
   }
 }

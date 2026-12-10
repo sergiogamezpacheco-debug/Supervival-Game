@@ -454,12 +454,15 @@ func _update_water(delta: float) -> void:
 
 
 func _spawn_prefabs() -> void:
+	_town_refill_check()   # antes de los muebles: si el pueblo se ha vuelto a llenar, sus casas también
 	_build_water()
 	_build_radiation()
 	if map.has("railyard"):   # Estación de tren y andén de la Central: vías, andén, vagones
 		_keepout.append_array(RailYard.build(self, map["railyard"]))
 	if map.has("plant"):   # Central Nuclear: reactor, torres de refrigeración, turbinas, valla
 		_keepout.append_array(NuclearPlant.build(self, map["plant"]))
+	if map.has("town"):   # Valdecruces: calles, plaza, barricadas, autobús, campanario
+		_keepout.append_array(GhostTown.build(self, map["town"]))
 	_spawn_train()
 	if map.has("bunker"):   # planta del búnker: paredes, puertas con tarjeta, escaleras, cajas y quién la guarda
 		var bk: Dictionary = Bunker.build(self, map["bunker"], map_id)
@@ -593,6 +596,8 @@ func _spawn_creatures() -> void:
 			for t in map.get("raider_town", {}).get("towers", []):
 				points.append([float(t[0]), float(t[1]), 5.1])
 		var ngroups := points.size() if not points.is_empty() else int(g.get("groups", 1))
+		if g.get("horde", false) and town_empty():
+			continue   # pueblo limpio: las hordas no vuelven hasta que se llene
 		for i in ngroups:
 			var center := _free_spot(3.0, float(g.get("min_dist", 20)), false)
 			if g.has("at"):   # un sitio fijo (el sargento guarda la puerta de los supervivientes)
@@ -609,6 +614,9 @@ func _spawn_creatures() -> void:
 				c.position = c.home
 				c.killed.connect(_on_creature_killed)
 				add_child(c)
+				if g.get("horde", false):
+					c.set_meta("horde", true)
+					c.add_to_group("horde")
 				if g.has("respawn"):
 					# vuelve con el reloj real (también con el juego cerrado): ver _on_creature_killed
 					var rkey := "%d_%d" % [gi, j] if points.is_empty() else "%d_t%d" % [gi, i]
@@ -681,6 +689,8 @@ func _process(delta: float) -> void:
 		_update_aim_ring()
 		_update_fishing(delta)
 		var rs := rad_status()
+		if rs == "":
+			rs = town_status()
 		hud.set_status("Envenenado" if GS.poison > 0.0 else (rs if rs != "" else (raid_status() if not _raid.is_empty() else fish_status())))
 
 	if build_mode != "":
@@ -1154,6 +1164,8 @@ func _update_night() -> void:
 
 
 func spawn_night() -> void:
+	if town_empty():
+		return   # el pueblo limpio sigue vacío también de noche
 	var cfg: Dictionary = map.get("night", {})
 	var kinds: Array = cfg.get("types", [cfg.get("type", "infectado")])
 	var count := int(cfg.get("count", DB.bal("night_extra", 3)))
@@ -1690,8 +1702,10 @@ func _on_creature_killed(c: Node3D) -> void:
 		_respawns.append({"c": c, "t": secs})
 	else:
 		_respawns.append({"c": c, "t": float(c.data.get("respawn", 45))})
-	if c.has_meta("event"):   # los del encuentro o del rescate no vuelven
+	if c.has_meta("event") or c.has_meta("horde"):   # los del encuentro, del rescate y de las hordas no vuelven
 		_respawns = _respawns.filter(func(e): return e["c"] != c)
+	if c.has_meta("horde"):
+		_check_town_cleared()
 		c.queue_free()
 	if c.behavior() != "passive":
 		GS.mission_kill(map_id, c.kind)   # misiones de limpiar esta zona o este camino (o de cazar)
@@ -1833,19 +1847,30 @@ func train_dialog(loco: Node3D = null) -> void:
 			str(st.get("name", "")), _cost_line(st.get("cost", {}))]
 		buttons = [["Luego vuelvo", null], ["Entregar", func(): _train_repair(loco)]]
 	else:
-		var dest := str(map.get("train", {}).get("dest", ""))
 		var n := GS.rail_refuel()   # lo que traigas de combustible va al depósito
 		if n > 0:
 			SFX.play("beber")
 			text = "Echo al depósito los %d bidones que traes. " % n
 		var trip := int(GS.rail_cfg().get("trip", 3))
 		text += "Depósito: %d de %d de combustible; cada viaje gasta %d. " % [GS.rail_fuel(), int(GS.rail_cfg().get("tank", 30)), trip]
-		text += "¿Nos vamos a %s?" % str(DB.maps.get(dest, {}).get("name", dest)) if GS.rail_fuel() >= trip else \
-			"Así no llegamos: tráeme combustible (se destila en la destilería)."
+		text += "¿Adónde vamos?" if GS.rail_fuel() >= trip else "Así no llegamos: tráeme combustible (se destila en la destilería)."
 		buttons = [["Adiós", null]]
-		if GS.rail_fuel() >= trip and dest != "":
-			buttons.append(["Viajar", func(): train_go(dest)])
+		if GS.rail_fuel() >= trip:
+			for d in map.get("train", {}).get("dests", []):
+				var dest := str(d)
+				if DB.maps.has(dest):
+					buttons.append([train_label(dest), func(): train_go(dest)])
 	hud.open_speech("maquinista", "Teodoro", "La locomotora", text, buttons)
+
+
+## Botón del destino: «A la Central», «A Valdecruces», «A la Estación».
+func train_label(dest: String) -> String:
+	match dest:
+		"central":
+			return "A la Central"
+		"estacion":
+			return "A la Estación"
+	return "A %s" % str(DB.maps.get(dest, {}).get("name", dest))
 
 
 func _train_repair(loco: Node3D) -> void:
@@ -1891,6 +1916,65 @@ func train_go(dest: String) -> String:
 	var lp: Array = DB.maps[dest]["train"].get("loco", [0, 0])
 	go_floor(dest, Locomotive.platform_spot(Vector3(float(lp[0]), 0, float(lp[1]))))
 	return ""
+
+
+# ------------------------------------------------------------ Valdecruces: se vacía y se vuelve a llenar
+## Clave en GS.cleared con la hora (unix) a la que el pueblo se vuelve a llenar.
+static func town_key(id: String) -> String:
+	return "vacio|%s" % id
+
+
+## El pueblo está limpio (las hordas no salen) hasta que pase su hora.
+func town_empty() -> bool:
+	return map.has("cycle") and float(GS.cleared.get(town_key(map_id), 0.0)) > GS.now()
+
+
+## Infectados de las hordas que quedan en pie.
+func horde_left() -> int:
+	return get_tree().get_nodes_in_group("horde").filter(func(c): return is_instance_valid(c) and c.hp > 0.0).size()
+
+
+## Al entrar: si ya pasó la hora, el pueblo se ha vuelto a llenar (hordas y casas con el botín nuevo).
+func _town_refill_check() -> void:
+	var key := town_key(map_id)
+	if not map.has("cycle") or not GS.cleared.has(key) or float(GS.cleared[key]) > GS.now():
+		return
+	GS.cleared.erase(key)
+	for k in GS.route_loot.keys():
+		if str(k).begins_with(map_id + "|") and not GS.route_loot[k].get("keep", false):
+			GS.route_loot.erase(k)
+	GS.trace("%s se vuelve a llenar" % map_id)
+	GS.message.emit("%s se ha vuelto a llenar de infectados… y de cosas que saquear" % str(map.get("name", map_id)))
+
+
+func _check_town_cleared() -> void:
+	if not map.has("cycle") or town_empty() or horde_left() > 0:
+		return
+	var cyc: Dictionary = map["cycle"]
+	var r: Array = cyc.get("refill", [14400, 28800])
+	var secs := rng.randf_range(float(r[0]), float(r[1]))
+	GS.cleared[town_key(map_id)] = GS.now() + secs
+	GS.add_xp(int(cyc.get("xp", 150)))
+	SFX.play("nivel")
+	GS.message.emit("¡%s está limpio! Quedará vacío unas %d horas" % [str(map.get("name", map_id)), roundi(secs / 3600.0)])
+	GS.trace("%s limpio durante %d s" % [map_id, int(secs)])
+	_dirty = 0.1
+
+
+## Línea de estado en el pueblo: cuántos quedan cuando ya son pocos.
+var _town_n := -1
+var _town_t := 0.0
+
+
+func town_status() -> String:
+	if not map.has("cycle") or town_empty():
+		return ""
+	_town_t -= get_process_delta_time()
+	if _town_t <= 0.0 or _town_n < 0:
+		_town_t = 0.5
+		_town_n = horde_left()
+	var n := _town_n
+	return "Quedan %d infectados en el pueblo" % n if n > 0 and n <= 6 else ""
 
 
 # ------------------------------------------------------------ radiación (Central Nuclear)

@@ -2995,7 +2995,6 @@
         8,
         -6
       ],
-      "dest": "central",
       "tank": 30,
       "trip": 3,
       "stages": [
@@ -3039,6 +3038,10 @@
           "xp": 80,
           "say": "Ya solo falta llenar el depósito: diez bidones de combustible y nos vamos."
         }
+      ],
+      "dests": [
+        "central",
+        "valdecruces"
       ]
     },
     "houses": [
@@ -3296,7 +3299,10 @@
         -22,
         30
       ],
-      "dest": "estacion"
+      "dests": [
+        "estacion",
+        "valdecruces"
+      ]
     },
     "plant": {
       "reactor": [
@@ -3632,5 +3638,340 @@
       108000
     ],
     "creatures": []
+  },
+  "valdecruces": {
+    "name": "Valdecruces",
+    "size": 130,
+    "seed": 9611,
+    "spawn": [
+      0,
+      58
+    ],
+    "ground": "7a7558",
+    "fog": 0.014,
+    "unlock": 19,
+    "piece": 3,
+    "cycle": {
+      "refill": [
+        14400,
+        28800
+      ],
+      "xp": 150
+    },
+    "railyard": {
+      "tracks": [
+        [
+          -65,
+          65,
+          -52
+        ]
+      ],
+      "platform": [
+        -26,
+        14,
+        -50.3,
+        -47.2
+      ],
+      "posts": [
+        -22,
+        10,
+        -48.4
+      ]
+    },
+    "train": {
+      "loco": [
+        8,
+        -52
+      ],
+      "dests": [
+        "estacion",
+        "central"
+      ]
+    },
+    "town": {
+      "streets": [
+        [
+          -62,
+          -3.5,
+          62,
+          3.5
+        ],
+        [
+          -3.5,
+          -47,
+          3.5,
+          64
+        ]
+      ],
+      "plaza": [
+        0,
+        0,
+        9.0
+      ],
+      "barricades": [
+        [
+          -56,
+          0,
+          1
+        ],
+        [
+          56,
+          0,
+          1
+        ],
+        [
+          0,
+          -30,
+          0
+        ]
+      ],
+      "bus": [
+        -40,
+        2.2,
+        0.08
+      ],
+      "belfry": [
+        -11,
+        21.5
+      ]
+    },
+    "houses": [
+      [
+        "casa",
+        -46,
+        -9.5,
+        2,
+        "c9b48a",
+        "7a3a2a"
+      ],
+      [
+        "farmacia",
+        -28,
+        -9.5,
+        2,
+        "d8d4c8",
+        "5a5f62"
+      ],
+      [
+        "tienda",
+        24,
+        -9.5,
+        2,
+        "b9a07a",
+        "6a3a2a"
+      ],
+      [
+        "casa",
+        42,
+        -9.5,
+        2,
+        "a89a80",
+        "5a4a3a"
+      ],
+      [
+        "gasolinera",
+        -44,
+        8.5,
+        0,
+        "d8d0c0",
+        "8a2a22"
+      ],
+      [
+        "casa",
+        -26,
+        9.5,
+        0,
+        "c4a882",
+        "6a3a2a"
+      ],
+      [
+        "p_garaje",
+        24,
+        8.75,
+        0,
+        "9a8f80",
+        "4f5458"
+      ],
+      [
+        "casa",
+        42,
+        9.5,
+        0,
+        "b8a890",
+        "7a3a2a"
+      ],
+      [
+        "iglesia",
+        -14,
+        30,
+        3,
+        "d8cfb8",
+        "6a3a2a"
+      ],
+      [
+        "casa",
+        14,
+        26,
+        1,
+        "c9b48a",
+        "5a4a3a"
+      ],
+      [
+        "casa",
+        14,
+        40,
+        1,
+        "a89a80",
+        "7a3a2a"
+      ],
+      [
+        "cabina",
+        -20,
+        -42,
+        0,
+        "c9b48a",
+        "6a3a2a"
+      ]
+    ],
+    "prefabs": [
+      {
+        "type": "",
+        "pos": [
+          -12,
+          4.5
+        ],
+        "containers": [
+          {
+            "type": "coche",
+            "offset": [
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "type": "",
+        "pos": [
+          34,
+          -1.5
+        ],
+        "containers": [
+          {
+            "type": "coche",
+            "offset": [
+              0,
+              0
+            ]
+          }
+        ],
+        "rot": 1
+      },
+      {
+        "type": "",
+        "pos": [
+          6,
+          44
+        ],
+        "containers": [
+          {
+            "type": "coche",
+            "offset": [
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "type": "",
+        "pos": [
+          -8,
+          -24
+        ],
+        "containers": [
+          {
+            "type": "maletas",
+            "offset": [
+              0,
+              0
+            ]
+          }
+        ]
+      }
+    ],
+    "resources": {
+      "pino": 8,
+      "roca": 5,
+      "chatarra": 12,
+      "hierba": 12,
+      "arbusto": 8,
+      "ramas": 5,
+      "piedras": 5
+    },
+    "creatures": [
+      {
+        "type": "infectado",
+        "groups": 3,
+        "size": [
+          4,
+          6
+        ],
+        "min_dist": 18,
+        "horde": true
+      },
+      {
+        "type": "corredora",
+        "groups": 1,
+        "size": [
+          2,
+          3
+        ],
+        "min_dist": 20,
+        "horde": true
+      },
+      {
+        "type": "gritona",
+        "groups": 2,
+        "size": [
+          1,
+          1
+        ],
+        "min_dist": 20,
+        "horde": true
+      },
+      {
+        "type": "purulento",
+        "groups": 1,
+        "size": [
+          1,
+          1
+        ],
+        "min_dist": 22,
+        "horde": true
+      },
+      {
+        "type": "perro_salvaje",
+        "groups": 2,
+        "size": [
+          3,
+          4
+        ],
+        "min_dist": 24
+      },
+      {
+        "type": "rata",
+        "groups": 3,
+        "size": [
+          3,
+          4
+        ],
+        "min_dist": 14
+      }
+    ],
+    "night": {
+      "type": "infectado",
+      "count": 4
+    }
   }
 }

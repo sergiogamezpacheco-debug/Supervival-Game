@@ -209,3 +209,8 @@
   (herramienta `"tool": "geiger"`), consumible `"rad_cure"`. Criaturas `"regen"`/`"regen_delay"` y `"rad_hit"`; mutantes en
   `Infected.KINDS` (llagas con `_glow`). Sótano `central_reactor` (`m`/`A` en la cuadrícula, `"hatch_style": "reactor"`).
   `world.here_id()` sube por la cadena de `"up"` de las plantas. Test `SOLO=test_central`.
+- Valdecruces (`docs/zonas.md`): `"town"` (`GhostTown.build`: calles, plaza, barricadas, autobús, campanario), distribución
+  `iglesia`, criaturas `perro_salvaje`/`rata` (mallas en `Builder.creature_mesh`). `"cycle"` en el mapa + `"horde": true` en
+  grupos: `world.town_empty/horde_left/_check_town_cleared/_town_refill_check/town_status`, `GS.cleared["vacio|<mapa>"]` =
+  hora a la que se llena (`world.town_key`). Tren con `"dests"` (lista) en el `"train"` de cada zona; `world.train_label`.
+  Test `SOLO=test_valdecruces`; fotos `tools/valdecruces_shots.tscn -- <dir>`.

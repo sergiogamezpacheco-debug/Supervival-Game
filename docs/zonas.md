@@ -38,7 +38,9 @@ en la zona. Las zonas de peligro se regeneran en cada visita; el refugio y los p
 - **Enemigos:** ahogados: infectados que esperan bajo el agua y salen al pasar cerca.
 - **Animales:** patos, cangrejos de río, nutrias.
 
-## 4. Valdecruces 📝
+## 4. Valdecruces ✅
+
+> Hecho: ver «Valdecruces (parte III)» al final.
 Pueblo abandonado que se vacía y se vuelve a llenar cada cierto tiempo.
 - **Botín:** casas (armarios, neveras), farmacia (medicinas, antibióticos), gasolinera (combustible), taller (piezas de vehículo).
 - **Enemigos:** hordas de 5–8 infectados; **gritón** (si te ve, llama a todos los cercanos); **corredores** (rápidos, poca vida).
@@ -214,6 +216,8 @@ estado en `GS.rail` = {stage, fuel, at}, se guarda):
   si te vas de la Central andando, tendrás que volver allí a por él.
 - Hasta arreglarlo, la **vía a la Central está cortada** (`"needs_train"` en maps.json): ni viaje rápido ni andando
   (`world._travel_block`), y la caravana no va por esa vía.
+- Tren arreglado: va entre la **Estación**, la **Central** y el apeadero de **Valdecruces** (`"dests"` en el `"train"` de
+  cada zona; un botón por destino).
 - Test `SOLO=test_estacion`; fotos `tools/estacion_shots.tscn -- <dir>`.
 
 
@@ -246,3 +250,27 @@ control** (consolas, taquilla del técnico, armario de protección) y el **labor
   asalto, rifle, munición, traje NBQ, circuitos avanzados, estimulantes…). Radiación de fondo 0,3/s y un charco junto a él.
   La cuadrícula usa `m` (mutante) y `A` (alfa) en `Bunker.ENEMIES`; consolas y taquillas del técnico con `"boxes"`.
 - Test `SOLO=test_central`.
+
+
+## Valdecruces (parte III)
+
+Zona `valdecruces` (nivel 19, trozo III): pueblo abandonado junto a la vía. Se llega por la **Vía de Valdecruces** desde
+la Estación (`r_via_valdecruces_estacion`), con el viaje rápido o **en tren** (apeadero al norte del pueblo).
+`"town"` en maps.json (`scripts/world/ghost_town.gd`): dos calles en cruz con aceras, raya y farolas, la plaza con la
+fuente seca, barricadas de coches y sacos, un autobús quemado y el campanario. Casas registrables: tres casas, la farmacia,
+la tienda, la gasolinera, el taller, la **iglesia** (bancos, altar y sacristía, distribución `iglesia`), otras dos casas
+al sur y la casilla del apeadero.
+
+### Se vacía y se vuelve a llenar (`"cycle"`)
+- Los grupos con `"horde": true` son las **hordas**: tres de 4–6 infectados, corredoras, dos **gritonas** (llaman a todos
+  los de alrededor) y un purulento. No reaparecen mientras estás.
+- Si matas a **todos** los de las hordas, el pueblo queda **limpio** entre 4 y 8 horas reales (`"refill"`) y da 150 de
+  experiencia: no vuelven las hordas (tampoco de noche) y las casas **no** se rellenan.
+  Se guarda en `GS.cleared["vacio|valdecruces"]` = hora a la que se vuelve a llenar.
+- Al volver pasada esa hora, el pueblo **se vuelve a llenar**: hordas nuevas y botín nuevo en todos sus muebles
+  (`world._town_refill_check` borra sus entradas de `GS.route_loot`).
+- Si te vas sin acabar, al volver están todos otra vez. Con 6 o menos, la línea de estado dice cuántos quedan.
+- El mapa del juego dice si está lleno o cuánto falta para que se llene.
+- Fuera de las hordas: **jaurías de perros asilvestrados** (rápidos, en grupos de 3–4) y **ratas** (pequeñas, su mordisco
+  envenena); estos sí reaparecen como los animales.
+- Test `SOLO=test_valdecruces`; fotos `tools/valdecruces_shots.tscn -- <dir>`.

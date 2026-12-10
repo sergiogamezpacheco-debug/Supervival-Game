@@ -506,6 +506,12 @@ const LAYOUTS := {
 	"cabina": {"size": [5.0, 4.0], "door": [-0.6, 0.6], "walls": [],
 		"floor": [["7a5a3a", -2.5, -2.0, 2.5, 2.0]],
 		"furniture": [["pupitre_senalero", 0.0, 1.6, 0], ["botiquin_pared", 2.32, -0.6, 90]]},
+	# iglesia de Valdecruces (9 x 14): bancos mirando al altar del fondo y la sacristía
+	"iglesia": {"size": [9.0, 14.0], "door": [-0.9, 0.9], "walls": [[-4.5, 4.6, 1.6, 4.6, [-1.2, 0.0]]],
+		"floor": [["8a7a62", -4.5, -7.0, 4.5, 4.6], ["6a5a44", -4.5, 4.6, 4.5, 7.0]],
+		"furniture": [["aparador", -2.6, 6.62, 0], ["botiquin_pared", -4.32, 5.8, -90], ["cajas_almacen", 3.4, 6.4, 0]],
+		"props": [["banco", -2.1, -3.8, 180], ["banco", 2.1, -3.8, 180], ["banco", -2.1, -1.6, 180], ["banco", 2.1, -1.6, 180],
+			["banco", -2.1, 0.6, 180], ["banco", 2.1, 0.6, 180], ["mesa", 3.0, 3.4, 0]]},
 	# Central Nuclear: sala de control (12 x 8) y laboratorio (8 x 6)
 	"sala_control": {"size": [12.0, 8.0], "door": [-0.9, 0.9], "walls": [],
 		"floor": [["8a8d86", -6.0, -4.0, 6.0, 4.0]],

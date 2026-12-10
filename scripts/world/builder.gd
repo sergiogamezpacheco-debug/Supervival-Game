@@ -428,6 +428,43 @@ static func creature_mesh(kind: String) -> Node3D:
 			tail.rotation_degrees.x = 25
 			r.add_child(tail)
 			return r
+		"perro_salvaje":   # perro asilvestrado: flaco, marrón con manchas, orejas caídas y collar viejo
+			var r := Node3D.new()
+			var fur := Color("7a5a3a")
+			r.add_child(part(box(Vector3(0.34, 0.38, 0.95)), fur, Vector3(0, 0.58, 0)))
+			r.add_child(part(box(Vector3(0.24, 0.18, 0.3)), Color("e0d6c0"), Vector3(0, 0.44, -0.33)))
+			r.add_child(part(box(Vector3(0.36, 0.25, 0.32)), Color("3a2a1e"), Vector3(0, 0.66, 0.2)))
+			r.add_child(part(box(Vector3(0.28, 0.28, 0.36)), fur, Vector3(0, 0.78, -0.62)))
+			r.add_child(part(box(Vector3(0.14, 0.12, 0.22)), fur.darkened(0.25), Vector3(0, 0.72, -0.88)))
+			r.add_child(part(box(Vector3(0.06, 0.04, 0.05)), Color("1d1d1b"), Vector3(0, 0.76, -0.99)))
+			for sx in [-0.13, 0.13]:
+				var ear := part(box(Vector3(0.06, 0.16, 0.1)), fur.darkened(0.3), Vector3(sx, 0.86, -0.55))
+				ear.rotation.z = 0.5 * signf(sx)
+				r.add_child(ear)
+			r.add_child(part(box(Vector3(0.3, 0.05, 0.05)), Color("8a2a22"), Vector3(0, 0.68, -0.46)))
+			r.add_child(part(sphere(0.035), Color("e8c23a"), Vector3(0.07, 0.84, -0.8), 2.0))
+			r.add_child(part(sphere(0.035), Color("e8c23a"), Vector3(-0.07, 0.84, -0.8), 2.0))
+			for p in [Vector3(0.12, 0.2, 0.34), Vector3(-0.12, 0.2, 0.34), Vector3(0.12, 0.2, -0.34), Vector3(-0.12, 0.2, -0.34)]:
+				r.add_child(part(box(Vector3(0.08, 0.4, 0.08)), fur.darkened(0.2), p))
+			var tail := part(box(Vector3(0.07, 0.07, 0.38)), fur, Vector3(0, 0.72, 0.6))
+			tail.rotation_degrees.x = -20
+			r.add_child(tail)
+			return r
+		"rata":   # rata parda: cuerpo, hocico rosa, orejas y la cola larga
+			var r := Node3D.new()
+			var fur := Color("5a4e44")
+			var body := part(sphere(0.12, 0.2), fur, Vector3(0, 0.1, 0.02))
+			body.scale = Vector3(1.0, 0.9, 1.6)
+			r.add_child(body)
+			r.add_child(part(sphere(0.07), fur, Vector3(0, 0.11, -0.2)))
+			r.add_child(part(sphere(0.025), Color("d89a9a"), Vector3(0, 0.1, -0.27)))
+			for sx in [-0.045, 0.045]:
+				r.add_child(part(sphere(0.03), Color("b88a8a"), Vector3(sx, 0.18, -0.17)))
+				r.add_child(part(sphere(0.012), Color("1d1d1b"), Vector3(sx * 0.8, 0.14, -0.24)))
+			var tail := part(box(Vector3(0.025, 0.025, 0.34)), Color("c89a8a"), Vector3(0, 0.06, 0.33))
+			tail.rotation_degrees.x = 10
+			r.add_child(tail)
+			return r
 		"ciervo":
 			var r := Node3D.new()
 			var fur := Color("8a6240")

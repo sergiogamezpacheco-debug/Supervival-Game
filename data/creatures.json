@@ -794,5 +794,44 @@
       ]
     },
     "ability": "El que manda en el reactor: enorme, se regenera y su golpe te lanza y te llena de radiación."
+  },
+  "perro_salvaje": {
+    "name": "Perro asilvestrado",
+    "behavior": "aggressive",
+    "health": 40,
+    "xp": 11,
+    "speed": 4.4,
+    "aggro_range": 10.0,
+    "attack_range": 1.2,
+    "attack_damage": 7,
+    "attack_interval": 0.9,
+    "respawn": 120,
+    "loot": {
+      "carne_cruda": [
+        1,
+        1
+      ],
+      "piel": [
+        0,
+        1
+      ]
+    },
+    "ability": "Van en jauría: rápidos y muerden a la vez."
+  },
+  "rata": {
+    "name": "Rata",
+    "behavior": "aggressive",
+    "health": 8,
+    "xp": 2,
+    "speed": 3.6,
+    "aggro_range": 6.0,
+    "attack_range": 0.8,
+    "attack_damage": 3,
+    "attack_interval": 0.8,
+    "size": 0.35,
+    "respawn": 90,
+    "poison": 4.0,
+    "loot": {},
+    "ability": "Pequeñas y en grupo; su mordisco envenena."
   }
 }

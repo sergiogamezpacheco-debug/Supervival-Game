@@ -1674,6 +1674,12 @@ func _update_map_info() -> void:
 			if not has_key:
 				can = false
 				walk = false
+	if DB.maps.get(_map_selected, {}).has("cycle"):   # Valdecruces: se vacía y se vuelve a llenar
+		var left := float(GS.cleared.get("vacio|%s" % _map_selected, 0.0)) - GS.now()
+		if left > 0.0:
+			txt += "\nLimpio: se vuelve a llenar en %d h %d min." % [int(left / 3600.0), int(fmod(left, 3600.0) / 60.0)]
+		else:
+			txt += "\nLleno de infectados: si lo limpias entero, quedará vacío unas horas."
 	_map_travel.text = "Viajar (-%d energía)" % DB.travel_energy_cost(here_id, _map_selected) if can else "Viajar"
 	_map_walk.visible = walk
 	_map_info.text = txt
@@ -2050,7 +2056,7 @@ func open_speech(role: String, who: String, title: String, text: String, buttons
 		var b := Button.new()
 		b.name = "Boton%d" % k
 		b.text = str(bdef[0])
-		b.custom_minimum_size = Vector2(240, 60)
+		b.custom_minimum_size = Vector2(240 if buttons.size() < 3 else 185, 60)
 		if k == buttons.size() - 1:
 			var oks := StyleBoxFlat.new()
 			oks.bg_color = Color("4f7a2e")

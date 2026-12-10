@@ -81,6 +81,8 @@ func _ready() -> void:
 	await test_estacion()
 	print("== Central Nuclear: radiación, mutantes y reactor")
 	await test_central()
+	print("== Valdecruces: hordas, pueblo que se vacía y se vuelve a llenar")
+	await test_valdecruces()
 	print("== Vigilante de cuelgues y coche del Pedregal")
 	await test_vigilante()
 	print("== Armas: cuerpo a cuerpo, a distancia, munición y duración")
@@ -5018,7 +5020,7 @@ func test_estacion() -> void:
 	w.hud.close_panels()
 	w.train_dialog(loco)
 	check(GS.rail_fuel() == 30 and GS.count("combustible") == 5, "Teodoro echa al depósito lo que traes (hasta 30)")
-	check(w.hud._dialog_box.find_child("Boton1", true, false).text == "Viajar", "y te ofrece viajar")
+	check(w.hud._dialog_box.find_child("Boton1", true, false).text == "A la Central" and w.hud._dialog_box.find_child("Boton2", true, false).text == "A Valdecruces", "y te ofrece viajar a la Central o a Valdecruces")
 	var lvl := GS.level
 	GS.level = 5
 	check(w.train_go("central") != "" and GS.rail_at() == "estacion", "sin nivel no te lleva")
@@ -5132,3 +5134,68 @@ func test_central() -> void:
 	await _frames(3)
 	GS.rad = 0.0
 	GS.rad_rate = 0.0
+
+
+## Valdecruces: hordas de infectados con gritonas, jaurías y ratas; limpio entero queda vacío unas horas reales (sin hordas
+## ni de noche, las casas no se rellenan) y luego se vuelve a llenar con el botín nuevo. El tren también para allí.
+func test_valdecruces() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	GS.map_pieces = 3
+	check(DB.maps.has("valdecruces") and DB.routes.has("r_via_valdecruces_estacion") and DB.map_unlock("valdecruces") == 19, "Valdecruces abierto (nivel 19), con camino por la vía hasta la Estación")
+	check(DB.creatures.has("perro_salvaje") and DB.creatures.has("rata"), "perros asilvestrados y ratas")
+	var w := await _reload_zone(null, "valdecruces")
+	var horde := get_tree().get_nodes_in_group("horde")
+	check(horde.size() >= 14, "hordas de infectados en el pueblo (%d)" % horde.size())
+	check(horde.any(func(c): return c.kind == "gritona") and horde.any(func(c): return c.kind == "corredora"), "con gritonas y corredoras")
+	var cs := get_tree().get_nodes_in_group("creature")
+	check(cs.filter(func(c): return c.kind == "perro_salvaje").size() >= 6 and cs.any(func(c): return c.kind == "rata"), "jaurías de perros y ratas")
+	check(w.get_node_or_null("PuebloChoque") != null and w.get_node("PuebloChoque").get_child_count() > 8, "fuente, barricadas, autobús y campanario con choque")
+	var kinds := {}
+	for b in get_tree().get_nodes_in_group("container"):
+		kinds[b.id] = true
+	check(kinds.has("nevera") and kinds.has("botiquin_pared") and kinds.has("banco_garaje") and kinds.has("aparador"), "casas, farmacia, taller e iglesia para registrar")
+	check(w.town_empty() == false and w.horde_left() == horde.size(), "al llegar, el pueblo está lleno")
+	for c in cs:
+		c.set_physics_process(false)
+	# dejar un mueble registrado para ver que no se rellena mientras está vacío
+	GS.route_loot["valdecruces|h0.0"] = {"t": GS.now(), "items": []}
+	var lvl_keep := GS.level
+	GS.level = 19
+	var xp0 := GS.xp
+	var lvl0 := GS.level
+	for c in horde:
+		if c.hp > 0.0:
+			c.take_damage(99999.0)
+	await _frames(2)
+	var until := float(GS.cleared.get(w.town_key("valdecruces"), 0.0))
+	check(w.town_empty() and until - GS.now() >= 14000.0 and until - GS.now() <= 28900.0, "limpio entero: queda vacío entre 4 y 8 horas")
+	check(GS.xp != xp0 or GS.level != lvl0, "y da experiencia")
+	GS.level = lvl_keep
+	check(w._respawns.all(func(e): return not e["c"].has_meta("horde")), "los de las hordas no reaparecen")
+	w.spawn_night()
+	check(get_tree().get_nodes_in_group("night_spawn").is_empty(), "vacío también de noche")
+	w = await _reload_zone(w, "valdecruces")
+	check(get_tree().get_nodes_in_group("horde").is_empty() and get_tree().get_nodes_in_group("creature").any(func(c): return c.kind == "perro_salvaje"), "al volver sigue vacío de infectados (los perros sí)")
+	check(GS.route_loot.has("valdecruces|h0.0"), "y las casas no se rellenan")
+	w.hud._map_selected = "valdecruces"
+	w.hud._update_map_info()
+	check("Limpio: se vuelve a llenar" in w.hud._map_info.text, "el mapa dice cuándo se vuelve a llenar")
+	GS.cleared[w.town_key("valdecruces")] = GS.now() - 5.0
+	w = await _reload_zone(w, "valdecruces")
+	check(get_tree().get_nodes_in_group("horde").size() >= 14 and not GS.cleared.has(w.town_key("valdecruces")), "pasada la hora, se vuelve a llenar")
+	check(not GS.route_loot.has("valdecruces|h0.0"), "y sus casas tienen botín nuevo")
+	w.hud._map_selected = "valdecruces"
+	w.hud._update_map_info()
+	check("Lleno de infectados" in w.hud._map_info.text, "el mapa lo avisa")
+	# el tren para en Valdecruces
+	GS.rail = {"stage": 4, "fuel": 12, "at": "valdecruces"}
+	w = await _reload_zone(w, "valdecruces")
+	var locos := get_tree().get_nodes_in_group("locomotive")
+	check(locos.size() == 1, "el tren puede quedarse en el apeadero de Valdecruces")
+	w.train_dialog(locos[0])
+	check(w.hud._dialog_box.find_child("Boton1", true, false).text == "A la Estación" and w.hud._dialog_box.find_child("Boton2", true, false).text == "A la Central", "desde allí va a la Estación o a la Central")
+	w.hud._dialog_box.find_child("Boton1", true, false).pressed.emit()
+	check(GS.rail_at() == "estacion" and GS.rail_fuel() == 9, "y te lleva gastando combustible")
+	w.queue_free()
+	await _frames(3)
