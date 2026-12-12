@@ -20,7 +20,8 @@ const IDS := ["hacha_hierro", "pico_hierro", "machete", "casco_obra", "chaqueta_
 	"bomba_inyeccion", "motor_arranque", "valvula_freno", "contador_geiger", "traje_nbq", "mascara_gas", "pastillas_yodo",
 	"motor_pequeno", "alternador", "tubo_escape", "deposito_combustible",
 	"gallina", "enjambre", "huevo", "huevos_fritos", "pluma", "miel", "cera",
-	"silenciador", "mira", "cargador_ampliado", "cartucho_incendiario", "bala_perforante"]
+	"silenciador", "mira", "cargador_ampliado", "cartucho_incendiario", "bala_perforante",
+	"abrigo_invierno", "gorro_lana", "sombrero_paja"]
 
 var vp: SubViewport
 var cam: Camera3D
@@ -1334,3 +1335,53 @@ func _cartucho_incendiario() -> float:
 func _bala_perforante() -> float:
 	_rounds(Color("1d1d1b"), 3, 0.95, 0.075)
 	return 1.25
+
+
+# ----------------------------------------------------------------- abrigo
+
+func _abrigo_invierno() -> float:
+	var c := Color("8c6a44")
+	var fur := Color("e6dcc8")
+	var g := _group(Vector3.ZERO, Vector3(0, 215, 0))
+	_p(_box(Vector3(0.9, 1.25, 0.32)), c, Vector3(0, -0.05, 0), Vector3.ZERO, Vector3.ONE, g)
+	for sx in [-1, 1]:
+		_p(_box(Vector3(0.26, 1.0, 0.28)), c.darkened(0.06), Vector3(sx * 0.6, 0.0, 0), Vector3(0, 0, sx * 12), Vector3.ONE, g)
+		_p(_box(Vector3(0.28, 0.12, 0.3)), fur, Vector3(sx * 0.67, -0.5, 0), Vector3(0, 0, sx * 12), Vector3.ONE, g)
+	_p(_box(Vector3(0.95, 0.2, 0.36)), fur, Vector3(0, 0.6, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.1, 1.15, 0.02)), fur.darkened(0.08), Vector3(0, -0.05, -0.17), Vector3.ZERO, Vector3.ONE, g)
+	for k in 3:
+		_p(_box(Vector3(0.07, 0.07, 0.03)), Color("5e3b1f"), Vector3(0.1, 0.25 - k * 0.3, -0.18), Vector3.ZERO, Vector3.ONE, g)
+	for sx in [-0.28, 0.28]:
+		_p(_box(Vector3(0.22, 0.16, 0.02)), c.darkened(0.15), Vector3(sx, -0.35, -0.17), Vector3.ZERO, Vector3.ONE, g)
+	return 2.0
+
+
+func _gorro_lana() -> float:
+	var top := SphereMesh.new()
+	top.radius = 0.42
+	top.height = 0.6
+	top.is_hemisphere = true
+	top.radial_segments = 12
+	top.rings = 5
+	_p(top, Color("a8382e"), Vector3(0, 0.05, 0))
+	_p(_cyl(0.44, 0.44, 0.18, 14), Color("8a2c24"), Vector3(0, 0.0, 0))
+	for k in 10:
+		var a := k * TAU / 10.0
+		_p(_box(Vector3(0.04, 0.17, 0.04)), Color("7a241e"), Vector3(cos(a) * 0.445, 0.0, sin(a) * 0.445), Vector3(0, -rad_to_deg(a), 0))
+	var pom := SphereMesh.new()
+	pom.radius = 0.15
+	pom.height = 0.3
+	pom.radial_segments = 8
+	pom.rings = 4
+	_p(pom, Color("efe6d6"), Vector3(0, 0.62, 0))
+	return 1.3
+
+
+func _sombrero_paja() -> float:
+	var g := _group(Vector3.ZERO, Vector3(12, 0, 8))
+	_p(_cyl(0.75, 0.75, 0.04, 18), Color("d8bf7a"), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.32, 0.38, 0.32, 14), Color("cdb26c"), Vector3(0, 0.18, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.385, 0.385, 0.08, 14), Color("6a3a2a"), Vector3(0, 0.07, 0), Vector3.ZERO, Vector3.ONE, g)
+	for k in 6:
+		_p(_box(Vector3(1.48, 0.005, 0.015)), Color("b89b58"), Vector3(0, 0.023, 0), Vector3(0, k * 30, 0), Vector3.ONE, g)
+	return 1.8

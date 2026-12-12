@@ -54,6 +54,8 @@ func _ready() -> void:
 		await _bowtry()
 	elif OS.get_cmdline_user_args().size() > 1 and OS.get_cmdline_user_args()[1] == "aim":
 		await _aim(OS.get_cmdline_user_args().slice(2))
+	elif OS.get_cmdline_user_args().size() > 1 and OS.get_cmdline_user_args()[1] == "ropa":
+		await _ropa(OS.get_cmdline_user_args().slice(2))
 	elif OS.get_cmdline_user_args().size() > 1 and OS.get_cmdline_user_args()[1] == "ref":
 		await _ref()
 	elif OS.get_cmdline_user_args().size() > 1 and OS.get_cmdline_user_args()[1] == "heads":
@@ -63,6 +65,17 @@ func _ready() -> void:
 	else:
 		await _all()
 	get_tree().quit()
+
+
+## Prendas sueltas puestas: `ropa abrigo_invierno gorro_lana ...` (cada id en su hueco).
+func _ropa(ids: Array) -> void:
+	var outfit := {"piernas": "pantalon_cargo", "pies": "botas"}
+	for id in ids:
+		outfit[str(DB.item(str(id)).get("slot", "torso"))] = str(DB.item(str(id)).get("model", id))
+	for i in 2:
+		_clear()
+		_char({"sex": "m", "hair": 1}, {"fuerza": 0.3, "resistencia": 0.3}, outfit, Vector3.ZERO, [0.0, PI - 0.6][i])
+		await _shot("ropa_%d" % i, Vector2i(420, 760), Vector3(0.6, 1.2, -4.3), Vector3(0, 0.95, 0), 28)
 
 
 func _clear() -> void:

@@ -83,6 +83,8 @@ func _ready() -> void:
 	await test_central()
 	print("== Valdecruces: hordas, pueblo que se vacía y se vuelve a llenar")
 	await test_valdecruces()
+	print("== Clima: tormentas, olas de frío y calor, ropa de abrigo")
+	await test_clima()
 	print("== Granja: pozo, gallinero y colmena")
 	await test_granja()
 	print("== Generador: motor, alternador, depósito y escape")
@@ -5377,6 +5379,107 @@ func test_valdecruces() -> void:
 
 
 ## El generador se termina con piezas de verdad (motor, alternador, depósito, escape) que se encuentran por el mundo.
+func test_clima() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	var w := await _new_world()
+	for c in get_tree().get_nodes_in_group("creature"):
+		c.queue_free()
+	await _frames(2)
+	GS.forced_hour = 12.0
+	GS.forced_rain = 0
+	GS.forced_weather = "normal"
+	var base_t := GS.temperature()
+	GS.forced_weather = "ola_frio"
+	check(GS.temperature() <= base_t - 12 and GS.weather_name() == "Ola de frío", "ola de frío: %d° (normal %d°)" % [GS.temperature(), base_t])
+	GS.forced_weather = "ola_calor"
+	GS.forced_rain = -1
+	check(GS.temperature() >= base_t + 12 and not GS.raining(), "ola de calor: %d° y no llueve" % GS.temperature())
+	GS.forced_rain = 0
+	# Frío: sin abrigo se pasa frío, se gasta más comida y helándote pierdes vida
+	GS.forced_weather = "ola_frio"
+	GS.forced_hour = 3.0
+	for k in GS.worn:
+		GS.worn[k] = null
+	GS.hand = null
+	w.player.global_position = Vector3(40, 0, 40)
+	w._update_weather(1.0)
+	check(GS.cold > 8.0, "de noche con ola de frío y sin ropa te hielas (%.0f° de frío)" % GS.cold)
+	check("Frío" in w.weather_status(), "la línea de estado avisa del frío (%s)" % w.weather_status())
+	GS.health = 100.0
+	GS.food = 100.0
+	for i in 60:
+		GS.tick(1.0)
+	var lost_food := 100.0 - GS.food
+	check(GS.health < 100.0, "helándote pierdes vida poco a poco")
+	GS.cold = 0.0
+	GS.food = 100.0
+	for i in 60:
+		GS.tick(1.0)
+	check(lost_food > (100.0 - GS.food) + 1.0, "con frío gastas más comida (%.0f frente a %.0f)" % [lost_food, 100.0 - GS.food])
+	for id in ["abrigo_invierno", "gorro_lana", "sombrero_paja"]:
+		check(DB.item(id).has("weight") and DB.item_icon(id) != null and DB.item_icon(id).resource_path.ends_with(".png") and DB.recipe(id).get("station", "") == "mesa_costura",
+			"%s: icono, peso y se cose en la mesa de costura" % id)
+		check(CharacterModel.CLOTH.has(str(DB.item(id)["model"])), "%s se ve puesto" % id)
+	GS.worn["torso"] = GS.make_item("abrigo_invierno")
+	GS.worn["cabeza"] = GS.make_item("gorro_lana")
+	GS.worn["manos"] = GS.make_item("guantes")
+	GS.worn["pies"] = GS.make_item("botas")
+	w._update_weather(1.0)
+	var dressed := GS.cold
+	check(dressed < 8.0, "bien abrigado ya no te hielas (%.0f°)" % dressed)
+	for k in GS.worn:
+		GS.worn[k] = null
+	GS.hand = GS.make_item("antorcha")
+	w._update_weather(1.0)
+	check(GS.cold < dressed + 1.0 and w.near_fire(), "una antorcha en la mano también calienta")
+	GS.hand = null
+	# Calor: más sed; el sombrero ayuda y el abrigo empeora
+	GS.forced_weather = "ola_calor"
+	GS.forced_hour = 15.0
+	w._update_weather(1.0)
+	var bare := GS.heat
+	check(bare > 0.0 and GS.cold == 0.0, "a media tarde con ola de calor se pasa calor (%.0f°)" % bare)
+	GS.worn["cabeza"] = GS.make_item("sombrero_paja")
+	w._update_weather(1.0)
+	check(GS.heat < bare, "con sombrero de paja, menos")
+	GS.worn["cabeza"] = null
+	GS.worn["torso"] = GS.make_item("abrigo_invierno")
+	w._update_weather(1.0)
+	check(GS.heat > bare, "con el abrigo, más")
+	GS.worn["torso"] = null
+	w._update_weather(1.0)
+	GS.water = 100.0
+	for i in 150:
+		GS.tick(1.0)
+	var hot_drink := 100.0 - GS.water
+	GS.heat = 0.0
+	GS.water = 100.0
+	for i in 150:
+		GS.tick(1.0)
+	check(hot_drink > (100.0 - GS.water) + 1.0, "con calor gastas más agua (%.0f frente a %.0f)" % [hot_drink, 100.0 - GS.water])
+	# Tormenta: relámpagos, truenos y menos ruido
+	GS.forced_weather = "normal"
+	GS.forced_rain = 1
+	GS.forced_storm = 1
+	check(GS.storming() and GS.weather_name() == "Tormenta", "tormenta cuando llueve")
+	w._thunder_t = 0.0
+	w._update_weather(1.0)
+	check(w.daynight.flash > 0.5, "relámpago en la tormenta")
+	w.player._noise_pulse = 0.0
+	w.player.make_noise(20.0)
+	check(w.player._noise_pulse < 20.0, "los truenos tapan el ruido")
+	check(ResourceLoader.exists("res://assets/audio/trueno.wav"), "sonido de trueno")
+	GS.forced_storm = -1
+	GS.forced_rain = 0
+	GS.forced_weather = ""
+	GS.forced_hour = 12.0
+	GS.cold = 0.0
+	GS.heat = 0.0
+	w.queue_free()
+	await _frames(3)
+
+
 func test_granja() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
 	GS.new_game()

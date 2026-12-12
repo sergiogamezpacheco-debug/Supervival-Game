@@ -31,6 +31,7 @@ const CLOTH := {
 	"mochila_excursion": Color("3f5f73"), "mochila_tactica": Color("4b4d3f"),
 	"traje_buzo": Color("27313a"),
 	"traje_nbq": Color("d9b21f"), "mascara_gas": Color("3a3e40"),
+	"abrigo_invierno": Color("8c6a44"), "gorro_lana": Color("a8382e"), "sombrero_paja": Color("d8bf7a"),
 }
 
 var look := {"sex": "m", "skin": 1, "hair": 1, "hair_color": 1, "eyes": 0, "eye_color": 0, "nose": 0, "mouth": 1}
@@ -837,6 +838,9 @@ func _build_hair(head: Node3D, rings: Array, hc: Color, male: bool) -> void:
 		_p(head, loft(grow(slice(rings, from_y + 0.001, -0.04), g, g * 1.02), 12, false, 0.5, 0.0), hc)
 	if male and style != 4 and not _proj():
 		_stubble(head, rings, hc)
+	if str(outfit.get("cabeza", "")) == "gorro_lana":
+		cap.call(1.02, 0.045)   # con el gorro de lana puesto solo asoma el pelo de la nuca
+		return
 	if male:
 		match style:
 			0:
@@ -953,7 +957,7 @@ func _build_outfit(d: Dictionary) -> void:
 				sl.append([-sleeve_len, float(end_r[1]), float(end_r[2])])
 				_p(arm, loft(sl, 8, false), c)
 				_p(arm, loft([[-sleeve_len + 0.018, float(end_r[1]) * 1.08, float(end_r[2]) * 1.08], [-sleeve_len, float(end_r[1]) * 1.08, float(end_r[2]) * 1.08]], 8, false), c.darkened(0.15))
-			if t == "chaqueta_piel" or t == "traje_buzo" or t == "traje_nbq":
+			if t == "chaqueta_piel" or t == "traje_buzo" or t == "traje_nbq" or t == "abrigo_invierno":
 				var elbow: Node3D = j["elbow_" + tag]
 				_p(elbow, loft(grow(_fore_arm(d).slice(0, 3), 1.2), 8, false), c)
 				_p(elbow, loft([[-float(d["fore"]) * 0.6, 0.041 * ar, 0.038 * ar], [-float(d["fore"]) * 0.7, 0.04 * ar, 0.037 * ar]], 8, false), c.darkened(0.2))
@@ -965,6 +969,15 @@ func _build_outfit(d: Dictionary) -> void:
 			_p(spine, box(Vector3(0.008, 0.42 * s, 0.01)), c.darkened(0.35), Vector3(0, 0.2 * s, -0.128 * ch))
 			for side in [-1, 1]:
 				_p(spine, box(Vector3(0.06, 0.05, 0.012)), c.darkened(0.12), Vector3(side * 0.07, 0.3 * s, -0.122 * ch))
+		elif t == "abrigo_invierno":   # abrigo largo con cuello de borrego, botones de madera y bajo por las caderas
+			var fur := Color("e6dcc8")
+			_p(spine, loft([[0.0, 0.1, 0.085], [0.07, 0.105, 0.09], [0.09, 0.085, 0.07]], 10, false), fur, Vector3(0, 0.43 * s, 0.005))
+			_p(spine, box(Vector3(0.03, 0.44 * s, 0.012)), fur.darkened(0.08), Vector3(0, 0.2 * s, -0.13 * ch))
+			for k in 3:
+				_p(spine, box(Vector3(0.02, 0.02, 0.012)), Color("5e3b1f"), Vector3(0.03, (0.08 + k * 0.12) * s, -0.136 * ch))
+			_p(j["hips"], loft(grow(_pelvis(d), 1.16, 1.18).slice(0, 3), 9, false), c)
+			for side in [-1, 1]:
+				_p(j["elbow_" + ("l" if side < 0 else "r")], loft([[-float(d["fore"]) * 0.6, 0.046 * ar, 0.043 * ar], [-float(d["fore"]) * 0.72, 0.046 * ar, 0.043 * ar]], 8, false), fur)
 		elif t == "traje_buzo":   # neopreno: cuello alto, cremallera amarilla y franjas
 			_p(spine, loft([[0.0, 0.08, 0.068], [0.08, 0.075, 0.064]], 9, false), c, Vector3(0, 0.44 * s, 0.005))
 			_p(spine, box(Vector3(0.012, 0.4 * s, 0.01)), Color("d9a925"), Vector3(0, 0.22 * s, -0.128 * ch))
@@ -1030,6 +1043,19 @@ func _build_outfit(d: Dictionary) -> void:
 				_p(j["head"], loft([[0.0, 0.019, 0.019], [0.014, 0.019, 0.019]], 8), gl, Vector3(side * 0.033, 0.035, -0.114), Vector3(PI / 2.0, 0, 0))
 			_p(j["head"], loft([[0.0, 0.03, 0.03], [0.05, 0.03, 0.03]], 8), Color("5a6a5a"), Vector3(0, -0.035, -0.115), Vector3(PI / 2.0 + 0.4, 0, 0))
 			_p(j["head"], loft([[0.0, 0.106, 0.112], [0.014, 0.106, 0.112]], 12, false), c4.darkened(0.2), Vector3(0, 0.045, 0.0))
+		elif cab == "gorro_lana":   # gorro de punto con vuelta y pompón
+			_p(j["head"], loft(grow(hr, 1.1, 1.12), 12), c4, Vector3(0, 0.025, 0.004))
+			_p(j["head"], loft([[0.0, 0.114, 0.128], [0.04, 0.114, 0.128]], 12, false), c4.darkened(0.18), Vector3(0, 0.045, 0.004))
+			var pom := SphereMesh.new()
+			pom.radius = 0.035
+			pom.height = 0.07
+			pom.radial_segments = 8
+			pom.rings = 4
+			_p(j["head"], pom, Color("efe6d6"), Vector3(0, 0.165, 0.01))
+		elif cab == "sombrero_paja":   # copa baja y ala ancha con cinta
+			_p(j["head"], loft([[0.0, 0.1, 0.11], [0.07, 0.085, 0.095], [0.075, 0.0, 0.0]], 10), c4, Vector3(0, 0.12, 0.0))
+			_p(j["head"], loft([[0.0, 0.2, 0.21], [0.008, 0.2, 0.21]], 14), c4.darkened(0.06), Vector3(0, 0.12, 0.0))
+			_p(j["head"], loft([[0.0, 0.102, 0.112], [0.02, 0.1, 0.11]], 10, false), Color("6a3a2a"), Vector3(0, 0.13, 0.0))
 		elif cab == "gorra":
 			_p(j["head"], loft(hr, 12), c4, Vector3(0, 0.012, 0))
 			_p(j["head"], loft([[0.0, 0.07, 0.06, 0.0, -0.03], [0.006, 0.07, 0.06, 0.0, -0.03]], 8, true, 0.5, PI), c4.darkened(0.15), Vector3(0, 0.055, -0.06))

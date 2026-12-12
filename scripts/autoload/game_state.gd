@@ -61,6 +61,10 @@ var caravan_told := -1           # día (unix/86400) en que ya se avisó de dón
 var pending_drop: Array = []
 var invulnerable := 0.0         # segundos sin recibir golpes (esquivando)
 var forced_hour := -1.0        # >= 0: hora fija (tests y capturas)
+var forced_weather := ""       # pruebas: "" según el reloj, "normal", "ola_frio", "ola_calor"
+var forced_storm := -1         # -1 según el reloj, 0 no, 1 tormenta (solo si llueve)
+var cold := 0.0                # grados de frío que pasas (lo pone world cada segundo; 0 = a gusto)
+var heat := 0.0                # grados de calor de más
 var forced_rain := -1          # -1 según el reloj, 0 seco, 1 lloviendo   # objetos de partidas antiguas que ya no caben (se dejan en una bolsa)
 
 var _food_timer := 0.0
@@ -537,8 +541,9 @@ func tick(delta: float) -> void:
 		return
 	_food_timer += delta
 	_water_timer += delta
-	var food_step := float(DB.bal("food_decay_seconds", 7.0))
-	var water_step := float(DB.bal("water_decay_seconds", 5.0))
+	# con frío el cuerpo gasta más comida; con calor, más agua
+	var food_step := float(DB.bal("food_decay_seconds", 7.0)) / (1.0 + cold * float(DB.bal("cold_food_per_degree", 0.06)))
+	var water_step := float(DB.bal("water_decay_seconds", 5.0)) / (1.0 + heat * float(DB.bal("heat_water_per_degree", 0.08)))
 	var changed := false
 	while _food_timer >= food_step:
 		_food_timer -= food_step
@@ -562,6 +567,11 @@ func tick(delta: float) -> void:
 			return
 	horse_tick(delta)
 	rad_tick(delta)
+	# helándote o con un golpe de calor fuerte pierdes vida poco a poco
+	if cold > float(DB.bal("cold_harm", 8.0)):
+		damage(float(DB.bal("cold_damage_per_second", 0.25)) * delta)
+	if heat > float(DB.bal("heat_harm", 8.0)):
+		damage(float(DB.bal("heat_damage_per_second", 0.2)) * delta)
 	if dead:
 		return
 	if food <= 0.0 or water <= 0.0:
@@ -1458,10 +1468,56 @@ func is_night() -> bool:
 func raining() -> bool:
 	if forced_rain >= 0:
 		return forced_rain == 1
+	if weather_front() == "ola_calor":
+		return false   # con ola de calor no llueve
 	var w := floori(now() / float(DB.bal("weather_window", 300)))
 	var r := RandomNumberGenerator.new()
 	r.seed = hash("lluvia%d" % w)
 	return r.randf() < float(DB.bal("rain_chance", 0.22))
+
+
+## Frente del tiempo: cada "front_seconds" (3 días del juego) toca normal, ola de frío u ola de calor.
+func weather_front() -> String:
+	if forced_weather != "":
+		return forced_weather
+	var w := floori(now() / float(DB.bal("front_seconds", 4320)))
+	var r := RandomNumberGenerator.new()
+	r.seed = hash("frente%d" % w)
+	var x := r.randf()
+	if x < float(DB.bal("cold_wave_chance", 0.14)):
+		return "ola_frio"
+	if x < float(DB.bal("cold_wave_chance", 0.14)) + float(DB.bal("heat_wave_chance", 0.14)):
+		return "ola_calor"
+	return "normal"
+
+
+## Tormenta: parte de las lluvias vienen con truenos y rayos.
+func storming() -> bool:
+	if not raining():
+		return false
+	if forced_storm >= 0:
+		return forced_storm == 1
+	var w := floori(now() / float(DB.bal("weather_window", 300)))
+	var r := RandomNumberGenerator.new()
+	r.seed = hash("tormenta%d" % w)
+	return r.randf() < float(DB.bal("storm_chance", 0.3))
+
+
+## Nombre del tiempo para el HUD y el mapa.
+func weather_name() -> String:
+	if storming():
+		return "Tormenta"
+	match weather_front():
+		"ola_frio":
+			return "Ola de frío" + (" y lluvia" if raining() else "")
+		"ola_calor":
+			return "Ola de calor"
+	return "Lluvia" if raining() else "Despejado"
+
+
+## Abrigo y frescor de la ropa puesta ("warm" y "cool" en items.json).
+func warmth() -> float:
+	return wear_bonus("warm")
 
 
 ## Adelanta el reloj hasta la hora pedida (para pruebas y para dormir más adelante).
@@ -1476,8 +1532,15 @@ func temperature() -> int:
 	var h := hour()
 	var t := 14.0 + 7.0 * sin(TAU * (h - 9.0) / 24.0)
 	if raining():
-		t -= 5.0
+		t -= 7.0 if storming() else 5.0
+	match weather_front():
+		"ola_frio":
+			t -= float(DB.bal("cold_wave_temp", 14))
+		"ola_calor":
+			t += float(DB.bal("heat_wave_temp", 13))
 	t += float(DB.maps.get(current_map, {}).get("temp", 0))
+	if bool(DB.maps.get(current_map, {}).get("indoor", false)):
+		t = lerpf(t, 15.0, 0.7)   # bajo tierra la temperatura apenas cambia
 	return roundi(t)
 
 

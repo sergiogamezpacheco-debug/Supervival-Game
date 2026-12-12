@@ -766,6 +766,8 @@ func _process(delta: float) -> void:
 		var rs := rad_status()
 		if rs == "":
 			rs = town_status()
+		if rs == "":
+			rs = weather_status()
 		hud.set_status("Envenenado" if GS.poison > 0.0 else (rs if rs != "" else (raid_status() if not _raid.is_empty() else fish_status())))
 
 	if build_mode != "":
@@ -782,6 +784,7 @@ func _process(delta: float) -> void:
 		_update_siege(1.0)
 		_update_raid(1.0)
 		_update_ambush()
+		_update_weather(1.0)
 		# La comida de los cofres también se estropea (las conservas no)
 		for st in get_tree().get_nodes_in_group("station"):
 			if st.is_chest():
@@ -2107,6 +2110,64 @@ func _update_radiation(delta: float) -> void:
 		GS.message.emit("La radiación te está quitando vida: tómate unas pastillas de yodo y aléjate de los charcos")
 	elif GS.rad < harm - 10.0:
 		_rad_warned = false
+
+
+# ------------------------------------------------------------ tiempo y abrigo
+
+var _cold_warned := false
+var _heat_warned := false
+var _thunder_t := 6.0
+
+
+## Frío y calor del superviviente (cada segundo): temperatura, ropa y fuegos cerca. Tormenta: truenos.
+func _update_weather(dt: float) -> void:
+	var t := float(GS.temperature())
+	var near := near_fire()
+	var feel := t + GS.warmth() + (float(DB.bal("fire_warmth", 20.0)) if near else 0.0)
+	GS.cold = maxf(float(DB.bal("cold_limit", 6.0)) - feel, 0.0)
+	var hot := t + GS.warmth() * float(DB.bal("warm_in_heat", 0.4)) - GS.wear_bonus("cool")
+	GS.heat = maxf(hot - float(DB.bal("heat_limit", 27.0)), 0.0)
+	if GS.cold > 0.0 and not _cold_warned:
+		_cold_warned = true
+		GS.message.emit("Tienes frío: abrígate o acércate a un fuego")
+	elif GS.cold <= 0.0:
+		_cold_warned = false
+	if GS.heat > 0.0 and not _heat_warned:
+		_heat_warned = true
+		GS.message.emit("Hace mucho calor: tendrás más sed. Un sombrero de paja ayuda")
+	elif GS.heat <= 0.0:
+		_heat_warned = false
+	if GS.storming() and not bool(map.get("indoor", false)):
+		_thunder_t -= dt
+		if _thunder_t <= 0.0:
+			_thunder_t = randf_range(7.0, 18.0)
+			daynight.flash = 1.0
+			get_tree().create_timer(randf_range(0.4, 1.6)).timeout.connect(func(): SFX.play("trueno"))
+
+
+## Hay un fuego encendido cerca (hoguera o cocina con fuego, molotov ardiendo, antorcha en la mano).
+func near_fire() -> bool:
+	if GS.hand != null and str(GS.hand.get("id", "")) == "antorcha":
+		return true
+	var r := float(DB.bal("fire_reach", 4.0))
+	for st in get_tree().get_nodes_in_group("station"):
+		if st.burns() and st.fuel > 0.0 and st.global_position.distance_to(player.global_position) < r:
+			return true
+	for f in get_tree().get_nodes_in_group("fire"):
+		if f.burning and f.global_position.distance_to(player.global_position) < r:
+			return true
+	return false
+
+
+## Línea de estado del tiempo: frío, calor o tormenta ("" si no pasa nada).
+func weather_status() -> String:
+	if GS.cold > 0.0:
+		return "Frío %d°%s" % [GS.temperature(), "  · te estás helando" if GS.cold > float(DB.bal("cold_harm", 8.0)) else ""]
+	if GS.heat > 0.0:
+		return "Calor %d°%s" % [GS.temperature(), "  · golpe de calor" if GS.heat > float(DB.bal("heat_harm", 8.0)) else ""]
+	if GS.storming() and not bool(map.get("indoor", false)):
+		return "Tormenta"
+	return ""
 
 
 ## Texto de la radiación para la línea de estado ("" si no hay). Con contador Geiger se ve la dosis exacta.

@@ -299,7 +299,9 @@
     "armor": 2,
     "durability": 80,
     "desc": "Protege del sol. Poca defensa.",
-    "weight": 0.1
+    "weight": 0.1,
+    "warm": 1,
+    "cool": 3
   },
   "casco_obra": {
     "name": "Casco de obra",
@@ -310,7 +312,8 @@
     "armor": 8,
     "durability": 160,
     "desc": "Casco amarillo de la cantera. Aguanta golpes.",
-    "weight": 0.6
+    "weight": 0.6,
+    "warm": 1
   },
   "camiseta": {
     "name": "Camiseta",
@@ -321,7 +324,8 @@
     "armor": 2,
     "durability": 80,
     "desc": "Mejor que ir a pecho descubierto.",
-    "weight": 0.2
+    "weight": 0.2,
+    "cool": 2
   },
   "chaqueta_piel": {
     "name": "Chaqueta de piel",
@@ -332,7 +336,8 @@
     "armor": 8,
     "durability": 150,
     "desc": "Piel curtida y cosida a mano.",
-    "weight": 1.2
+    "weight": 1.2,
+    "warm": 7
   },
   "chaleco": {
     "name": "Chaleco táctico",
@@ -343,7 +348,8 @@
     "armor": 15,
     "durability": 220,
     "desc": "Placas de chatarra y bolsillos. La mejor defensa del torso.",
-    "weight": 2.5
+    "weight": 2.5,
+    "warm": 2
   },
   "pantalon_tela": {
     "name": "Pantalón de tela",
@@ -354,7 +360,8 @@
     "armor": 2,
     "durability": 80,
     "desc": "Pantalón sencillo.",
-    "weight": 0.4
+    "weight": 0.4,
+    "warm": 1
   },
   "pantalon_cargo": {
     "name": "Pantalón cargo",
@@ -365,7 +372,8 @@
     "armor": 5,
     "durability": 150,
     "desc": "Reforzado en rodillas, con bolsillos laterales.",
-    "weight": 0.7
+    "weight": 0.7,
+    "warm": 2
   },
   "zapatillas": {
     "name": "Zapatillas",
@@ -377,7 +385,8 @@
     "durability": 90,
     "speed": 0.06,
     "desc": "Ligeras: corres un poco más rápido.",
-    "weight": 0.5
+    "weight": 0.5,
+    "warm": 1
   },
   "botas": {
     "name": "Botas de piel",
@@ -388,7 +397,8 @@
     "armor": 4,
     "durability": 160,
     "desc": "Resistentes y con caña alta.",
-    "weight": 1.2
+    "weight": 1.2,
+    "warm": 3
   },
   "guantes": {
     "name": "Guantes de trabajo",
@@ -400,7 +410,8 @@
     "durability": 110,
     "gather": 1,
     "desc": "Protegen las manos: +1 al recolectar.",
-    "weight": 0.2
+    "weight": 0.2,
+    "warm": 3
   },
   "mochila": {
     "name": "Mochila de lona",
@@ -881,7 +892,8 @@
     "durability": 150,
     "dive": 1,
     "desc": "Neopreno grueso con capucha y aletas plegadas. Deja meterse en el agua honda de las marismas.",
-    "weight": 2.0
+    "weight": 2.0,
+    "warm": 4
   },
   "cuchillo_combate": {
     "name": "Cuchillo de combate",
@@ -1416,7 +1428,8 @@
     "durability": 200,
     "rad": 0.6,
     "weight": 2.2,
-    "desc": "Traje de goma con capucha y forro de plomo. Frena el 60 % de la radiación."
+    "desc": "Traje de goma con capucha y forro de plomo. Frena el 60 % de la radiación.",
+    "warm": 5
   },
   "mascara_gas": {
     "name": "Máscara de gas",
@@ -1428,7 +1441,8 @@
     "durability": 160,
     "rad": 0.3,
     "weight": 0.6,
-    "desc": "Careta con filtro de carbón. Frena el 30 % de la radiación; con el traje NBQ, casi toda."
+    "desc": "Careta con filtro de carbón. Frena el 30 % de la radiación; con el traje NBQ, casi toda.",
+    "warm": 1
   },
   "pastillas_yodo": {
     "name": "Pastillas de yodo",
@@ -1605,5 +1619,41 @@
     "pierce": 1,
     "weight": 0.03,
     "desc": "Para el fusil y el rifle: más daño y atraviesa al primero para dar al de detrás. Úsala para cargarla."
+  },
+  "abrigo_invierno": {
+    "name": "Abrigo de invierno",
+    "type": "wear",
+    "stack": 1,
+    "slot": "torso",
+    "model": "abrigo_invierno",
+    "armor": 6,
+    "warm": 16,
+    "durability": 180,
+    "desc": "Forrado de piel: aguanta las olas de frío. Con calor, agobia.",
+    "weight": 1.8
+  },
+  "gorro_lana": {
+    "name": "Gorro de lana",
+    "type": "wear",
+    "stack": 1,
+    "slot": "cabeza",
+    "model": "gorro_lana",
+    "armor": 1,
+    "warm": 6,
+    "durability": 90,
+    "desc": "Abriga la cabeza cuando hiela.",
+    "weight": 0.1
+  },
+  "sombrero_paja": {
+    "name": "Sombrero de paja",
+    "type": "wear",
+    "stack": 1,
+    "slot": "cabeza",
+    "model": "sombrero_paja",
+    "armor": 1,
+    "cool": 8,
+    "durability": 70,
+    "desc": "Da sombra: con ola de calor tienes menos sed.",
+    "weight": 0.15
   }
 }

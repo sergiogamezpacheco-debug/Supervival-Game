@@ -16,6 +16,7 @@ var lantern: OmniLight3D
 var rain: CPUParticles3D
 var light := 1.0           # luz efectiva (día y lluvia), 0..1
 var rain_amount := 0.0
+var flash := 0.0          # relámpago (tormenta): se apaga en un momento
 var _lantern_on := false
 var indoor := false        # búnker: luz fija de bajo tierra, linterna siempre y sin lluvia
 var _day_bg: Color
@@ -91,7 +92,8 @@ func update(delta: float, instant := false) -> void:
 	var h := GS.hour()
 
 	# Sol (o luna): sube y baja, cálido al amanecer y anochecer, azulado de noche
-	sun.light_energy = lerpf(0.12, 1.1, light)
+	sun.light_energy = lerpf(0.12, 1.1, light) + flash * 2.5
+	flash = maxf(flash - delta * 4.0, 0.0)
 	var warm := 1.0 - smoothstep(0.35, 0.95, day)
 	sun.light_color = MOON.lerp(DAY_SUN.lerp(DUSK_SUN, warm), smoothstep(0.05, 0.4, day))
 	sun.rotation_degrees = Vector3(lerpf(-28.0, -60.0, day), -35.0 + (h - 13.0) * 7.0, 0.0)

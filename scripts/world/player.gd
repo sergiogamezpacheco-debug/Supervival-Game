@@ -439,6 +439,8 @@ func noise_radius() -> float:
 
 
 func make_noise(radius: float) -> void:
+	if GS.storming():
+		radius *= float(DB.bal("storm_noise", 0.7))   # los truenos tapan el ruido
 	_noise_pulse = maxf(_noise_pulse, radius)
 
 

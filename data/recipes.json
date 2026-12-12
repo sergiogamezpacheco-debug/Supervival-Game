@@ -3241,5 +3241,44 @@
     },
     "unlock": 34,
     "cat": "Munición"
+  },
+  {
+    "id": "abrigo_invierno",
+    "result": "abrigo_invierno",
+    "qty": 1,
+    "station": "mesa_costura",
+    "level": 1,
+    "time": 40,
+    "cost": {
+      "piel": 6,
+      "tela": 4,
+      "cuero": 2
+    },
+    "unlock": 10
+  },
+  {
+    "id": "gorro_lana",
+    "result": "gorro_lana",
+    "qty": 1,
+    "station": "mesa_costura",
+    "level": 1,
+    "time": 15,
+    "cost": {
+      "tela": 3,
+      "fibra": 4
+    },
+    "unlock": 5
+  },
+  {
+    "id": "sombrero_paja",
+    "result": "sombrero_paja",
+    "qty": 1,
+    "station": "mesa_costura",
+    "level": 1,
+    "time": 12,
+    "cost": {
+      "fibra": 10
+    },
+    "unlock": 4
   }
 ]

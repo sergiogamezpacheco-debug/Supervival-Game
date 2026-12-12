@@ -126,6 +126,9 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Traje NBQ (estación nv 2) | Tela resistente 5, Cuero curtido 3, Plomo 3, Cuerda 2 | 22 |
 | Máscara de gas | Cuero curtido 2, Carbón 3, Tarro de cristal 1, Cuerda 1 | 21 |
 | Tela resistente | Tela 2, Cera 2 | 16 |
+| Abrigo de invierno | Piel 6, Tela 4, Cuero curtido 2 | 10 |
+| Gorro de lana | Tela 3, Fibra vegetal 4 | 5 |
+| Sombrero de paja | Fibra vegetal 10 | 4 |
 
 ## Mesa de cantería
 | Resultado | Ingredientes | Nivel |

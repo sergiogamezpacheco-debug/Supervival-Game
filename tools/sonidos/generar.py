@@ -122,3 +122,9 @@ x = t(0.22)
 puff = lp(noise(len(x)), 0.12) * np.exp(-x * 38)
 click = hp(noise(len(x)), 0.5) * np.exp(-np.maximum(x - 0.05, 0) * 90) * (x > 0.05) * 0.5
 save('disparo_silenciado', puff + click, 0.5)
+
+# Trueno: estallido grave con retumbo largo
+x = t(2.6)
+crack = hp(noise(len(x)), 0.3) * np.exp(-x * 14) * 0.6
+rumble = lp(lp(noise(len(x)), 0.02), 0.03) * (0.6 + 0.4 * np.sin(2 * np.pi * 1.3 * x)) * np.exp(-x * 1.3) * 9
+save('trueno', crack + rumble, 0.8)
