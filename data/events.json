@@ -2,13 +2,12 @@
   "_doc": "Encuentros al entrar en una zona (world._spawn_events). zones: dónde puede salir; needs: trust_max (solo si la confianza con 'town' no pasa de eso) y map_pieces; allies: supervivientes (Ally) con su modo (flee huye pidiendo ayuda, fight se defiende); zombies: [tipo, cuántos] que van a por ellos; dist: a qué distancia de donde apareces; trust: confianza al salvarlos; talk: lo que te dicen al hablar; mission: misión que te ofrecen al hablar; retry_visits: si mueren (o te vas sin ayudarles), vuelven a salir a la enésima vez que entres en una de sus zonas.",
   "rescate_atalaya": {
     "zones": [
-      "arboleda",
-      "pedregal",
-      "bosque"
+      "arboleda"
     ],
     "town": "atalaya",
     "needs": {
-      "trust_max": 0
+      "trust_max": 0,
+      "visited": "atalaya"
     },
     "allies": [
       {
@@ -39,7 +38,12 @@
     "xp": 60,
     "retry_visits": 3,
     "saved": "¡Uf! Gracias… ven, que te cuente",
-    "talk": "Me has salvado la vida. Soy Nico, explorador de La Atalaya, el poblado de la empalizada al nordeste, pasado el Pinar del Cuervo. Allí no abren a desconocidos, pero contaré lo que has hecho: ya no te dispararán y tendrás las puertas abiertas."
+    "talk": "Me has salvado la vida. Soy Nico, explorador de La Atalaya, el poblado de la empalizada al nordeste, pasado el Pinar del Cuervo. Allí no abren a desconocidos, pero contaré lo que has hecho: ya no te dispararán y tendrás las puertas abiertas.",
+    "alert": {
+      "zone": "atalaya",
+      "say": "Se oyen gritos de socorro provenientes de la arboleda",
+      "mission": "socorro_arboleda"
+    }
   },
   "patrulla_villamuralla": {
     "zones": [

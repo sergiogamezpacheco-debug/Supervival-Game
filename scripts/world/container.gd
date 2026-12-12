@@ -148,12 +148,31 @@ var _xp_given := false
 
 
 func interact(_by: Node3D) -> void:
+	var piece := _new_map_piece()
+	if piece > 0 and not has_meta("scene_done"):
+		# el superviviente muerto con el trozo del mapa: se agacha, lo mira y lo dice antes de abrirlo
+		set_meta("scene_done", true)
+		var w := get_tree().get_first_node_in_group("world")
+		if w and w.has_method("map_piece_scene"):
+			w.map_piece_scene(self)
+			return
 	if opened_t <= 0.0:
 		opened_t = GS.now()
 	if not _xp_given and not is_chest() and not is_empty():
 		_xp_given = true
 		GS.add_xp(int(DB.xp_value("container_first", 3)))
 	get_tree().call_group("hud", "open_station", self)
+
+
+## Trozo de mapa que aún no tienes y que hay aquí dentro (0 si no hay).
+func _new_map_piece() -> int:
+	for it in storage:
+		if it == null:
+			continue
+		var d := DB.item(str(it["id"]))
+		if str(d.get("type", "")) == "map_piece" and int(d.get("piece", 0)) > GS.map_pieces:
+			return int(d.get("piece", 0))
+	return 0
 
 
 func chest_to_bag(i: int) -> void:

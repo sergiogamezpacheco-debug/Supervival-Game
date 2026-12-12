@@ -81,8 +81,8 @@ infectados sueltan algunos; el armero de La Atalaya vende balas, cartuchos, flec
 - **Arcos: hay que tensarlos.** Mantén pulsado el botón de acción: la mano monta la flecha y tira de la cuerda
   (`CharacterModel.animate_bow` + `reach_left`, IK de la mano al culatín; `WeaponModels.set_draw` dobla la cuerda y enseña la
   flecha) y el borde del botón se llena con una **línea roja** (`TouchButton.set_charge`, `player.draw_progress()`). Al llegar a
-  la fuerza máxima (`"draw"` en el objeto: 0,8 s el recurvo, 1 s el compuesto) sale la flecha sola; soltar antes o un toque
-  rápido no dispara (`player.draw_t` vuelve a 0). La ballesta va cargada y dispara al pulsar.
+  la fuerza máxima (`"draw"` en el objeto: 0,8 s el recurvo, 1 s el compuesto) se queda tenso y la flecha sale **al soltar**;
+  soltar antes o un toque rápido no dispara (`player.draw_t` vuelve a 0). La ballesta va cargada y dispara al pulsar.
 - **Sin objetivo** también se dispara: hacia donde miras (`world.shoot(null, player.facing())`); da a la primera criatura que
   haya en la línea (`_first_on_line`) y las flechas caen al final del tiro.
 - **Icono del arma** (encima del botón de acción, `hud.reload_chip`): muestra el cargador y las balas que llevas, su borde es lo

@@ -470,7 +470,7 @@ def content_tables(d):
             continue
         pide = names.get(v.get("item", ""), "") if v["type"] == "fetch" else ", ".join("%s %s" % (names.get(a, a), n) for a, n in v.get("items", {}).items())
         rw = ", ".join("%s %s" % (names.get(a, a), n) for a, n in v.get("reward", {}).items())
-        rows.append([k, v["title"], v["giver"], v["type"], pide, rw, v.get("trust", ""), v.get("min_trust", "")])
+        rows.append([k, v["title"], v.get("giver", "(aviso)"), v["type"], pide, rw, v.get("trust", ""), v.get("min_trust", "")])
     d.table(rows, [0.17, 0.17, 0.08, 0.07, 0.17, 0.22, 0.06, 0.06])
 
 

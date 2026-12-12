@@ -925,6 +925,9 @@ static func prop(c: Node3D, kind: String, pos: Vector3, rot: float) -> void:
 
 ## Un tramo de pared de a a b (en planta) con huecos [desde, hasta] medidos sobre el eje del tramo.
 ## Abajo (hasta WALL_LOW) va en la casa; lo de arriba en "alto"; la colisión, entera.
+const WALL_PAD := 0.2
+
+
 static func _wall(c: Node3D, alto: Node3D, body: StaticBody3D, a: Vector2, b: Vector2, gaps: Array, col: Color, lintel: bool) -> void:
 	var along_x := absf(b.x - a.x) > absf(b.y - a.y)
 	var s0 := minf(a.x, b.x) if along_x else minf(a.y, b.y)
@@ -955,7 +958,8 @@ static func _wall(c: Node3D, alto: Node3D, body: StaticBody3D, a: Vector2, b: Ve
 		_box(c, low, p + Vector3(0, WALL_LOW / 2.0, 0), col)
 		_box(alto, high, p + Vector3(0, WALL_LOW + (WALL_H - WALL_LOW) / 2.0, 0), col)
 		_box(c, Vector3(low.x, 0.04, low.z) + Vector3(0.01, 0, 0.01), p + Vector3(0, WALL_LOW, 0), col.darkened(0.25))   # canto
-		_coll(body, Vector3(low.x, WALL_H, low.z), p + Vector3(0, WALL_H / 2.0, 0))
+		# el choque es 0,2 m más grueso que la pared: si no, el personaje se metía un poco en ella
+		_coll(body, Vector3(low.x, WALL_H, low.z + WALL_PAD) if along_x else Vector3(low.x + WALL_PAD, WALL_H, low.z), p + Vector3(0, WALL_H / 2.0, 0))
 
 
 static func car(r: Node3D, col: Color, pos: Vector3, rot_y: float, tipped := false) -> void:

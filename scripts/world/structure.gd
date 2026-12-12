@@ -32,7 +32,8 @@ func setup(p_id: String, p_tier: int, p_key: String) -> void:
 	if kind != "foundation":
 		_shape = CollisionShape3D.new()
 		var b := BoxShape3D.new()
-		b.size = Vector3(2.0, 1.4, 0.55) if kind == "spikes" else Vector3(2.0, 2.6, 0.3)
+		# más grueso que el dibujo (0,25 m): con 0,3 el personaje se metía un poco en la pared
+		b.size = Vector3(2.0, 1.4, 0.55) if kind == "spikes" else Vector3(2.0, 2.6, 0.5)
 		_shape.shape = b
 		_shape.position.y = b.size.y / 2.0
 		add_child(_shape)
@@ -70,6 +71,10 @@ func _rebuild() -> void:
 	if _visual:
 		_visual.queue_free()
 	_visual = Builder.merge(Builder.structure_mesh(kind, Color(str(tier_data().get("color", "888888")))))
+	if str(tier_data().get("style", "")) == "ladrillo":   # hormigón armado: gris cemento con ladrillos
+		for mi in _visual.find_children("*", "MeshInstance3D", true, false):
+			if not (mi as Node).get_parent().has_meta("no_merge"):
+				(mi as MeshInstance3D).material_override = Builder.brick_mat()
 	add_child(_visual)
 	hp = max_hp()
 	_apply_door()

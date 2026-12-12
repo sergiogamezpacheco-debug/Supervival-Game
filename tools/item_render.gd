@@ -17,7 +17,8 @@ const IDS := ["hacha_hierro", "pico_hierro", "machete", "casco_obra", "chaqueta_
 	"cemento", "varilla_hierro", "caja_provisiones", "diario_explorador", "caja_medicamentos", "ficha_villamuralla", "planos_chatarreros",
 	"tarjeta_verde", "tarjeta_amarilla", "tarjeta_roja",
 	"cana_pescar", "pescado", "pescado_grande", "pescado_asado", "lubina_asada", "llave_maquinas",
-	"bomba_inyeccion", "motor_arranque", "valvula_freno", "contador_geiger", "traje_nbq", "mascara_gas", "pastillas_yodo"]
+	"bomba_inyeccion", "motor_arranque", "valvula_freno", "contador_geiger", "traje_nbq", "mascara_gas", "pastillas_yodo",
+	"motor_pequeno", "alternador", "tubo_escape", "deposito_combustible"]
 
 var vp: SubViewport
 var cam: Camera3D
@@ -1126,3 +1127,67 @@ func _pastillas_yodo() -> float:
 		for j in 2:
 			_p(_cyl(0.08, 0.09, 0.07, 10), Color("f2f0e6"), Vector3(-0.3 + i * 0.2, 0.04, -0.14 + j * 0.28), Vector3.ZERO, Vector3.ONE, b)
 	return 1.8
+
+
+# ------------------------------------------------------------------ piezas del generador
+
+func _motor_pequeno() -> float:
+	# motor pequeño de gasolina: bloque con aletas, tapa de balancines roja, polea, filtro y carburador
+	var g := _group(Vector3.ZERO, Vector3(0, 30, 0))
+	var al := Color("8a8f93")
+	_p(_box(Vector3(1.0, 0.75, 0.8)), al, Vector3(0, 0, 0), Vector3.ZERO, Vector3.ONE, g)
+	for k in 6:
+		_p(_box(Vector3(0.62, 0.04, 0.84)), al.darkened(0.12), Vector3(0.1, 0.42 + k * 0.07, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.62, 0.14, 0.7)), Color("b8322a"), Vector3(0.1, 0.9, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.32, 0.32, 0.08, 16), Color("2a2a2a"), Vector3(-0.55, 0.0, 0.1), Vector3(0, 0, 90), Vector3.ONE, g)
+	_p(_cyl(0.1, 0.1, 0.14, 10), Color("b7bfc4"), Vector3(-0.62, 0.0, 0.1), Vector3(0, 0, 90), Vector3.ONE, g)
+	_p(_cyl(0.18, 0.18, 0.22, 12), Color("2e3134"), Vector3(0.62, 0.15, 0.25), Vector3(0, 0, 90), Vector3.ONE, g)
+	_p(_box(Vector3(0.2, 0.2, 0.18)), Color("c9a24a"), Vector3(0.6, -0.15, 0.3), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(1.2, 0.1, 0.95)), Color("3a3e40"), Vector3(0, -0.42, 0), Vector3.ZERO, Vector3.ONE, g)
+	return 2.3
+
+
+func _alternador() -> float:
+	# alternador: carcasa redonda con rejillas, polea delante y bornes
+	var g := _group(Vector3.ZERO, Vector3(0, 35, 0))
+	var al := Color("aeb4b6")
+	_p(_cyl(0.5, 0.5, 0.7, 18), al, Vector3(0, 0, 0), Vector3(90, 0, 0), Vector3.ONE, g)
+	for k in 8:
+		var a := k * TAU / 8.0
+		_p(_box(Vector3(0.06, 0.06, 0.5)), al.darkened(0.3), Vector3(cos(a) * 0.5, sin(a) * 0.5, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.22, 0.22, 0.12, 16), Color("2a2a2a"), Vector3(0, 0, 0.45), Vector3(90, 0, 0), Vector3.ONE, g)
+	_p(_cyl(0.08, 0.08, 0.2, 8), Color("b7bfc4"), Vector3(0, 0, 0.52), Vector3(90, 0, 0), Vector3.ONE, g)
+	_p(_box(Vector3(0.18, 0.16, 0.16)), Color("2e3134"), Vector3(0.0, 0.55, -0.2), Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.04, 0.04, 0.12, 6), Color("c43a2e"), Vector3(0.05, 0.68, -0.2), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.25, 0.1, 0.12)), al.darkened(0.15), Vector3(-0.55, -0.2, 0.0), Vector3.ZERO, Vector3.ONE, g)
+	return 1.8
+
+
+func _tubo_escape() -> float:
+	# tubo de escape: tubo doblado con el silenciador y la boca negra
+	var g := _group(Vector3.ZERO, Vector3(0, 20, -15))
+	var st := Color("7a7f82")
+	_p(_cyl(0.07, 0.07, 1.1, 10), st, Vector3(-0.7, 0.25, 0), Vector3(0, 0, 90), Vector3.ONE, g)
+	_p(_cyl(0.07, 0.07, 0.5, 10), st, Vector3(-1.25, 0.45, 0), Vector3(0, 0, 25), Vector3.ONE, g)
+	_p(_cyl(0.24, 0.24, 0.9, 16), Color("4a4f52"), Vector3(0.25, 0.25, 0), Vector3(0, 0, 90), Vector3.ONE, g)
+	_p(_cyl(0.25, 0.25, 0.05, 16), Color("6a6f72"), Vector3(-0.2, 0.25, 0), Vector3(0, 0, 90), Vector3.ONE, g)
+	_p(_cyl(0.25, 0.25, 0.05, 16), Color("6a6f72"), Vector3(0.7, 0.25, 0), Vector3(0, 0, 90), Vector3.ONE, g)
+	_p(_cyl(0.07, 0.07, 0.4, 10), st, Vector3(0.9, 0.25, 0), Vector3(0, 0, 90), Vector3.ONE, g)
+	_p(_cyl(0.075, 0.075, 0.03, 10), Color("1d1d1b"), Vector3(1.1, 0.25, 0), Vector3(0, 0, 90), Vector3.ONE, g)
+	_p(_box(Vector3(0.6, 0.14, 0.02)), Color("7a4a32"), Vector3(0.25, 0.1, 0.24), Vector3.ZERO, Vector3.ONE, g)
+	return 2.6
+
+
+func _deposito_combustible() -> float:
+	# depósito de chapa roja con tapón, grifo de salida y soportes
+	var g := _group(Vector3.ZERO, Vector3(0, 30, 0))
+	var red := Color("b8322a")
+	_p(_box(Vector3(1.1, 0.6, 0.65)), red, Vector3(0, 0, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(1.0, 0.12, 0.55)), red.lightened(0.1), Vector3(0, 0.34, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.11, 0.11, 0.12, 12), Color("2e3134"), Vector3(0.25, 0.46, 0.05), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(1.12, 0.05, 0.67)), red.darkened(0.25), Vector3(0, 0.05, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.04, 0.04, 0.2, 8), Color("c9a24a"), Vector3(-0.3, -0.38, 0.1), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.14, 0.05, 0.05)), Color("2e3134"), Vector3(-0.3, -0.45, 0.18), Vector3.ZERO, Vector3.ONE, g)
+	for x in [-0.4, 0.4]:
+		_p(_box(Vector3(0.08, 0.06, 0.8)), Color("3a3e40"), Vector3(x, -0.32, 0), Vector3.ZERO, Vector3.ONE, g)
+	return 1.9

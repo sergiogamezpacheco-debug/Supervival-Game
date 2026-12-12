@@ -1323,5 +1323,20 @@
       0.075,
       0.47
     ]
+  },
+  "socorro_arboleda": {
+    "type": "event",
+    "event": "rescate_atalaya",
+    "hidden": true,
+    "town": "atalaya",
+    "title": "Gritos en la arboleda",
+    "text": "Al llegar a La Atalaya se oyeron gritos de socorro que venían de la arboleda. Alguien está en apuros: ve a ayudarle.",
+    "where": "La Arboleda",
+    "map_pos": [
+      0.43,
+      0.465
+    ],
+    "reward": {},
+    "trust": 0
   }
 }

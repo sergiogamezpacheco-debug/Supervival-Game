@@ -2228,7 +2228,24 @@
         "5d646a"
       ]
     ],
-    "prefabs": [],
+    "prefabs": [
+      {
+        "type": "",
+        "pos": [
+          18,
+          8
+        ],
+        "containers": [
+          {
+            "type": "motores_desguace",
+            "offset": [
+              0,
+              0
+            ]
+          }
+        ]
+      }
+    ],
     "resources": {
       "roca": 8,
       "piedras": 12,

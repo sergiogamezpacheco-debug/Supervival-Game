@@ -35,6 +35,11 @@ var _rest := 0.0
 var reload_t := 0.0                # segundos que quedan de recargar el arma
 var _reload_len := 0.0
 var _shot_t := -1.0                # 0..1 del retroceso del último disparo
+var scene_t := 0.0                 # escena corta: el personaje se queda quieto haciendo scene_clip (no se mueve)
+var scene_clip := ""
+var scene_len := 0.0
+var _say: Label3D
+var _say_t := 0.0
 var draw_t := 0.0                  # arco: segundos tensando (dispara al llegar a "draw"; soltar antes no hace nada)
 var _aim := 0.0                    # cuánto apunta (arma a distancia con enemigo a tiro)
 var _no_ammo_msg := 0.0
@@ -72,6 +77,13 @@ func _physics_process(delta: float) -> void:
 	if training > 0.0:
 		dir = Vector2.ZERO
 		training = maxf(training - delta, 0.0)
+	if scene_t > 0.0:
+		dir = Vector2.ZERO
+		scene_t = maxf(scene_t - delta, 0.0)
+	if _say_t > 0.0:
+		_say_t -= delta
+		if _say_t <= 0.0 and _say:
+			_say.visible = false
 	_update_stamina(dir, delta)
 	_refresh_hand()
 	_noise_pulse = maxf(_noise_pulse - delta * 9.0, 0.0)
@@ -130,6 +142,19 @@ func _physics_process(delta: float) -> void:
 		_visual.position.y = 0.0
 	if training > 0.0:
 		_visual.animate_swing(fmod(training, 0.75) / 0.75)
+	if scene_t > 0.0:
+		var el := scene_len - scene_t
+		var sw := minf(minf(el / 0.35, scene_t / 0.4), 1.0)
+		if scene_clip == "escuchar":   # mira a un lado y a otro, buscando de dónde vienen los gritos
+			_visual.animate_idle(_idle_t, 1.0)
+			var hd: Node3D = _visual.j.get("head")
+			var sp: Node3D = _visual.j.get("spine")
+			if hd and sp:
+				hd.rotate_object_local(Vector3.UP, sin(el * 1.8) * 0.75 * sw)
+				hd.rotate_object_local(Vector3.RIGHT, 0.12 * sw)
+				sp.rotate_object_local(Vector3.UP, sin(el * 1.8 - 0.4) * 0.3 * sw)
+		else:
+			_visual.pose(scene_clip, el, sw, [], false)
 	var bow_len := draw_len()
 	if _aim > 0.01 and GS.hand_ranged():
 		var rl := 1.0 - reload_t / maxf(_reload_len, 0.01) if reload_t > 0.0 else -1.0
@@ -217,7 +242,7 @@ func _update_ranged(delta: float, acting: bool) -> void:
 					SFX.play("error", -6.0)
 					_no_ammo_msg = 2.0
 			elif bow_len > 0.0 and (has_enemy or target == null):
-				# arco: se tensa mientras mantienes pulsado y la flecha sale al llegar a la fuerza máxima
+				# arco: se tensa mientras mantienes pulsado (a tope se queda tenso) y la flecha sale al soltar
 				if draw_t <= 0.0:
 					SFX.play("recargar", -10.0)
 				drawing = true
@@ -225,12 +250,11 @@ func _update_ranged(delta: float, acting: bool) -> void:
 				if has_enemy:
 					_face(target.global_position - global_position)
 				aiming = true
-				if draw_t >= bow_len:
-					_fire(has_enemy)
-					draw_t = 0.0
 			elif has_enemy or target == null:
 				_fire(has_enemy)
 		if not drawing:
+			if bow_len > 0.0 and draw_t >= bow_len and not acting and GS.mag() > 0:
+				_fire(has_enemy)   # soltar con el arco a tope: dispara
 			draw_t = 0.0   # soltar antes de tiempo (o un toque rápido): la flecha no sale
 		if draw_t > 0.0:
 			aiming = true
@@ -257,6 +281,39 @@ func _fire(has_enemy: bool) -> void:
 			start_reload()   # cargador vacío: recarga sola
 	elif r == "jam":
 		_action_cd = float(DB.bal("jam_time", 1.2))
+
+
+## Escena corta: se queda quieto `seconds` haciendo `clip` (una animación de la librería o "escuchar").
+func play_scene(clip: String, seconds: float) -> void:
+	scene_clip = clip
+	scene_len = seconds
+	scene_t = seconds
+	_vel = Vector3.ZERO
+
+
+## Bocadillo con lo que dice el personaje (encima de la cabeza).
+func say(text: String, seconds := 3.5) -> void:
+	if _say == null:
+		_say = Label3D.new()
+		_say.name = "Dice"
+		_say.position = Vector3(0, 2.45, 0)
+		_say.font_size = 42
+		_say.pixel_size = 0.009
+		_say.width = 900.0
+		_say.autowrap_mode = TextServer.AUTOWRAP_WORD
+		_say.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_say.no_depth_test = true
+		_say.modulate = Color("fff4d6")
+		_say.outline_size = 10
+		_say.outline_modulate = Color(0.1, 0.08, 0.05, 0.9)
+		add_child(_say)
+	_say.text = "«%s»" % text
+	_say.visible = true
+	_say_t = seconds
+
+
+func saying() -> String:
+	return _say.text if _say and _say.visible else ""
 
 
 ## Segundos que hay que tensar el arma en la mano ("draw": arcos); 0 = dispara al pulsar.

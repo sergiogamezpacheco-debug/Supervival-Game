@@ -97,3 +97,22 @@ horn = sum(np.sign(np.sin(2 * np.pi * f * x)) * 0.5 + np.sin(2 * np.pi * f * x) 
 save('bocina', lp(horn, 0.25) * np.minimum(x / 0.06, 1) * np.minimum((1.6 - x) / 0.25, 1), 0.7)
 x = t(0.03)
 save('geiger', (hp(noise(len(x)), 0.6) + 0.6 * np.sin(2 * np.pi * 2400 * x)) * np.exp(-x * 260), 0.35)
+
+# Gritos de socorro a lo lejos (aviso de La Atalaya): voces con formantes, subida y bajada de tono y eco
+def _grito(dur, f0, f1, seed_ph):
+    x = t(dur)
+    f = f0 + (f1 - f0) * np.sin(np.pi * x / dur) + 6 * np.sin(2 * np.pi * 5.5 * x)
+    ph = 2 * np.pi * np.cumsum(f) / SR + seed_ph
+    v = sum(np.sin(k * ph) / k ** 0.8 for k in range(1, 14))
+    form = np.zeros_like(v)
+    for fc, bw in ((750, 0.06), (1150, 0.05), (2600, 0.03)):
+        car = np.sin(2 * np.pi * fc * x)
+        form += lp(v * car, bw) * car
+    e = np.minimum(x / 0.06, 1) * np.minimum((dur - x) / 0.18, 1)
+    return (0.5 * v * 0.15 + form) * e
+g = np.concatenate([_grito(0.75, 420, 560, 0.0), np.zeros(int(SR * 0.12)), _grito(0.4, 470, 520, 1.0), np.zeros(int(SR * 0.05)), _grito(0.55, 520, 430, 2.0)])
+out = np.zeros(len(g) + int(SR * 0.9))
+for d, a in ((0.0, 1.0), (0.23, 0.35), (0.51, 0.15)):   # eco del bosque
+    i = int(SR * d)
+    out[i:i + len(g)] += lp(g, 0.35) * a
+save('gritos', out, 0.55)

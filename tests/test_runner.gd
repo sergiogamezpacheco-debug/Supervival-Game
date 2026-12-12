@@ -83,6 +83,8 @@ func _ready() -> void:
 	await test_central()
 	print("== Valdecruces: hordas, pueblo que se vacía y se vuelve a llenar")
 	await test_valdecruces()
+	print("== Generador: motor, alternador, depósito y escape")
+	await test_generador_piezas()
 	print("== Vigilante de cuelgues y coche del Pedregal")
 	await test_vigilante()
 	print("== Armas: cuerpo a cuerpo, a distancia, munición y duración")
@@ -1078,15 +1080,13 @@ func test_armas() -> void:
 	check(w.hud.action_button.charge > 0.0, "y el botón se va llenando en rojo")
 	p._update_ranged(0.016, false)
 	check(GS.mag() == 1 and p.draw_t == 0.0 and p.draw_progress() < 0.0, "un toque rápido (soltar antes de tiempo) no dispara")
-	var steps := int(ceil(dl / 0.05)) + 1
-	var fired_at := -1
-	for i in steps + 2:
+	var steps := int(ceil(dl / 0.05)) + 4
+	for i in steps:
 		p.target = z
 		p._update_ranged(0.05, true)
-		if GS.mag() == 0 or GS.count("flecha") == 1:
-			fired_at = i
-			break
-	check(fired_at >= steps - 2, "con el arco tensado a tope sale la flecha (paso %d de %d)" % [fired_at, steps])
+	check(GS.mag() == 1 and GS.count("flecha") == 2 and is_equal_approx(p.draw_progress(), 1.0), "a tope se queda tenso mientras sigues pulsando")
+	p._update_ranged(0.016, false)
+	check(GS.count("flecha") == 1 or GS.mag() == 0, "al soltar con el arco a tope sale la flecha")
 	check(p.draw_t == 0.0, "y vuelve a empezar a tensar")
 	p.target = null
 	# Cuerpo a cuerpo: lanza de acero llega más lejos; cuchillo, golpe por sorpresa enorme
@@ -2402,16 +2402,33 @@ func test_phase1() -> void:
 	await _pframes(1)
 	check(body._flare != null and body._flare.visible, "el muerto con el trozo de mapa tiene una bengala encendida al lado")
 	check(body.global_position.distance_to(Vector3(0, 0, 36)) < 20.0, "y está cerca de la entrada de La Arboleda")
-	grove.hud.open_station(body)
-	await _pframes(1)
-	check(grove.hud._chest_panel.visible and grove.hud._chest_left.text.begins_with("Superviviente muerto"), "registrar el cadáver abre su ventana")
+	_creatures_away()
+	body.interact(grove.player)
+	await _pframes(2)
+	check(grove.player.scene_t > 0.0 and grove.player.scene_clip == "Fixing_Kneeling" and not grove.hud._chest_panel.visible,
+		"al registrar al muerto con el trozo de mapa, el personaje se agacha a mirarlo")
+	await get_tree().create_timer(1.0).timeout
+	check("parece una parte del mapa" in grove.player.saying(), "y dice «Vaya, parece una parte del mapa»")
+	await get_tree().create_timer(1.8).timeout
+	await _frames(2)
+	check(grove.hud._chest_panel.visible and grove.hud._chest_left.text.begins_with("Superviviente muerto"), "luego se abre su ventana")
 	grove.hud.close_panels()
 	body.chest_to_bag(piece_slot)
 	check(GS.map_pieces == 2 and GS.count("trozo_mapa_2") == 0, "al cogerlo se cose al mapa (no ocupa la mochila)")
 	_creatures_away()
+	check(GS.map_news == 2, "queda pendiente explicar el trozo nuevo")
 	grove.hud.map_btn.pressed.emit()
 	await _pframes(2)
 	check(grove.hud._map_area.texture.resource_path.ends_with("mapa_piezas_2.jpg") and grove.hud.map_buttons.has("bosque"), "el mapa ya enseña la pieza II")
+	var news: Control = grove.hud._map_news_box
+	check(news != null and news.visible, "al abrir el mapa sale la hoja que explica lo nuevo")
+	var news_txt := ""
+	for l in news.find_children("*", "Label", true, false):
+		news_txt += (l as Label).text
+	check("Trozo II" in news_txt and "Pinar del Cuervo" in news_txt and "La Atalaya" in news_txt, "con las zonas que se abren")
+	news.find_child("Entendido", true, false).pressed.emit()
+	await _frames(2)
+	check(GS.map_news == 0 and grove.hud._map_news_box == null, "ENTENDIDO la cierra y no vuelve a salir")
 	grove.hud.close_panels()
 	var arbs := get_tree().get_nodes_in_group("resource").filter(func(r): return r.kind == "arbol")
 	check(arbs.size() > 20, "La Arboleda está llena de árboles pequeños (%d)" % arbs.size())
@@ -3529,7 +3546,7 @@ func test_dodge_audio() -> void:
 	await _frames(40)
 	GS.stamina = 5.0
 	check(not player.dodge(), "sin energía no se esquiva")
-	check(hud.dodge_button.icon == DB.ui_icon("esquivar"), "hay botón de esquivar con icono")
+	check(hud.dodge_button == null, "no hay botón de esquivar en pantalla")
 	# Sonido
 	for id in ["golpe", "talar", "picar", "recoger", "dano", "romper", "esquivar", "clic", "fabricar", "error", "comer", "beber", "paso", "grunido", "muerte", "viento", "grillos", "lluvia", "musica"]:
 		check(SFX._stream(id) != null, "existe el sonido %s" % id)
@@ -4075,10 +4092,32 @@ func test_encuentros() -> void:
 	w.player.reset_physics_interpolation()
 	await _pframes(3)
 	check(not gate.is_open, "si te alejas con ella abierta, se cierra sola")
-	# --- encuentro: Nico pidiendo ayuda en La Arboleda
+	# --- gritos: al pisar La Atalaya (confianza 0) se oyen gritos de la arboleda y queda como misión del mapa
 	GS.trust = {}
 	GS.events = {}
+	GS.missions.erase("socorro_arboleda")
 	GS.test_events = true
+	GS.visited.erase("atalaya")
+	w = await _reload_zone(w, "arboleda")
+	check(_allies("event").is_empty(), "antes de pisar La Atalaya no hay nadie pidiendo ayuda en la arboleda")
+	GS.events = {}
+	SFX.played.clear()
+	w = await _reload_zone(w, "atalaya")
+	await _pframes(2)
+	check(w.player.scene_t > 0.0 and w.player.scene_clip == "escuchar", "al llegar a La Atalaya el personaje se para a escuchar")
+	check(SFX.played.has("gritos"), "se oyen gritos")
+	check(GS.mission_state("socorro_arboleda") == "active" and GS.active_missions().has("socorro_arboleda"), "queda apuntado en las misiones del mapa")
+	await get_tree().create_timer(1.6).timeout
+	check("gritos de socorro provenientes de la arboleda" in w.player.saying(), "y dice de dónde vienen los gritos")
+	w.hud.map_btn.pressed.emit()
+	await _pframes(2)
+	check(w.hud._map_seals.get_node_or_null("Sello_socorro_arboleda") != null, "el mapa marca la arboleda con un sello")
+	w.hud.close_panels()
+	w = await _reload_zone(w, "atalaya")
+	await _pframes(2)
+	check(w.player.scene_t <= 0.0, "el aviso solo se da una vez")
+	# --- encuentro: Nico pidiendo ayuda en La Arboleda
+	GS.trust = {}
 	w = await _reload_zone(w, "arboleda")
 	var nico: Array = _allies("event")
 	var ez := get_tree().get_nodes_in_group("creature").filter(func(c): return c.has_meta("event"))
@@ -4090,6 +4129,7 @@ func test_encuentros() -> void:
 	w._update_encounters()
 	check(nico[0].mode == "safe" and nico[0].can_interact() and GS.trust_of("atalaya") == 10 and bool(GS.events["rescate_atalaya"]["done"]),
 		"al salvarlo ganas la confianza de La Atalaya (%d)" % GS.trust_of("atalaya"))
+	check(GS.mission_state("socorro_arboleda") == "done", "y el aviso de los gritos queda cumplido")
 	nico[0].interact(w.player)
 	check(w.hud._dialog_panel.visible and "Atalaya" in str(w.hud._dialog_box.find_child("Texto", true, false).text), "al hablar te cuenta de dónde es")
 	w.hud._dialog_box.find_child("Boton0", true, false).pressed.emit()
@@ -4100,16 +4140,16 @@ func test_encuentros() -> void:
 	GS.trust = {}
 	GS.events = {}
 	GS.map_pieces = 2   # sin el trozo III no sale la patrulla de Villamuralla en el pinar
-	w = await _reload_zone(w, "pedregal")
+	w = await _reload_zone(w, "arboleda")
 	nico = _allies("event")
 	nico[0].take_hit(99999.0)
 	w._update_encounters()
 	check(GS.events["rescate_atalaya"]["wait"] == 2 and not bool(GS.events["rescate_atalaya"]["done"]), "si muere, queda pendiente")
 	w = await _reload_zone(w, "arboleda")
 	var first := _allies("event").size()
-	w = await _reload_zone(w, "bosque")
+	w = await _reload_zone(w, "arboleda")
 	var second := _allies("event").size()
-	w = await _reload_zone(w, "pedregal")
+	w = await _reload_zone(w, "arboleda")
 	check(first == 0 and second == 0 and _allies("event").size() == 1, "vuelve a salir a la tercera entrada (%d %d %d)" % [first, second, _allies("event").size()])
 	GS.test_events = false
 	GS.map_pieces = 3
@@ -5228,5 +5268,32 @@ func test_valdecruces() -> void:
 	check(w.hud._dialog_box.find_child("Boton1", true, false).text == "A la Estación" and w.hud._dialog_box.find_child("Boton2", true, false).text == "A la Central", "desde allí va a la Estación o a la Central")
 	w.hud._dialog_box.find_child("Boton1", true, false).pressed.emit()
 	check(GS.rail_at() == "estacion" and GS.rail_fuel() == 9, "y te lleva gastando combustible")
+	w.queue_free()
+	await _frames(3)
+
+
+## El generador se termina con piezas de verdad (motor, alternador, depósito, escape) que se encuentran por el mundo.
+func test_generador_piezas() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	var ph: Array = DB.stations["generador"]["phases"]
+	var need := {}
+	for f in ph:
+		for k in f["cost"]:
+			need[k] = true
+	for k in ["motor_pequeno", "alternador", "deposito_combustible", "tubo_escape"]:
+		check(need.has(k) and DB.items.has(k) and DB.item(k).has("weight") and FileAccess.file_exists("res://assets/icons/items/%s.png" % k),
+			"el generador pide %s (con icono)" % k)
+		var found := false
+		for cid in DB.containers:
+			for l in DB.containers[cid].get("loot", []) + DB.containers[cid].get("fixed", []):
+				if str(l.get("id", "")) == k:
+					found = true
+		check(found, "%s sale en algún sitio" % k)
+	check(ph.size() == 3, "sigue en 3 fases (las partidas con el generador hecho no se rompen)")
+	var w := await _reload_zone(null, "desguace")
+	var pile := _container_with("motores_desguace")
+	check(pile != null and _has_item_in(pile, "motor_pequeno"), "en el Desguace hay un montón de motores viejos que siempre tiene un motor")
+	check("Desguace" in str(DB.item("motor_pequeno").get("source", "")), "la ventanita de Fabricar dice dónde encontrarlo")
 	w.queue_free()
 	await _frames(3)

@@ -17,7 +17,7 @@ Cada fase enseña su parte del modelo. Desmontar una obra devuelve la mitad de l
 | Secadero de alimentos | (de una vez) | 2 carne cruda → carne seca (llena 35, sin fuego) |
 | Huerto | Cajón → Tierra y abono | Bayas, setas y fibra. Con recolector en el refugio, el doble de rápido |
 | Mesa médica | (de una vez) | Vendas, botiquín (cura 60 y veneno), antídoto |
-| Generador | Chasis → Motor → Depósito y escape | Carbón (+5 min) o troncos (+1:30) de energía |
+| Generador | Chasis → Motor y alternador (motor pequeño + alternador) → Depósito y escape (depósito de combustible + tubo de escape). Las piezas salen en coches, garajes, camiones militares y en el montón de motores del Desguace | Carbón (+5 min) o troncos (+1:30) de energía |
 | Recicladora | Estructura → Tolva → Cinta y motor | Necesita energía: chatarra → componentes, hierro; componentes → cobre |
 
 Las estaciones que ya había (carpintería, horno, hoguera) usan también los modelos de la lámina.

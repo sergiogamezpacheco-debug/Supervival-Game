@@ -2543,6 +2543,7 @@ func _spawn_people() -> void:
 	_spawn_rescues()
 	if route.is_empty():
 		_spawn_events()
+		_event_alerts()
 	_check_arrivals()
 	_spawn_ambushes()
 	_spawn_map_wreck()
@@ -2624,6 +2625,51 @@ func _spawn_events() -> void:
 		GS.trace("encuentro %s en %s" % [id, map_id])
 		GS.message.emit("Se oyen gritos de ayuda cerca…")
 		return
+
+
+## Avisos de encuentros ("alert" en events.json): al pisar esa zona se oyen gritos, el personaje se para a escuchar,
+## lo dice y queda apuntado en las misiones del mapa (La Atalaya → gritos en la arboleda: Nico).
+func _event_alerts() -> void:
+	if GS.testing and not GS.test_events:
+		return
+	for id in DB.events:
+		var e: Dictionary = DB.events[id]
+		if str(e.get("alert", {}).get("zone", "")) != map_id or not GS.event_alert_due(str(id)):
+			continue
+		GS.events["aviso|" + str(id)] = {"done": true}
+		var mid := str(e["alert"].get("mission", ""))
+		if mid != "" and DB.missions.has(mid) and not GS.missions.has(mid):
+			GS.start_mission(mid)
+		GS.trace("aviso del encuentro %s en %s" % [id, map_id])
+		alert_scene(str(e["alert"].get("say", "Se oyen gritos…")))
+		return
+
+
+## Gritos a lo lejos: el personaje se para, mira a un lado y a otro y dice de dónde vienen.
+func alert_scene(text: String) -> void:
+	player.play_scene("escuchar", 4.2)
+	SFX.play("gritos")
+	get_tree().create_timer(1.4).timeout.connect(func():
+		if is_instance_valid(player):
+			SFX.play("gritos", -4.0)
+			player.say(text, 4.5))
+	get_tree().create_timer(2.8).timeout.connect(func(): SFX.play("gritos", -9.0))
+
+
+## El superviviente muerto con un trozo de mapa: te agachas a mirarlo, lo dices y luego se abre.
+func map_piece_scene(box: Node3D) -> void:
+	var to := box.global_position - player.global_position
+	to.y = 0.0
+	if to.length() > 0.1:
+		player._face(to)
+	player.play_scene("Fixing_Kneeling", 2.6)
+	SFX.play("recoger", -8.0)
+	get_tree().create_timer(0.8).timeout.connect(func():
+		if is_instance_valid(player):
+			player.say("Vaya, parece una parte del mapa", 3.5))
+	get_tree().create_timer(2.4).timeout.connect(func():
+		if is_instance_valid(box) and is_instance_valid(player) and not GS.dead:
+			box.interact(player))
 
 
 ## Un sitio libre a cierta distancia de donde apareces (dentro de la zona y lejos de los edificios).

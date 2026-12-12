@@ -1425,5 +1425,41 @@
     "rad_cure": 40,
     "weight": 0.05,
     "desc": "Quitan 40 de radiación. Tómalas antes de que la dosis te empiece a quitar vida."
+  },
+  "motor_pequeno": {
+    "name": "Motor pequeño de gasolina",
+    "type": "material",
+    "stack": 1,
+    "weight": 9.0,
+    "tier": "componente",
+    "desc": "Motor de cortacésped o de moto, aún aprovechable. Es el corazón del generador.",
+    "source": "Se encuentra en el Desguace (montón de motores viejos), en coches en buen estado y, alguna vez, en bancos de garaje."
+  },
+  "alternador": {
+    "name": "Alternador",
+    "type": "material",
+    "stack": 2,
+    "weight": 3.0,
+    "tier": "componente",
+    "desc": "Convierte el giro del motor en electricidad.",
+    "source": "Se encuentra en coches abandonados, garajes y camiones militares; en el Desguace hay un montón de motores viejos que siempre tiene alguno."
+  },
+  "tubo_escape": {
+    "name": "Tubo de escape",
+    "type": "material",
+    "stack": 2,
+    "weight": 2.0,
+    "tier": "componente",
+    "desc": "Tubo y silenciador para sacar los humos del motor.",
+    "source": "Se encuentra en coches abandonados, garajes y camiones militares; en el Desguace hay un montón de motores viejos que siempre tiene alguno."
+  },
+  "deposito_combustible": {
+    "name": "Depósito de combustible",
+    "type": "material",
+    "stack": 1,
+    "weight": 3.5,
+    "tier": "componente",
+    "desc": "Depósito de chapa con su tapón y el grifo de salida.",
+    "source": "Se encuentra en garajes, gasolineras, coches y camiones militares, y en el Desguace."
   }
 }

@@ -617,6 +617,26 @@ static func container_mesh(id: String) -> Node3D:
 			for y in [0.25, 1.05]:
 				root.add_child(part(box(Vector3(0.06, 0.18, 0.08)), Color("2a2d30"), Vector3(-0.45, y, -0.47)))
 			root.add_child(part(box(Vector3(1.04, 0.08, 0.94)), Color("2f3336"), Vector3(0, 0.04, 0)))
+		"motores_desguace":   # montón de motores viejos del Desguace: bloques, poleas, un tubo de escape y un depósito
+			for e in [[-0.55, 0.0, 0.0, 0.2], [0.5, 0.0, 0.25, -0.3], [0.0, 0.62, 0.05, 0.9]]:
+				var eng := Node3D.new()
+				eng.position = Vector3(float(e[0]), float(e[1]), float(e[2]))
+				eng.rotation.y = float(e[3])
+				root.add_child(eng)
+				eng.add_child(part(box(Vector3(0.8, 0.55, 0.6)), Color("5a5f62"), Vector3(0, 0.28, 0)))
+				eng.add_child(part(box(Vector3(0.6, 0.18, 0.5)), Color("3a3e40"), Vector3(0, 0.64, 0)))
+				var pul := part(cyl(0.16, 0.16, 0.06), Color("2a2a2a"), Vector3(0.43, 0.32, 0))
+				pul.rotation.z = PI / 2.0
+				eng.add_child(pul)
+				eng.add_child(part(box(Vector3(0.82, 0.08, 0.62)), Color("7a4a32"), Vector3(0, 0.05, 0)))
+			var pipe := part(cyl(0.07, 0.07, 1.3), Color("6a6f72"), Vector3(-0.2, 0.12, -0.62))
+			pipe.rotation.z = PI / 2.0
+			root.add_child(pipe)
+			var muf := part(cyl(0.15, 0.15, 0.45), Color("4a4f52"), Vector3(0.35, 0.15, -0.62))
+			muf.rotation.z = PI / 2.0
+			root.add_child(muf)
+			root.add_child(part(box(Vector3(0.55, 0.32, 0.38)), Color("8a2a22"), Vector3(-0.85, 0.16, 0.55)))
+			root.add_child(part(cyl(0.05, 0.05, 0.06), Color("1d1d1b"), Vector3(-0.85, 0.35, 0.55)))
 		"caja_repuestos":   # armario metálico de repuestos del taller, con una puerta entornada
 			var gr := Color("5a6a6e")
 			root.add_child(part(box(Vector3(1.3, 1.9, 0.6)), gr, Vector3(0, 0.95, 0)))
@@ -1072,6 +1092,50 @@ static func prefab(kind: String) -> StaticBody3D:
 
 static func ghost_mat(ok: bool) -> StandardMaterial3D:
 	return mat(Color(0.3, 1.0, 0.4, 0.45) if ok else Color(1.0, 0.25, 0.2, 0.45), 0.6)
+
+
+static var _brick_mat: StandardMaterial3D
+
+
+## Pared de hormigón armado: textura de ladrillos grises con llagas de cemento, proyectada en el mundo
+## (triplanar) para que los ladrillos sigan de una pared a la de al lado. El color de la pieza la tiñe.
+static func brick_mat() -> StandardMaterial3D:
+	if _brick_mat:
+		return _brick_mat
+	var img := Image.create(256, 256, false, Image.FORMAT_RGB8)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7731
+	img.fill(Color(0.86, 0.85, 0.82))   # llaga de cemento (clara)
+	var bw := 64
+	var bh := 32
+	for row in 8:
+		var off := (bw / 2) if row % 2 == 1 else 0
+		for k in 5:
+			var x0 := k * bw - off
+			var shade := rng.randf_range(0.62, 0.78)
+			var tone := Color(shade, shade, shade * 1.01)
+			for y in range(row * bh + 3, row * bh + bh - 2):
+				for x in range(x0 + 3, x0 + bw - 2):
+					if x < 0 or x >= 256:
+						continue
+					var n := rng.randf_range(-0.035, 0.035)
+					var edge := 0.0
+					if y == row * bh + 3 or x == x0 + 3:
+						edge = 0.05   # canto de arriba e izquierda con luz
+					elif y == row * bh + bh - 3 or x == x0 + bw - 3:
+						edge = -0.07
+					img.set_pixel(x, y, Color(tone.r + n + edge, tone.g + n + edge, tone.b + n + edge))
+	img.generate_mipmaps()
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = ImageTexture.create_from_image(img)
+	m.vertex_color_use_as_albedo = true
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3(0.5, 0.5, 0.5)   # una textura cada 2 m: ladrillos de 0,5 x 0,25 m
+	m.roughness = 0.95
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_brick_mat = m
+	return m
 
 
 static func structure_mesh(kind: String, color: Color) -> Node3D:

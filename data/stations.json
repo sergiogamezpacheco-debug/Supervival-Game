@@ -434,7 +434,7 @@
   },
   "generador": {
     "name": "Generador",
-    "desc": "Da energía a la recicladora. Funciona con carbón o troncos.",
+    "desc": "Da energía a la recicladora. Funciona con carbón o troncos. Para montarlo hacen falta un motor pequeño, un alternador, un depósito de combustible y un tubo de escape (coches, garajes y el Desguace).",
     "levels": [
       {
         "cost": {}
@@ -449,17 +449,20 @@
         }
       },
       {
-        "name": "Motor",
+        "name": "Motor y alternador",
         "cost": {
-          "lingote_hierro": 4,
-          "componentes": 4,
-          "lingote_cobre": 2
+          "motor_pequeno": 1,
+          "alternador": 1,
+          "lingote_cobre": 2,
+          "componentes": 2
         }
       },
       {
         "name": "Depósito y escape",
         "cost": {
-          "lingote_hierro": 2,
+          "deposito_combustible": 1,
+          "tubo_escape": 1,
+          "tornillos": 6,
           "componentes": 2
         }
       }

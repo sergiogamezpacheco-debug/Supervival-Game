@@ -37,6 +37,7 @@ var level := 1                 # nivel del superviviente (1-100)
 var xp := 0                    # experiencia dentro del nivel actual
 var visited: Dictionary = {}   # zonas ya visitadas (dan XP la primera vez)
 var map_pieces := 1             # trozos del mapa cosidos (1 al empezar, 2 y 3 se encuentran)
+var map_news := 0               # trozo recién cosido que aún no se ha explicado al abrir el mapa (0 = nada)
 var travel_energy := 100.0      # energía de viaje rápido al guardar
 var travel_energy_t := 0.0      # hora (unix) de ese valor: se recarga con el tiempo real
 var route_from := ""            # andando por un camino: de qué zona saliste
@@ -115,6 +116,8 @@ func mission_complete(id: String) -> bool:
 			return bool(st.get("explored", false))
 		"escort":   # llegar a `place.map` con la persona a la que escoltas viva
 			return bool(st.get("arrived", false))
+		"event":    # aviso de un encuentro (gritos en la arboleda): se cumple al salvarles
+			return bool(events.get(str(m.get("event", "")), {}).get("done", false))
 	return mission_has_items(id)
 
 
@@ -183,7 +186,7 @@ func mission_trust(id: String) -> int:
 
 func mission_needs(id: String) -> Dictionary:
 	var m: Dictionary = DB.missions.get(id, {})
-	if str(m.get("type", "")) in ["clear", "rescue", "defend", "explore", "escort"]:
+	if str(m.get("type", "")) in ["clear", "rescue", "defend", "explore", "escort", "event"]:
 		return {}
 	if str(m.get("type", "")) == "fetch":
 		return {str(m["item"]): 1}
@@ -493,6 +496,7 @@ func new_game() -> void:
 	xp = 0
 	visited = {"refugio": true}
 	map_pieces = 3 if testing else 1
+	map_news = 0
 	travel_energy = float(DB.bal("travel_energy_max", 100))
 	travel_energy_t = now()
 	route_from = ""
@@ -664,6 +668,7 @@ func add_map_piece(n: int) -> void:
 	if n <= map_pieces:
 		return
 	map_pieces = n
+	map_news = n   # al abrir el mapa se explica lo que hay de nuevo
 	message.emit("Has encontrado un trozo del mapa (%s): ya está cosido al tuyo" % ["", "I", "II", "III"][clampi(n, 0, 3)])
 	inventory_changed.emit()
 
@@ -1459,6 +1464,7 @@ func to_dict() -> Dictionary:
 		"xp": xp,
 		"visited": visited,
 		"map_pieces": map_pieces,
+		"map_news": map_news,
 		"travel_energy": travel_energy_now(),
 		"travel_energy_t": now(),
 		"route_from": route_from,
@@ -1534,6 +1540,7 @@ func from_dict(d: Dictionary) -> void:
 	visited = d.get("visited", {"refugio": true})
 	# Partidas de antes de las piezas: si ya habías ido al pinar o a la cantera, tienes la pieza II
 	map_pieces = clampi(int(d.get("map_pieces", 2 if (visited.has("bosque") or visited.has("cantera")) else 1)), 1, 3)
+	map_news = int(d.get("map_news", 0))
 	travel_energy = float(d.get("travel_energy", travel_energy))
 	travel_energy_t = float(d.get("travel_energy_t", now()))
 	route_from = str(d.get("route_from", ""))
@@ -1949,6 +1956,8 @@ func event_check(id: String, map_id: String) -> bool:
 		return false
 	if map_pieces < int(need.get("map_pieces", 0)):
 		return false
+	if need.has("visited") and not visited.has(str(need["visited"])):
+		return false   # Nico no sale hasta que hayas pisado La Atalaya (y oído los gritos)
 	if int(st.get("wait", 0)) > 0:
 		st["wait"] = int(st["wait"]) - 1
 		events[id] = st
@@ -1963,3 +1972,18 @@ func event_fail(id: String) -> void:
 
 func event_done(id: String) -> void:
 	events[id] = {"done": true}
+	for mid in active_missions():   # el aviso de ese encuentro (en las misiones del mapa) se cumple solo
+		var m: Dictionary = DB.missions[mid]
+		if str(m.get("type", "")) == "event" and str(m.get("event", "")) == id:
+			deliver_mission(mid)
+
+
+## ¿Se puede dar ya el aviso de este encuentro (gritos)? Igual que event_check pero sin mirar la zona ni las esperas.
+func event_alert_due(id: String) -> bool:
+	var e: Dictionary = DB.events.get(id, {})
+	if e.is_empty() or not e.has("alert") or bool(events.get(id, {}).get("done", false)) or events.has("aviso|" + id):
+		return false
+	var need: Dictionary = e.get("needs", {})
+	if need.has("trust_max") and trust_of(str(e.get("town", ""))) > int(need["trust_max"]):
+		return false
+	return map_pieces >= int(need.get("map_pieces", 0))

@@ -48,7 +48,7 @@ var _death: Label
 var _inv_panel: Control
 var inv_btn: Button
 var crouch_button: Control
-var dodge_button: Control
+var dodge_button: Control = null   # ya no hay botón de esquivar
 var settings_btn: Button
 var _settings_panel: Control
 var fps_label: Label
@@ -540,23 +540,7 @@ func _build_controls() -> void:
 			toggle_crouch())
 	_root.add_child(crouch_button)
 
-	# Esquivar: salto rápido sin recibir golpes (gasta energía)
-	dodge_button = TouchButtonScript.new()
-	dodge_button.anchor_left = 1.0
-	dodge_button.anchor_right = 1.0
-	dodge_button.anchor_top = 1.0
-	dodge_button.anchor_bottom = 1.0
-	dodge_button.offset_left = -310
-	dodge_button.offset_right = -210
-	dodge_button.offset_top = -262
-	dodge_button.offset_bottom = -162
-	dodge_button.set_icon(DB.ui_icon("esquivar"))
-	dodge_button.pressed_changed.connect(func(on: bool):
-		if on:
-			var p := get_tree().get_first_node_in_group("player")
-			if p:
-				p.dodge())
-	_root.add_child(dodge_button)
+	# (el botón de esquivar se quitó: el usuario no lo quería)
 
 	# Ajustes
 	settings_btn = _big_button("ajustes", "Ajustes")
@@ -805,7 +789,6 @@ func _process(delta: float) -> void:
 	if inv_open and action_button.held:
 		action_button._set_held(false)   # aunque ya estuviera oculto al abrirse otra ventana
 	crouch_button.visible = not inv_open
-	dodge_button.visible = not inv_open
 	if inv_open and reload_chip:
 		reload_chip.visible = false
 	# Con una ventana abierta solo se ve el mundo detrás (sin barras ni minimapa encima)
@@ -1556,9 +1539,66 @@ func _draw_map() -> void:
 		_map_route.draw_line(pts[k], pts[k + 1], Color("8c1c12"), 3.5, true)
 
 
+var _map_news_box: Control = null
+
+
+## Al abrir el mapa con un trozo recién cosido: hoja que explica qué hay de nuevo (GS.map_news).
+func _show_map_news() -> void:
+	if GS.map_news <= 0 or _map_panel == null or not _map_panel.visible or _map_news_box != null:
+		return
+	var n := GS.map_news
+	var places: Array = []
+	for id in DB.world_map:
+		var wm: Dictionary = DB.world_map[id]
+		if wm is Dictionary and int(wm.get("piece", 1)) == n and wm.has("name"):
+			places.append(str(wm["name"]))
+	var box := PanelContainer.new()
+	box.name = "NovedadMapa"
+	var st := StyleBoxFlat.new()
+	st.bg_color = SEAL_PAPER
+	st.border_color = MAP_INK
+	st.set_border_width_all(3)
+	st.set_content_margin_all(22)
+	st.shadow_color = Color(0, 0, 0, 0.55)
+	st.shadow_size = 12
+	box.add_theme_stylebox_override("panel", st)
+	box.position = Vector2(300, 150)
+	box.custom_minimum_size = Vector2(680, 0)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	box.add_child(v)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 12)
+	head.add_child(_seal(40))
+	head.add_child(_ink("¡Trozo %s del mapa!" % ["", "I", "II", "III"][clampi(n, 0, 3)], 30))
+	v.add_child(head)
+	var txt := "Lo has cosido al tuyo: el mapa ya llega más lejos."
+	if not places.is_empty():
+		txt += " Ahora aparecen: %s." % ", ".join(places)
+	txt += "\nToca un sitio para ver qué hay y cómo llegar: andando por los caminos que salen del borde de cada zona, o con el viaje rápido (gasta energía de viaje)."
+	var l := _ink(txt, 19, Color("3d3222"))
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD
+	l.custom_minimum_size.x = 640
+	v.add_child(l)
+	var ok := Button.new()
+	ok.name = "Entendido"
+	ok.text = "ENTENDIDO"
+	ok.custom_minimum_size = Vector2(220, 56)
+	ok.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	ok.add_theme_font_size_override("font_size", 22)
+	ok.pressed.connect(func():
+		GS.map_news = 0
+		box.queue_free()
+		_map_news_box = null)
+	v.add_child(ok)
+	_map_panel.add_child(box)
+	_map_news_box = box
+
+
 func _refresh_map() -> void:
 	if _map_area == null:
 		return
+	_show_map_news.call_deferred()
 	# el papel con los trozos que llevas cosidos
 	var pieces := clampi(GS.map_pieces, 1, 3)
 	if _map_pieces_shown != pieces:

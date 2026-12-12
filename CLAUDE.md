@@ -215,10 +215,21 @@
   hora a la que se llena (`world.town_key`). Tren con `"dests"` (lista) en el `"train"` de cada zona; `world.train_label`.
   Test `SOLO=test_valdecruces`; fotos `tools/valdecruces_shots.tscn -- <dir>`.
 - Arcos (`docs/armas.md`): `"draw"` (s) en el objeto; `player.draw_t/draw_len/draw_progress/_fire` (se tensa manteniendo pulsado y
-  dispara al llegar a tope; soltar antes no hace nada), línea roja en el botón (`TouchButton.charge`/`set_charge`, la pone
+  dispara al soltar si está a tope; soltar antes no hace nada), línea roja en el botón (`TouchButton.charge`/`set_charge`, la pone
   `world._process`), pose `CharacterModel.animate_bow` + `reach_left(objetivo, peso)` (IK de dos huesos de la mano izquierda) y
   cuerda/flecha con `WeaponModels.set_draw(raíz, d, montada, mano)` y `nock_global`. Fotos: `tools/bow_shots.tscn -- <dir>` y
   `tools/character_sheet.tscn -- <dir> aim arco_recurvo`.
 - Puerta del refugio: la hoja ("Hinge" en `Builder.structure_mesh`) lleva meta `no_merge`; si se funde con el marco no gira.
   La vista de la izquierda de las estaciones va quieta (sin girar). La caja de suministros ya no se fabrica (su mueble sigue).
   Coger un caballo de la cuadra lo pone en `world.horse_node` (si no, no se podía montar hasta cambiar de zona).
+- Escenas cortas del personaje: `player.play_scene(clip, s)` (quieto; clip de la librería o "escuchar" = mirar alrededor) y
+  `player.say(texto, s)` (bocadillo Label3D, `saying()`). Muerto con trozo de mapa: `container._new_map_piece()` →
+  `world.map_piece_scene` (se agacha, «Vaya, parece una parte del mapa», luego abre). `GS.map_news` = trozo sin explicar:
+  `hud._show_map_news()` al abrir el mapa (botón ENTENDIDO).
+- Avisos de encuentros: `"alert": {zone, say, mission}` en events.json → `world._event_alerts/alert_scene` (sonido `gritos`),
+  `GS.event_alert_due`, marca `GS.events["aviso|<id>"]`; misiones `type: "event"` (`"event"`: se cumplen solas en
+  `GS.event_done`). `"needs": {"visited": zona}`. Nico (rescate_atalaya) solo en la arboleda y tras pisar La Atalaya.
+- Generador: fases con `motor_pequeno`, `alternador`, `deposito_combustible`, `tubo_escape` (coches, garajes, camiones y el
+  montón `motores_desguace` del Desguace, que siempre trae un motor). Pared de hormigón armado: `"style": "ladrillo"` →
+  `Builder.brick_mat()` (textura triplanar de ladrillos grises). Choque de paredes más grueso que el dibujo (refugio 0,5 m;
+  casas `RouteBuilder.WALL_PAD`). Sin botón de esquivar (`hud.dodge_button` = null; `player.dodge()` sigue).

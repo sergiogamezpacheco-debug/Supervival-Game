@@ -63,8 +63,9 @@
           "varilla_hierro": 3
         },
         "hp": 2000,
-        "color": "b3b1a9",
-        "unlock": 20
+        "color": "a8a9aa",
+        "unlock": 20,
+        "style": "ladrillo"
       }
     ]
   },
