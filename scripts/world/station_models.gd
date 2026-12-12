@@ -92,6 +92,9 @@ static func make(kind: String, level: int) -> Node3D:
 		"recolector_agua": _recolector(root)
 		"secadero": _secadero(root)
 		"huerto": _huerto(root)
+		"pozo": _pozo(root)
+		"gallinero": _gallinero(root)
+		"colmena": _colmena(root)
 		"compostadora": _compostadora(root)
 		"mesa_medica": _mesa_medica(root)
 		"generador": _generador(root)
@@ -485,6 +488,77 @@ static func _huerto(r: Node3D) -> void:
 		_p(r, _box(Vector3(0.02, 0.1, 0.02)), Color("6aa13a"), p + Vector3(0, 0.03, 0))
 		for s in [-1, 1]:
 			_p(r, _box(Vector3(0.09, 0.015, 0.05)), Color("7fbf45"), p + Vector3(s * 0.045, 0.09, 0), Vector3(0, 0, s * 25))
+
+
+# ------------------------------------------------------------------ pozo
+## Brocal redondo de piedra, dos postes con tejadillo, torno con cuerda y cubo.
+static func _pozo(r: Node3D) -> void:
+	var n := 10
+	for i in n:   # brocal de bloques alrededor
+		var a := TAU * i / n
+		var c := Vector3(cos(a), 0, sin(a)) * 0.58
+		for y in 2:
+			_p(r, _box(Vector3(0.36, 0.24, 0.2)), STONE if (i + y) % 2 == 0 else STONE_D.lightened(0.1),
+				c + Vector3(0, 0.12 + y * 0.25, 0), Vector3(0, -rad_to_deg(a) + 90 + y * 18, 0))
+	_p(r, _cyl(0.5, 0.5, 0.04, 12), Color("23313a"), Vector3(0, 0.38, 0))   # agua oscura al fondo
+	_fase = 1
+	for x in [-0.66, 0.66]:
+		_p(r, _box(Vector3(0.1, 1.55, 0.1)), WOOD_D, Vector3(x, 0.78, 0))
+	for sgn in [-1, 1]:   # tejadillo a dos aguas
+		_p(r, _box(Vector3(1.6, 0.05, 0.62)), WOOD if sgn < 0 else WOOD_L, Vector3(0, 1.66, sgn * 0.26), Vector3(sgn * 28, 0, 0))
+	_p(r, _cyl(0.06, 0.06, 1.3, 8), WOOD_L, Vector3(0, 1.22, 0), Vector3(0, 0, 90))   # torno
+	_p(r, _box(Vector3(0.04, 0.22, 0.04)), METAL_D, Vector3(0.74, 1.12, 0))       # manivela
+	_p(r, _cyl(0.012, 0.012, 0.5, 4), Color("c9b48a"), Vector3(0.1, 0.96, 0))     # cuerda
+	_p(r, _cyl(0.12, 0.09, 0.2, 8), METAL, Vector3(0.1, 0.64, 0))                  # cubo
+	_p(r, _cyl(0.125, 0.125, 0.02, 8), METAL_D, Vector3(0.1, 0.74, 0))
+
+
+# ------------------------------------------------------------- gallinero
+## Caseta de tablas sobre patas con rampa, tejado de chapa y corral de malla delante.
+static func _gallinero(r: Node3D) -> void:
+	_legs(r, 1.2, 0.9, 0.4, 0.08, WOOD_D)
+	for i in 6:   # paredes de tablas
+		_p(r, _box(Vector3(0.2, 0.72, 0.9)), WOOD if i % 2 == 0 else WOOD_L, Vector3(-0.5 + i * 0.2, 0.8, 0.35))
+	_p(r, _box(Vector3(1.3, 0.05, 1.05)), Color("8b9196"), Vector3(0, 1.22, 0.35), Vector3(10, 0, 0))   # chapa
+	_p(r, _box(Vector3(0.26, 0.3, 0.04)), Color("2a1d12"), Vector3(-0.3, 0.62, -0.11))   # puertecita
+	_p(r, _box(Vector3(0.26, 0.04, 0.6)), PLANK, Vector3(-0.3, 0.26, -0.36), Vector3(-38, 0, 0))   # rampa
+	# corral: postes y malla delante
+	for p in [Vector3(-1.0, 0, -0.75), Vector3(1.0, 0, -0.75), Vector3(-1.0, 0, 0.1), Vector3(1.0, 0, 0.1)]:
+		_p(r, _box(Vector3(0.06, 0.62, 0.06)), WOOD_D, p + Vector3(0, 0.31, 0))
+	for y in [0.2, 0.42, 0.6]:
+		_clear(r, _box(Vector3(2.0, 0.015, 0.015)), Color(0.75, 0.77, 0.78, 0.9), Vector3(0, y, -0.75))
+		for x in [-1.0, 1.0]:
+			_clear(r, _box(Vector3(0.015, 0.015, 0.85)), Color(0.75, 0.77, 0.78, 0.9), Vector3(x, y, -0.33))
+	_p(r, _box(Vector3(0.5, 0.06, 0.22)), WOOD_D, Vector3(0.5, 0.05, -0.45))   # comedero
+	_fase = 1
+	for g in [[Vector3(0.1, 0, -0.45), 20.0, Color("f2efe6")], [Vector3(-0.55, 0, -0.5), -60.0, Color("b5622e")], [Vector3(0.62, 0, -0.2), 140.0, Color("e8e3d6")]]:
+		_gallina(r, g[0], g[1], g[2])
+
+
+static func _gallina(r: Node3D, at: Vector3, giro: float, plumas: Color) -> void:
+	var b := Basis(Vector3.UP, deg_to_rad(giro))
+	_p(r, Nature.blob(int(giro) + 7, 0.1, 6, 3, false), plumas, at + Vector3(0, 0.18, 0), Vector3(0, giro, 0), Vector3(0.13, 0.12, 0.17))
+	_p(r, Nature.blob(int(giro) + 3, 0.1, 6, 3, false), plumas, at + b * Vector3(0, 0.33, -0.15), Vector3.ZERO, Vector3.ONE * 0.075)
+	_p(r, _box(Vector3(0.04, 0.05, 0.06)), Color("d63a2c"), at + b * Vector3(0, 0.42, -0.15), Vector3(0, giro, 0))   # cresta
+	_p(r, _box(Vector3(0.03, 0.03, 0.06)), Color("e8a72a"), at + b * Vector3(0, 0.33, -0.24), Vector3(0, giro, 0))   # pico
+	_p(r, _box(Vector3(0.08, 0.12, 0.04)), plumas.darkened(0.2), at + b * Vector3(0, 0.28, 0.17), Vector3(-30, giro, 0))   # cola
+	for sx in [-0.04, 0.04]:
+		_p(r, _box(Vector3(0.015, 0.08, 0.015)), Color("e8a72a"), at + b * Vector3(sx, 0.04, 0))
+
+
+# ---------------------------------------------------------------- colmena
+## Colmena de cuadros (cajas apiladas) sobre una base, con techito y unas abejas.
+static func _colmena(r: Node3D) -> void:
+	_p(r, _box(Vector3(0.62, 0.18, 0.62)), WOOD_D, Vector3(0, 0.09, 0))
+	for i in 3:
+		_p(r, _box(Vector3(0.5, 0.22, 0.5)), [Color("d9c48a"), Color("e3cf98"), Color("cfb87c")][i], Vector3(0, 0.3 + i * 0.23, 0))
+		_p(r, _box(Vector3(0.52, 0.02, 0.52)), WOOD_D, Vector3(0, 0.41 + i * 0.23, 0))
+	_p(r, _box(Vector3(0.62, 0.05, 0.62)), Color("8b9196"), Vector3(0, 0.98, 0))
+	_p(r, _box(Vector3(0.22, 0.03, 0.02)), Color("1d1408"), Vector3(0, 0.22, -0.26))   # piquera
+	_fase = 1
+	for k in 6:
+		var a := k * 1.7
+		_p(r, _box(Vector3(0.03, 0.025, 0.04)), Color("e2b021"), Vector3(cos(a) * 0.36, 0.45 + k * 0.08, sin(a) * 0.36 - 0.1))
 
 
 # ------------------------------------------------------------ mesa médica

@@ -83,6 +83,8 @@ func _ready() -> void:
 	await test_central()
 	print("== Valdecruces: hordas, pueblo que se vacía y se vuelve a llenar")
 	await test_valdecruces()
+	print("== Granja: pozo, gallinero y colmena")
+	await test_granja()
 	print("== Generador: motor, alternador, depósito y escape")
 	await test_generador_piezas()
 	print("== Vigilante de cuelgues y coche del Pedregal")
@@ -5277,6 +5279,90 @@ func test_valdecruces() -> void:
 
 
 ## El generador se termina con piezas de verdad (motor, alternador, depósito, escape) que se encuentran por el mundo.
+func test_granja() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	GS.forced_rain = 0
+	var world := await _new_world()
+	var base: Node3D = world.base
+	var pp := Vector3(30, 0, 30)
+	world.player.global_position = pp
+	GS.slots.resize(48)
+	for i in GS.slots.size():
+		GS.slots[i] = null
+	for id in ["pozo", "gallinero", "colmena"]:
+		var m := StationModels.make(id, 1)
+		check(m != null and m.get_child_count() >= 6, "modelo 3D de %s" % id)
+		if m:
+			m.free()
+		check(ResourceLoader.exists("res://assets/icons/estaciones/%s.png" % id), "icono de cabecera de %s" % id)
+	for id in ["gallina", "enjambre", "huevo", "huevos_fritos", "pluma", "miel", "cera"]:
+		check(DB.item(id).has("weight") and DB.item_icon(id) != null and DB.item_icon(id).resource_path.ends_with(".png"), "%s con peso e icono" % id)
+	# Pozo: agua sin depender de la lluvia y riega el huerto
+	var well := _build_full(base, "pozo", pp)
+	check(well != null and well.is_built() and well.is_collector(), "pozo construido en 2 fases")
+	well.water = 0.0
+	well.water_t = GS.now() - 3600.0
+	var dry: float = well.water_now()
+	GS.forced_rain = 1
+	check(absf(dry - 60.0) < 0.5 and absf(well.water_now() - dry) < 0.5, "el pozo da 60 por hora y la lluvia no cambia nada")
+	GS.forced_rain = 0
+	var garden := _build_full(base, "huerto", pp)
+	check(is_equal_approx(garden.recipe_time(DB.recipe("cultivo_bayas")), 300.0), "con pozo el huerto crece el doble de rápido")
+	# Gallinero: gallinas compradas en La Atalaya, comida y huevos
+	check(DB.recipe("comprar_gallina").get("station", "") == "puesto_mercader" and DB.recipe("comprar_enjambre").get("station", "") == "puesto_mercader",
+		"gallinas y enjambres se compran al mercader de La Atalaya")
+	var coop := _build_full(base, "gallinero", pp)
+	check(coop != null and coop.is_built() and coop.is_farm(), "gallinero hecho: corral y 3 gallinas")
+	coop.stock = 0.0
+	coop.stock_t = GS.now() - 3.0 * 1800.0
+	coop.fuel = 0.0
+	check(coop.farm_next() < 0.0 and coop.stock == 0.0, "sin comida no ponen")
+	GS.add_item("hortalizas", 1)
+	GS.add_item("baya", 1)
+	check(coop.add_fuel("hortalizas") == "" and coop.add_fuel("baya") == "" and int(coop.fuel) == 4, "comedero: hortalizas 3 raciones, bayas 1")
+	check(coop.add_fuel("madera") != "", "la madera no se la comen")
+	GS.time_offset += 3.0 * 1800.0 + 5.0
+	coop.farm_update()
+	check(int(coop.stock) == 3 and int(coop.fuel) == 1, "3 huevos en hora y media, gastando 3 raciones")
+	GS.time_offset += 5.0 * 1800.0
+	coop.farm_update()
+	check(int(coop.stock) == 4 and int(coop.fuel) == 0, "al acabarse la comida dejan de poner")
+	check(coop.harvest() == "" and GS.count("huevo") == 4 and coop.stock < 1.0, "recoger 4 huevos")
+	check(coop.harvest() != "", "si no hay nada, avisa")
+	var scr: Control = world.hud._station_panel
+	world.hud.open_station(coop)
+	await _pframes(1)
+	check(scr.entries[0]["kind"] == "harvest" and scr.action_btn.text == "RECOGER" and scr.action_btn.disabled, "ventana del gallinero: RECOGER (sin huevos, apagado)")
+	check(scr._prog_label.text == "HUEVOS" and "Sin comida" in scr._prog_time.text, "barra de huevos: sin comida")
+	world.hud.close_panels()
+	GS.add_item("huevo", 2)
+	var stove := _build_full(base, "hoguera", pp)
+	stove.fuel = 100.0
+	check(_make(stove, "huevos_fritos") and GS.count("huevos_fritos") == 1, "huevos fritos en la hoguera")
+	# Colmena: miel y cera, más rápido con huerto; sin antorcha pican
+	var hive := _build_full(base, "colmena", pp)
+	check(hive != null and hive.is_built() and not hive.feeds(), "colmena hecha con su enjambre (no come)")
+	check(is_equal_approx(hive.farm_every(), 2700.0 * 0.6), "con huerto las abejas van más deprisa")
+	hive.stock = 0.0
+	hive.stock_t = GS.now() - 10.0 * 2700.0
+	hive.farm_update()
+	check(int(hive.stock) == 6, "la colmena se llena (6 como mucho)")
+	GS.health = 100.0
+	check(hive.harvest() == "" and GS.count("miel") == 6 and GS.count("cera") >= 1 and GS.health < 100.0, "miel y cera; sin antorcha pican")
+	hive.stock = 2.0
+	GS.health = 100.0
+	GS.add_item("antorcha", 1)
+	hive.harvest()
+	check(GS.health == 100.0, "con antorcha en la mochila no pican")
+	# Se guarda lo producido
+	coop.stock = 2.0
+	var d: Dictionary = coop.to_dict()
+	check(d.has("stock") and d.has("stock_t"), "lo producido se guarda con la estación")
+	world.queue_free()
+	await _frames(3)
+
+
 func test_generador_piezas() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
 	GS.new_game()

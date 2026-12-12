@@ -32,6 +32,7 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Carne asada | Carne cruda 1 | 1 |
 | Pescado asado | Pescado 1 | 1 |
 | Lubina asada | Lubina 1 | 1 |
+| Huevos fritos | Huevo 2 | 15 |
 
 ## Horno de fundición
 | Resultado | Ingredientes | Nivel |
@@ -66,6 +67,7 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Armario reforzado (estación nv 2) | Tablón 20, Lingote de hierro 12, Cuero curtido 6 | 20 |
 | Varilla de hierro x2 (estación nv 2) | Lingote de hierro 1 | 18 |
 | Caña de pescar | Troncos 2, Cuerda 3, Clavos 1 | 5 |
+| Antorcha x2 | Troncos 2, Cera 1 | 16 |
 
 ## Banco de armas
 | Resultado | Ingredientes | Nivel |
@@ -97,6 +99,7 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Rifle de cerrojo (estación nv 3) | Acero forjado 8, Tablón 3, Tornillos 8, Tarro de cristal 1 | 38 |
 | Balas de rifle x5 (estación nv 3) | Lingote de cobre 1, Plomo 1, Pólvora 3 | 38 |
 | Balas de rifle x5 (estación nv 3) | Casquillos de fusil 5, Plomo 1, Pólvora 3 | 38 |
+| Flecha x10 (estación nv 2) | Troncos 2, Pluma 4, Clavos 2 | 15 |
 
 ## Mesa de costura
 | Resultado | Ingredientes | Nivel |
@@ -117,6 +120,7 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Traje de buzo (estación nv 2) | Tela resistente 4, Cuero curtido 4, Cuerda 2 | 12 |
 | Traje NBQ (estación nv 2) | Tela resistente 5, Cuero curtido 3, Plomo 3, Cuerda 2 | 22 |
 | Máscara de gas | Cuero curtido 2, Carbón 3, Tarro de cristal 1, Cuerda 1 | 21 |
+| Tela resistente | Tela 2, Cera 2 | 16 |
 
 ## Mesa de cantería
 | Resultado | Ingredientes | Nivel |
@@ -223,6 +227,10 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Botiquín | Moneda de La Atalaya 10 | 1 |
 | Mochila de excursión | Moneda de La Atalaya 25 | 1 |
 | Traje de buzo | Moneda de La Atalaya 18 | 1 |
+| Gallina | Moneda de La Atalaya 4 | 1 |
+| Enjambre | Moneda de La Atalaya 10 | 1 |
+| Moneda de La Atalaya x2 | Miel 2 | 1 |
+| Moneda de La Atalaya | Huevo 4 | 1 |
 
 ## Armero
 | Resultado | Ingredientes | Nivel |

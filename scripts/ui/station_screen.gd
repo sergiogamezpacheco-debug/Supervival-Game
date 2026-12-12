@@ -408,9 +408,26 @@ func _all_entries() -> Array:
 	if station.is_generator():
 		_fuel_entries(out, "Combustible", "Cada unidad da %s de energía a la recicladora, la mesa química y el banco de electrónica.")
 		return out
+	if station.is_farm():
+		var f: Dictionary = station.farm()
+		var mk := str((f.get("make", {}) as Dictionary).keys()[0])
+		var extra: Array = []
+		for b in f.get("bonus", {}):
+			extra.append(DB.item_name(str(b)).to_lower())
+		out.append({"kind": "harvest", "tab": "Producción", "name": "Recoger %s" % DB.item_name(mk).to_lower(), "cost": {}, "icon": mk,
+			"desc": "%s Sale %s cada %s (como mucho %d sin recoger)%s." % [DB.stations[station.id].get("desc", ""), DB.item_name(mk).to_lower(),
+				"%d min" % roundi(station.farm_every() / 60.0), int(station.farm_max()), (", y a veces " + ", ".join(extra)) if not extra.is_empty() else ""]})
+		if station.feeds():
+			var per: Dictionary = station.fuel_table()
+			for fid in per:
+				out.append({"kind": "fuel", "id": str(fid), "tab": "Comida", "name": "Echar %s" % DB.item_name(str(fid)).to_lower(),
+					"cost": {str(fid): 1}, "icon": str(fid),
+					"desc": "Cada unidad da para %s. En el comedero caben %d raciones." % [
+						("%d huevos" % int(per[fid])) if int(per[fid]) != 1 else "1 huevo", int(station.fuel_max())]})
+		return out
 	if station.is_collector():
 		out.append({"kind": "water", "tab": "Agua", "name": "Beber agua", "cost": {},
-			"desc": "Junta agua sola; con lluvia, cuatro veces más rápido. Bebe hasta quitarte la sed.", "icon": ""})
+			"desc": "%s Bebe hasta quitarte la sed." % DB.stations[station.id].get("desc", ""), "icon": ""})
 		out.append({"kind": "fill", "tab": "Agua", "name": "Llenar botellas", "cost": {"botella_vacia": 1}, "icon": "agua_sucia",
 			"desc": "Cada botella vacía se llena con %d de agua: sale agua sucia, que se hierve en la cocina de campo o se destila." % int(DB.bal("bottle_water", 10))})
 		return out
@@ -716,7 +733,7 @@ func _max_qty() -> int:
 	var e: Dictionary = entries[selected]
 	if e["kind"] == "recipe":
 		return maxi(1, StationScript().max_times(e["r"]))
-	if e["kind"] == "fuel" and station.is_watch():
+	if e["kind"] == "fuel" and (station.is_watch() or station.is_farm()):
 		return clampi(mini(GS.count(str(e["id"])), int(station.fuel_max() - station.fuel)), 1, 40)
 	if e["kind"] == "fuel":
 		return clampi(GS.count(str(e["id"])), 1, 20)
@@ -756,6 +773,14 @@ func tick() -> void:
 		_prog_bar.value = float(station.stage) / float(n)
 		_prog_text.text = "Obra: %d de %d fases" % [station.stage, n]
 		_prog_time.text = ""
+	elif station.is_farm():
+		station.farm_update()
+		var mx: float = station.farm_max()
+		_prog_label.text = str(station.farm().get("label", "PRODUCCIÓN"))
+		_prog_bar.value = station.stock / mx
+		_prog_text.text = "%d/%d" % [int(station.stock), int(mx)] + (("  ·  comida %d" % int(station.fuel)) if station.feeds() else "")
+		var nx: float = station.farm_next()
+		_prog_time.text = "Lleno" if station.stock >= mx else ("Sin comida" if nx < 0.0 else "Próximo " + _clock(nx))
 	elif station.is_collector():
 		var w: float = station.water_now()
 		_prog_label.text = "AGUA"
@@ -854,6 +879,9 @@ func tick() -> void:
 		"repair":
 			action_btn.text = "REPARAR"
 			action_btn.disabled = not GS.has_cost(e["cost"])
+		"harvest":
+			action_btn.text = "RECOGER"
+			action_btn.disabled = station.stock < 1.0
 		"water":
 			action_btn.text = "BEBER"
 			action_btn.disabled = station.water_now() < 1.0
@@ -895,6 +923,8 @@ func _on_action() -> void:
 					break
 		"repair":
 			why = GS.repair(e["ref"])
+		"harvest":
+			why = station.harvest()
 		"water":
 			station.drink()
 		"fill":

@@ -3054,5 +3054,116 @@
     },
     "unlock": 21,
     "cat": "Medicamentos"
+  },
+  {
+    "id": "huevos_fritos",
+    "result": "huevos_fritos",
+    "qty": 1,
+    "station": "hoguera",
+    "level": 1,
+    "time": 15,
+    "cost": {
+      "huevo": 2
+    },
+    "unlock": 15
+  },
+  {
+    "id": "flecha_plumas",
+    "result": "flecha",
+    "qty": 10,
+    "station": "banco_armas",
+    "level": 2,
+    "time": 12,
+    "cost": {
+      "madera": 2,
+      "pluma": 4,
+      "clavos": 2
+    },
+    "unlock": 15,
+    "cat": "Munición"
+  },
+  {
+    "id": "antorcha_cera",
+    "result": "antorcha",
+    "qty": 2,
+    "station": "banco_trabajo",
+    "level": 1,
+    "time": 6,
+    "cost": {
+      "madera": 2,
+      "cera": 1
+    },
+    "unlock": 16
+  },
+  {
+    "id": "tela_encerada",
+    "result": "tela_resistente",
+    "qty": 1,
+    "station": "mesa_costura",
+    "level": 1,
+    "time": 12,
+    "cost": {
+      "tela": 2,
+      "cera": 2
+    },
+    "unlock": 16
+  },
+  {
+    "id": "comprar_gallina",
+    "result": "gallina",
+    "qty": 1,
+    "station": "puesto_mercader",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "vale_atalaya": 4
+    },
+    "unlock": 1,
+    "cat": "Comprar",
+    "trust": 10,
+    "trust_gain": 1
+  },
+  {
+    "id": "comprar_enjambre",
+    "result": "enjambre",
+    "qty": 1,
+    "station": "puesto_mercader",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "vale_atalaya": 10
+    },
+    "unlock": 1,
+    "cat": "Comprar",
+    "trust": 15,
+    "trust_gain": 1
+  },
+  {
+    "id": "vender_miel",
+    "result": "vale_atalaya",
+    "qty": 2,
+    "station": "puesto_mercader",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "miel": 2
+    },
+    "unlock": 1,
+    "cat": "Vender",
+    "trust_gain": 1
+  },
+  {
+    "id": "vender_huevo",
+    "result": "vale_atalaya",
+    "qty": 1,
+    "station": "puesto_mercader",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "huevo": 4
+    },
+    "unlock": 1,
+    "cat": "Vender",
+    "trust_gain": 1
   }
 ]

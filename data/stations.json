@@ -362,7 +362,8 @@
         "rate": 20
       }
     ],
-    "unlock": 9
+    "unlock": 9,
+    "water": true
   },
   "secadero": {
     "name": "Secadero de alimentos",
@@ -754,5 +755,119 @@
       }
     ],
     "unlock": 1
+  },
+  "pozo": {
+    "name": "Pozo",
+    "desc": "Agua sin depender de la lluvia: sube cubos de agua sucia del fondo. El huerto también crece el doble de rápido con él.",
+    "levels": [
+      {
+        "cost": {},
+        "capacity": 300,
+        "rate": 60
+      }
+    ],
+    "water": true,
+    "no_rain": true,
+    "phases": [
+      {
+        "name": "Brocal de piedra",
+        "cost": {
+          "bloque_piedra": 8,
+          "piedra": 12
+        }
+      },
+      {
+        "name": "Polea y cubo",
+        "cost": {
+          "cuerda": 4,
+          "madera": 4,
+          "lingote_hierro": 2
+        }
+      }
+    ],
+    "unlock": 12
+  },
+  "gallinero": {
+    "name": "Gallinero",
+    "desc": "Las gallinas ponen huevos (y sueltan plumas) mientras tengan comida: bayas, setas u hortalizas.",
+    "levels": [
+      {
+        "cost": {}
+      }
+    ],
+    "phases": [
+      {
+        "name": "Corral",
+        "cost": {
+          "tablon": 8,
+          "clavos": 10,
+          "madera": 6
+        }
+      },
+      {
+        "name": "Gallinas",
+        "cost": {
+          "gallina": 3
+        }
+      }
+    ],
+    "farm": {
+      "label": "HUEVOS",
+      "make": {
+        "huevo": 1
+      },
+      "bonus": {
+        "pluma": 0.5
+      },
+      "every": 1800,
+      "max": 10
+    },
+    "fuel": {
+      "baya": 1,
+      "seta": 1,
+      "hortalizas": 3
+    },
+    "fuel_max": 20,
+    "unlock": 15
+  },
+  "colmena": {
+    "name": "Colmena",
+    "desc": "Las abejas hacen miel y cera solas; con un huerto en el refugio, más deprisa. Sin antorcha (humo) alguna te pica al recoger.",
+    "levels": [
+      {
+        "cost": {}
+      }
+    ],
+    "phases": [
+      {
+        "name": "Caja de cuadros",
+        "cost": {
+          "tablon": 6,
+          "clavos": 6,
+          "tela": 2
+        }
+      },
+      {
+        "name": "Enjambre",
+        "cost": {
+          "enjambre": 1
+        }
+      }
+    ],
+    "farm": {
+      "label": "MIEL",
+      "make": {
+        "miel": 1
+      },
+      "bonus": {
+        "cera": 0.6
+      },
+      "every": 2700,
+      "max": 6,
+      "faster_with": "huerto",
+      "faster_mult": 0.6,
+      "sting": 6
+    },
+    "unlock": 16
   }
 }

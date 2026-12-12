@@ -29,6 +29,9 @@ const SIZES := {
 	"recolector_agua": Vector3(1.1, 1.4, 1.1),
 	"secadero": Vector3(1.8, 1.7, 0.6),
 	"huerto": Vector3(1.8, 0.4, 1.2),
+	"pozo": Vector3(1.4, 1.9, 1.4),
+	"gallinero": Vector3(2.2, 1.7, 1.6),
+	"colmena": Vector3(0.7, 1.0, 0.7),
 	"compostadora": Vector3(1.3, 1.0, 1.3),
 	"mesa_medica": Vector3(1.6, 1.0, 0.9),
 	"generador": Vector3(1.2, 1.0, 0.8),
@@ -52,6 +55,8 @@ var stage := 0               # fases de obra hechas (estaciones grandes); comple
 var water := 0.0             # recolector de agua: litros guardados…
 var water_t := 0.0           # …hasta este momento (unix)
 var fuel := 0.0              # generador: segundos de energía; cocina y destilería: segundos de fuego
+var stock := 0.0             # granja (gallinero, colmena): lo producido sin recoger…
+var stock_t := 0.0           # …puesto al día hasta este momento (unix)
 var coal := 0.0              # parte del fuego que viene de un combustible rápido (carbón en la hoguera): cocina antes
 var _visual: Node3D
 var guard: Node3D = null     # puesto de vigía (Npc con ballesta) o torreta casera (Turret); gasta `fuel` = munición
@@ -65,6 +70,7 @@ func setup(p_id: String, p_level: int, p_key: String, p_rot: int) -> void:
 	add_to_group("interactable")
 	add_to_group("station")
 	water_t = GS.now()
+	stock_t = GS.now()
 	var shape := CollisionShape3D.new()
 	shape.name = "Forma"
 	var b := BoxShape3D.new()
@@ -113,7 +119,7 @@ func is_gym() -> bool:
 
 
 func is_collector() -> bool:
-	return id == "recolector_agua"
+	return id == "recolector_agua" or bool(DB.stations.get(id, {}).get("water", false))
 
 
 func is_generator() -> bool:
@@ -159,12 +165,105 @@ func add_phase() -> String:
 	return ""
 
 
+# ------------------------------------------------- granja: gallinero, colmena
+
+## Produce sola con el tiempo real ("farm" en stations.json): una unidad cada `every` segundos hasta `max`;
+## si la estación tiene tabla "fuel", cada unidad gasta una ración de comida (station.fuel).
+func is_farm() -> bool:
+	return DB.stations.get(id, {}).has("farm")
+
+
+func farm() -> Dictionary:
+	return DB.stations.get(id, {}).get("farm", {})
+
+
+func feeds() -> bool:
+	return is_farm() and DB.stations[id].has("fuel")
+
+
+func farm_max() -> float:
+	return float(farm().get("max", 10))
+
+
+## Segundos por unidad (la colmena va más deprisa con un huerto en el refugio).
+func farm_every() -> float:
+	var e := float(farm().get("every", 1800))
+	var w := str(farm().get("faster_with", ""))
+	if w != "" and _has_station(w):
+		e *= float(farm().get("faster_mult", 0.6))
+	return e
+
+
+## Pone al día lo producido. Sin comida o lleno no se acumula tiempo.
+func farm_update() -> void:
+	var now := GS.now()
+	if not is_farm() or not is_built():
+		stock_t = now
+		return
+	var every := farm_every()
+	var n := floorf(maxf(now - stock_t, 0.0) / every)
+	var room := maxf(farm_max() - stock, 0.0)
+	var cap := room
+	if feeds():
+		cap = minf(cap, floorf(fuel))
+	if n >= cap:
+		n = cap
+		stock_t = now
+	else:
+		stock_t += n * every
+	if n > 0.0:
+		stock += n
+		if feeds():
+			fuel -= n
+
+
+## Segundos que faltan para la siguiente unidad (-1 si está parada: llena o sin comida).
+func farm_next() -> float:
+	farm_update()
+	if stock >= farm_max() or (feeds() and fuel < 1.0):
+		return -1.0
+	return maxf(farm_every() - (GS.now() - stock_t), 0.0)
+
+
+## Recoge lo producido. Devuelve "" o el motivo.
+func harvest() -> String:
+	farm_update()
+	var n := int(stock)
+	if n <= 0:
+		return "Todavía no hay nada que recoger"
+	var make: Dictionary = farm().get("make", {})
+	for k in make:
+		var q := int(make[k]) * n
+		var left := GS.add_item(str(k), q)
+		if left > 0:
+			GS.message.emit("Inventario lleno")
+			n -= ceili(float(left) / maxf(float(make[k]), 1.0))
+		GS.message.emit("+%d %s" % [q - left, DB.item_name(str(k))])
+	if n <= 0:
+		return ""
+	var bonus: Dictionary = farm().get("bonus", {})
+	for k in bonus:
+		var x := float(bonus[k]) * n
+		var q := int(x) + (1 if randf() < x - floorf(x) else 0)
+		if q > 0:
+			GS.add_item(str(k), q)
+			GS.message.emit("+%d %s" % [q, DB.item_name(str(k))])
+	stock -= n
+	var sting := float(farm().get("sting", 0))
+	if sting > 0.0 and GS.count("antorcha") <= 0:
+		GS.damage(sting)
+		GS.message.emit("¡Te pican las abejas! Con una antorcha en la mochila las calmas con humo")
+	GS.add_xp(n * int(DB.xp_value("harvest", 2)))
+	SFX.play("recoger")
+	return ""
+
+
 # -------------------------------------------------------- recolector de agua
 
 func water_now() -> float:
 	var lv := DB.station_level(id, level)
 	var cap := float(lv.get("capacity", 100))
-	var mult: float = float(DB.bal("collector_rain_mult", 4.0)) if GS.raining() else 1.0
+	var mult: float = float(DB.bal("collector_rain_mult", 4.0)) if GS.raining() and not DB.stations[id].get("no_rain", false) else 1.0
 	var dt := maxf(GS.now() - water_t, 0.0)
 	return minf(cap, water + float(lv.get("rate", 20)) * mult * dt / 3600.0)
 
@@ -229,12 +328,16 @@ func fuel_max() -> float:
 
 ## Echa combustible (troncos, carbón o bidón) al generador o al fuego de la estación.
 func add_fuel(item_id: String) -> String:
+	if is_farm():
+		farm_update()
 	var per := fuel_table()
 	if not per.has(item_id):
-		return "Eso no sirve de munición" if is_watch() else "Eso no sirve de combustible"
+		return "Eso no sirve de munición" if is_watch() else ("No se lo comen" if is_farm() else "Eso no sirve de combustible")
 	if fuel >= fuel_max():
 		if is_watch():
 			return "El vigía ya tiene todos los virotes que le caben"
+		if is_farm():
+			return "El comedero está lleno"
 		return "El depósito está lleno" if not burns() else "El fuego ya está al máximo"
 	if not GS.remove_item(item_id, 1):
 		return "No tienes %s" % DB.item_name(item_id)
@@ -278,7 +381,7 @@ func _has_station(sid: String) -> bool:
 ## Tiempo real que tardará una receta aquí (el huerto va más rápido con agua).
 func recipe_time(r: Dictionary) -> float:
 	var t := float(r.get("time", 5))
-	if id == "huerto" and _has_station("recolector_agua"):
+	if id == "huerto" and (_has_station("recolector_agua") or _has_station("pozo")):
 		t *= float(DB.bal("garden_water_mult", 0.5))
 	return t
 
@@ -583,4 +686,4 @@ func _store(it: Dictionary) -> int:
 
 
 func to_dict() -> Dictionary:
-	return {"id": id, "key": key, "level": level, "rot": rot, "job": job, "storage": storage, "stage": stage, "water": water, "water_t": water_t, "fuel": fuel, "coal": coal}
+	return {"id": id, "key": key, "level": level, "rot": rot, "job": job, "storage": storage, "stage": stage, "water": water, "water_t": water_t, "stock": stock, "stock_t": stock_t, "fuel": fuel, "coal": coal}

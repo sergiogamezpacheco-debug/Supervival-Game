@@ -1461,5 +1461,68 @@
     "tier": "componente",
     "desc": "Depósito de chapa con su tapón y el grifo de salida.",
     "source": "Se encuentra en garajes, gasolineras, coches y camiones militares, y en el Desguace."
+  },
+  "gallina": {
+    "name": "Gallina",
+    "type": "resource",
+    "stack": 5,
+    "desc": "Viva y con ganas de picotear. Tres llenan un gallinero.",
+    "weight": 2.0,
+    "source": "La vende el mercader de La Atalaya."
+  },
+  "enjambre": {
+    "name": "Enjambre",
+    "type": "resource",
+    "stack": 1,
+    "desc": "Una caja con una reina y sus abejas, lista para una colmena.",
+    "weight": 1.5,
+    "source": "Lo vende el mercader de La Atalaya."
+  },
+  "huevo": {
+    "name": "Huevo",
+    "type": "consumable",
+    "stack": 12,
+    "food": 6,
+    "heal": -1,
+    "desc": "Crudo llena poco. Mejor frito en la hoguera.",
+    "weight": 0.06,
+    "spoil": 259200,
+    "source": "Lo ponen las gallinas del gallinero."
+  },
+  "huevos_fritos": {
+    "name": "Huevos fritos",
+    "type": "consumable",
+    "stack": 10,
+    "food": 22,
+    "heal": 2,
+    "desc": "Dos huevos a la hoguera: llenan bastante.",
+    "weight": 0.15,
+    "spoil": 86400
+  },
+  "pluma": {
+    "name": "Pluma",
+    "type": "resource",
+    "stack": 50,
+    "desc": "Para emplumar flechas: con plumas salen más por tanda.",
+    "weight": 0.01,
+    "source": "La sueltan las gallinas del gallinero."
+  },
+  "miel": {
+    "name": "Miel",
+    "type": "consumable",
+    "stack": 10,
+    "food": 12,
+    "heal": 4,
+    "desc": "Dulce, cura un poco y no se estropea nunca.",
+    "weight": 0.3,
+    "source": "La hacen las abejas de la colmena."
+  },
+  "cera": {
+    "name": "Cera",
+    "type": "resource",
+    "stack": 30,
+    "desc": "Para antorchas de cera y para encerar tela.",
+    "weight": 0.05,
+    "source": "Sale de la colmena al recoger la miel."
   }
 }

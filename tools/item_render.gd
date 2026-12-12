@@ -18,7 +18,8 @@ const IDS := ["hacha_hierro", "pico_hierro", "machete", "casco_obra", "chaqueta_
 	"tarjeta_verde", "tarjeta_amarilla", "tarjeta_roja",
 	"cana_pescar", "pescado", "pescado_grande", "pescado_asado", "lubina_asada", "llave_maquinas",
 	"bomba_inyeccion", "motor_arranque", "valvula_freno", "contador_geiger", "traje_nbq", "mascara_gas", "pastillas_yodo",
-	"motor_pequeno", "alternador", "tubo_escape", "deposito_combustible"]
+	"motor_pequeno", "alternador", "tubo_escape", "deposito_combustible",
+	"gallina", "enjambre", "huevo", "huevos_fritos", "pluma", "miel", "cera"]
 
 var vp: SubViewport
 var cam: Camera3D
@@ -1191,3 +1192,95 @@ func _deposito_combustible() -> float:
 	for x in [-0.4, 0.4]:
 		_p(_box(Vector3(0.08, 0.06, 0.8)), Color("3a3e40"), Vector3(x, -0.32, 0), Vector3.ZERO, Vector3.ONE, g)
 	return 1.9
+
+
+# ----------------------------------------------------------------- granja
+
+func _gallina() -> float:
+	var g := _group(Vector3.ZERO, Vector3(0, -35, 0))
+	var w := Color("f2efe6")
+	_p(Nature.blob(7, 0.1, 7, 4, false), w, Vector3(0, 0, 0), Vector3.ZERO, Vector3(0.42, 0.38, 0.55), g)
+	_p(Nature.blob(3, 0.1, 7, 4, false), w, Vector3(0, 0.42, -0.42), Vector3.ZERO, Vector3.ONE * 0.22, g)
+	_p(_box(Vector3(0.1, 0.16, 0.2)), Color("d63a2c"), Vector3(0, 0.66, -0.42), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.08, 0.1, 0.07)), Color("d63a2c"), Vector3(0, 0.3, -0.6), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.1, 0.08, 0.16)), Color("e8a72a"), Vector3(0, 0.42, -0.68), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.3, 0.42, 0.1)), w.darkened(0.12), Vector3(0, 0.25, 0.5), Vector3(-30, 0, 0), Vector3.ONE, g)
+	for sx in [-0.4, 0.4]:
+		_p(_box(Vector3(0.06, 0.26, 0.42)), w.darkened(0.08), Vector3(sx, 0.05, 0.02), Vector3(0, 0, sx * 20), Vector3.ONE, g)
+	for sx in [-0.14, 0.14]:
+		_p(_box(Vector3(0.05, 0.3, 0.05)), Color("e8a72a"), Vector3(sx, -0.48, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.05, 0.05, 0.05)), Color("1d1d1b"), Vector3(0.12, 0.47, -0.55), Vector3.ZERO, Vector3.ONE, g)
+	return 1.7
+
+
+func _enjambre() -> float:
+	var g := _group(Vector3.ZERO, Vector3(0, 25, 0))
+	_p(_box(Vector3(0.9, 0.55, 0.6)), Color("b98a5a"), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.95, 0.06, 0.65)), Color("5e3b1f"), Vector3(0, 0.3, 0), Vector3.ZERO, Vector3.ONE, g)
+	for x in [-0.25, 0.0, 0.25]:   # rejilla de ventilación
+		_p(_box(Vector3(0.12, 0.3, 0.02)), Color("3a2a1a"), Vector3(x, 0.0, -0.31), Vector3.ZERO, Vector3.ONE, g)
+	for k in 7:
+		var a := k * 0.9
+		_p(_box(Vector3(0.07, 0.05, 0.09)), Color("e2b021"), Vector3(cos(a) * 0.6, 0.45 + (k % 3) * 0.1, sin(a) * 0.45), Vector3(0, k * 40, 0), Vector3.ONE, g)
+		_p(_box(Vector3(0.025, 0.051, 0.091)), Color("2a1d12"), Vector3(cos(a) * 0.6, 0.45 + (k % 3) * 0.1, sin(a) * 0.45), Vector3(0, k * 40, 0), Vector3.ONE, g)
+	return 1.7
+
+
+func _egg(pos: Vector3, rot := Vector3.ZERO, col := Color("efe2c8")) -> void:
+	var e := SphereMesh.new()
+	e.radius = 0.22
+	e.height = 0.58
+	e.radial_segments = 10
+	e.rings = 6
+	_p(e, col, pos, rot)
+
+
+func _huevo() -> float:
+	_egg(Vector3(-0.15, 0, 0), Vector3(0, 0, -15))
+	_egg(Vector3(0.22, -0.08, 0.15), Vector3(80, 0, 20), Color("d9b98c"))
+	return 1.1
+
+
+func _huevos_fritos() -> float:
+	_p(_cyl(0.62, 0.55, 0.06, 18), Color("2e3134"), Vector3(0, -0.05, 0))
+	_p(_box(Vector3(0.12, 0.05, 0.6)), Color("2e3134"), Vector3(0, -0.04, 0.85))
+	for c in [Vector3(-0.2, 0, -0.1), Vector3(0.22, 0, 0.12)]:
+		_blob(int(c.x * 100) + 9, Color("f8f5ec"), c + Vector3(0, 0.0, 0), Vector3(0.3, 0.04, 0.28), 0.25)
+		var y := SphereMesh.new()
+		y.radius = 0.11
+		y.height = 0.11
+		y.is_hemisphere = true
+		y.radial_segments = 10
+		_p(y, Color("f2a81d"), c + Vector3(0.02, 0.04, 0))
+	return 1.6
+
+
+func _pluma() -> float:
+	var g := _group(Vector3.ZERO, Vector3(0, 30, 35))
+	_p(_cyl(0.015, 0.02, 1.3, 6), Color("e8e0cf"), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, g)
+	for k in 9:
+		var y := -0.3 + k * 0.1
+		var l := 0.26 - absf(k - 4) * 0.035
+		for sx in [-1, 1]:
+			_p(_box(Vector3(l, 0.07, 0.015)), Color("f4f1ea").darkened(0.04 * (k % 2)), Vector3(sx * (l / 2.0 + 0.01), y, 0), Vector3(0, 0, sx * 28), Vector3.ONE, g)
+	return 1.5
+
+
+func _miel() -> float:
+	_p(_cyl(0.3, 0.3, 0.6, 14), Color("e09a1a"), Vector3(0, -0.05, 0))
+	_p(_cyl(0.31, 0.31, 0.62, 14), Color(0.95, 0.75, 0.3, 1.0).lightened(0.1), Vector3(0, -0.05, 0), Vector3.ZERO, Vector3(1, 0.98, 1)).transparency = 0.55
+	_p(_cyl(0.32, 0.32, 0.12, 14), Color("c9a24a"), Vector3(0, 0.31, 0))
+	_p(_cyl(0.36, 0.33, 0.05, 14), Color("b8322a"), Vector3(0, 0.38, 0))
+	_p(_box(Vector3(0.4, 0.26, 0.02)), Color("f2e3b8"), Vector3(0, -0.05, -0.31))
+	_p(_box(Vector3(0.12, 0.12, 0.022)), Color("e2b021"), Vector3(0, -0.05, -0.322), Vector3(0, 0, 45))
+	return 1.1
+
+
+func _cera() -> float:
+	var g := _group(Vector3.ZERO, Vector3(0, 30, 0))
+	_p(_box(Vector3(0.8, 0.3, 0.5)), Color("e8cf7a"), Vector3(0, 0, 0), Vector3.ZERO, Vector3.ONE, g)
+	for i in 4:
+		for j in 3:
+			var h := _p(_cyl(0.07, 0.07, 0.04, 6), Color("c9a24a"), Vector3(-0.27 + i * 0.18 + (j % 2) * 0.09, 0.15, -0.15 + j * 0.15), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.5, 0.2, 0.35)), Color("f1dd96"), Vector3(0.15, -0.05, 0.5), Vector3(0, 25, 0), Vector3.ONE, g)
+	return 1.6
