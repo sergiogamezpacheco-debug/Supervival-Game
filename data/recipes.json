@@ -3165,5 +3165,81 @@
     "unlock": 1,
     "cat": "Vender",
     "trust_gain": 1
+  },
+  {
+    "id": "silenciador",
+    "result": "silenciador",
+    "qty": 1,
+    "station": "banco_armas",
+    "level": 3,
+    "time": 45,
+    "cost": {
+      "acero": 2,
+      "tornillos": 4,
+      "tela_resistente": 1
+    },
+    "unlock": 24,
+    "cat": "Accesorios"
+  },
+  {
+    "id": "mira",
+    "result": "mira",
+    "qty": 1,
+    "station": "banco_armas",
+    "level": 3,
+    "time": 45,
+    "cost": {
+      "acero": 1,
+      "tarro_cristal": 1,
+      "tornillos": 3,
+      "componentes": 1
+    },
+    "unlock": 26,
+    "cat": "Accesorios"
+  },
+  {
+    "id": "cargador_ampliado",
+    "result": "cargador_ampliado",
+    "qty": 1,
+    "station": "banco_armas",
+    "level": 3,
+    "time": 40,
+    "cost": {
+      "acero": 2,
+      "placa_metal": 1,
+      "tornillos": 3
+    },
+    "unlock": 28,
+    "cat": "Accesorios"
+  },
+  {
+    "id": "cartucho_incendiario",
+    "result": "cartucho_incendiario",
+    "qty": 6,
+    "station": "banco_armas",
+    "level": 3,
+    "time": 20,
+    "cost": {
+      "cartucho_vacio": 6,
+      "polvora": 2,
+      "combustible": 1
+    },
+    "unlock": 27,
+    "cat": "Munición"
+  },
+  {
+    "id": "bala_perforante",
+    "result": "bala_perforante",
+    "qty": 10,
+    "station": "banco_armas",
+    "level": 3,
+    "time": 25,
+    "cost": {
+      "casquillo_fusil": 10,
+      "polvora": 3,
+      "acero": 1
+    },
+    "unlock": 34,
+    "cat": "Munición"
   }
 ]

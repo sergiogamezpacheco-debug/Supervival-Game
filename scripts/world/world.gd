@@ -890,7 +890,7 @@ func find_target() -> Node3D:
 
 ## Alcance del arco, el arma de fuego o el molotov que llevas.
 func aim_range() -> float:
-	return float(GS.hand_data().get("range", 10.0)) if GS.hand_ranged() else float(DB.bal("throw_range", 11.0))
+	return GS.hand_stat("range", 10.0) if GS.hand_ranged() else float(DB.bal("throw_range", 11.0))
 
 
 func _flat_dist(n: Node3D) -> float:
@@ -989,8 +989,10 @@ func shoot(t: Node3D, dir := Vector3.ZERO) -> String:
 		GS.message.emit("¡Se ha encasquillado!")
 		SFX.play("encasquillado")
 		return "jam"
+	var loaded := GS.loaded_ammo()
+	var ad := DB.item(loaded)
 	GS.use_round()
-	var rng := float(d.get("range", 10.0))
+	var rng := GS.hand_stat("range", 10.0)
 	if t == null:
 		# sin objetivo: el tiro sale hacia delante y da a la primera criatura que haya en la línea
 		dir.y = 0.0
@@ -1002,13 +1004,13 @@ func shoot(t: Node3D, dir := Vector3.ZERO) -> String:
 	fwd = fwd.normalized() if dist > 0.01 else Vector3.FORWARD
 	var from := player.global_position + Vector3(0, 1.35, 0) + fwd * 0.55
 	var to := (t.global_position + Vector3(0, 1.0, 0)) if t else player.global_position + Vector3(0, 1.1, 0) + fwd * rng
-	var dmg := GS.hand_damage() * float(d.get("pellets", 1))
+	var dmg := GS.hand_damage() * float(d.get("pellets", 1)) * float(ad.get("dmg_mult", 1.0)) * GS.mod_mult("dmg_mult")
 	if bool(d.get("falloff", false)):   # perdigones: de cerca todo, de lejos poco
-		dmg *= lerpf(1.0, float(DB.bal("shot_falloff_min", 0.35)), clampf(dist / maxf(float(d.get("range", 10.0)), 1.0), 0.0, 1.0))
+		dmg *= lerpf(1.0, float(DB.bal("shot_falloff_min", 0.35)), clampf(dist / maxf(rng, 1.0), 0.0, 1.0))
 	var ammo := str(d.get("ammo", ""))
 	var arrow := ammo == "flecha" or ammo == "virote"
 	GS.wear_hand()
-	player.make_noise(float(d.get("noise", 20.0)) * (0.6 if player.crouching else 1.0))
+	player.make_noise(GS.hand_stat("noise", 20.0) * (0.6 if player.crouching else 1.0))
 	if arrow:
 		SFX.play("arco")
 		var fly := _shot_line(from, to, true)
@@ -1024,24 +1026,45 @@ func shoot(t: Node3D, dir := Vector3.ZERO) -> String:
 			if randf() < float(d.get("recover", 0.0)):
 				drop_pile(ammo, 1, hit_pos))
 	else:
-		SFX.play("disparo_escopeta" if d.has("pellets") else ("disparo_fusil" if float(d.get("range", 0)) >= 20.0 else "disparo"))
+		if GS.hand_mods().has("silenciador"):
+			SFX.play("disparo_silenciado")
+		else:
+			SFX.play("disparo_escopeta" if d.has("pellets") else ("disparo_fusil" if float(d.get("range", 0)) >= 20.0 else "disparo"))
 		var line := _shot_line(from, to, false)
 		get_tree().create_timer(0.06).timeout.connect(line.queue_free)
-		_muzzle_flash(from)
+		if not GS.hand_mods().has("silenciador"):
+			_muzzle_flash(from)
 		if t:
+			var behind: Node3D = _first_on_line(fwd, rng, t) if int(ad.get("pierce", 0)) > 0 else null
 			_shot_hit(t, dmg)
+			if behind:   # bala perforante: atraviesa y da al que va detrás (con algo menos de daño)
+				_shot_hit(behind, dmg * float(DB.bal("pierce_mult", 0.6)))
+			if ad.has("burn"):
+				ignite_at(t.global_position, ad["burn"])
 		if str(d.get("eject", "")) == "shot" and randf() < float(DB.bal("casing_keep", 0.85)):
 			drop_pile(str(d["casing"]), 1, player.global_position + fwd.cross(Vector3.UP) * 0.6)
 	return ""
 
 
+## Cartucho incendiario: el suelo arde donde da ({radius, time, dps}).
+func ignite_at(pos: Vector3, b: Dictionary) -> Node3D:
+	var f := FireScript.new()
+	f.quiet = true
+	f.from = Vector3(pos.x, player.floor_y, pos.z)
+	f.radius = float(b.get("radius", 1.4))
+	f.duration = float(b.get("time", 4.0))
+	f.dps = float(b.get("dps", 8.0))
+	add_child(f)
+	return f
+
+
 ## Primera criatura a lo largo de un tiro sin objetivo (a menos de 0,8 m de la línea).
-func _first_on_line(dir: Vector3, rng: float) -> Node3D:
+func _first_on_line(dir: Vector3, rng: float, skip: Node3D = null) -> Node3D:
 	var best: Node3D = null
 	var best_along := INF
 	for n in get_tree().get_nodes_in_group("creature"):
 		var c := n as Node3D
-		if c == null or not c.is_inside_tree() or not c.can_interact():
+		if c == null or c == skip or not c.is_inside_tree() or not c.can_interact():
 			continue
 		var to := c.global_position - player.global_position
 		to.y = 0.0

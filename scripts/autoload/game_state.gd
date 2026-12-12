@@ -916,6 +916,10 @@ func use_slot(i: int) -> void:
 			inventory_changed.emit()
 		"tool", "weapon":
 			equip_slot(i)
+		"mod":
+			var why := mount_mod(i)
+			if why != "":
+				message.emit(why)
 		"wear":
 			wear_slot(i)
 
@@ -978,7 +982,109 @@ func hand_ranged() -> bool:
 
 
 func mag_size() -> int:
-	return int(hand_data().get("mag", 0)) if hand_ranged() else 0
+	return roundi(float(hand_data().get("mag", 0)) * mod_mult("mag_mult")) if hand_ranged() else 0
+
+
+## Accesorios montados en el arma de la mano ({hueco: id}: silenciador, mira, cargador). Ver docs/armas.md.
+func hand_mods() -> Dictionary:
+	return hand.get("mods", {}) if hand != null else {}
+
+
+## Producto de un multiplicador ("noise_mult", "range_mult", "mag_mult", "dmg_mult") de los accesorios.
+func mod_mult(key: String) -> float:
+	var m := 1.0
+	var mods := hand_mods()
+	for slot in mods:
+		m *= float(DB.item(str(mods[slot])).get(key, 1.0))
+	return m
+
+
+## Dato del arma de la mano con sus accesorios aplicados (range, noise).
+func hand_stat(key: String, fallback: float) -> float:
+	return float(hand_data().get(key, fallback)) * mod_mult(key + "_mult")
+
+
+## Accesorios que admite un arma (huecos por id del accesorio).
+func mod_fits(mod_id: String, weapon_id: String) -> bool:
+	return weapon_id in (DB.item(mod_id).get("fits", []) as Array)
+
+
+## Monta el accesorio de la mochila en el arma de la mano (el que hubiera en ese hueco vuelve a la mochila).
+func mount_mod(i: int) -> String:
+	var s = slots[i]
+	if s == null:
+		return ""
+	var mid := str(s["id"])
+	var md := DB.item(mid)
+	if hand == null or not mod_fits(mid, str(hand["id"])):
+		var names: Array = []
+		for w in md.get("fits", []):
+			names.append(DB.item_name(str(w)).to_lower())
+		return "Saca a la mano el arma donde montarlo: %s" % ", ".join(names)
+	var slot := str(md.get("mod", mid))
+	var mods: Dictionary = hand.get("mods", {}).duplicate()
+	var old := str(mods.get(slot, ""))
+	s["qty"] = int(s["qty"]) - 1
+	if int(s["qty"]) <= 0:
+		slots[i] = null
+	if old != "":
+		add_item(old, 1)
+	mods[slot] = mid
+	hand["mods"] = mods
+	_fit_mag()
+	message.emit("%s montado en %s" % [DB.item_name(mid), DB.item_name(str(hand["id"])).to_lower()])
+	SFX.play("recargar")
+	inventory_changed.emit()
+	return ""
+
+
+## Quita todos los accesorios del arma de la mano y los devuelve a la mochila.
+func unmount_mods() -> void:
+	if hand == null or hand_mods().is_empty():
+		return
+	for slot in hand_mods():
+		add_item(str(hand_mods()[slot]), 1)
+	hand.erase("mods")
+	_fit_mag()
+	message.emit("Accesorios guardados en la mochila")
+	inventory_changed.emit()
+
+
+## Si el cargador ya no cabe (se quitó el ampliado), las balas que sobran vuelven a la mochila.
+func _fit_mag() -> void:
+	if hand_ranged() and mag() > mag_size():
+		add_item(loaded_ammo(), mag() - mag_size())
+		hand["mag"] = mag_size()
+
+
+## Munición que admite el arma de la mano: la normal y las especiales ("ammo_alt").
+func ammo_types() -> Array:
+	if not hand_ranged():
+		return []
+	return [str(hand_data().get("ammo", ""))] + (hand_data().get("ammo_alt", []) as Array)
+
+
+## La munición que hay ahora en el cargador.
+func loaded_ammo() -> String:
+	return str(hand.get("ammo", hand_data().get("ammo", ""))) if hand_ranged() else ""
+
+
+## Vacía el cargador y lo llena con la munición elegida (especial o la normal).
+func load_ammo(id: String) -> String:
+	if not hand_ranged() or not id in ammo_types():
+		return "No sirve para el arma que llevas en la mano"
+	if count(id) <= 0:
+		return "No tienes %s" % DB.item_name(id).to_lower()
+	if id != loaded_ammo() and mag() > 0:
+		add_item(loaded_ammo(), mag())
+		hand["mag"] = 0
+	if id == str(hand_data().get("ammo", "")):
+		hand.erase("ammo")
+	else:
+		hand["ammo"] = id
+	reload_hand()
+	message.emit("Cargado: %s" % DB.item_name(id).to_lower())
+	return ""
 
 
 func mag() -> int:
@@ -986,7 +1092,12 @@ func mag() -> int:
 
 
 func ammo_id() -> String:
-	return str(hand_data().get("ammo", "")) if hand_ranged() else ""
+	if not hand_ranged():
+		return ""
+	# munición especial: cuando se acaba (sin balas en la mochila ni en el cargador) vuelve a la normal
+	if hand.has("ammo") and (mag() > 0 or count(str(hand["ammo"])) > 0):
+		return str(hand["ammo"])
+	return str(hand_data().get("ammo", ""))
 
 
 func ammo_left() -> int:
@@ -1001,6 +1112,9 @@ func can_reload() -> bool:
 func reload_hand() -> int:
 	if not can_reload():
 		return 0
+	if hand.has("ammo") and ammo_id() != str(hand["ammo"]):
+		hand.erase("ammo")
+		message.emit("Se acabó la munición especial: cargas la normal")
 	var n := mini(mag_size() - mag(), ammo_left())
 	remove_item(ammo_id(), n)
 	hand["mag"] = mag() + n

@@ -16,9 +16,9 @@ const ROW_BG := Color(0.13, 0.12, 0.095, 0.84)
 const ROW_LINE := Color("4d4536")
 const PANEL_BG := Color(0.07, 0.065, 0.05, 0.8)
 const W := 1280.0
-const TAB_ORDER := ["Obra", "Comprar", "Con monedas", "Con fichas", "Cambio", "Vender", "Herramientas", "Armas", "Distancia", "De fuego", "Munición", "Trampas", "Ropa", "Mochilas", "Platos", "Comida", "Conservas",
+const TAB_ORDER := ["Obra", "Comprar", "Con monedas", "Con fichas", "Cambio", "Vender", "Herramientas", "Armas", "Distancia", "De fuego", "Munición", "Accesorios", "Trampas", "Ropa", "Mochilas", "Platos", "Comida", "Conservas",
 	"Medicamentos", "Medicinas", "Explosivos", "Alquimia", "Líquidos", "Circuitos", "Energía", "Dispositivos",
-	"Componentes", "Recursos", "Almacenamiento", "Baúles", "Estanterías", "Armarios", "Compost", "Residuos", "Suelo", "Combustible", "Agua", "Fuego", "Reparar", "Mejorar"]
+	"Componentes", "Recursos", "Almacenamiento", "Baúles", "Estanterías", "Armarios", "Compost", "Residuos", "Suelo", "Combustible", "Agua", "Producción", "Comida", "Fuego", "Reparar", "Mejorar"]
 
 var station: Node3D
 var entries: Array = []          # lo que se puede hacer aquí (pestaña actual)

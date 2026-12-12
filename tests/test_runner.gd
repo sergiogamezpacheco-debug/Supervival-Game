@@ -91,6 +91,7 @@ func _ready() -> void:
 	await test_vigilante()
 	print("== Armas: cuerpo a cuerpo, a distancia, munición y duración")
 	await test_armas()
+	await test_accesorios()
 	await test_apuntar()
 	print("== Niveles y peso")
 	await test_levels_weight()
@@ -945,6 +946,103 @@ func test_apuntar() -> void:
 	await _frames(3)
 	GS.slots = keep_slots
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+
+
+func test_accesorios() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	var w := await _new_world()
+	for c in get_tree().get_nodes_in_group("creature"):
+		c.queue_free()
+	await _frames(2)
+	GS.slots.resize(48)
+	for i in GS.slots.size():
+		GS.slots[i] = null
+	for id in ["silenciador", "mira", "cargador_ampliado", "cartucho_incendiario", "bala_perforante"]:
+		check(DB.item(id).has("weight") and DB.item_icon(id) != null and DB.item_icon(id).resource_path.ends_with(".png") and DB.recipe(id).get("station", "") == "banco_armas",
+			"%s: icono, peso y se fabrica en el banco de armas" % id)
+	var p: Node3D = w.player
+	p.global_position = Vector3(4, 0, 6)
+	p.reset_physics_interpolation()
+	var z := CreatureScript.new()
+	z.setup("infectado")
+	z.data = z.data.duplicate()
+	z.data["speed"] = 0.0
+	w.add_child(z)
+	z.global_position = p.global_position + Vector3(0, 0, -6)
+	z.hp = 900.0
+	await _pframes(2)
+	# Montar: hace falta el arma en la mano
+	GS.hand = null
+	GS.add_item("silenciador", 1)
+	GS.use_slot(_slot_of("silenciador"))
+	check(GS.count("silenciador") == 1, "sin el arma en la mano no se monta")
+	GS.hand = GS.make_item("pistola")
+	GS.hand["mag"] = 12
+	GS.add_item("bala_9mm", 30)
+	var loud := GS.hand_stat("noise", 20.0)
+	GS.use_slot(_slot_of("silenciador"))
+	check(GS.count("silenciador") == 0 and GS.hand_mods().get("silenciador", "") == "silenciador", "silenciador montado en la pistola")
+	check(GS.hand_stat("noise", 20.0) < loud * 0.5, "con silenciador el disparo se oye mucho menos")
+	z.hp = 900.0
+	w.shoot(z)
+	check(is_equal_approx(900.0 - z.hp, 32.0 * 0.9) and p.noise_radius() < 12.0, "y quita algo de daño (%.1f) y apenas hace ruido" % (900.0 - z.hp))
+	var r0: float = w.aim_range()
+	GS.add_item("mira", 1)
+	GS.use_slot(_slot_of("mira"))
+	check(w.aim_range() > r0 * 1.3, "la mira da más alcance (%.0f m)" % w.aim_range())
+	GS.add_item("cargador_ampliado", 1)
+	GS.use_slot(_slot_of("cargador_ampliado"))
+	check(GS.mag_size() == 19 and GS.hand_mods().size() == 3, "el cargador ampliado: 19 balas en la pistola")
+	p.start_reload()
+	p.reload_t = 0.01
+	await _pframes(3)
+	check(GS.mag() == 19, "se recarga hasta el cargador nuevo")
+	GS.unmount_mods()
+	check(GS.hand_mods().is_empty() and GS.count("silenciador") == 1 and GS.count("mira") == 1 and GS.count("cargador_ampliado") == 1, "Desmontar devuelve los accesorios a la mochila")
+	check(GS.mag() == 12, "las balas que no caben vuelven a la mochila")
+	GS.hand = GS.make_item("escopeta")
+	GS.use_slot(_slot_of("silenciador"))
+	check(GS.count("silenciador") == 1 and GS.hand_mods().is_empty(), "a la escopeta no se le pone silenciador")
+	# Munición especial
+	GS.hand["mag"] = 2
+	GS.add_item("cartucho", 4)
+	GS.add_item("cartucho_incendiario", 3)
+	check(GS.load_ammo("cartucho_incendiario") == "" and GS.loaded_ammo() == "cartucho_incendiario" and GS.mag() == 3 and GS.count("cartucho") == 6,
+		"cargar incendiarios: los cartuchos normales vuelven a la mochila")
+	z.global_position = p.global_position + Vector3(0, 0, -2)
+	z.hp = 900.0
+	w.shoot(z)
+	check(get_tree().get_nodes_in_group("fire").size() >= 1, "el cartucho incendiario prende el suelo donde da")
+	w.shoot(z)
+	w.shoot(z)
+	check(GS.mag() == 0 and GS.ammo_id() == "cartucho", "acabados los incendiarios vuelve a la normal")
+	p.start_reload()
+	p.reload_t = 0.01
+	await _pframes(3)
+	check(GS.mag() == 6 and not GS.hand.has("ammo"), "y recarga cartuchos normales")
+	for f in get_tree().get_nodes_in_group("fire"):
+		f.queue_free()
+	GS.hand = GS.make_item("fusil_asalto")
+	GS.add_item("bala_perforante", 10)
+	check(GS.load_ammo("bala_perforante") == "" and GS.mag() == 10, "balas perforantes en el fusil")
+	var z2 := CreatureScript.new()
+	z2.setup("infectado")
+	z2.data = z2.data.duplicate()
+	z2.data["speed"] = 0.0
+	w.add_child(z2)
+	z.global_position = p.global_position + Vector3(0, 0, -4)
+	z2.global_position = p.global_position + Vector3(0, 0, -7)
+	z.hp = 900.0
+	z2.hp = 900.0
+	await _pframes(2)
+	w.shoot(z)
+	check(is_equal_approx(900.0 - z.hp, 30.0 * 1.3) and z2.hp < 900.0, "la perforante pega más y atraviesa al de detrás")
+	check(GS.load_ammo("cartucho_incendiario") != "", "los incendiarios no sirven en el fusil")
+	z.queue_free()
+	z2.queue_free()
+	w.queue_free()
+	await _frames(3)
 
 
 func test_armas() -> void:

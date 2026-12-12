@@ -116,3 +116,9 @@ for d, a in ((0.0, 1.0), (0.23, 0.35), (0.51, 0.15)):   # eco del bosque
     i = int(SR * d)
     out[i:i + len(g)] += lp(g, 0.35) * a
 save('gritos', out, 0.55)
+
+# Disparo con silenciador: un «fup» corto y apagado con el chasquido metálico de la corredera
+x = t(0.22)
+puff = lp(noise(len(x)), 0.12) * np.exp(-x * 38)
+click = hp(noise(len(x)), 0.5) * np.exp(-np.maximum(x - 0.05, 0) * 90) * (x > 0.05) * 0.5
+save('disparo_silenciado', puff + click, 0.5)

@@ -9,6 +9,7 @@ var radius := 2.6
 var duration := 5.0
 var dps := 14.0
 var burning := false
+var quiet := false   # cartucho incendiario: prende al momento, sin botella ni ruido de cristal
 var _t := 0.0
 var _tick := 0.0
 var _bottle: Node3D
@@ -18,9 +19,13 @@ var _light: OmniLight3D
 
 func _ready() -> void:
 	add_to_group("fire")
+	global_position = from
+	if quiet:
+		to = from
+		ignite()
+		return
 	_bottle = Builder.tool_mesh("molotov")
 	add_child(_bottle)
-	global_position = from
 
 
 func _process(delta: float) -> void:
@@ -60,7 +65,8 @@ func ignite() -> void:
 	if _bottle:
 		_bottle.queue_free()
 		_bottle = null
-	SFX.play("romper")
+	if not quiet:
+		SFX.play("romper")
 	var pool := Builder.part(Builder.cyl(radius, radius, 0.02), Color(0.95, 0.42, 0.08, 0.55), Vector3(0, 0.03, 0), 1.2)
 	pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(pool)

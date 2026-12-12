@@ -1042,7 +1042,10 @@
     "falloff": true,
     "noise": 30.0,
     "casing": "cartucho_vacio",
-    "eject": "reload"
+    "eject": "reload",
+    "ammo_alt": [
+      "cartucho_incendiario"
+    ]
   },
   "escopeta": {
     "name": "Escopeta de corredera",
@@ -1062,7 +1065,10 @@
     "falloff": true,
     "noise": 30.0,
     "casing": "cartucho_vacio",
-    "eject": "shot"
+    "eject": "shot",
+    "ammo_alt": [
+      "cartucho_incendiario"
+    ]
   },
   "subfusil": {
     "name": "Subfusil",
@@ -1100,7 +1106,10 @@
     "noise": 34.0,
     "casing": "casquillo_fusil",
     "eject": "shot",
-    "auto": true
+    "auto": true,
+    "ammo_alt": [
+      "bala_perforante"
+    ]
   },
   "rifle_cerrojo": {
     "name": "Rifle de cerrojo",
@@ -1118,7 +1127,10 @@
     "range": 28.0,
     "noise": 36.0,
     "casing": "casquillo_fusil",
-    "eject": "shot"
+    "eject": "shot",
+    "ammo_alt": [
+      "bala_perforante"
+    ]
   },
   "flecha": {
     "name": "Flecha",
@@ -1524,5 +1536,74 @@
     "desc": "Para antorchas de cera y para encerar tela.",
     "weight": 0.05,
     "source": "Sale de la colmena al recoger la miel."
+  },
+  "silenciador": {
+    "name": "Silenciador",
+    "type": "mod",
+    "mod": "silenciador",
+    "stack": 1,
+    "fits": [
+      "pistola",
+      "subfusil",
+      "fusil_asalto",
+      "rifle_cerrojo"
+    ],
+    "noise_mult": 0.35,
+    "dmg_mult": 0.9,
+    "weight": 0.4,
+    "desc": "Se enrosca en el cañón: el disparo apenas se oye (menos infectados acuden) y quita un poco de daño. Úsalo con el arma en la mano."
+  },
+  "mira": {
+    "name": "Mira telescópica",
+    "type": "mod",
+    "mod": "mira",
+    "stack": 1,
+    "fits": [
+      "pistola",
+      "revolver",
+      "subfusil",
+      "fusil_asalto",
+      "rifle_cerrojo",
+      "ballesta"
+    ],
+    "range_mult": 1.4,
+    "weight": 0.5,
+    "desc": "Más alcance: apuntas y aciertas desde más lejos. Úsala con el arma en la mano."
+  },
+  "cargador_ampliado": {
+    "name": "Cargador ampliado",
+    "type": "mod",
+    "mod": "cargador",
+    "stack": 1,
+    "fits": [
+      "pistola",
+      "subfusil",
+      "fusil_asalto"
+    ],
+    "mag_mult": 1.6,
+    "weight": 0.3,
+    "desc": "Le caben más balas al arma antes de recargar. Úsalo con el arma en la mano."
+  },
+  "cartucho_incendiario": {
+    "name": "Cartucho incendiario",
+    "type": "ammo",
+    "stack": 30,
+    "dmg_mult": 0.8,
+    "burn": {
+      "radius": 1.4,
+      "time": 4.0,
+      "dps": 8.0
+    },
+    "weight": 0.05,
+    "desc": "Para escopetas: hace algo menos de daño pero el suelo arde donde da. Úsalo para cargarlo."
+  },
+  "bala_perforante": {
+    "name": "Bala perforante",
+    "type": "ammo",
+    "stack": 30,
+    "dmg_mult": 1.3,
+    "pierce": 1,
+    "weight": 0.03,
+    "desc": "Para el fusil y el rifle: más daño y atraviesa al primero para dar al de detrás. Úsala para cargarla."
   }
 }

@@ -100,6 +100,11 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Balas de rifle x5 (estación nv 3) | Lingote de cobre 1, Plomo 1, Pólvora 3 | 38 |
 | Balas de rifle x5 (estación nv 3) | Casquillos de fusil 5, Plomo 1, Pólvora 3 | 38 |
 | Flecha x10 (estación nv 2) | Troncos 2, Pluma 4, Clavos 2 | 15 |
+| Silenciador (estación nv 3) | Acero forjado 2, Tornillos 4, Tela resistente 1 | 24 |
+| Mira telescópica (estación nv 3) | Acero forjado 1, Tarro de cristal 1, Tornillos 3, Componentes 1 | 26 |
+| Cargador ampliado (estación nv 3) | Acero forjado 2, Placas de metal 1, Tornillos 3 | 28 |
+| Cartucho incendiario x6 (estación nv 3) | Cartuchos vacíos 6, Pólvora 2, Combustible 1 | 27 |
+| Bala perforante x10 (estación nv 3) | Casquillos de fusil 10, Pólvora 3, Acero forjado 1 | 34 |
 
 ## Mesa de costura
 | Resultado | Ingredientes | Nivel |

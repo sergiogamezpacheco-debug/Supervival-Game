@@ -532,6 +532,14 @@ func _refresh_detail() -> void:
 			stats.append(k[1] % int(data[k[0]]))
 	if data.has("durability") and it.has("dur"):
 		stats.append("Estado %d/%d" % [int(it["dur"]), int(data["durability"])])
+	var mods: Dictionary = it.get("mods", {})
+	if not mods.is_empty():
+		var mn: Array = []
+		for k in mods:
+			mn.append(DB.item_name(str(mods[k])))
+		stats.append("Con " + ", ".join(mn).to_lower())
+	if it.has("ammo"):
+		stats.append("Cargada con " + DB.item_name(str(it["ammo"])).to_lower())
 	if it.has("rot"):
 		var m := int(ceil(GS.spoil_left(it) / 60.0))
 		var left := "%d min" % m
@@ -554,6 +562,8 @@ func _refresh_detail() -> void:
 				GS.unequip()
 			else:
 				GS.take_off(sel_slot)]]
+		if sel_slot == "arma" and not mods.is_empty():
+			acts.append(["Desmontar", func(): GS.unmount_mods()])
 	else:
 		var i := sel_index
 		match str(data.get("type", "")):
@@ -561,6 +571,14 @@ func _refresh_detail() -> void:
 				acts.append(["Usar", func(): GS.use_slot(i)])
 			"weapon":
 				acts.append(["Equipar", func(): GS.equip_slot(i)])
+			"mod":
+				acts.append(["Montar", func(): GS.use_slot(i)])
+			"ammo":
+				if id in GS.ammo_types() and id != GS.loaded_ammo():
+					acts.append(["Cargar", func():
+						var why := GS.load_ammo(id)
+						if why != "":
+							GS.message.emit(why)])
 			"wear":
 				acts.append(["Ponerse", func(): GS.wear_slot(i)])
 			"trap":

@@ -19,7 +19,8 @@ const IDS := ["hacha_hierro", "pico_hierro", "machete", "casco_obra", "chaqueta_
 	"cana_pescar", "pescado", "pescado_grande", "pescado_asado", "lubina_asada", "llave_maquinas",
 	"bomba_inyeccion", "motor_arranque", "valvula_freno", "contador_geiger", "traje_nbq", "mascara_gas", "pastillas_yodo",
 	"motor_pequeno", "alternador", "tubo_escape", "deposito_combustible",
-	"gallina", "enjambre", "huevo", "huevos_fritos", "pluma", "miel", "cera"]
+	"gallina", "enjambre", "huevo", "huevos_fritos", "pluma", "miel", "cera",
+	"silenciador", "mira", "cargador_ampliado", "cartucho_incendiario", "bala_perforante"]
 
 var vp: SubViewport
 var cam: Camera3D
@@ -1284,3 +1285,52 @@ func _cera() -> float:
 			var h := _p(_cyl(0.07, 0.07, 0.04, 6), Color("c9a24a"), Vector3(-0.27 + i * 0.18 + (j % 2) * 0.09, 0.15, -0.15 + j * 0.15), Vector3.ZERO, Vector3.ONE, g)
 	_p(_box(Vector3(0.5, 0.2, 0.35)), Color("f1dd96"), Vector3(0.15, -0.05, 0.5), Vector3(0, 25, 0), Vector3.ONE, g)
 	return 1.6
+
+
+# ------------------------------------------------------- accesorios de armas
+
+func _silenciador() -> float:
+	var g := _group(Vector3.ZERO, Vector3(0, -40, 70))
+	_p(_cyl(0.16, 0.16, 1.2, 14), Color("2b2d2f"), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.17, 0.17, 0.06, 14), Color("4a4f52"), Vector3(0, 0.55, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.17, 0.17, 0.06, 14), Color("4a4f52"), Vector3(0, -0.55, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.08, 0.08, 0.2, 10), Color("8f989e"), Vector3(0, -0.68, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.06, 0.06, 0.02, 10), Color("0d0d0d"), Vector3(0, 0.6, 0), Vector3.ZERO, Vector3.ONE, g)
+	return 1.6
+
+
+func _mira() -> float:
+	var g := _group(Vector3.ZERO, Vector3(0, -40, 90))
+	_p(_cyl(0.11, 0.11, 0.9, 14), Color("2b2d2f"), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.17, 0.12, 0.25, 14), Color("2b2d2f"), Vector3(0, 0.5, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.15, 0.15, 0.02, 14), Color("3f7fb0"), Vector3(0, 0.63, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.15, 0.11, 0.22, 14), Color("2b2d2f"), Vector3(0, -0.5, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.06, 0.06, 0.16, 10), Color("4a4f52"), Vector3(0.14, 0.05, 0), Vector3(0, 0, 90), Vector3.ONE, g)
+	_p(_cyl(0.06, 0.06, 0.16, 10), Color("4a4f52"), Vector3(0, 0.05, 0.14), Vector3(90, 0, 0), Vector3.ONE, g)
+	for y in [-0.25, 0.25]:
+		_p(_box(Vector3(0.1, 0.08, 0.26)), Color("4a4f52"), Vector3(-0.14, y, 0), Vector3.ZERO, Vector3.ONE, g)
+	return 1.4
+
+
+func _cargador_ampliado() -> float:
+	var g := _group(Vector3.ZERO, Vector3(0, 30, 12))
+	_p(_box(Vector3(0.26, 0.95, 0.5)), Color("2b2d2f"), Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3.ONE, g)
+	_p(_box(Vector3(0.28, 0.12, 0.55)), Color("4a4f52"), Vector3(0, -0.52, 0.02), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.2, 0.06, 0.3)), Color("c9a042"), Vector3(0, 0.5, -0.05), Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.06, 0.06, 0.18, 8), Color("b9703f"), Vector3(0, 0.55, 0.14), Vector3(90, 0, 0), Vector3.ONE, g)
+	for k in 3:
+		_p(_box(Vector3(0.27, 0.02, 0.4)), Color("3a3e40"), Vector3(0, -0.25 + k * 0.22, 0), Vector3.ZERO, Vector3.ONE, g)
+	return 1.4
+
+
+func _cartucho_incendiario() -> float:
+	_rounds(Color(0, 0, 0, 0), 3, 0.7, 0.13, Color("e07b1f"))
+	for k in 3:
+		_p(_cyl(0.14, 0.14, 0.12, 10), Color("c9a042"), Vector3((k - 1) * 0.13 * 2.6, 0.04, (k % 2) * 0.13 * 1.2))
+		_p(_cyl(0.135, 0.135, 0.06, 10), Color("c0392b"), Vector3((k - 1) * 0.13 * 2.6, 0.62, (k % 2) * 0.13 * 1.2))
+	return 1.3
+
+
+func _bala_perforante() -> float:
+	_rounds(Color("1d1d1b"), 3, 0.95, 0.075)
+	return 1.25
