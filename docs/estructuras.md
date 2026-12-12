@@ -68,17 +68,20 @@ Hiere a lo que la toca (`damage`) cada 1,2 s y cada pinchazo la gasta (`wear`). 
 | Valla de estacas | 6 troncos, 2 cuerdas | 260 | 12 | 6 |
 | Valla de pinchos de hierro | 3 varillas de hierro, 2 placas de metal | 700 | 22 | 16 |
 
-**Puesto de vigía** (`puesto_vigia`, Fabricar → Estaciones, nivel 11, tres fases: patas → plataforma y escalera → tejadillo):
-torre de 3 m con un **vigía con ballesta** (`Npc` rol `vigia`, `station.guard`) que dispara a infectados, animales hostiles y
+**Puesto de vigía** (`puesto_vigia`, Fabricar → Estaciones, nivel 10, tres fases: patas → plataforma y escalera → tejadillo):
+torre de 3 m que se construye **vacía**. El vigía se **contrata** en su ventana (pestaña VIGÍA, `"hire"` en stations.json): en un
+pueblo aliado con **50 de confianza**, por **50 monedas de ese pueblo** (La Atalaya o Villamuralla) y **24 h reales**; volver a
+pagar alarga el turno y mientras dure no se contrata en otro pueblo (`station.hire/hire_block/hired/hire_check`, se guarda
+`hired_until`/`hired_from`). Al acabarse se marcha. Es un **vigía con ballesta** (`Npc` rol `vigia`, `station.guard`) que dispara a infectados, animales hostiles y
 Chatarreros a su alcance. **Cada disparo gasta un virote** que le dejas en su ventana (pestaña VIROTES, caben 40). Nivel 1:
 18 m y 140 de vida; nivel 2 (chapas y tejado de metal, nivel 18): 24 m y 260. Si lo abaten, vuelve al regresar al refugio.
 Los coches blindados le disparan primero.
 
-**Torreta casera** (`torreta_casera`, Fabricar → Estaciones, nivel 16, tres fases: andamio de tubos → escopeta y mecanismo
-giratorio → escudo de chapa): escopeta de dos cañones a 2,8 m de altura que gira sola (`Turret`, `scripts/world/turret.gd`;
+**Torreta casera** (`torreta_casera`, Fabricar → Estaciones, nivel 50, tres fases: andamio de tubos → metralleta (un subfusil) y
+mecanismo giratorio → escudo de chapa): arma a 2,8 m de altura que gira sola (`Turret`, `scripts/world/turret.gd`;
 la cabeza es el nodo "Cabeza" del modelo, sin fundir) y dispara **por encima de tus paredes** a lo que se acerque.
-**Cada disparo gasta un cartucho** (le caben 30). Nivel 1: 13 m, 30 de daño cada 1,1 s, 220 de vida; nivel 2 (escudo
-remachado, mira y batería, nivel 22): 17 m, 40 cada 0,8 s, 360. No hace nada a los coches blindados, pero ellos le disparan:
+**Cada disparo gasta una bala de 9 mm** (le caben 120). Nivel 1: 13 m, 14 de daño cada 0,4 s, 220 de vida; nivel 2 (escudo
+remachado, mira y batería, nivel 55): 17 m, 20 cada 0,3 s, 360. No hace nada a los coches blindados, pero ellos le disparan:
 rota, vuelve a funcionar al regresar al refugio. Las trampas de pinchos (`trampa_pinchos`) también sirven contra los asaltos.
 
 Fotos: `xvfb-run ... res://tools/asalto_shots.tscn -- <dir>` y `tools/bunker_shots.tscn -- <dir>` (torreta).

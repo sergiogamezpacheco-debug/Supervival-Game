@@ -16,7 +16,7 @@ const ROW_BG := Color(0.13, 0.12, 0.095, 0.84)
 const ROW_LINE := Color("4d4536")
 const PANEL_BG := Color(0.07, 0.065, 0.05, 0.8)
 const W := 1280.0
-const TAB_ORDER := ["Obra", "Comprar", "Con monedas", "Con fichas", "Cambio", "Vender", "Herramientas", "Armas", "Distancia", "De fuego", "Munición", "Accesorios", "Trampas", "Ropa", "Mochilas", "Platos", "Comida", "Conservas",
+const TAB_ORDER := ["Obra", "Vigía", "Comprar", "Con monedas", "Con fichas", "Cambio", "Vender", "Herramientas", "Armas", "Distancia", "De fuego", "Munición", "Accesorios", "Trampas", "Ropa", "Mochilas", "Platos", "Comida", "Conservas",
 	"Medicamentos", "Medicinas", "Explosivos", "Alquimia", "Líquidos", "Circuitos", "Energía", "Dispositivos",
 	"Componentes", "Recursos", "Almacenamiento", "Baúles", "Estanterías", "Armarios", "Compost", "Residuos", "Suelo", "Combustible", "Agua", "Producción", "Comedero", "Fuego", "Reparar", "Mejorar"]
 
@@ -431,6 +431,15 @@ func _all_entries() -> Array:
 		out.append({"kind": "fill", "tab": "Agua", "name": "Llenar botellas", "cost": {"botella_vacia": 1}, "icon": "agua_sucia",
 			"desc": "Cada botella vacía se llena con %d de agua: sale agua sucia, que se hierve en la cocina de campo o se destila." % int(DB.bal("bottle_water", 10))})
 		return out
+	if station.is_watch() and not station.hire_info().is_empty():
+		var h: Dictionary = station.hire_info()
+		for town in h.get("towns", {}):
+			var coin := str(h["towns"][town])
+			out.append({"kind": "hire", "town": str(town), "tab": "Vigía", "name": "Vigía de %s" % DB.map_name(str(town)),
+				"cost": {coin: int(h.get("price", 50))}, "icon": coin,
+				"desc": "Un vigía de %s con su ballesta durante %d h. Cuesta %d (%s) y pide %d de confianza con el pueblo (tienes %d). Volver a pagar alarga el turno." % [
+					DB.map_name(str(town)), int(h.get("hours", 24)), int(h.get("price", 50)), DB.item_name(coin),
+					int(h.get("trust", 50)), GS.trust_of(str(town))]})
 	if station.is_watch():
 		var who := "La torreta" if station.watch_stat("turret", 0.0) > 0.0 else "El vigía"
 		for fid in station.fuel_table():
@@ -798,6 +807,12 @@ func tick() -> void:
 		_prog_bar.value = (g.hp / mh) if g and is_instance_valid(g) else 0.0
 		_prog_text.text = ("Vida %d/%d" % [maxi(int(g.hp), 0), int(mh)]) if g and is_instance_valid(g) and g.alive() else ("Rota" if g is Turret else "Abatido")
 		_prog_time.text = "Alcance %d m" % int(station.watch_stat("range", 18.0))
+		if not station.hire_info().is_empty():
+			if station.hired():
+				_prog_time.text = "Contratado: %s" % station.hire_left_text()
+			else:
+				_prog_text.text = "Sin vigía"
+				_prog_time.text = "Sin contratar"
 	elif station.is_trader() and station.town() == "":   # caravana: sin confianza; qué trae hoy
 		_prog_label.text = "HOY TRAE"
 		_prog_bar.value = 1.0
@@ -879,6 +894,11 @@ func tick() -> void:
 		"repair":
 			action_btn.text = "REPARAR"
 			action_btn.disabled = not GS.has_cost(e["cost"])
+		"hire":
+			var hb: String = station.hire_block(str(e["town"]))
+			action_btn.text = ("AMPLIAR" if station.hired() and station.hired_from == str(e["town"]) else "CONTRATAR") if hb == "" else (
+				"CONF. %d" % int(station.hire_info().get("trust", 50)) if "confianza" in hb else ("FALTAN MONEDAS" if "monedas" in hb else "OCUPADO"))
+			action_btn.disabled = hb != ""
 		"harvest":
 			action_btn.text = "RECOGER"
 			action_btn.disabled = station.stock < 1.0
@@ -923,6 +943,8 @@ func _on_action() -> void:
 					break
 		"repair":
 			why = GS.repair(e["ref"])
+		"hire":
+			why = station.hire(str(e["town"]))
 		"harvest":
 			why = station.harvest()
 		"water":

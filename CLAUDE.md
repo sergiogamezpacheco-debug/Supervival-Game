@@ -256,3 +256,8 @@
   Test `SOLO=test_mejoras`; fotos `tools/mejoras_shots.tscn`.
 - Firebase: `Cloud` (`scripts/autoload/cloud.gd`, config en `info.json > firebase`), `docs/firebase.md`.
 - Balance: `python3 tools/simular_progresion.py` → `docs/balance.md` (avisos de recetas imposibles, niveles vacíos).
+- Vigía contratado: la torre `puesto_vigia` (nivel 10) va vacía; `"hire"` (24 h, 50 de confianza, 50 monedas del pueblo) →
+  `station.hire(town)`, `hired_until/hired_from`, `hire_check()` cada segundo desde world. Torreta: nivel 50, fase con `subfusil`,
+  dispara balas de 9 mm. Casquillos: van solos a la mochila (`world.keep_casings`), ya no caen al suelo. Las balas del arma
+  salen en el botón de acción (`hud.reload_chip` oculto). Con arma en la mano la mano de «Abrir/Coger» solo sale pegado
+  (`interact_range_armed`). Puertas del refugio giran con tween (`structure._apply_door(true)`, sonido `puerta`).

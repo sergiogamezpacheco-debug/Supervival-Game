@@ -40,7 +40,7 @@ const SIZES := {
 	"destileria": Vector3(1.5, 1.7, 1.0),
 	"mesa_quimica": Vector3(1.6, 1.1, 0.9),
 	"banco_electronica": Vector3(1.7, 1.2, 0.9),
-	"puesto_vigia": Vector3(1.8, 4.8, 1.8),
+	"puesto_vigia": Vector3(1.8, 5.45, 1.8),
 	"torreta_casera": Vector3(1.6, 3.4, 1.6),
 	"caravana": Vector3(3.6, 2.6, 2.0),
 }
@@ -55,6 +55,8 @@ var stage := 0               # fases de obra hechas (estaciones grandes); comple
 var water := 0.0             # recolector de agua: litros guardados…
 var water_t := 0.0           # …hasta este momento (unix)
 var fuel := 0.0              # generador: segundos de energía; cocina y destilería: segundos de fuego
+var hired_until := 0.0       # puesto de vigía: vigía contratado hasta esta hora (unix)…
+var hired_from := ""         # …en este pueblo
 var stock := 0.0             # granja (gallinero, colmena): lo producido sin recoger…
 var stock_t := 0.0           # …puesto al día hasta este momento (unix)
 var coal := 0.0              # parte del fuego que viene de un combustible rápido (carbón en la hoguera): cocina antes
@@ -477,6 +479,8 @@ func _place_guard() -> void:
 		add_child(t)
 		guard = t
 		return
+	if not hired():
+		return   # la torre se construye vacía: el vigía se contrata en un pueblo aliado
 	guard = Npc.new("vigia")
 	var g: Npc = guard
 	g.weapon = "ballesta"
@@ -486,6 +490,63 @@ func _place_guard() -> void:
 	g.position = Vector3(0, watch_stat("height", 3.1), 0)
 	g.died.connect(func(_n): GS.message.emit("¡Han abatido a tu vigía! Volverá a su puesto cuando vuelvas al refugio"))
 	add_child(g)
+
+# ------------------------------------------------- vigía contratado
+
+## Datos de contratación ("hire" en stations.json): horas, confianza, precio y moneda de cada pueblo.
+func hire_info() -> Dictionary:
+	return DB.stations.get(id, {}).get("hire", {})
+
+
+func hired() -> bool:
+	return hire_info().is_empty() or GS.now() < hired_until
+
+
+## Por qué no se puede contratar en ese pueblo ("" si se puede).
+func hire_block(town: String) -> String:
+	var h := hire_info()
+	if not is_built():
+		return "Termina primero la torre"
+	if GS.trust_of(town) < int(h.get("trust", 50)):
+		return "Necesitas %d de confianza con %s (tienes %d)" % [int(h.get("trust", 50)), DB.map_name(town), GS.trust_of(town)]
+	if hired() and hired_from != "" and hired_from != town:
+		return "Ya tienes contratado al vigía de %s" % DB.map_name(hired_from)
+	var coin := str(h["towns"][town])
+	if GS.count(coin) < int(h.get("price", 50)):
+		return "Faltan monedas: %d %s" % [int(h.get("price", 50)), DB.item_name(coin)]
+	return ""
+
+
+## Contrata (o alarga) el vigía por `hours` horas reales pagando en la moneda del pueblo.
+func hire(town: String) -> String:
+	var why := hire_block(town)
+	if why != "":
+		return why
+	var h := hire_info()
+	GS.remove_item(str(h["towns"][town]), int(h.get("price", 50)))
+	hired_until = maxf(hired_until, GS.now()) + float(h.get("hours", 24)) * 3600.0
+	hired_from = town
+	GS.message.emit("Vigía de %s contratado: %s" % [DB.map_name(town), hire_left_text()])
+	if guard == null or not is_instance_valid(guard):
+		_place_guard()
+	return ""
+
+
+func hire_left_text() -> String:
+	var left := maxf(hired_until - GS.now(), 0.0)
+	return "%d h %02d min" % [int(left / 3600.0), int(fmod(left, 3600.0) / 60.0)]
+
+
+## Cada segundo desde world: si se acabó el contrato, el vigía se marcha.
+func hire_check() -> void:
+	if hire_info().is_empty() or hired_until <= 0.0:
+		return
+	if not hired() and guard and is_instance_valid(guard):
+		guard.queue_free()
+		guard = null
+		GS.message.emit("Se acabó el turno del vigía de %s: contrátalo otra vez en la torre" % DB.map_name(hired_from))
+		hired_from = ""
+
 
 # ------------------------------------------------------------ interacción
 
@@ -532,6 +593,8 @@ static func cost_times(r: Dictionary, count: int) -> Dictionary:
 ## Cuántas veces se puede fabricar con lo que llevas (máx. 10).
 static func max_times(r: Dictionary) -> int:
 	var n := 10
+	if bool(SFX.settings.get("dev_free_build", false)) and not DB.stations.get(str(r.get("station", "")), {}).get("trader", false):
+		return n   # «fabricar sin materiales»: antes salía 0 y la cantidad se quedaba en 1
 	var c: Dictionary = r.get("cost", {})
 	for k in c:
 		n = mini(n, GS.count(str(k)) / maxi(int(c[k]), 1))
@@ -734,4 +797,4 @@ func _store(it: Dictionary) -> int:
 
 
 func to_dict() -> Dictionary:
-	return {"id": id, "key": key, "level": level, "rot": rot, "job": job, "storage": storage, "stage": stage, "water": water, "water_t": water_t, "stock": stock, "stock_t": stock_t, "fuel": fuel, "coal": coal}
+	return {"id": id, "key": key, "level": level, "rot": rot, "job": job, "storage": storage, "stage": stage, "water": water, "water_t": water_t, "stock": stock, "stock_t": stock_t, "hired_until": hired_until, "hired_from": hired_from, "fuel": fuel, "coal": coal}

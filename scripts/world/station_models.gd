@@ -894,18 +894,18 @@ static func _vigia(r: Node3D, level: int) -> void:
 	# tejadillo a un agua sobre cuatro palos
 	for x in [-1, 1]:
 		for z in [-1, 1]:
-			var h := 1.75 if z < 0 else 1.5
+			var h := 2.4 if z < 0 else 2.15
 			_p(r, _box(Vector3(0.07, h, 0.07)), WOOD, Vector3(x * 0.82, top + h / 2.0, z * 0.82))
 	var roof := Color("6f6a5e") if level >= 2 else Color("8d6b44")
-	_p(r, _box(Vector3(2.1, 0.06, 2.1)), roof, Vector3(0, top + 1.66, 0), Vector3(-7, 0, 0))
+	_p(r, _box(Vector3(2.1, 0.06, 2.1)), roof, Vector3(0, top + 2.3, 0), Vector3(-7, 0, 0))
 	if level < 2:   # tablas del tejado
 		for i in 5:
-			_p(r, _box(Vector3(0.05, 0.03, 2.1)), WOOD_D, Vector3(-0.84 + i * 0.42, top + 1.71, 0), Vector3(-7, 0, 0))
+			_p(r, _box(Vector3(0.05, 0.03, 2.1)), WOOD_D, Vector3(-0.84 + i * 0.42, top + 2.35, 0), Vector3(-7, 0, 0))
 	else:
 		for i in 6:
-			_p(r, _box(Vector3(0.04, 0.05, 2.1)), Color("5a564c"), Vector3(-0.9 + i * 0.36, top + 1.71, 0), Vector3(-7, 0, 0))
+			_p(r, _box(Vector3(0.04, 0.05, 2.1)), Color("5a564c"), Vector3(-0.9 + i * 0.36, top + 2.35, 0), Vector3(-7, 0, 0))
 	# farol
-	_glow(r, _box(Vector3(0.12, 0.16, 0.12)), Color(1.0, 0.75, 0.35), Vector3(0.7, top + 1.3, -0.7), 2.0)
+	_glow(r, _box(Vector3(0.12, 0.16, 0.12)), Color(1.0, 0.75, 0.35), Vector3(0.7, top + 1.75, -0.7), 2.0)
 
 
 # ------------------------------------------------------------ torreta casera

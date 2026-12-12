@@ -230,7 +230,7 @@ func _update_ranged(delta: float, acting: bool) -> void:
 			GS.reload_hand()
 	elif GS.hand_ranged():
 		var has_enemy := target != null and is_instance_valid(target) and target.is_in_group("creature")
-		aiming = has_enemy
+		aiming = has_enemy and acting   # solo se apunta mientras disparas (antes subía el arma con tener a alguien cerca)
 		var bow_len := draw_len()
 		var drawing := false
 		if acting and _action_cd <= 0.0:

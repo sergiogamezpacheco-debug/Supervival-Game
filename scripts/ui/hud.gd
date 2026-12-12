@@ -739,8 +739,15 @@ func set_action(label: String, info: Dictionary = {}) -> void:
 	var ring := -1.0
 	if it != null and it.has("dur"):
 		ring = float(it["dur"]) / maxf(float(DB.item(str(it["id"])).get("durability", 1)), 1.0)
+	var badge := ""
+	if GS.hand_ranged() and it == GS.hand:
+		# arma de fuego o arco: el propio botón enseña las balas (borde = cargador o avance de la recarga)
+		badge = ammo_text()
+		var p := get_tree().get_first_node_in_group("player")
+		var prog: float = p.reload_progress() if p else -1.0
+		ring = prog if prog >= 0.0 else (float(GS.mag()) / maxf(float(GS.mag_size()), 1.0))
 	action_button.set_ring(ring)
-	action_button.set_badge("")
+	action_button.set_badge(badge)
 	_refresh_reload_chip()
 
 
@@ -748,7 +755,7 @@ func set_action(label: String, info: Dictionary = {}) -> void:
 func _refresh_reload_chip() -> void:
 	if reload_chip == null:
 		return
-	var show := GS.hand_ranged() and not any_panel_open()
+	var show := false   # ya no hay icono aparte: las balas van en el botón de acción
 	reload_chip.visible = show
 	if not show:
 		return

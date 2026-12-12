@@ -83,6 +83,11 @@ func ui_icon(name_: String) -> Texture2D:
 	return _icons[key]
 
 
+## Nombre de una zona (maps.json) o de un pueblo.
+func map_name(id: String) -> String:
+	return str(maps.get(id, {}).get("name", id.capitalize()))
+
+
 func item_name(id: String) -> String:
 	return str(item(id).get("name", id))
 

@@ -804,6 +804,9 @@ func _process(delta: float) -> void:
 		_update_ambush()
 		_update_weather(1.0)
 		update_auto_quality(1.0)
+		for st in get_tree().get_nodes_in_group("station"):
+			if st.is_watch():
+				st.hire_check()
 		# La comida de los cofres también se estropea (las conservas no)
 		for st in get_tree().get_nodes_in_group("station"):
 			if st.is_chest():
@@ -937,6 +940,9 @@ func find_target() -> Node3D:
 			extra = 0.8
 		if node.is_in_group("enemy"):
 			extra += weapon_reach
+		elif GS.hand != null:
+			# con un arma en la mano el botón enseña el arma; la mano solo sale pegado a lo que se abre o se recoge
+			extra -= reach - float(DB.bal("interact_range_armed", 1.4))
 		if d > reach + extra:
 			continue
 		if node.is_in_group("enemy"):
@@ -1125,7 +1131,7 @@ func shoot(t: Node3D, dir := Vector3.ZERO) -> String:
 			if ad.has("burn"):
 				ignite_at(t.global_position, ad["burn"])
 		if str(d.get("eject", "")) == "shot" and randf() < float(DB.bal("casing_keep", 0.85)):
-			drop_pile(str(d["casing"]), 1, player.global_position + fwd.cross(Vector3.UP) * 0.6)
+			keep_casings(str(d["casing"]), 1)
 	return ""
 
 
@@ -1178,7 +1184,12 @@ func drop_spent() -> void:
 		if randf() < float(DB.bal("casing_keep", 0.85)):
 			keep += 1
 	if keep > 0 and GS.hand_data().has("casing"):
-		drop_pile(str(GS.hand_data()["casing"]), keep, player.global_position + Vector3(0.5, 0, 0.3))
+		keep_casings(str(GS.hand_data()["casing"]), keep)
+
+
+## Los casquillos van solos a la mochila (antes caían al suelo y había que recogerlos). Si no caben, se pierden.
+func keep_casings(id: String, n: int) -> void:
+	GS.add_item(id, n)
 
 
 ## Deja en el suelo casquillos o flechas, juntándolos en el montón más cercano.

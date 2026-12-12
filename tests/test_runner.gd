@@ -933,7 +933,8 @@ func test_apuntar() -> void:
 	p._update_ranged(0.016, true)
 	check(GS.mag() == 2, "con el botón de acción y sin objetivo también dispara (%d)" % GS.mag())
 	await _pframes(2)
-	check(w.hud.reload_chip.visible and w.hud.reload_chip.badge == w.hud.ammo_text(), "el icono del arma se ve con sus balas")
+	check(not w.hud.reload_chip.visible and w.hud.action_button.badge == w.hud.ammo_text() and w.hud.action_icon == "pistola",
+		"no hay icono aparte de recargar: el botón de acción enseña el arma con sus balas")
 	w.hud.reload_pressed()
 	check(p.reload_t > 0.0, "tocar el icono del arma recarga el cargador")
 	p.reload_t = 0.01
@@ -1105,18 +1106,15 @@ func test_armas() -> void:
 	var r1: String = w.shoot(z)
 	check(r1 == "" and is_equal_approx(z.hp, 500.0 - 32.0) and GS.mag() == 1, "disparar quita su daño y gasta una bala (vida %.0f)" % z.hp)
 	check(int(GS.hand["dur"]) == dur0 - 1 and p.noise_radius() >= 20.0, "cada disparo gasta duración y hace mucho ruido")
-	var piles := get_tree().get_nodes_in_group("pile")
-	check(piles.size() == 1 and str(piles[0].items[0]["id"]) == "casquillo_pistola", "el casquillo cae al suelo")
+	check(get_tree().get_nodes_in_group("pile").is_empty() and GS.count("casquillo_pistola") == 1, "el casquillo va solo a la mochila (no cae al suelo)")
 	w.shoot(z)
-	check(get_tree().get_nodes_in_group("pile").size() == 1 and int(piles[0].items[0]["qty"]) == 2, "los casquillos se juntan en un montón")
+	check(GS.count("casquillo_pistola") == 2, "y se van sumando")
 	check(w.shoot(z) == "empty", "sin balas en el cargador no dispara")
 	p.start_reload()
 	check(p.reload_t > 1.0, "recargar lleva su tiempo")
 	p.reload_t = 0.01
 	await _pframes(3)
 	check(GS.mag() == 5 and GS.count("bala_9mm") == 0, "al recargar pasan las balas de la mochila al cargador (%d)" % GS.mag())
-	piles[0].interact(p)
-	check(GS.count("casquillo_pistola") == 2, "los casquillos se recogen del suelo")
 	# Encasquillarse: solo con el arma muy gastada
 	GS.hand["dur"] = 1
 	DB.balance["jam_max"] = 1.0
@@ -1131,14 +1129,14 @@ func test_armas() -> void:
 	GS.hand = GS.make_item("revolver")
 	GS.hand["mag"] = 6
 	GS.add_item("bala_9mm", 6)
+	var cas0 := GS.count("casquillo_pistola")
 	w.shoot(z)
 	w.shoot(z)
-	check(get_tree().get_nodes_in_group("pile").is_empty() and int(GS.hand.get("spent", 0)) == 2, "el revólver guarda los casquillos en el tambor")
+	check(GS.count("casquillo_pistola") == cas0 and int(GS.hand.get("spent", 0)) == 2, "el revólver guarda los casquillos en el tambor")
 	p.start_reload()
 	p.reload_t = 0.01
 	await _pframes(3)
-	var rp := get_tree().get_nodes_in_group("pile")
-	check(rp.size() == 1 and int(rp[0].items[0]["qty"]) == 2 and GS.mag() == 6, "y caen al recargar")
+	check(get_tree().get_nodes_in_group("pile").is_empty() and GS.count("casquillo_pistola") == cas0 + 2 and GS.mag() == 6, "y al recargar van a la mochila")
 	# Escopeta: de cerca hace mucho más daño que de lejos
 	GS.hand = GS.make_item("escopeta")
 	GS.hand["mag"] = 6
@@ -1431,6 +1429,10 @@ func test_base() -> void:
 	door.interact(player)
 	var leaf: Node3D = door.find_child("Hinge", true, false)
 	check(door.is_open, "la puerta se abre")
+	await _frames(3)
+	var mid_y: float = leaf.rotation_degrees.y if leaf else 0.0
+	check(mid_y > 1.0 and mid_y < 94.0, "la hoja gira poco a poco, no de golpe (%.0f°)" % mid_y)
+	await get_tree().create_timer(0.7).timeout
 	check(leaf != null and leaf.find_children("*", "MeshInstance3D", true, false).size() >= 1 and is_equal_approx(leaf.rotation_degrees.y, 95.0),
 		"y la hoja gira de verdad (no va fundida con el marco)")
 	door.interact(player)
@@ -4747,9 +4749,30 @@ func test_asalto_refugio() -> void:
 	check(not w.raid_active() and base.edges.size() == before - 2, "si te vas en pleno asalto, rompen dos piezas (%d → %d)" % [before, base.edges.size()])
 	check(get_tree().get_nodes_in_group("creature").filter(func(c): return c.get_meta("event", "") == "raid" and float(c.hp) > 0.0 and not c.is_queued_for_deletion()).is_empty(), "y se marchan")
 	# --- puesto de vigía: dispara con virotes
+	check(int(DB.stations["puesto_vigia"]["unlock"]) == 10 and int(DB.stations["torreta_casera"]["unlock"]) == 50, "el puesto de vigía sale en el nivel 10 y la torreta en el 50")
+	check(DB.stations["torreta_casera"]["phases"].any(func(ph): return ph["cost"].has("subfusil")), "la torreta pide una metralleta en una fase")
 	var st: Node3D = base._spawn_station("puesto_vigia", 1, base.ckey(Vector2i(-6, -6)), 0)
 	await _pframes(2)
-	check(st.is_watch() and st.guard != null and st.guard.is_in_group("archer") and st.guard.weapon == "ballesta", "el puesto de vigía tiene un vigía con ballesta")
+	check(st.is_watch() and st.guard == null and not st.hired(), "la torre se construye vacía, sin vigía")
+	GS.trust["atalaya"] = 49
+	GS.remove_item("vale_atalaya", GS.count("vale_atalaya"))
+	GS.add_item("vale_atalaya", 60)
+	check(st.hire("atalaya") != "" and st.guard == null, "con menos de 50 de confianza no se puede contratar")
+	GS.trust["atalaya"] = 50
+	GS.remove_item("vale_atalaya", 20)
+	check(st.hire("atalaya") != "" and GS.count("vale_atalaya") == 40, "sin 50 monedas tampoco")
+	GS.add_item("vale_atalaya", 20)
+	check(st.hire("atalaya") == "" and GS.count("vale_atalaya") == 10, "con 50 de confianza y 50 monedas de La Atalaya se contrata")
+	check(absf(st.hired_until - GS.now() - 24.0 * 3600.0) < 5.0 and st.hired_from == "atalaya", "por 24 horas")
+	GS.trust["villamuralla"] = 80
+	GS.add_item("ficha_villamuralla", 60)
+	check(st.hire("villamuralla") != "" and GS.count("ficha_villamuralla") == 60, "mientras dure no se contrata a otro pueblo")
+	await _pframes(2)
+	check(st.guard != null and st.guard.is_in_group("archer") and st.guard.weapon == "ballesta", "el vigía contratado sube con su ballesta")
+	var dsave: Dictionary = st.to_dict()
+	check(dsave.has("hired_until") and dsave["hired_from"] == "atalaya", "el contrato se guarda con la torre")
+	var gtop: float = st.guard.position.y + 1.85
+	check(gtop < 3.0 + 2.3 - 0.2, "la cabeza del vigía no atraviesa el tejadillo (%.2f m)" % gtop)
 	var tz: Node3D = w._spawn_event_zombie("infectado", st.global_position + Vector3(6, 0, 0), "prueba")
 	tz.hp = 9999.0
 	for i in 60:
@@ -4768,6 +4791,10 @@ func test_asalto_refugio() -> void:
 	await _pframes(1)
 	check(st.guard != null and int(st.guard.reach) == 24, "a nivel 2 llega más lejos (%d m)" % int(st.guard.reach))
 	st.fuel = 0.0   # que el vigía no dispare a lo de la torreta
+	GS.time_offset += 25.0 * 3600.0
+	st.hire_check()
+	await _pframes(1)
+	check(st.guard == null and not st.hired(), "pasadas las 24 h el vigía se marcha")
 	# --- torreta casera: gira y dispara cartuchos por encima de las paredes
 	var tu: Node3D = base._spawn_station("torreta_casera", 1, base.ckey(Vector2i(-6, 4)), 0)
 	await _pframes(2)
@@ -4778,14 +4805,14 @@ func test_asalto_refugio() -> void:
 	tt.hp = 9999.0
 	for i in 60:
 		await get_tree().physics_frame
-	check(is_equal_approx(tt.hp, 9999.0), "sin cartuchos no dispara")
-	GS.add_item("cartucho", 10)
-	check(tu.add_fuel("cartucho") == "" and int(tu.fuel) == 1, "se le dejan cartuchos")
+	check(is_equal_approx(tt.hp, 9999.0), "sin balas no dispara")
+	GS.add_item("bala_9mm", 10)
+	check(tu.add_fuel("bala_9mm") == "" and int(tu.fuel) == 1, "se le dejan balas de 9 mm")
 	for i in 200:
 		await get_tree().physics_frame
 		if tt.hp < 9999.0:
 			break
-	check(tt.hp < 9999.0 and int(tu.fuel) == 0, "dispara por encima de la pared y gasta el cartucho (%.0f)" % tt.hp)
+	check(tt.hp < 9999.0 and int(tu.fuel) == 0, "dispara por encima de la pared y gasta la bala (%.0f)" % tt.hp)
 	tt.take_damage(999999.0)
 	tu.guard.take_hit(99999.0)
 	check(not tu.guard.alive(), "los coches pueden destrozarla")
@@ -5495,6 +5522,49 @@ func test_mejoras() -> void:
 	hud.refresh_objectives()
 	await _frames(1)
 	check(hud.objectives.get_child_count() == 0 or hud.objectives.get_children().all(func(c): return c.is_queued_for_deletion()), "sin misiones no sale nada")
+	# Cantidad al fabricar: los botones − y + funcionan con el dedo y se fabrican todas
+	var bench := _build_full(w.base, "banco_trabajo", Vector3(30, 0, 30))
+	var rq: Dictionary = {}
+	for r in DB.recipes_for("banco_trabajo"):
+		if int(r.get("level", 1)) <= 1 and float(r.get("time", 0)) > 0.0 and not str(DB.item(str(r["result"])).get("type", "")) in ["storage"]:
+			rq = r
+			break
+	for k in rq["cost"]:
+		GS.add_item(str(k), int(rq["cost"][k]) * 3)
+	hud.open_station(bench)
+	await _frames(2)
+	var scr: Control = hud._station_panel
+	scr.tab = scr.recipe_cat(rq)
+	scr.refresh()
+	scr.selected = scr.entries.find(scr.entries.filter(func(e): return e["kind"] == "recipe" and e["r"]["id"] == rq["id"])[0])
+	scr._select(scr.selected)
+	await _frames(2)
+	var plus_c: Vector2 = scr._plus.get_global_rect().get_center()
+	for k in 2:
+		_touch(0, plus_c, true)
+		await _frames(1)
+		_touch(0, plus_c, false)
+		await _frames(2)
+	check(scr.qty == 3, "con el dedo, + sube la cantidad (%d)" % scr.qty)
+	var minus_c: Vector2 = scr._minus.get_global_rect().get_center()
+	_touch(0, minus_c, true)
+	await _frames(1)
+	_touch(0, minus_c, false)
+	await _frames(2)
+	check(scr.qty == 2, "y − la baja (%d)" % scr.qty)
+	var k0 := str(rq["cost"].keys()[0])
+	var have0 := GS.count(k0)
+	scr._on_action()
+	await _frames(1)
+	check(have0 - GS.count(k0) == int(rq["cost"][k0]) * 2 and int(bench.job.get("count", 0)) == 2, "FABRICAR hace las 2 (%s)" % rq["id"])
+	bench.job = {}
+	hud.close_panels()
+	# con «fabricar sin materiales» también se puede subir la cantidad
+	SFX.settings["dev_free_build"] = true
+	for k in rq["cost"]:
+		GS.remove_item(str(k), GS.count(str(k)))
+	check(StationScriptT().max_times(rq) == 10, "sin materiales (modo desarrollo) se pueden pedir hasta 10")
+	SFX.settings["dev_free_build"] = false
 	# Nube (Firebase): sin configurar no hace nada raro
 	check(not Cloud.configured() or str(DB.info["firebase"].get("api_key", "")) != "", "sin datos de Firebase la nube está apagada")
 	var code: String = Cloud.recovery_code()
@@ -5511,6 +5581,10 @@ func test_mejoras() -> void:
 		check(ResourceLoader.exists("res://assets/audio/%s.wav" % id), "bucle %s" % id)
 	w.queue_free()
 	await _frames(3)
+
+
+static func StationScriptT() -> GDScript:
+	return load("res://scripts/world/station.gd")
 
 
 func test_clima() -> void:

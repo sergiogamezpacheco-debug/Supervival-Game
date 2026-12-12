@@ -214,15 +214,28 @@ func interact(_by: Node3D) -> void:
 	if kind != "door":
 		return
 	is_open = not is_open
-	_apply_door()
+	_apply_door(true)
+	SFX.play("puerta")
 
 
-func _apply_door() -> void:
+var _door_tw: Tween
+
+
+## Abre o cierra la hoja; al tocarla gira poco a poco (al cargar la partida va directa).
+func _apply_door(animate := false) -> void:
 	if kind != "door":
 		return
 	var hinge := _visual.get_node_or_null("Hinge") as Node3D
+	var to := 95.0 if is_open else 0.0
 	if hinge:
-		hinge.rotation_degrees.y = 95.0 if is_open else 0.0
+		if _door_tw and _door_tw.is_valid():
+			_door_tw.kill()
+		if animate and is_inside_tree():
+			_door_tw = create_tween()
+			_door_tw.tween_property(hinge, "rotation_degrees:y", to, float(DB.bal("door_seconds", 0.5))) \
+				.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT if is_open else Tween.EASE_IN_OUT)
+		else:
+			hinge.rotation_degrees.y = to
 	if _shape:
 		_shape.set_deferred("disabled", is_open)
 

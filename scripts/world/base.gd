@@ -566,6 +566,10 @@ func load_list(list: Array) -> void:
 			var s := _spawn_station(id, int(e.get("level", 1)), key, int(e.get("rot", 0)), int(e.get("stage", DB.station_phases(id).size())))
 			s.water = float(e.get("water", 0.0))
 			s.water_t = float(e.get("water_t", GS.now()))
+			s.hired_until = float(e.get("hired_until", 0.0))
+			s.hired_from = str(e.get("hired_from", ""))
+			if s.is_watch() and s.guard == null and s.hired():
+				s._place_guard()
 			s.stock = float(e.get("stock", 0.0))
 			s.stock_t = float(e.get("stock_t", GS.now()))
 			s.fuel = float(e.get("fuel", 0.0))

@@ -32,13 +32,13 @@ recoge, fabrica, construye, mata algún infectado, descubre una zona por sesión
 | 7 | 2: carne_seca, estación secadero |
 | 8 | 5: viga, trampa_pinchos, placa_metal, armario_madera, estación gimnasio |
 | 9 | 14: plato_cocinado, guiso_setas, conserva_carne, conserva_bayas, sal, tarro_esterilizado, conserva_carne_tarro, conserva_bayas_tarro … |
-| 10 | 6: hacha_hierro, pico_hierro, cuero, chaqueta_piel, cofre_reforzado, abrigo_invierno |
-| 11 | 5: agua_purificada, alcohol, carbon_destileria, estación destileria, estación puesto_vigia |
+| 10 | 7: hacha_hierro, pico_hierro, cuero, chaqueta_piel, cofre_reforzado, abrigo_invierno, estación puesto_vigia |
+| 11 | 4: agua_purificada, alcohol, carbon_destileria, estación destileria |
 | 12 | 9: acero, machete, pantalon_cargo, botas, tornillos, traje_buzo, cuchillo_combate, estación banco_armas … |
 | 13 | 9: compost, abono_organico, humus, compost_fibra, compost_carne, tierra, combustible, maza_pinchos … |
 | 14 | 12: lingote_cobre, cultivo_bayas, cultivo_setas, cultivo_fibra, cultivo_bayas_abono, cultivo_setas_abono, cultivo_hortalizas, cultivo_bayas_humus … |
 | 15 | 5: estanteria_industrial, hacha_guerra, huevos_fritos, flecha_plumas, estación gallinero |
-| 16 | 6: mochila_excursion, venda_medica, botiquin, antidoto, estación mesa_medica, estación torreta_casera |
+| 16 | 5: mochila_excursion, venda_medica, botiquin, antidoto, estación mesa_medica |
 | 17 | 1: espada |
 | 18 | 7: componentes, chaleco, armario_metal, ballesta, virote, cemento, varilla_hierro |
 | 19 | 3: antorcha_cera, tela_encerada, estación colmena |
@@ -54,8 +54,9 @@ recoge, fabrica, construye, mata algún infectado, descubre una zona por sesión
 | 31 | 1: cargador_ampliado |
 | 34 | 4: fusil_asalto, bala_fusil, recargar_fusil, bala_perforante |
 | 38 | 3: rifle_cerrojo, bala_rifle, recargar_rifle |
+| 50 | 1: estación torreta_casera |
 
-Niveles del 2 al 50 sin nada nuevo: 26, 28, 32, 33, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50.
+Niveles del 2 al 50 sin nada nuevo: 26, 28, 32, 33, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49.
 
 ## Avisos
 
