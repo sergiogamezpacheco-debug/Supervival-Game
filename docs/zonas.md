@@ -274,3 +274,20 @@ al sur y la casilla del apeadero.
 - Fuera de las hordas: **jaurías de perros asilvestrados** (rápidos, en grupos de 3–4) y **ratas** (pequeñas, su mordisco
   envenena); estos sí reaparecen como los animales.
 - Test `SOLO=test_valdecruces`; fotos `tools/valdecruces_shots.tscn -- <dir>`.
+
+## Clima
+
+Cada 3 días del juego (72 min reales) cambia el frente: normal, **ola de frío** (−14 °C) u **ola de calor** (+13 °C, sin
+lluvia). Una de cada tres lluvias es **tormenta**: truenos y relámpagos, más viento y lluvia, y los truenos tapan tu ruido (×0,7).
+
+- **Frío**: temperatura + abrigo de la ropa (`"warm"`) + 20 si hay un fuego a 4 m (hoguera o cocina encendida, molotov o
+  antorcha en la mano). Por debajo de 6 °C pasas frío: más hambre; helándote (8 grados de frío o más) pierdes vida.
+  Abrigo de invierno (16), gorro de lana (6), chaqueta de piel (7), guantes y botas (3).
+- **Calor**: por encima de 27 °C (contando media ropa de abrigo y restando `"cool"`) tienes más sed; con golpe de calor
+  pierdes vida. Sombrero de paja (8) y gorra (3) refrescan.
+- Bajo tierra (búnker, barco, reactor) la temperatura apenas cambia.
+
+## Música y ambientes
+
+`SFX.music_for(zona)`: refugio, poblados (La Atalaya, Villamuralla), zonas rojas y radiactivas, plantas bajo tierra y la de
+siempre para el resto (se puede fijar con `"music"` en maps.json). Olas en el Puerto y pájaros de día en las zonas tranquilas.

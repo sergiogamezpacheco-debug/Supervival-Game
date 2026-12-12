@@ -82,3 +82,14 @@ remachado, mira y batería, nivel 22): 17 m, 40 cada 0,8 s, 360. No hace nada a 
 rota, vuelve a funcionar al regresar al refugio. Las trampas de pinchos (`trampa_pinchos`) también sirven contra los asaltos.
 
 Fotos: `xvfb-run ... res://tools/asalto_shots.tscn -- <dir>` y `tools/bunker_shots.tscn -- <dir>` (torreta).
+
+## Granja
+
+| Estación | Obra | Produce | Notas |
+|---|---|---|---|
+| Pozo (nivel 12) | brocal de piedra · polea y cubo | 60 de agua/hora (máx. 300), sin depender de la lluvia | agua sucia en botellas o beber; el huerto crece el doble de rápido |
+| Gallinero (nivel 15) | corral · 3 gallinas | 1 huevo cada 30 min (máx. 10) y plumas (50 %) | come raciones del comedero: baya/seta 1, hortalizas 3 (caben 20) |
+| Colmena (nivel 19) | caja de cuadros · enjambre | 1 miel cada 45 min (máx. 6) y cera (60 %) | con huerto en el refugio, un 40 % más rápido; sin antorcha en la mochila pican (−6) |
+
+Las gallinas (4 monedas) y los enjambres (10) los vende el mercader de La Atalaya. Huevos fritos en la hoguera, flechas con
+plumas (10 por tanda), antorchas de cera y tela encerada. Todo sigue con el reloj real aunque el juego esté cerrado.

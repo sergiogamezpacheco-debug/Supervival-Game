@@ -88,3 +88,21 @@ infectados sueltan algunos; el armero de La Atalaya vende balas, cartuchos, flec
 - **Icono del arma** (encima del botón de acción, `hud.reload_chip`): muestra el cargador y las balas que llevas, su borde es lo
   que queda en el cargador (o el avance de la recarga). Tocarlo recarga (`hud.reload_pressed()` → `player.start_reload()`, que
   devuelve "", "lleno", "sin munición" o "recargando"). Al vaciarse, recarga solo.
+
+## Accesorios y munición especial
+
+Se fabrican en el banco de armas nivel 3 (pestaña «Accesorios») y se montan con el arma **en la mano**: en el inventario,
+tocar el accesorio → MONTAR. En el arma equipada, DESMONTAR los devuelve todos a la mochila. Se guardan con el arma
+(`GS.hand["mods"]`, también al pasar por el cofre).
+
+| Accesorio | Hueco | Efecto | Armas |
+|---|---|---|---|
+| Silenciador | silenciador | ruido ×0,35, daño ×0,9, sin fogonazo y sonido `disparo_silenciado` | pistola, subfusil, fusil, rifle |
+| Mira telescópica | mira | alcance ×1,4 | pistola, revólver, subfusil, fusil, rifle, ballesta |
+| Cargador ampliado | cargador | cargador ×1,6 (pistola 19) | pistola, subfusil, fusil |
+
+Munición especial (`"ammo_alt"` en el arma): en el inventario, tocarla → CARGAR. Vacía el cargador (lo que había vuelve a la
+mochila) y lo llena con la especial; cuando se acaba vuelve sola a la normal.
+
+- **Cartucho incendiario** (escopetas): daño ×0,8 y el suelo arde donde da (`"burn"`: radio 1,4 m, 4 s, 8/s).
+- **Bala perforante** (fusil y rifle): daño ×1,3 y atraviesa al primero para dar al de detrás (×0,6).

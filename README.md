@@ -74,7 +74,18 @@ Plan completo por fases (offline primero, online preparado): **[docs/hoja-de-rut
       mutantes que se regeneran y el sótano del reactor con el mutante alfa, ✅ Valdecruces: pueblo abandonado con hordas
       y gritonas que, limpio entero, queda vacío unas horas y luego se vuelve a llenar (y sus casas también), con perros
       asilvestrados, ratas y apeadero del tren ([docs/zonas.md](docs/zonas.md)).
-- [ ] **Fase 6 – Online (Firebase):** cuentas, nube, asaltos a otras bases, clanes, chat.
+- [x] **Fase 5b – Completar el juego:** ✅ granja (pozo, gallinero con huevos y plumas, colmena con miel y cera),
+      ✅ accesorios de armas (silenciador, mira, cargador ampliado) y munición especial (incendiaria, perforante),
+      ✅ clima con consecuencias: tormentas con truenos, olas de frío y de calor, abrigo, gorro y sombrero de paja,
+      ✅ pantalla de carga con el mapa en papel y consejos, ✅ inventario con ordenar y filtros, guardar/coger todo en el cofre,
+      ✅ marcas propias en el mapa y objetivos siempre a la vista, ✅ música por zona y ambientes (mar, pájaros),
+      ✅ vibración solo con el móvil en silencio (ajustable), ✅ simulación de progresión ([docs/balance.md](docs/balance.md)).
+- [x] **Optimización:** calidad automática según los FPS, infectados lejanos más baratos (animación a saltos y sin sombra),
+      distancia de dibujado, precarga de materiales durante «Cargando…», APK más pequeño (solo arm64, sin docs, mapas
+      comprimidos) y prueba de rendimiento por zona en cada build (resumen del trabajo de GitHub).
+- [~] **Fase 6 – Online (Firebase):** ✅ código listo para enviar el registro, informes de cuelgue y partida en la nube con
+      código de recuperación ([docs/firebase.md](docs/firebase.md)); falta poner los datos del proyecto. Pendiente: jugar con un
+      amigo, asaltos a otras bases, clanes, chat.
 - [ ] **Fase 7 – Monetización:** moneda premium, aceleradores, pase de temporada, AdMob, compras.
 - [ ] **Fase 8 – Publicación** en Google Play.
 

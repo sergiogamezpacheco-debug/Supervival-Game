@@ -172,6 +172,23 @@ func _ready() -> void:
 		_warmup.call_deferred()
 	if not GS.created and not GS.testing:
 		open_creator()
+	if not GS.testing:
+		_auto_report.call_deferred()
+
+
+## Si la partida anterior se colgó y Firebase está configurado, manda ese registro solo (una vez por cuelgue).
+func _auto_report() -> void:
+	if not Cloud.configured() or not FileAccess.file_exists(GS.HANG_LOG):
+		return
+	var mark := str(FileAccess.get_modified_time(GS.HANG_LOG))
+	var st := Cloud._load_state()
+	if str(st.get("hang_sent", "")) == mark:
+		return
+	var why: String = await Cloud.send_log(get_tree(), FileAccess.get_file_as_string(GS.HANG_LOG), true)
+	if why == "":
+		st["hang_sent"] = mark
+		Cloud._save_state()
+		GS.trace("cuelgue anterior enviado")
 
 
 ## Recién llegado de otra zona: sigue la pantalla de carga mientras se dibuja una vez cada material de la zona

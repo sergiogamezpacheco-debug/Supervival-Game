@@ -439,6 +439,14 @@ func copy_log() -> String:
 	return txt
 
 
+## Manda el registro a Firebase (si está configurado).
+func send_log() -> void:
+	_log_title.text = "Enviando…"
+	var why: String = await Cloud.send_log(get_tree(), log_text(400))
+	_log_title.text = "Enviado: ya lo tengo, gracias" if why == "" else why
+	GS.trace("registro enviado" if why == "" else "registro no enviado: " + why)
+
+
 func _build_log() -> void:
 	_log = PanelContainer.new()
 	_log.position = Vector2(60, 50)
@@ -458,6 +466,10 @@ func _build_log() -> void:
 	cp.pressed.connect(copy_log)
 	h.add_child(cp)
 	controls["log_copy"] = cp
+	var send := _btn("ENVIAR", 22, 150, 50)
+	send.pressed.connect(send_log)
+	h.add_child(send)
+	controls["log_send"] = send
 	var x := _btn("X", 26, 54, 50)
 	x.pressed.connect(func(): _log.visible = false)
 	h.add_child(x)
@@ -631,6 +643,7 @@ func _fill_list() -> void:
 			_toggle_row("Notificaciones", "notifications")
 			_option_row("Vibración al recibir golpes", "vibration", VIBRATION)
 			_account_row()
+			_cloud_row()
 			_option_row("Calidad gráfica", "quality", QUALITY)
 			_slider_row("Distancia de la cámara", "zoom", 0.55, 1.3)
 			_slider_row("Volumen música", "music")
@@ -818,6 +831,56 @@ func _account_row() -> void:
 	h.add_child(b)
 	p.add_child(h)
 	_list.add_child(p)
+
+
+## Partida en la nube: código para recuperarla en otro móvil, SUBIR y RECUPERAR.
+func _cloud_row() -> void:
+	var p := _row()
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", -2)
+	col.add_child(_lbl("PARTIDA EN LA NUBE", 23))
+	var sub := _lbl(("Código de recuperación: %s" % Cloud.recovery_code()) if Cloud.configured() else "Sin configurar todavía", 18, PAPER.darkened(0.15))
+	col.add_child(sub)
+	controls["cloud_code"] = sub
+	h.add_child(col)
+	var up := _btn("SUBIR", 22, 120, 50)
+	up.pressed.connect(func():
+		sub.text = "Subiendo…"
+		var why: String = await Cloud.upload_save(get_tree())
+		sub.text = ("Subida. Código: %s (apúntalo)" % Cloud.recovery_code()) if why == "" else why)
+	h.add_child(up)
+	var down := _btn("RECUPERAR", 22, 160, 50)
+	down.pressed.connect(func(): _ask_code(sub))
+	h.add_child(down)
+	controls["cloud_up"] = up
+	controls["cloud_down"] = down
+	p.add_child(h)
+	_list.add_child(p)
+
+
+func _ask_code(sub: Label) -> void:
+	var dlg := AcceptDialog.new()
+	dlg.title = "Recuperar partida"
+	dlg.ok_button_text = "RECUPERAR"
+	var v := VBoxContainer.new()
+	v.add_child(_lbl("Escribe el código de recuperación (10 letras y números).\nLa partida de este móvil se guarda aparte por si acaso.", 18, PAPER))
+	var e := LineEdit.new()
+	e.max_length = 10
+	e.custom_minimum_size = Vector2(320, 54)
+	e.add_theme_font_size_override("font_size", 26)
+	v.add_child(e)
+	dlg.add_child(v)
+	add_child(dlg)
+	dlg.confirmed.connect(func():
+		sub.text = "Bajando…"
+		var why: String = await Cloud.download_save(get_tree(), e.text)
+		sub.text = "Recuperada: reinicia el juego para cargarla" if why == "" else why
+		dlg.queue_free())
+	dlg.canceled.connect(dlg.queue_free)
+	dlg.popup_centered()
 
 
 func _look_row() -> void:

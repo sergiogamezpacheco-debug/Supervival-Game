@@ -389,7 +389,7 @@ func test_atalaya() -> void:
 	w.hud.open_station(merc)
 	await _pframes(2)
 	var sc: Control = w.hud._station_panel
-	check(sc.visible and sc._prog_label.text == "CONFIANZA" and sc.action_btn.text in ["CAMBIAR", "CONF. 10", "CONF. 20", "CONF. 40"], "la ventana del mercader enseña la confianza y el botón CAMBIAR")
+	check(sc.visible and sc._prog_label.text == "CONFIANZA" and sc.action_btn.text in ["CAMBIAR", "CONF. 10", "CONF. 20", "CONF. 40"], "la ventana del mercader enseña la confianza y el botón CAMBIAR (%s)" % sc.action_btn.text)
 	w.hud.close_panels()
 	# los arqueros disparan a los infectados que se acercan
 	_creatures_away()
@@ -5495,6 +5495,15 @@ func test_mejoras() -> void:
 	hud.refresh_objectives()
 	await _frames(1)
 	check(hud.objectives.get_child_count() == 0 or hud.objectives.get_children().all(func(c): return c.is_queued_for_deletion()), "sin misiones no sale nada")
+	# Nube (Firebase): sin configurar no hace nada raro
+	check(not Cloud.configured() or str(DB.info["firebase"].get("api_key", "")) != "", "sin datos de Firebase la nube está apagada")
+	var code: String = Cloud.recovery_code()
+	check(code.length() == 10 and code == Cloud.recovery_code(), "código de recuperación de 10 caracteres que no cambia (%s)" % code)
+	if not Cloud.configured():
+		var why: String = await Cloud.send_log(get_tree(), "prueba")
+		check(why == "Falta configurar Firebase", "enviar el registro sin Firebase avisa")
+		why = await Cloud.download_save(get_tree(), "ABC")
+		check(why == "Falta configurar Firebase", "recuperar sin Firebase avisa")
 	# Música por zona y ambientes
 	check(SFX.music_for("refugio") == "musica_refugio" and SFX.music_for("atalaya") == "musica_poblado" and SFX.music_for("central") == "musica_peligro"
 		and SFX.music_for("bunker_1") == "musica_bunker" and SFX.music_for("bosque") == "musica", "cada zona tiene su música")

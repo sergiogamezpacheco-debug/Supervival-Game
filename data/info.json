@@ -44,6 +44,17 @@
     "El carbón cocina el doble de rápido que los troncos en la hoguera.",
     "Los coches abandonados guardan piezas: alternadores, tubos de escape y depósitos.",
     "La lluvia llena los recolectores de agua del refugio.",
-    "Habla con la gente de La Atalaya: sus encargos dan confianza y monedas."
-  ]
+    "Habla con la gente de La Atalaya: sus encargos dan confianza y monedas.",
+    "Con ola de frío abrígate: abrigo de invierno, gorro de lana, guantes y botas. Un fuego cerca también calienta.",
+    "Con ola de calor bebe más y ponte el sombrero de paja; el abrigo agobia.",
+    "En la tormenta los truenos tapan tus pasos: es buen momento para colarte.",
+    "Las gallinas ponen mientras tengan comida en el comedero; la colmena va sola.",
+    "Un silenciador en la pistola atrae a muchos menos infectados.",
+    "Toca el mapa en papel para poner tus propias marcas."
+  ],
+  "firebase": {
+    "project_id": "",
+    "api_key": "",
+    "database_url": ""
+  }
 }

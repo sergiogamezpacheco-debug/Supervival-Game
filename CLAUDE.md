@@ -233,3 +233,26 @@
   montón `motores_desguace` del Desguace, que siempre trae un motor). Pared de hormigón armado: `"style": "ladrillo"` →
   `Builder.brick_mat()` (textura triplanar de ladrillos grises). Choque de paredes más grueso que el dibujo (refugio 0,5 m;
   casas `RouteBuilder.WALL_PAD`). Sin botón de esquivar (`hud.dodge_button` = null; `player.dodge()` sigue).
+- Pantalla de carga: `scripts/ui/loading_screen.gd` (`hud.show_loading(texto, zona)`, trozo del mapa en papel, consejos de
+  `info.json > tips`); al llegar a una zona `world._warmup()` pausa y dibuja una vez cada material (fotos `tools/carga_shots.tscn`).
+- Granja (`docs/estructuras.md`): estaciones con `"farm"` (`make`, `bonus`, `every`, `max`, `faster_with`, `sting`); comida en
+  `"fuel"` = raciones (`station.fuel`); `station.stock/stock_t`, `farm_update/farm_next/harvest`. Pozo = `"water": true` +
+  `"no_rain"` (`is_collector`). Gallinas y enjambres se compran al mercader de La Atalaya. Test `SOLO=test_granja`.
+- Accesorios de armas (`docs/armas.md`): `type: mod` (`mod` = hueco, `fits`, `*_mult`), en `GS.hand["mods"]`; `GS.hand_stat`,
+  `mod_mult`, `mount_mod`, `unmount_mods`. Munición especial: `"ammo_alt"` en el arma, `GS.load_ammo/loaded_ammo`
+  (`hand["ammo"]`), `"dmg_mult"`, `"burn"` (`world.ignite_at`, fuego `quiet`) y `"pierce"`. `GS.add_stack` conserva las armas
+  con accesorios. Test `SOLO=test_accesorios`.
+- Clima: `GS.weather_front()` (normal/ola_frio/ola_calor cada `front_seconds`), `GS.storming()`, `forced_weather/forced_storm`
+  en tests; `world._update_weather` pone `GS.cold/GS.heat` (ropa `"warm"`/`"cool"`, `near_fire()`), truenos y relámpagos
+  (`daynight.flash`), `weather_status()`. Test `SOLO=test_clima`.
+- Rendimiento: ajuste `quality` = "auto" (`world.update_auto_quality`, `auto_level`, `SettingsScreen.quality_now()`),
+  `world.apply_view_ranges` (visibility_range en lo pequeño), `creature._anim_now` (animar a saltos y sin sombra lejos).
+  `tools/perf_zonas.tscn` (también en CI, al resumen del trabajo). APK: solo arm64 y `docs/*` fuera.
+- Vibración: ajuste `vibration` = "no" | "en silencio" (por defecto) | "siempre"; `SFX.phone_silent()` mira el modo de timbre
+  con `AndroidRuntime`.
+- Inventario: `GS.sort_slots/merge_stacks`, `GS.FILTERS`, `inventory_screen.set_filter`; cofre `station.store_all/take_all/
+  sort_storage` (`hud.chest_buttons`). Mapa: `GS.map_marks`, `hud.place_map_mark/map_to_paper`; objetivos
+  `hud.refresh_objectives` + `GS.objective_line`. Música: `SFX.music_for(zona)` (`"music"` en maps.json para fijarla).
+  Test `SOLO=test_mejoras`; fotos `tools/mejoras_shots.tscn`.
+- Firebase: `Cloud` (`scripts/autoload/cloud.gd`, config en `info.json > firebase`), `docs/firebase.md`.
+- Balance: `python3 tools/simular_progresion.py` → `docs/balance.md` (avisos de recetas imposibles, niveles vacíos).
