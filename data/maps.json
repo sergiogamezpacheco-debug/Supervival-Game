@@ -1073,12 +1073,16 @@
     "creatures": [
       {
         "type": "infectado",
-        "groups": 4,
+        "groups": 2,
         "size": [
           1,
-          2
+          1
         ],
-        "min_dist": 14
+        "min_dist": 22,
+        "respawn": [
+          900,
+          1800
+        ]
       },
       {
         "type": "conejo",

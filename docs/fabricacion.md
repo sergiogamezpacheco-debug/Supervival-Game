@@ -58,7 +58,6 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Tornillos x8 | Lingote de hierro 1 | 12 |
 | Baúl de madera | Tablón 6, Clavos 4 | 4 |
 | Cofre reforzado (estación nv 2) | Tablón 10, Lingote de hierro 6 | 10 |
-| Caja de suministros | Tablón 8, Cuerda 3 | 5 |
 | Estantería de madera | Tablón 8, Clavos 6 | 6 |
 | Estantería industrial (estación nv 2) | Lingote de hierro 8, Placas de metal 4 | 15 |
 | Estantería de taller (estación nv 2) | Tablón 6, Lingote de hierro 4 | 9 |

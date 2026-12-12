@@ -9,6 +9,7 @@ var held := false
 var base_color := Color(0.95, 0.75, 0.25)
 var icon: Texture2D = null     # si hay icono se dibuja en vez del texto
 var ring := -1.0               # 0..1: estado del objeto en uso (borde); < 0 sin borde
+var charge := -1.0             # 0..1: arco tensándose (línea roja sobre el borde); < 0 nada
 var badge := ""                # texto pequeño abajo (balas: cargador y mochila)
 var badge_size := 22           # tamaño de letra del texto pequeño
 var _touch := -1
@@ -45,6 +46,12 @@ func set_badge(t: String) -> void:
 func set_ring(v: float) -> void:
 	if not is_equal_approx(v, ring):
 		ring = v
+		queue_redraw()
+
+
+func set_charge(v: float) -> void:
+	if not is_equal_approx(v, charge):
+		charge = v
 		queue_redraw()
 
 
@@ -91,6 +98,8 @@ func _draw() -> void:
 		draw_arc(c, r - 4.0, 0, TAU, 64, Color(0.91, 0.86, 0.72, 0.25), 7.0, true)
 		if ring >= 0.0:
 			draw_arc(c, r - 4.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(ring, 0.0, 1.0), 64, ring_color(ring), 7.0, true)
+		if charge > 0.0:   # tensando el arco: una línea roja que da la vuelta al llegar a la fuerza máxima
+			draw_arc(c, r - 4.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(charge, 0.0, 1.0), 64, Color("e0302a"), 9.0, true)
 		var s := r * 1.15 * (0.92 if held else 1.0)
 		draw_texture_rect(icon, Rect2(c - Vector2(s, s) / 2.0, Vector2(s, s)), false, Color(1, 1, 1, 1.0 if enabled else 0.55))
 		if badge != "":

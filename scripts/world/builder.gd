@@ -1091,6 +1091,7 @@ static func structure_mesh(kind: String, color: Color) -> Node3D:
 			# Hoja de la puerta: gira sobre la bisagra izquierda.
 			var hinge := Node3D.new()
 			hinge.name = "Hinge"
+			hinge.set_meta("no_merge", true)   # si se fundía con el marco, la hoja no giraba al abrir
 			hinge.position = Vector3(-0.7, 0, 0)
 			hinge.add_child(part(box(Vector3(1.4, 2.2, 0.12)), color, Vector3(0.7, 1.1, 0)))
 			hinge.add_child(part(sphere(0.06), Color("d4b45a"), Vector3(1.2, 1.1, -0.1)))

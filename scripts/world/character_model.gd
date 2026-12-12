@@ -1183,6 +1183,76 @@ func animate_aim(w: float, shot: float, reload: float) -> void:
 		pose("Pistol_Shoot", shot * clip_length("Pistol_Shoot"), w * (1.0 - shot), UPPER, false)
 
 
+## Tensar el arco (draw 0..1) sobre la pose de apuntar: el brazo del arco estirado delante y la otra mano
+## tirando de la cuerda hasta la cara, con el codo abierto. Giros que se suman a la pose (signos de CLAUDE.md).
+var bow_draw := {"head": Vector3(0.0, 0.18, 0.0)}
+
+
+## Lleva la mano izquierda a `target` (posición global) girando hombro y codo (IK de dos huesos), con el
+## codo hacia fuera y abajo. w 0..1 = cuánto. Lo usa el arco: la mano va al culatín de la cuerda.
+func reach_left(target: Vector3, w: float) -> void:
+	if j.is_empty() or w <= 0.001:
+		return
+	var sh: Node3D = j["arm_l"]
+	var el: Node3D = j["elbow_l"]
+	var ha: Node3D = j["hand_l"]
+	var s0 := sh.global_position
+	var e0 := el.global_position
+	var h0 := ha.global_position
+	var l1 := s0.distance_to(e0)
+	var l2 := e0.distance_to(h0)
+	var to := target - s0
+	if to.length() < 0.01 or l1 < 0.01 or l2 < 0.01:
+		return
+	var d := clampf(to.length(), absf(l1 - l2) + 0.01, l1 + l2 - 0.005)
+	var u := to.normalized()
+	var pole := (global_basis * Vector3(-1.0, -0.7, 0.2)).normalized()   # izquierda del personaje (frente = -Z)
+	var pp := pole - u * pole.dot(u)
+	pp = pp.normalized() if pp.length() > 0.001 else Vector3.DOWN
+	var ca := clampf((l1 * l1 + d * d - l2 * l2) / (2.0 * l1 * d), -1.0, 1.0)
+	var e1 := s0 + u * (ca * l1) + pp * (sqrt(1.0 - ca * ca) * l1)
+	_turn_bone(sh, e0 - s0, e1 - s0, w)
+	var e2 := el.global_position
+	_turn_bone(el, ha.global_position - e2, s0 + u * d - e2, w)
+
+
+static func _turn_bone(n: Node3D, from: Vector3, to: Vector3, w: float) -> void:
+	if from.length() < 0.0001 or to.length() < 0.0001:
+		return
+	var a := from.normalized()
+	var b := to.normalized()
+	if a.dot(b) > 0.99999:
+		return
+	var q := Quaternion(a, b) if a.dot(b) > -0.9999 else Quaternion(a.cross(Vector3.UP).normalized(), PI)
+	var gb := n.global_basis
+	n.global_basis = gb.slerp(Basis(q) * gb, w)
+
+
+## Dónde está la mano que tensa la cuerda (para que el culatín del arco vaya a ella).
+func draw_hand_pos() -> Vector3:
+	return (j["hand_l"] as Node3D).global_position if j.has("hand_l") else global_position
+
+
+## Lo tensado que se ve (al soltar, la mano vuelve poco a poco).
+static func bow_pull(draw: float, shot: float) -> float:
+	var d := clampf(draw, 0.0, 1.0)
+	if shot >= 0.0:
+		d = maxf(d, 1.0 - smoothstep(0.0, 0.6, shot))
+	return d
+
+
+func animate_bow(w: float, draw: float, shot: float) -> void:
+	if j.is_empty() or w <= 0.001:
+		return
+	pose("Pistol_Aim_Neutral", 0.2, w, UPPER)
+	var d := bow_pull(draw, shot) * w
+	if d <= 0.001:
+		return
+	for jn in bow_draw:
+		var node: Node3D = j[jn]
+		node.quaternion = node.quaternion * Quaternion.from_euler(bow_draw[jn] * d)
+
+
 func animate_swing(t: float) -> void:
 	if j.is_empty():
 		return

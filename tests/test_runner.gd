@@ -384,7 +384,9 @@ func test_atalaya() -> void:
 	w.hud.close_panels()
 	# los arqueros disparan a los infectados que se acercan
 	_creatures_away()
-	var z: Node3D = get_tree().get_nodes_in_group("enemy")[0]
+	var z: Node3D = load("res://scripts/world/creature.gd").new()   # uno nuevo: en La Atalaya ya casi no salen
+	z.setup("infectado")
+	w.add_child(z)
 	z.home = Vector3(0, 0, 24)
 	z.global_position = Vector3(0, 0, 24)
 	var hp0: float = z.hp
@@ -475,7 +477,7 @@ func test_caballo() -> void:
 	check(GS.has_horse() and h.mode == "follow" and GS.horse["where"] == "atalaya", "con confianza coges un caballo")
 	check(is_zero_approx(h.global_rotation.y) and absf(wrapf(h.model.rotation.y - stall_yaw, -PI, PI)) < 0.01,
 		"al sacarlo del establo el giro pasa al modelo (el jinete no va al revés)")
-	w.horse_node = h
+	check(w.horse_node == h, "el caballo que coges pasa a ser el tuyo (se puede montar sin cambiar de zona)")
 	w.player.global_position = Vector3(0, 0, 8)
 	w.player.reset_physics_interpolation()
 	await _pframes(180)
@@ -1062,6 +1064,31 @@ func test_armas() -> void:
 	DB.items["arco_recurvo"]["recover"] = keep_rec
 	p.start_reload()
 	check(GS.mag() == 1 and GS.count("flecha") == 2, "el arco se carga al momento con otra flecha")
+	# Arco: hay que tensarlo; un toque rápido no dispara y la línea roja del botón marca la fuerza
+	var dl: float = p.draw_len()
+	check(dl > 0.4 and DB.item("ballesta").get("draw", 0.0) == 0.0, "los arcos se tensan (%.1f s); la ballesta no" % dl)
+	z.hp = 500.0
+	z.global_position = p.global_position + Vector3(0, 0, -4)
+	p.target = z
+	p._action_cd = 0.0
+	for i in 6:
+		p._update_ranged(0.016, true)
+	check(GS.mag() == 1 and p.draw_progress() > 0.0 and p.draw_progress() < 0.5, "mantener pulsado tensa el arco")
+	w.hud.action_button.set_charge(p.draw_progress())
+	check(w.hud.action_button.charge > 0.0, "y el botón se va llenando en rojo")
+	p._update_ranged(0.016, false)
+	check(GS.mag() == 1 and p.draw_t == 0.0 and p.draw_progress() < 0.0, "un toque rápido (soltar antes de tiempo) no dispara")
+	var steps := int(ceil(dl / 0.05)) + 1
+	var fired_at := -1
+	for i in steps + 2:
+		p.target = z
+		p._update_ranged(0.05, true)
+		if GS.mag() == 0 or GS.count("flecha") == 1:
+			fired_at = i
+			break
+	check(fired_at >= steps - 2, "con el arco tensado a tope sale la flecha (paso %d de %d)" % [fired_at, steps])
+	check(p.draw_t == 0.0, "y vuelve a empezar a tensar")
+	p.target = null
 	# Cuerpo a cuerpo: lanza de acero llega más lejos; cuchillo, golpe por sorpresa enorme
 	GS.hand = GS.make_item("lanza_acero")
 	z.global_position = p.global_position + Vector3(0, 0, -2.9)
@@ -1298,7 +1325,10 @@ func test_base() -> void:
 	var door: Node3D = base.place("puerta", c, 1, 0, pp)
 	check(door != null, "puerta colocada")
 	door.interact(player)
+	var leaf: Node3D = door.find_child("Hinge", true, false)
 	check(door.is_open, "la puerta se abre")
+	check(leaf != null and leaf.find_children("*", "MeshInstance3D", true, false).size() >= 1 and is_equal_approx(leaf.rotation_degrees.y, 95.0),
+		"y la hoja gira de verdad (no va fundida con el marco)")
 	door.interact(player)
 	check(not door.is_open, "la puerta se cierra")
 
@@ -1417,7 +1447,8 @@ func test_base() -> void:
 	chest.bag_to_chest(slot if GS.slots[slot] != null else 0)
 
 	# Almacenamiento: baúles, estanterías y armarios se fabrican en su taller y se colocan desde la mochila
-	var furn := {"caja_suministros": 18, "baul_madera": 24, "cofre_reforzado": 36, "estanteria_madera": 32, "estanteria_taller": 36,
+	check(DB.recipe("caja_suministros").is_empty() and int(DB.station_level("caja_suministros", 1).get("storage", 0)) == 18, "la caja de suministros ya no se fabrica (la que tengas sigue guardando 18)")
+	var furn := {"baul_madera": 24, "cofre_reforzado": 36, "estanteria_madera": 32, "estanteria_taller": 36,
 		"estanteria_industrial": 40, "armario_madera": 48, "armario_metal": 56, "armario_reforzado": 64}
 	for fid in furn:
 		var r := DB.recipe(fid)
@@ -2458,7 +2489,7 @@ func test_crafting_tree() -> void:
 	check(not cs._tip.visible, "al elegir otro plano se cierra")
 	cs.ctab = "Almacenamiento"
 	cs.refresh()
-	check(cs.cards.size() == 9 and cs.cards.all(func(e): return str(DB.item(str(e["r"]["result"])).get("type", "")) == "storage"), "pestaña Almacenamiento con baúles, estanterías y armarios (%d)" % cs.cards.size())
+	check(cs.cards.size() == 8 and cs.cards.all(func(e): return str(DB.item(str(e["r"]["result"])).get("type", "")) == "storage"), "pestaña Almacenamiento con baúles, estanterías y armarios (%d)" % cs.cards.size())
 	cs.ctab = "Todo"
 	cs.refresh()
 	gi = -1

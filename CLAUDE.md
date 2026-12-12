@@ -214,3 +214,11 @@
   grupos: `world.town_empty/horde_left/_check_town_cleared/_town_refill_check/town_status`, `GS.cleared["vacio|<mapa>"]` =
   hora a la que se llena (`world.town_key`). Tren con `"dests"` (lista) en el `"train"` de cada zona; `world.train_label`.
   Test `SOLO=test_valdecruces`; fotos `tools/valdecruces_shots.tscn -- <dir>`.
+- Arcos (`docs/armas.md`): `"draw"` (s) en el objeto; `player.draw_t/draw_len/draw_progress/_fire` (se tensa manteniendo pulsado y
+  dispara al llegar a tope; soltar antes no hace nada), línea roja en el botón (`TouchButton.charge`/`set_charge`, la pone
+  `world._process`), pose `CharacterModel.animate_bow` + `reach_left(objetivo, peso)` (IK de dos huesos de la mano izquierda) y
+  cuerda/flecha con `WeaponModels.set_draw(raíz, d, montada, mano)` y `nock_global`. Fotos: `tools/bow_shots.tscn -- <dir>` y
+  `tools/character_sheet.tscn -- <dir> aim arco_recurvo`.
+- Puerta del refugio: la hoja ("Hinge" en `Builder.structure_mesh`) lleva meta `no_merge`; si se funde con el marco no gira.
+  La vista de la izquierda de las estaciones va quieta (sin girar). La caja de suministros ya no se fabrica (su mueble sigue).
+  Coger un caballo de la cuadra lo pone en `world.horse_node` (si no, no se podía montar hasta cambiar de zona).

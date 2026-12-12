@@ -783,7 +783,7 @@
     "type": "storage",
     "stack": 1,
     "place": "caja_suministros",
-    "desc": "Caja de tablones atada con cuerda: ligera y fácil de mover.",
+    "desc": "Caja antigua del refugio: ya no se fabrica, pero la que tengas sigue sirviendo para guardar cosas.",
     "weight": 4
   },
   "baul_madera": {
@@ -950,7 +950,8 @@
     "rate": 1.1,
     "range": 12.0,
     "noise": 3.0,
-    "recover": 0.6
+    "recover": 0.6,
+    "draw": 0.8
   },
   "arco_compuesto": {
     "name": "Arco compuesto",
@@ -967,7 +968,8 @@
     "rate": 1.0,
     "range": 15.0,
     "noise": 3.0,
-    "recover": 0.6
+    "recover": 0.6,
+    "draw": 1.0
   },
   "ballesta": {
     "name": "Ballesta",

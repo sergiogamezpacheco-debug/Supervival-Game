@@ -71,6 +71,9 @@ func interact(_by: Node) -> void:
 		mode = "follow"
 		stall_mine = false
 		physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+		var w := get_tree().get_first_node_in_group("world")
+		if w and "horse_node" in w:
+			w.horse_node = self   # ahora es el tuyo: sin esto no se podía montar hasta cambiar de zona
 		SFX.play("recoger")
 		return
 	get_tree().call_group("hud", "open_horse")

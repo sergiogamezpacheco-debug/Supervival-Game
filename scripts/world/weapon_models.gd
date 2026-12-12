@@ -41,6 +41,47 @@ static func _tube(root: Node3D, r: float, length: float, c: Color, pos: Vector3)
 	return _p(root, Builder.cyl(r, r, length), c, pos, Vector3(90, 0, 0))
 
 
+const BOW_TIP := Vector3(0, 0.65, 0.08)   # punta de arriba del arco (la de abajo, con -y)
+const BOW_PULL := 0.42                    # lo que se echa atrás el culatín a tope (m)
+
+
+## Arco: tensa la cuerda (d 0..1: el culatín va hacia el arquero, +Z) y enseña la flecha montada.
+## `root` puede ser el arco o cualquier nodo que lo lleve dentro (la mano).
+## Dónde queda el culatín de la cuerda (global) con el arco tensado d (0..1); null si no hay arco.
+static func nock_global(root: Node, d: float):
+	var a := root.find_child("CuerdaA", true, false) as Node3D
+	if a == null or not a.is_inside_tree():
+		return null
+	return (a.get_parent() as Node3D).to_global(Vector3(0, 0, BOW_TIP.z + BOW_PULL * clampf(d, 0.0, 1.0)))
+
+
+## Si se da `hand` (posición global de la mano que tensa), el culatín va hacia ella: así la cuerda llega
+## siempre a la mano aunque la pose no cuadre al centímetro.
+static func set_draw(root: Node, d: float, nocked: bool, hand = null) -> void:
+	var a := root.find_child("CuerdaA", true, false) as Node3D
+	var b := root.find_child("CuerdaB", true, false) as Node3D
+	if a == null or b == null:
+		return
+	var rest := Vector3(0, 0, BOW_TIP.z)
+	var nock := Vector3(0, 0, BOW_TIP.z + BOW_PULL * clampf(d, 0.0, 1.0))
+	if hand is Vector3 and a.get_parent() is Node3D and (a.get_parent() as Node3D).is_inside_tree():
+		var to: Vector3 = (a.get_parent() as Node3D).to_local(hand)
+		if to.z > rest.z:   # solo si la mano está detrás del arco
+			nock = rest.lerp(to, clampf(d, 0.0, 1.0))
+	for k in 2:
+		var seg: Node3D = a if k == 0 else b
+		var tip := Vector3(0, BOW_TIP.y * (1.0 if k == 0 else -1.0), BOW_TIP.z)
+		var v := tip - nock
+		seg.position = (tip + nock) / 2.0
+		seg.rotation = Vector3(atan2(v.z, v.y), 0, 0)
+		seg.scale = Vector3(1, v.length(), 1)
+	var arrow := root.find_child("Flecha", true, false) as Node3D
+	if arrow:
+		arrow.visible = nocked
+		var dir := (Vector3(0.012, 0, 0) - nock).normalized()   # del culatín al puño del arco
+		arrow.transform = Transform3D(Basis.looking_at(dir, Vector3.UP) if absf(dir.y) < 0.99 else Basis(), nock + Vector3(0.012, 0, 0))
+
+
 static func build(id: String) -> Node3D:
 	var r := Node3D.new()
 	match id:
@@ -87,7 +128,21 @@ static func build(id: String) -> Node3D:
 				_b(r, Vector3(0.03, 0.16, 0.045), limb, Vector3(0, sgn * 0.57, 0.1), Vector3(sgn * -23.0, 0, 0))
 				if comp:
 					_p(r, Builder.cyl(0.045, 0.045, 0.03), STEEL, Vector3(0, sgn * 0.5, 0.12), Vector3(0, 0, 90))
-			_p(r, Builder.cyl(0.004, 0.004, 1.3), Color("e8e0c8"), Vector3(0, 0, 0.08))
+			# cuerda en dos tramos (de cada punta al culatín) y la flecha montada: set_draw() los mueve al tensar
+			for nm in ["CuerdaA", "CuerdaB"]:
+				var seg := _b(r, Vector3(0.008, 1.0, 0.008), Color("e8e0c8"), Vector3.ZERO)
+				seg.name = nm
+			var arrow := Node3D.new()
+			arrow.name = "Flecha"
+			arrow.visible = false
+			r.add_child(arrow)
+			_b(arrow, Vector3(0.012, 0.012, 0.74), Color("8a6a40"), Vector3(0.0, 0, -0.37))
+			_p(arrow, Builder.cyl(0.0, 0.022, 0.07), STEEL, Vector3(0, 0, -0.77), Vector3(-90, 0, 0))
+			for k in 3:
+				var fl := _b(arrow, Vector3(0.004, 0.035, 0.09), Color("c43a2e") if k == 0 else Color("e8e0c8"), Vector3(0, 0.018, -0.06))
+				fl.rotation = Vector3(0, 0, k * TAU / 3.0)
+				fl.position = Basis(Vector3.BACK, k * TAU / 3.0) * Vector3(0, 0.018, 0) + Vector3(0, 0, -0.06)
+			set_draw(r, 0.0, false)
 		"ballesta":
 			_b(r, Vector3(0.06, 0.08, 0.7), WOOD, Vector3(0, 0.02, -0.15))
 			_b(r, Vector3(0.05, 0.14, 0.05), WOOD_D, Vector3(0, -0.07, 0.0))

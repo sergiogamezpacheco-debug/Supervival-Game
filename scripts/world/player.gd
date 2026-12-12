@@ -35,6 +35,7 @@ var _rest := 0.0
 var reload_t := 0.0                # segundos que quedan de recargar el arma
 var _reload_len := 0.0
 var _shot_t := -1.0                # 0..1 del retroceso del último disparo
+var draw_t := 0.0                  # arco: segundos tensando (dispara al llegar a "draw"; soltar antes no hace nada)
 var _aim := 0.0                    # cuánto apunta (arma a distancia con enemigo a tiro)
 var _no_ammo_msg := 0.0
 
@@ -129,9 +130,18 @@ func _physics_process(delta: float) -> void:
 		_visual.position.y = 0.0
 	if training > 0.0:
 		_visual.animate_swing(fmod(training, 0.75) / 0.75)
+	var bow_len := draw_len()
 	if _aim > 0.01 and GS.hand_ranged():
 		var rl := 1.0 - reload_t / maxf(_reload_len, 0.01) if reload_t > 0.0 else -1.0
-		_visual.animate_aim(_aim, _shot_t, rl)
+		if bow_len > 0.0:
+			_visual.animate_bow(_aim, draw_t / bow_len, _shot_t)
+			var nk = WeaponModels.nock_global(_hand, _visual.bow_pull(draw_t / bow_len, _shot_t))
+			if nk is Vector3:
+				_visual.reach_left(nk, _aim)
+		else:
+			_visual.animate_aim(_aim, _shot_t, rl)
+	if bow_len > 0.0:   # la cuerda va a la mano que tensa; la flecha se ve montada si hay
+		WeaponModels.set_draw(_hand, draw_t / bow_len, GS.mag() > 0 and _aim > 0.3, _visual.draw_hand_pos())
 	if _swing_t >= 0.0:
 		# lo que dura el gesto (solo visual): picar y talar llevan carga y son algo más lentos
 		_swing_t += delta / (0.45 if _swing_kind == "" else 0.9 if _swing_kind == "pick_ground" else 0.6 if _swing_kind.begins_with("pick_") else 0.55)
@@ -196,6 +206,8 @@ func _update_ranged(delta: float, acting: bool) -> void:
 	elif GS.hand_ranged():
 		var has_enemy := target != null and is_instance_valid(target) and target.is_in_group("creature")
 		aiming = has_enemy
+		var bow_len := draw_len()
+		var drawing := false
 		if acting and _action_cd <= 0.0:
 			if GS.mag() <= 0:
 				if GS.can_reload():
@@ -204,25 +216,58 @@ func _update_ranged(delta: float, acting: bool) -> void:
 					GS.message.emit("Sin munición: %s" % DB.item_name(GS.ammo_id()))
 					SFX.play("error", -6.0)
 					_no_ammo_msg = 2.0
-			elif has_enemy or target == null:
-				# con objetivo, a él; sin objetivo, hacia donde miras
+			elif bow_len > 0.0 and (has_enemy or target == null):
+				# arco: se tensa mientras mantienes pulsado y la flecha sale al llegar a la fuerza máxima
+				if draw_t <= 0.0:
+					SFX.play("recargar", -10.0)
+				drawing = true
+				draw_t = minf(draw_t + delta, bow_len)
 				if has_enemy:
 					_face(target.global_position - global_position)
-				var w := get_tree().get_first_node_in_group("world")
-				var r: String = (w.shoot(target) if has_enemy else w.shoot(null, facing())) if w else "no"
-				if r == "":
-					_shot_t = 0.0
-					_action_cd = float(GS.hand_data().get("rate", 0.5))
-					GS.event("acción: disparo")
-					if GS.hand_ranged() and GS.mag() <= 0 and GS.can_reload():
-						start_reload()   # cargador vacío: recarga sola
-				elif r == "jam":
-					_action_cd = float(DB.bal("jam_time", 1.2))
+				aiming = true
+				if draw_t >= bow_len:
+					_fire(has_enemy)
+					draw_t = 0.0
+			elif has_enemy or target == null:
+				_fire(has_enemy)
+		if not drawing:
+			draw_t = 0.0   # soltar antes de tiempo (o un toque rápido): la flecha no sale
+		if draw_t > 0.0:
+			aiming = true
+	else:
+		draw_t = 0.0
 	_aim = move_toward(_aim, 1.0 if aiming or reload_t > 0.0 or _shot_t >= 0.0 else 0.0, delta * 6.0)
 	if _shot_t >= 0.0:
 		_shot_t += delta / 0.25
 		if _shot_t >= 1.0:
 			_shot_t = -1.0
+
+
+## Dispara el arma de la mano: con objetivo, a él; sin objetivo, hacia donde miras.
+func _fire(has_enemy: bool) -> void:
+	if has_enemy:
+		_face(target.global_position - global_position)
+	var w := get_tree().get_first_node_in_group("world")
+	var r: String = (w.shoot(target) if has_enemy else w.shoot(null, facing())) if w else "no"
+	if r == "":
+		_shot_t = 0.0
+		_action_cd = float(GS.hand_data().get("rate", 0.5))
+		GS.event("acción: disparo")
+		if GS.hand_ranged() and GS.mag() <= 0 and GS.can_reload():
+			start_reload()   # cargador vacío: recarga sola
+	elif r == "jam":
+		_action_cd = float(DB.bal("jam_time", 1.2))
+
+
+## Segundos que hay que tensar el arma en la mano ("draw": arcos); 0 = dispara al pulsar.
+func draw_len() -> float:
+	return float(GS.hand_data().get("draw", 0.0)) if GS.hand_ranged() else 0.0
+
+
+## 0..1 de lo tensado (-1 si no se está tensando): el HUD lo pinta en rojo en el botón.
+func draw_progress() -> float:
+	var l := draw_len()
+	return draw_t / l if l > 0.0 and draw_t > 0.0 else -1.0
 
 
 ## Devuelve "" si empieza a recargar, o el motivo ("lleno", "sin munición", "recargando").

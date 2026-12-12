@@ -651,6 +651,7 @@ func _process(delta: float) -> void:
 	else:
 		player.move_input = hud.joystick.value
 		player.action_held = hud.action_button.held and not hud.any_panel_open()
+		hud.action_button.set_charge(player.draw_progress())   # arco tensándose: línea roja en el borde
 		player.position.x = clampf(player.position.x, -_half, _half)
 		player.position.z = clampf(player.position.z, -_half, _half)
 		if not route.is_empty():
@@ -1709,7 +1710,6 @@ func _on_creature_killed(c: Node3D) -> void:
 		c.queue_free()
 	if c.behavior() != "passive":
 		GS.mission_kill(map_id, c.kind)   # misiones de limpiar esta zona o este camino (o de cazar)
-	GS.message.emit("%s abatido" % str(c.data.get("name", "Enemigo")))
 	var xp_kill: int = int(c.data.get("xp", round(float(c.data.get("health", 20)) * DB.xp_value("kill_default_per_hp", 0.25))))
 	GS.add_xp(maxi(1, xp_kill))
 

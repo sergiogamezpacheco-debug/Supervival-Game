@@ -78,6 +78,11 @@ infectados sueltan algunos; el armero de La Atalaya vende balas, cartuchos, flec
   incluidos (conejos y ciervos también se cazan a distancia). Un aro bajo ella marca a quién apuntas.
 - **Tocar otra criatura** en la pantalla la elige como objetivo (`world.pick_aim(pos)` → `world.aim_lock`, aro rojo) mientras
   siga viva y a tiro. Si está lejos avisa de que te acerques.
+- **Arcos: hay que tensarlos.** Mantén pulsado el botón de acción: la mano monta la flecha y tira de la cuerda
+  (`CharacterModel.animate_bow` + `reach_left`, IK de la mano al culatín; `WeaponModels.set_draw` dobla la cuerda y enseña la
+  flecha) y el borde del botón se llena con una **línea roja** (`TouchButton.set_charge`, `player.draw_progress()`). Al llegar a
+  la fuerza máxima (`"draw"` en el objeto: 0,8 s el recurvo, 1 s el compuesto) sale la flecha sola; soltar antes o un toque
+  rápido no dispara (`player.draw_t` vuelve a 0). La ballesta va cargada y dispara al pulsar.
 - **Sin objetivo** también se dispara: hacia donde miras (`world.shoot(null, player.facing())`); da a la primera criatura que
   haya en la línea (`_first_on_line`) y las flechas caen al final del tiro.
 - **Icono del arma** (encima del botón de acción, `hud.reload_chip`): muestra el cargador y las balas que llevas, su borde es lo

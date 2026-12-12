@@ -266,6 +266,7 @@ func _build_left() -> void:
 	_vp.add_child(_item)
 	_model_holder = Node3D.new()
 	_model_holder.position = Vector3(0, 0.05, 0)
+	_model_holder.rotation.y = -0.55   # tres cuartos, quieto
 	_vp.add_child(_model_holder)
 	# Nombre, tiempo y descripción
 	_name = _lbl("", 30, PAPER, Vector2(48, 370))
@@ -948,8 +949,5 @@ func _process(delta: float) -> void:
 		return
 	GS.mark(GS.STEP_RECIPES)
 	_t += delta
-	_pedestal.rotation.y = _t * 0.5
-	_model_holder.rotation.y = _t * 0.5
-	_item.rotation.y = sin(_t * 0.8) * 0.45
-	_item.position.y = 0.7 + sin(_t * 1.6) * 0.04
+	# la vista de la izquierda va quieta: el dibujo girando se notaba plano (2D)
 	tick()

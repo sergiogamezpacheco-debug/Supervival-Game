@@ -50,6 +50,8 @@ func _ready() -> void:
 		await _pickup()
 	elif OS.get_cmdline_user_args().size() > 1 and OS.get_cmdline_user_args()[1] == "chop":
 		await _chop()
+	elif OS.get_cmdline_user_args().size() > 1 and OS.get_cmdline_user_args()[1] == "bowtry":
+		await _bowtry()
 	elif OS.get_cmdline_user_args().size() > 1 and OS.get_cmdline_user_args()[1] == "aim":
 		await _aim(OS.get_cmdline_user_args().slice(2))
 	elif OS.get_cmdline_user_args().size() > 1 and OS.get_cmdline_user_args()[1] == "ref":
@@ -261,12 +263,20 @@ func _aim(guns: Array) -> void:
 		var tool := Builder.tool_mesh(gid)
 		tool.rotation_degrees.x = -80.0
 		c.hand.add_child(tool)
-		for view in ["lado", "frente"]:
-			c.animate_walk(0.0, 0.0)
-			c.animate_idle(0.0, 1.0)
-			c.animate_aim(1.0, -1.0, -1.0)
-			c.rotation.y = PI / 2.0 if view == "lado" else 0.5
-			await _shot("aim_%s_%s" % [gid, view], Vector2i(300, 450), Vector3(0.0, 1.1, -4.6), Vector3(0, 0.95, 0), 30)
+		var draws := [0.0, 0.5, 1.0] if gid.begins_with("arco") else [-1.0]
+		for d in draws:
+			for view in ["lado", "frente", "arriba"]:
+				c.animate_walk(0.0, 0.0)
+				c.animate_idle(0.0, 1.0)
+				if d >= 0.0:   # arco: tensando (0, a medias, a tope) con la flecha montada
+					c.animate_bow(1.0, d, -1.0)
+					c.reach_left(WeaponModels.nock_global(c.hand, d), 1.0)
+					WeaponModels.set_draw(c.hand, d, true, c.draw_hand_pos())
+				else:
+					c.animate_aim(1.0, -1.0, -1.0)
+				c.rotation.y = PI / 2.0 if view == "lado" else (0.5 if view == "frente" else 0.0)
+				var eye := Vector3(0.0, 1.1, -4.6) if view != "arriba" else Vector3(0.0, 4.2, 1.2)
+				await _shot("aim_%s%s_%s" % [gid, "" if d < 0.0 else "_%d" % int(d * 100), view], Vector2i(300, 450), eye, Vector3(0, 0.95, 0) if view != "arriba" else Vector3(0, 1.3, -0.2), 30)
 
 
 ## Recoger del suelo y de un arbusto (animate_pickup).
@@ -418,3 +428,29 @@ func _quick() -> void:
 	_clear()
 	_char(M)
 	await _shot("quick3", Vector2i(400, 400), Vector3(0.25, 1.72, -0.8), Vector3(0, 1.67, 0), 28)
+
+
+## Pruebas de la pose de tensar el arco: variantes de bow_draw en el JSON de user://bowtry.json, vista de lado y de arriba.
+func _bowtry() -> void:
+	var M := {"sex": "m", "skin": 1, "hair": 1, "hair_color": 1}
+	var tries: Array = JSON.parse_string(FileAccess.get_file_as_string("user://bowtry.json"))
+	for k in tries.size():
+		_clear()
+		await get_tree().process_frame
+		var c := _char(M, {}, {}, Vector3.ZERO, 0.0)
+		var tool := Builder.tool_mesh("arco_recurvo")
+		tool.rotation_degrees.x = -80.0
+		c.hand.add_child(tool)
+		var bd := {}
+		for jn in tries[k]:
+			var v: Array = tries[k][jn]
+			bd[jn] = Vector3(v[0], v[1], v[2])
+		c.bow_draw = bd
+		for view in ["frente", "arriba"]:
+			c.animate_walk(0.0, 0.0)
+			c.animate_idle(0.0, 1.0)
+			c.animate_bow(1.0, 1.0, -1.0)
+			WeaponModels.set_draw(c.hand, 1.0, true, c.draw_hand_pos())
+			c.rotation.y = 0.9 if view == "frente" else 0.0
+			var eye := Vector3(0.0, 1.3, -4.6) if view != "arriba" else Vector3(0.0, 4.2, 1.2)
+			await _shot("try%d_%s" % [k, view], Vector2i(300, 450), eye, Vector3(0, 1.2, 0) if view != "arriba" else Vector3(0, 1.3, -0.2), 30)
