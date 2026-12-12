@@ -3705,9 +3705,13 @@ func test_dodge_audio() -> void:
 		fr.store_string(old_hang)
 		fr.close()
 	st._log.visible = false
-	world.hud.show_loading("El Pedregal")
-	check(world.hud.loading.visible and world.hud.loading.get_node("Texto").text == "Cargando El Pedregal…", "al cambiar de zona sale «Cargando…»")
-	world.hud.loading.visible = false
+	world.hud.show_loading("", "pedregal")
+	var ltxt := ""
+	for l in world.hud.loading.find_children("*", "Label", true, false):
+		ltxt += (l as Label).text + "|"
+	check(world.hud.loading.visible and LoadingScreen.zone_name("pedregal") in ltxt and "Consejo:" in ltxt and "Montando la zona" in ltxt,
+		"al cambiar de zona sale la pantalla de carga con el nombre, un consejo y la barra")
+	world.hud.hide_loading()
 	# arrastrar la lista empezando encima de un interruptor: se desplaza y el interruptor no cambia
 	st.select_tab("graficos")
 	await _pframes(2)

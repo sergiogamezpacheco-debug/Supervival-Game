@@ -321,6 +321,7 @@ var _watch_run := true
 var _away := false          # app en segundo plano: no avanza y no es un cuelgue
 var hitch_ms := 700         # a partir de cuánto se apunta un tirón
 var loading := false        # montando una zona (world._ready / cambio de zona)
+var zone_change := false    # se viene de otra zona: la nueva sigue con la pantalla de carga y prepara los efectos
 
 
 func mark(code: int) -> void:

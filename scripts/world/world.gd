@@ -166,8 +166,82 @@ func _ready() -> void:
 	GS.trace("zona %s lista en %d ms" % [map_id, Time.get_ticks_msec() - t0])
 	GS.trace(load("res://scripts/ui/settings_screen.gd").graphics_line())
 	GS.loaded()
+	if GS.zone_change:
+		GS.zone_change = false
+		_warmup.call_deferred()
 	if not GS.created and not GS.testing:
 		open_creator()
+
+
+## Recién llegado de otra zona: sigue la pantalla de carga mientras se dibuja una vez cada material de la zona
+## delante de la cámara (tapado por la pantalla). Así el móvil prepara los efectos ahora y no da tirones la primera
+## vez que aparece cada cosa. El juego queda en pausa mientras tanto.
+func _warmup() -> void:
+	if hud == null:
+		return
+	hud.show_loading("", map_id)
+	hud.loading.process_mode = Node.PROCESS_MODE_ALWAYS
+	hud.loading.set_progress(0.55, "Preparando efectos")
+	get_tree().paused = true
+	var t0 := Time.get_ticks_msec()
+	var mats := warmup_materials()
+	var holder := Node3D.new()
+	holder.name = "Precarga"
+	holder.process_mode = Node.PROCESS_MODE_ALWAYS
+	camera.add_child(holder)
+	holder.position = Vector3(0, 0, -2.0)
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.04, 0.04)
+	var per := 24
+	var i := 0
+	while i < mats.size():
+		for c in holder.get_children():
+			c.queue_free()
+		for k in per:
+			if i >= mats.size():
+				break
+			var mi := MeshInstance3D.new()
+			mi.mesh = quad
+			mi.material_override = mats[i]
+			mi.position = Vector3(-0.5 + (k % 6) * 0.2, -0.3 + (k / 6) * 0.15, 0)
+			holder.add_child(mi)
+			i += 1
+		hud.loading.set_progress(0.55 + 0.45 * float(i) / maxf(mats.size(), 1.0), "Preparando efectos")
+		await get_tree().process_frame
+	await get_tree().process_frame
+	holder.queue_free()
+	GS.trace("  efectos preparados: %d materiales en %d ms" % [mats.size(), Time.get_ticks_msec() - t0])
+	get_tree().paused = false
+	if hud.loading:
+		var tw: Tween = hud.loading.create_tween()
+		tw.tween_property(hud.loading, "modulate:a", 0.0, 0.25)
+		await tw.finished
+	hud.hide_loading()
+
+
+## Materiales distintos que usa la zona (mallas y mallas repetidas), para la precarga.
+func warmup_materials() -> Array:
+	var seen := {}
+	var out: Array = []
+	for g in find_children("*", "GeometryInstance3D", true, false):
+		var list: Array = []
+		if g.material_override:
+			list.append(g.material_override)
+		var mesh: Mesh = null
+		if g is MeshInstance3D:
+			mesh = (g as MeshInstance3D).mesh
+		elif g is MultiMeshInstance3D and (g as MultiMeshInstance3D).multimesh:
+			mesh = (g as MultiMeshInstance3D).multimesh.mesh
+		if mesh:
+			for si in mesh.get_surface_count():
+				var m := mesh.surface_get_material(si)
+				if m:
+					list.append(m)
+		for m in list:
+			if m is Material and not seen.has(m):
+				seen[m] = true
+				out.append(m)
+	return out
 
 
 ## Primer arranque: pantalla de creación del superviviente (el juego espera).
@@ -1572,7 +1646,8 @@ func _change_zone() -> void:
 	set_process(false)
 	set_physics_process(false)
 	if hud:
-		hud.show_loading(DB.maps.get(GS.current_map, DB.routes.get(GS.current_map, {})).get("name", ""))
+		hud.show_loading("", GS.current_map)
+	GS.zone_change = true
 	await get_tree().process_frame
 	await get_tree().process_frame
 	get_tree().change_scene_to_file("res://scenes/main.tscn")

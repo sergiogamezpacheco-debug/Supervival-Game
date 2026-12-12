@@ -25,5 +25,25 @@
       "url": ""
     }
   ],
-  "legal": "TÉRMINOS DE SERVICIO\n\nSupervival es un juego de Lost Anarchy Games en fase beta. Puedes jugarlo gratis para uso personal. El contenido del juego (nombres, modelos, iconos y textos) pertenece al estudio.\n\nPOLÍTICA DE PRIVACIDAD\n\n· El juego funciona sin conexión: tu partida y tus ajustes se guardan solo en este dispositivo.\n· No pedimos datos personales, no hay cuentas obligatorias y no hay publicidad.\n· El ID de jugador es un número aleatorio creado en tu móvil; sirve para identificarte si contactas con soporte.\n· Si en el futuro se añaden partidas en línea o vinculación con Google Play Games, esta política se actualizará antes y se te avisará en el juego.\n· «Borrar datos» elimina la partida guardada de este dispositivo."
+  "legal": "TÉRMINOS DE SERVICIO\n\nSupervival es un juego de Lost Anarchy Games en fase beta. Puedes jugarlo gratis para uso personal. El contenido del juego (nombres, modelos, iconos y textos) pertenece al estudio.\n\nPOLÍTICA DE PRIVACIDAD\n\n· El juego funciona sin conexión: tu partida y tus ajustes se guardan solo en este dispositivo.\n· No pedimos datos personales, no hay cuentas obligatorias y no hay publicidad.\n· El ID de jugador es un número aleatorio creado en tu móvil; sirve para identificarte si contactas con soporte.\n· Si en el futuro se añaden partidas en línea o vinculación con Google Play Games, esta política se actualizará antes y se te avisará en el juego.\n· «Borrar datos» elimina la partida guardada de este dispositivo.",
+  "tips": [
+    "De noche salen más infectados: mejor estar en el refugio con la hoguera encendida.",
+    "La comida se pudre: guárdala en la nevera o cocínala pronto.",
+    "Agáchate para acercarte sin que te oigan y da el primer golpe por la espalda.",
+    "Los caminos cambian en cada visita: lo que no encuentres hoy puede salir mañana.",
+    "Cuanto más pesa la mochila, más despacio vas y antes te cansas.",
+    "Repara las paredes después de un asalto: una pieza rota es un agujero en tu refugio.",
+    "Las gritonas llaman a todos los de alrededor: acaba con ellas primero.",
+    "Con el arco tensado a tope, la flecha sale al soltar: un toque rápido no dispara.",
+    "En la Central, el traje NBQ y la máscara frenan casi toda la radiación.",
+    "Los mutantes se curan si dejas de pegarles: no les des respiro.",
+    "Valdecruces se queda vacío unas horas si lo limpias entero.",
+    "El perro encuentra alijos enterrados: déjale olfatear.",
+    "Con el contador Geiger oyes de dónde viene la radiación.",
+    "Lleva siempre vendas: una herida que sangra te va quitando vida.",
+    "El carbón cocina el doble de rápido que los troncos en la hoguera.",
+    "Los coches abandonados guardan piezas: alternadores, tubos de escape y depósitos.",
+    "La lluvia llena los recolectores de agua del refugio.",
+    "Habla con la gente de La Atalaya: sus encargos dan confianza y monedas."
+  ]
 }
