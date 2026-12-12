@@ -16,7 +16,8 @@ const ROW_BG := Color(0.17, 0.155, 0.125, 0.82)
 const ROW_LINE := Color("5a503e")
 const PANEL_BG := Color(0.1, 0.09, 0.07, 0.8)
 
-const QUALITY := ["bajo", "medio", "alto"]
+const QUALITY := ["auto", "bajo", "medio", "alto"]
+const VIBRATION := ["no", "en silencio", "siempre"]
 const RENDERERS := ["opengl", "vulkan"]
 const OVERRIDE := "user://override.cfg"   # project_settings_override: lo lee Godot al arrancar
 const TABS := ["general", "graficos", "audio", "dev"]
@@ -628,7 +629,7 @@ func _fill_list() -> void:
 			_id_row()
 			_language_row()
 			_toggle_row("Notificaciones", "notifications")
-			_toggle_row("Vibración al recibir golpes", "vibration")
+			_option_row("Vibración al recibir golpes", "vibration", VIBRATION)
 			_account_row()
 			_option_row("Calidad gráfica", "quality", QUALITY)
 			_slider_row("Distancia de la cámara", "zoom", 0.55, 1.3)
@@ -946,19 +947,27 @@ static func graphics_line() -> String:
 	var s: Dictionary = SFX.settings
 	return "gráficos: %s (%s) · calidad %s · MSAA %s · sombras %s · resolución %d%% · minimapa %s · límite %s fps" % [
 		RenderingServer.get_current_rendering_method(), RenderingServer.get_current_rendering_driver_name(),
-		str(s.get("quality", "medio")), "no" if str(s.get("quality", "medio")) == "bajo" or GS.msaa(Viewport.MSAA_4X) == Viewport.MSAA_DISABLED else "sí", "sí" if s.get("shadows", true) else "no", int(float(s.get("render_scale", 1.0)) * 100),
+		str(s.get("quality", "auto")) + ("=" + quality_now() if str(s.get("quality", "auto")) == "auto" else ""), "no" if quality_now() == "bajo" or GS.msaa(Viewport.MSAA_4X) == Viewport.MSAA_DISABLED else "sí", "sí" if s.get("shadows", true) else "no", int(float(s.get("render_scale", 1.0)) * 100),
 		"sí" if s.get("minimap", true) else "no", str(s.get("fps", 60))]
+
+
+## Calidad que toca de verdad: la elegida o, en «auto», la que ha decidido el juego según los FPS.
+static func quality_now() -> String:
+	var q := str(SFX.settings.get("quality", "auto"))
+	return str(SFX.settings.get("auto_level", "medio")) if q == "auto" else q
 
 
 static func apply_graphics(w: Node3D) -> void:
 	var s: Dictionary = SFX.settings
-	var q := str(s.get("quality", "medio"))
+	var q := quality_now()
 	Engine.max_fps = int(s.get("fps", 60))
 	if w == null or not is_instance_valid(w) or not w.is_inside_tree():
 		return
 	var vp := w.get_viewport()
 	vp.msaa_3d = GS.msaa(Viewport.MSAA_DISABLED if q == "bajo" else (Viewport.MSAA_2X if q == "medio" else Viewport.MSAA_4X))
 	vp.scaling_3d_scale = clampf(float(s.get("render_scale", 1.0)), 0.5, 1.0)
+	if str(s.get("quality", "auto")) == "auto" and q == "bajo":
+		vp.scaling_3d_scale = minf(vp.scaling_3d_scale, 0.85)   # en auto y yendo justo, algo menos de resolución
 	if w.get("_sun"):
 		w._sun.shadow_enabled = bool(s.get("shadows", true)) and q != "bajo"
 	if w.get("_env"):

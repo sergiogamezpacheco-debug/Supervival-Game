@@ -199,6 +199,22 @@ var _lod_skip := 0
 var _since_hit := 0.0   # mutantes de la Central: si no les das en un rato, se curan solos ("regen")
 
 
+var _anim_skip := 0
+var _far_shadow := false
+
+
+## Animar cada N fotogramas según lo lejos que esté (lejos no se nota y ahorra mucho con muchos infectados).
+func _anim_now(dist: float) -> bool:
+	var every := 1 if dist < 16.0 else (2 if dist < 24.0 else 3)
+	_anim_skip = (_anim_skip + 1) % every
+	var far := dist > float(DB.bal("creature_shadow_dist", 22.0))
+	if far != _far_shadow and _visual:   # lejos sin sombra
+		_far_shadow = far
+		for g in _visual.find_children("*", "GeometryInstance3D", true, false):
+			(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if far else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	return _anim_skip == 0
+
+
 func _physics_process(delta: float) -> void:
 	GS.step = GS.STEP_CREATURES
 	if hp <= 0.0:
@@ -333,7 +349,7 @@ func _physics_process(delta: float) -> void:
 		_walk_amount = move_toward(_walk_amount, clampf(hs / 2.5, 0.0, 1.0), delta * 5.0)
 		_walk_phase += delta * hs / 1.3 * PI
 		_attack_t = maxf(_attack_t - delta / 0.45, 0.0)
-		if dist < 40.0 or _attack_t > 0.0:
+		if (dist < 40.0 and _anim_now(dist)) or _attack_t > 0.0:
 			_model.animate_walk(_walk_phase, _walk_amount, 1.0 if hs > 3.0 else 0.0)
 			_model.animate_idle(_t, 1.0 - _walk_amount)
 			if _attack_t > 0.0 and not data.has("shoot"):
@@ -345,7 +361,7 @@ func _physics_process(delta: float) -> void:
 		_walk_amount = move_toward(_walk_amount, 1.0 if sp > 0.2 else 0.0, delta * 5.0)
 		_walk_phase += delta * (3.0 + sp * 2.2)
 		_attack_t = maxf(_attack_t - delta / 0.4, 0.0)
-		if dist < 32.0 or _attack_t > 0.0:   # lejos de la cámara no hace falta animar
+		if (dist < 32.0 and _anim_now(dist)) or _attack_t > 0.0:   # lejos de la cámara no hace falta animar (y a medias, poco)
 			Infected.pose(_model, _walk_phase, _walk_amount, 1.0 - _attack_t if _attack_t > 0.0 else 0.0, _special_pose())
 
 

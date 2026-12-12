@@ -75,6 +75,13 @@ jobs:
       - name: Tests
         run: godot --headless res://tests/test_runner.tscn
 
+      - name: Rendimiento por zona
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          godot --headless --fixed-fps 60 res://tools/perf_zonas.tscn -- "$PWD/perf_zonas.md" > perf.log 2>&1 || true
+          cat perf_zonas.md >> "$GITHUB_STEP_SUMMARY" || true
+
       - name: Exportar APK
         env:
           GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ github.workspace }}/android/testing.keystore

@@ -6,9 +6,9 @@ const PATH := "res://assets/audio/%s.wav"
 const LOOPS := ["viento", "grillos", "lluvia", "musica"]
 
 const DEFAULTS := {
-	"master": 1.0, "music": 0.6, "sfx": 0.8, "ambience": 0.7, "mute": false, "vibration": true,
+	"master": 1.0, "music": 0.6, "sfx": 0.8, "ambience": 0.7, "mute": false, "vibration": "en silencio",
 	"language": "es", "notifications": true,
-	"quality": "medio", "shadows": true, "fps": 60, "render_scale": 1.0, "brightness": 1.0,
+	"quality": "auto", "auto_level": "medio", "shadows": true, "fps": 60, "render_scale": 1.0, "brightness": 1.0,
 	"damage_numbers": true, "show_fps": false, "minimap": true, "zoom": 0.85,
 	"renderer": "opengl", "dev_free_build": false, "player_id": "", "last_access": 0.0,
 }
@@ -88,9 +88,41 @@ func play(id: String, db := 0.0, pitch_var := 0.08) -> void:
 	p.play()
 
 
+## Vibración: "no", "en silencio" (solo con el móvil en silencio o vibración) o "siempre".
 func vibrate(ms: int) -> void:
-	if bool(settings["vibration"]) and OS.has_feature("mobile"):
-		Input.vibrate_handheld(ms)
+	if not OS.has_feature("mobile") or not should_vibrate():
+		return
+	Input.vibrate_handheld(ms)
+
+
+func should_vibrate() -> bool:
+	match str(settings.get("vibration", "en silencio")):
+		"siempre":
+			return true
+		"en silencio":
+			return phone_silent()
+	return false
+
+
+var _silent_t := -100.0
+var _silent := false
+
+
+## El móvil está en silencio o en vibración (AudioManager.getRingerMode() != NORMAL). Se mira cada 5 s.
+## Si no se puede saber (no es Android), cuenta el volumen del juego a cero o silenciado.
+func phone_silent() -> bool:
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _silent_t < 5.0:
+		return _silent
+	_silent_t = now
+	_silent = bool(settings.get("mute", false)) or float(settings.get("master", 1.0)) <= 0.0
+	if OS.get_name() == "Android" and Engine.has_singleton("AndroidRuntime"):
+		var rt: Object = Engine.get_singleton("AndroidRuntime")
+		var ctx: Object = rt.call("getApplicationContext") if rt else null
+		var am: Object = ctx.call("getSystemService", "audio") if ctx else null
+		if am:
+			_silent = int(am.call("getRingerMode")) != 2   # 2 = RINGER_MODE_NORMAL
+	return _silent
 
 
 ## Ambiente según la hora y el tiempo.
@@ -167,6 +199,8 @@ func load_settings() -> void:
 	for k in DEFAULTS:
 		if not settings.has(k):
 			settings[k] = DEFAULTS[k]
+	if typeof(settings["vibration"]) == TYPE_BOOL:   # antes era sí/no: ahora por defecto solo en silencio
+		settings["vibration"] = "en silencio" if settings["vibration"] else "no"
 	# ID de jugador: se crea una vez y se guarda
 	if str(settings.get("player_id", "")) == "":
 		var rng := RandomNumberGenerator.new()

@@ -163,6 +163,7 @@ func _ready() -> void:
 	_update_camera(1.0)
 	GS.message.emit(str(map.get("name", "")))
 	GS.visit(map_id)
+	apply_view_ranges(self)
 	GS.trace("zona %s lista en %d ms" % [map_id, Time.get_ticks_msec() - t0])
 	GS.trace(load("res://scripts/ui/settings_screen.gd").graphics_line())
 	GS.loaded()
@@ -785,6 +786,7 @@ func _process(delta: float) -> void:
 		_update_raid(1.0)
 		_update_ambush()
 		_update_weather(1.0)
+		update_auto_quality(1.0)
 		# La comida de los cofres también se estropea (las conservas no)
 		for st in get_tree().get_nodes_in_group("station"):
 			if st.is_chest():
@@ -822,6 +824,67 @@ func _process(delta: float) -> void:
 	GS.mark(GS.STEP_CAMERA)
 	_update_camera(delta)
 	GS.mark(GS.STEP_UI)
+
+
+# ------------------------------------------------------------- rendimiento
+
+## Lo pequeño (árboles, rocas, muebles, criaturas) deja de dibujarse (y de dar sombra) lejos de la cámara.
+## Los trozos grandes ya fundidos (suelo, edificios) no se tocan.
+static func apply_view_ranges(root: Node) -> int:
+	var far := float(DB.bal("decor_view", 90.0))
+	var n := 0
+	for g in root.find_children("*", "GeometryInstance3D", true, false):
+		var gi := g as GeometryInstance3D
+		if gi.visibility_range_end > 0.0 or gi.get_aabb().size.length() > float(DB.bal("decor_max_size", 9.0)):
+			continue
+		gi.visibility_range_end = far
+		gi.visibility_range_end_margin = 4.0
+		n += 1
+	return n
+
+
+var _fps_acc := 0.0
+var _fps_n := 0
+var _auto_hold := 0.0      # tras bajar la calidad no se vuelve a subir en un rato
+var _auto_good := 0.0      # segundos seguidos yendo sobrado
+
+
+## Calidad automática (ajuste «auto»): mira los FPS cada segundo; si va lento 8 s baja un escalón,
+## si va sobrado 90 s sube uno. Se apunta en el registro.
+func update_auto_quality(dt: float, fps := -1.0) -> void:
+	if (GS.testing and fps < 0.0) or str(SFX.settings.get("quality", "auto")) != "auto" or GS.loading or get_tree().paused:
+		_fps_acc = 0.0
+		_fps_n = 0
+		return
+	_auto_hold = maxf(_auto_hold - dt, 0.0)
+	_fps_acc += Engine.get_frames_per_second() if fps < 0.0 else fps
+	_fps_n += 1
+	var target := float(SFX.settings.get("fps", 60))
+	var lv := str(SFX.settings.get("auto_level", "medio"))
+	var order := ["bajo", "medio", "alto"]
+	var i := order.find(lv)
+	if _fps_n >= 8:
+		var avg := _fps_acc / _fps_n
+		_fps_acc = 0.0
+		_fps_n = 0
+		if avg < target * float(DB.bal("auto_slow", 0.72)) and i > 0:
+			_set_auto_level(order[i - 1], avg)
+			_auto_hold = 300.0
+			_auto_good = 0.0
+		elif avg > target * 0.95:
+			_auto_good += 8.0
+			if _auto_good >= 90.0 and _auto_hold <= 0.0 and i < order.size() - 1:
+				_set_auto_level(order[i + 1], avg)
+				_auto_good = 0.0
+		else:
+			_auto_good = 0.0
+
+
+func _set_auto_level(lv: String, avg: float) -> void:
+	GS.trace("calidad automática: %s -> %s (%.0f fps)" % [SFX.settings.get("auto_level", "medio"), lv, avg])
+	SFX.settings["auto_level"] = lv
+	SFX.save_settings()
+	load("res://scripts/ui/settings_screen.gd").apply_graphics(self)
 
 
 func health_line() -> String:

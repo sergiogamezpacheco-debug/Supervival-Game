@@ -3668,16 +3668,24 @@ func test_dodge_audio() -> void:
 	hud.settings_controls["sfx"].value = 0.5
 	check(AudioServer.is_bus_mute(AudioServer.get_bus_index("Musica")), "música a 0 la silencia")
 	check(absf(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Efectos")) - linear_to_db(0.5)) < 0.1, "el volumen de efectos se aplica")
-	hud.settings_controls["vibration"].button_pressed = false
+	check(str(SFX.settings["vibration"]) == "en silencio", "la vibración viene puesta solo con el móvil en silencio")
+	SFX.settings["mute"] = true
+	SFX._silent_t = -100.0
+	check(SFX.should_vibrate(), "con el juego silenciado cuenta como móvil en silencio")
+	SFX.settings["mute"] = false
+	SFX._silent_t = -100.0
+	check(not SFX.should_vibrate(), "con sonido no vibra")
+	hud.settings_controls["vibration"].select(0)
+	hud.settings_controls["vibration"].item_selected.emit(0)
 	check(hud._settings_panel.dirty and not hud._settings_panel.save_btn.disabled, "con cambios se puede guardar")
 	hud._settings_panel.save_btn.pressed.emit()
 	check(not hud._settings_panel.dirty and hud._settings_panel.save_btn.text == "GUARDADO", "al guardar queda guardado")
 	SFX.settings = {"music": 0.6, "sfx": 0.8, "vibration": true}
 	SFX.load_settings()
-	check(is_equal_approx(float(SFX.settings["sfx"]), 0.5) and SFX.settings["vibration"] == false, "los ajustes se guardan")
+	check(is_equal_approx(float(SFX.settings["sfx"]), 0.5) and SFX.settings["vibration"] == "no", "los ajustes se guardan (vibración: no)")
 	SFX.set_setting("music", 0.6)
 	SFX.set_setting("sfx", 0.8)
-	SFX.set_setting("vibration", true)
+	SFX.set_setting("vibration", "en silencio")
 	# Pantalla de ajustes del diseño: pestañas, sistema, gráficos y audio
 	var st: Control = hud._settings_panel
 	check(str(SFX.settings["player_id"]).begins_with("SUPERVIVIENTE#"), "hay ID de jugador (%s)" % SFX.settings["player_id"])
@@ -3846,16 +3854,40 @@ func test_dodge_audio() -> void:
 	st._scroll.scroll_vertical = 0
 	st.controls["shadows"].button_pressed = false
 	check(SFX.settings["shadows"] == false and not world._sun.shadow_enabled, "quitar sombras se aplica")
-	st.controls["quality"].item_selected.emit(0)
+	st.controls["quality"].item_selected.emit(1)
 	check(SFX.settings["quality"] == "bajo" and world.hud.minimap.update_every == 5, "calidad baja: el minimapa se repinta menos")
+	# Calidad automática: si va lento baja un escalón; si va sobrado mucho rato, sube
+	check(SFX.DEFAULTS["quality"] == "auto", "la calidad viene en automático")
+	SFX.settings["quality"] = "auto"
+	SFX.settings["auto_level"] = "medio"
+	SFX.settings["fps"] = 60
+	world._auto_hold = 0.0
+	for i in 8:
+		world.update_auto_quality(1.0, 30.0)
+	check(SFX.settings["auto_level"] == "bajo" and world.hud.minimap.update_every == 5, "a 30 fps la calidad automática baja a «bajo»")
+	for i in 100:
+		world.update_auto_quality(1.0, 60.0)
+	check(SFX.settings["auto_level"] == "bajo", "recién bajada no vuelve a subir enseguida")
+	world._auto_hold = 0.0
+	for i in 12:
+		world.update_auto_quality(1.0, 60.0)
+	check(SFX.settings["auto_level"] == "medio", "yendo sobrado un buen rato sube a «medio» (%s, bueno %.0f, espera %.0f)" % [SFX.settings["auto_level"], world._auto_good, world._auto_hold])
+	SFX.settings["quality"] = "bajo"
 	st.controls["fps"].item_selected.emit(0)
 	check(Engine.max_fps == 30, "límite de 30 FPS")
 	st.controls["minimap"].button_pressed = false
 	check(not world.hud.minimap.visible, "se puede ocultar el minimapa")
 	st.controls["damage_numbers"].button_pressed = false
 	check(SFX.settings["damage_numbers"] == false, "se pueden quitar los números de daño")
-	for k in ["quality", "shadows", "fps", "minimap", "damage_numbers", "zoom"]:
+	for k in ["quality", "auto_level", "shadows", "fps", "minimap", "damage_numbers", "zoom"]:
 		SFX.set_setting(k, SFX.DEFAULTS[k])
+	# Lo pequeño deja de dibujarse lejos de la cámara (y los trozos grandes no)
+	var ranged := 0
+	for r in get_tree().get_nodes_in_group("resource"):
+		for g in r.find_children("*", "GeometryInstance3D", true, false):
+			if (g as GeometryInstance3D).visibility_range_end > 0.0:
+				ranged += 1
+	check(ranged > 0, "árboles y rocas con distancia de dibujado (%d piezas)" % ranged)
 	st.apply_graphics(world)
 	st._tab_buttons["audio"].pressed.emit()
 	await _pframes(2)
