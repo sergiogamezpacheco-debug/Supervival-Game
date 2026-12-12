@@ -18,7 +18,7 @@ const PANEL_BG := Color(0.07, 0.065, 0.05, 0.8)
 const W := 1280.0
 const TAB_ORDER := ["Obra", "Comprar", "Con monedas", "Con fichas", "Cambio", "Vender", "Herramientas", "Armas", "Distancia", "De fuego", "Munición", "Accesorios", "Trampas", "Ropa", "Mochilas", "Platos", "Comida", "Conservas",
 	"Medicamentos", "Medicinas", "Explosivos", "Alquimia", "Líquidos", "Circuitos", "Energía", "Dispositivos",
-	"Componentes", "Recursos", "Almacenamiento", "Baúles", "Estanterías", "Armarios", "Compost", "Residuos", "Suelo", "Combustible", "Agua", "Producción", "Comida", "Fuego", "Reparar", "Mejorar"]
+	"Componentes", "Recursos", "Almacenamiento", "Baúles", "Estanterías", "Armarios", "Compost", "Residuos", "Suelo", "Combustible", "Agua", "Producción", "Comedero", "Fuego", "Reparar", "Mejorar"]
 
 var station: Node3D
 var entries: Array = []          # lo que se puede hacer aquí (pestaña actual)
@@ -420,7 +420,7 @@ func _all_entries() -> Array:
 		if station.feeds():
 			var per: Dictionary = station.fuel_table()
 			for fid in per:
-				out.append({"kind": "fuel", "id": str(fid), "tab": "Comida", "name": "Echar %s" % DB.item_name(str(fid)).to_lower(),
+				out.append({"kind": "fuel", "id": str(fid), "tab": "Comedero", "name": "Echar %s" % DB.item_name(str(fid)).to_lower(),
 					"cost": {str(fid): 1}, "icon": str(fid),
 					"desc": "Cada unidad da para %s. En el comedero caben %d raciones." % [
 						("%d huevos" % int(per[fid])) if int(per[fid]) != 1 else "1 huevo", int(station.fuel_max())]})

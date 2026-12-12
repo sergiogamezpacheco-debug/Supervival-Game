@@ -37,6 +37,7 @@ var level := 1                 # nivel del superviviente (1-100)
 var xp := 0                    # experiencia dentro del nivel actual
 var visited: Dictionary = {}   # zonas ya visitadas (dan XP la primera vez)
 var map_pieces := 1             # trozos del mapa cosidos (1 al empezar, 2 y 3 se encuentran)
+var map_marks: Array = []       # marcas propias en el mapa en papel: [[x, y], ...] (0-1 del mapa entero)
 var map_news := 0               # trozo recién cosido que aún no se ha explicado al abrir el mapa (0 = nada)
 var travel_energy := 100.0      # energía de viaje rápido al guardar
 var travel_energy_t := 0.0      # hora (unix) de ese valor: se recarga con el tiempo real
@@ -250,6 +251,38 @@ func deliver_mission(id: String) -> bool:
 	SFX.play("nivel", -6.0)
 	inventory_changed.emit()
 	return true
+
+
+## Pone o quita una marca en el mapa (si hay una a menos de `near` se quita). Máximo 6: la más vieja se borra.
+func toggle_map_mark(p: Vector2, near := 0.025) -> bool:
+	for i in map_marks.size():
+		var m: Array = map_marks[i]
+		if Vector2(float(m[0]), float(m[1])).distance_to(p) < near:
+			map_marks.remove_at(i)
+			return false
+	map_marks.append([snappedf(p.x, 0.001), snappedf(p.y, 0.001)])
+	while map_marks.size() > int(DB.bal("map_marks_max", 6)):
+		map_marks.remove_at(0)
+	return true
+
+
+## Línea corta de una misión activa para la lista de objetivos del HUD.
+func objective_line(id: String) -> String:
+	var m: Dictionary = DB.missions.get(id, {})
+	var t := str(m.get("title", id))
+	if mission_state(id) == "ready":
+		return t + ": ¡hecha! Vuelve a entregarla" if not bool(m.get("auto", false)) else t + ": ¡hecha!"
+	match str(m.get("type", "")):
+		"clear":
+			return "%s: %d/%d" % [t, int(missions.get(id, {}).get("kills", 0)), int(m.get("kill", 1))]
+		"bring":
+			var have := 0
+			var need := 0
+			for k in m.get("items", {}):
+				need += int(m["items"][k])
+				have += mini(count(str(k)), int(m["items"][k]))
+			return "%s: %d/%d" % [t, have, need]
+	return t + ((" · " + str(m["where"])) if m.has("where") else "")
 
 
 func active_missions() -> Array:
@@ -502,6 +535,7 @@ func new_game() -> void:
 	visited = {"refugio": true}
 	map_pieces = 3 if testing else 1
 	map_news = 0
+	map_marks = []
 	travel_energy = float(DB.bal("travel_energy_max", 100))
 	travel_energy_t = now()
 	route_from = ""
@@ -668,7 +702,72 @@ func add_item(id: String, qty: int, dur: int = -1, rot: float = -1.0) -> int:
 	return left
 
 
+const SORT_ORDER := ["weapon", "tool", "wear", "mod", "ammo", "consumable", "resource", "trap", "storage"]
+
+
+## Ordena la mochila: junta los montones repetidos y pone primero armas y herramientas, luego ropa,
+## munición, comida y materiales (por nombre dentro de cada grupo).
+func sort_slots() -> void:
+	var stacks := merge_stacks(slots)
+	for i in slots.size():
+		slots[i] = stacks[i] if i < stacks.size() else null
+	inventory_changed.emit()
+
+
+static func merge_stacks(list: Array) -> Array:
+	var stacks: Array = []
+	for s in list:
+		if s == null:
+			continue
+		var id := str(s["id"])
+		var mx := DB.stack_size(id)
+		var left := int(s["qty"])
+		if mx > 1:
+			for t in stacks:
+				if left <= 0:
+					break
+				if t["id"] == id and int(t["qty"]) < mx:
+					var add := mini(mx - int(t["qty"]), left)
+					t["qty"] = int(t["qty"]) + add
+					GS.merge_rot(t, float(s.get("rot", -1.0)))
+					left -= add
+		if left > 0:
+			var c: Dictionary = (s as Dictionary).duplicate(true)
+			c["qty"] = left
+			stacks.append(c)
+	stacks.sort_custom(func(a, b):
+		var ta := SORT_ORDER.find(str(DB.item(str(a["id"])).get("type", "")))
+		var tb := SORT_ORDER.find(str(DB.item(str(b["id"])).get("type", "")))
+		ta = ta if ta >= 0 else 99
+		tb = tb if tb >= 0 else 99
+		if ta != tb:
+			return ta < tb
+		var na := DB.item_name(str(a["id"]))
+		var nb := DB.item_name(str(b["id"]))
+		return na < nb if na != nb else int(a["qty"]) > int(b["qty"]))
+	return stacks
+
+
+## Filtros del inventario: tipos de objeto de cada pestaña.
+const FILTERS := {"Todo": [], "Materiales": ["resource"], "Comida": ["consumable"], "Equipo": ["weapon", "tool", "wear", "mod", "ammo", "trap"]}
+
+
+static func matches_filter(it: Variant, filter: String) -> bool:
+	var types: Array = FILTERS.get(filter, [])
+	if types.is_empty() or it == null:
+		return true
+	return str(DB.item(str(it["id"])).get("type", "")) in types
+
+
 func add_stack(it: Dictionary) -> int:
+	if DB.stack_size(str(it["id"])) <= 1 and (it.has("mods") or it.has("mag") or it.has("ammo") or it.has("spent")):
+		# arma con accesorios o balas metidas: se guarda tal cual (add_item la dejaría como nueva)
+		for i in slots.size():
+			if slots[i] == null:
+				slots[i] = it.duplicate(true)
+				inventory_changed.emit()
+				return 0
+		return int(it["qty"])
 	return add_item(str(it["id"]), int(it["qty"]), int(it.get("dur", -1)), float(it.get("rot", -1.0)))
 
 
@@ -1643,6 +1742,7 @@ func to_dict() -> Dictionary:
 		"visited": visited,
 		"map_pieces": map_pieces,
 		"map_news": map_news,
+		"map_marks": map_marks,
 		"travel_energy": travel_energy_now(),
 		"travel_energy_t": now(),
 		"route_from": route_from,
@@ -1719,6 +1819,7 @@ func from_dict(d: Dictionary) -> void:
 	# Partidas de antes de las piezas: si ya habías ido al pinar o a la cantera, tienes la pieza II
 	map_pieces = clampi(int(d.get("map_pieces", 2 if (visited.has("bosque") or visited.has("cantera")) else 1)), 1, 3)
 	map_news = int(d.get("map_news", 0))
+	map_marks = d.get("map_marks", [])
 	travel_energy = float(d.get("travel_energy", travel_energy))
 	travel_energy_t = float(d.get("travel_energy_t", now()))
 	route_from = str(d.get("route_from", ""))

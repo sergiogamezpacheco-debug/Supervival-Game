@@ -128,3 +128,52 @@ x = t(2.6)
 crack = hp(noise(len(x)), 0.3) * np.exp(-x * 14) * 0.6
 rumble = lp(lp(noise(len(x)), 0.02), 0.03) * (0.6 + 0.4 * np.sin(2 * np.pi * 1.3 * x)) * np.exp(-x * 1.3) * 9
 save('trueno', crack + rumble, 0.8)
+
+# Música por zona (bucles de 16 s) y ambientes de mar y pájaros
+def _pad(chords, bar=4.0, bright=0.3, total=16.0):
+    x = t(total + 0.6); m = np.zeros(len(x))
+    for k, chord in enumerate(chords):
+        seg = (x >= k * bar) & (x < k * bar + bar + 0.6); xs = x[seg] - k * bar
+        e = np.minimum(xs / 1.0, 1) * np.minimum((bar + 0.6 - xs) / 1.0, 1)
+        m[seg] += sum(np.sin(2 * np.pi * f * xs) + bright * np.sin(2 * np.pi * f * 2.003 * xs) for f in chord) * e
+    n = int(SR * total)
+    m[: int(SR * 0.6)] += m[n:n + int(SR * 0.6)]
+    return m[:n]
+def _pluck(notes, step, total=16.0, decay=5.0):
+    n = int(SR * total); m = np.zeros(n)
+    for k, f in enumerate(notes):
+        i = int(k * step * SR)
+        if f <= 0 or i >= n: continue
+        xs = np.arange(n - i) / SR
+        m[i:] += (np.sin(2 * np.pi * f * xs) + 0.4 * np.sin(2 * np.pi * 2 * f * xs) + 0.15 * np.sin(2 * np.pi * 3 * f * xs)) * np.exp(-xs * decay)
+    return m
+# Refugio: tranquilo, en do mayor, con arpegio suave
+pad = _pad([(130.8, 196, 261.6, 329.6), (174.6, 220, 261.6, 349.2), (110, 164.8, 220, 261.6), (98, 196, 246.9, 293.7)], bright=0.2)
+arp = _pluck([261.6, 329.6, 392, 329.6, 349.2, 440, 523.3, 440, 220, 261.6, 329.6, 261.6, 246.9, 293.7, 392, 293.7] * 2, 0.5, decay=4.0)
+save('musica_refugio', lp(pad * 0.7 + arp * 0.35, 0.3), 0.45)
+# Poblado: guitarra punteada en sol mayor
+arp = _pluck([196, 246.9, 293.7, 392, 293.7, 246.9, 220, 261.6, 329.6, 440, 329.6, 261.6, 164.8, 246.9, 293.7, 392,
+              146.8, 220, 293.7, 370, 293.7, 220, 196, 246.9, 293.7, 392, 293.7, 246.9, 196, 0, 0, 0], 0.5, decay=6.0)
+save('musica_poblado', lp(arp + 0.25 * _pad([(98, 146.8, 196), (110, 164.8, 220), (82.4, 123.5, 164.8), (73.4, 110, 146.8)], bright=0.1), 0.35), 0.45)
+# Peligro: zumbido grave con latido y disonancias
+x = t(16.0)
+drone = np.sin(2 * np.pi * 55 * x) + 0.6 * np.sin(2 * np.pi * 58.3 * x) + 0.3 * np.sin(2 * np.pi * 110 * x)
+beat = sum(np.exp(-((x - c) * 14) ** 2) for c in np.arange(0.0, 16.0, 0.8)) * np.sin(2 * np.pi * 45 * x)
+stab = _pluck([0, 0, 0, 233.1, 0, 0, 0, 220, 0, 0, 0, 246.9, 0, 0, 0, 207.7], 1.0, decay=1.5)
+save('musica_peligro', lp(drone * 0.5 + beat * 1.2 + stab * 0.3, 0.2), 0.5)
+# Búnker: oscuro, casi solo aire y metal lejano
+drone = lp(noise(len(x)), 0.01) * 4 + 0.5 * np.sin(2 * np.pi * 41.2 * x) * (0.6 + 0.4 * np.sin(2 * np.pi * 0.125 * x))
+ping = _pluck([0, 0, 0, 0, 0, 0, 659.3, 0, 0, 0, 0, 0, 0, 0, 622.3, 0], 1.0, decay=2.5)
+save('musica_bunker', loopable(lp(drone, 0.15) + ping * 0.15, 0.6), 0.45)
+# Mar: olas que rompen y se retiran
+x = t(9.6)
+swell = 0.5 + 0.5 * np.sin(2 * np.pi * x / 4.8 - 1.2) ** 3
+save('olas', loopable(lp(noise(len(x)), 0.08) * (0.25 + 0.9 * np.clip(swell, 0, 1)), 0.8), 0.45)
+# Pájaros: trinos sueltos sobre un poco de aire
+x = t(8.0); b = lp(noise(len(x)), 0.02) * 0.6
+for c, f0, n_ in ((0.6, 3200, 4), (2.3, 2700, 3), (3.9, 3600, 5), (5.8, 3000, 3), (6.9, 4100, 2)):
+    for k in range(n_):
+        cc = c + k * 0.13
+        seg = (x >= cc) & (x < cc + 0.09); xs = x[seg] - cc
+        b[seg] += np.sin(2 * np.pi * (f0 + 900 * xs / 0.09) * xs) * np.sin(np.pi * xs / 0.09) * 0.5
+save('pajaros', loopable(b, 0.3), 0.3)

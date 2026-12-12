@@ -270,6 +270,59 @@ func _build_bars() -> void:
 	_status.add_theme_color_override("font_outline_color", Color.BLACK)
 	_status.add_theme_constant_override("outline_size", 5)
 	box.add_child(_status)
+	# Objetivos: las misiones aceptadas, siempre a la vista (se tocan para ver la ficha)
+	objectives = VBoxContainer.new()
+	objectives.add_theme_constant_override("separation", 0)
+	objectives.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(objectives)
+	var tm := Timer.new()
+	tm.wait_time = 1.5
+	tm.autostart = true
+	tm.timeout.connect(refresh_objectives)
+	add_child(tm)
+	refresh_objectives.call_deferred()
+
+
+var objectives: VBoxContainer
+var _obj_sig := ""
+
+
+func refresh_objectives() -> void:
+	if objectives == null:
+		return
+	var ids: Array = GS.active_missions()
+	var lines: Array = []
+	for id in ids.slice(0, 3):
+		lines.append(GS.objective_line(str(id)))
+	var sig := "|".join(lines)
+	if sig == _obj_sig:
+		return
+	_obj_sig = sig
+	for c in objectives.get_children():
+		c.queue_free()
+	if lines.is_empty():
+		return
+	var head := Label.new()
+	head.text = "OBJETIVOS" + ((" (+%d)" % (ids.size() - 3)) if ids.size() > 3 else "")
+	head.add_theme_font_size_override("font_size", 15)
+	head.add_theme_color_override("font_color", Color("e8b84a"))
+	head.add_theme_color_override("font_outline_color", Color.BLACK)
+	head.add_theme_constant_override("outline_size", 4)
+	objectives.add_child(head)
+	for i in lines.size():
+		var b := Button.new()
+		b.flat = true
+		b.text = "• " + str(lines[i])
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size = Vector2(0, 26)
+		b.add_theme_font_size_override("font_size", 16)
+		b.add_theme_color_override("font_color", Color("8fe36a") if "¡hecha!" in str(lines[i]) else Color("f3ead2"))
+		b.add_theme_color_override("font_outline_color", Color.BLACK)
+		b.add_theme_constant_override("outline_size", 4)
+		b.focus_mode = Control.FOCUS_NONE
+		var mid: String = ids[i]
+		b.pressed.connect(func(): open_mission_sheet(mid))
+		objectives.add_child(b)
 
 
 func _refresh_stats() -> void:
@@ -1277,15 +1330,44 @@ func train(stat: String) -> String:
 
 # ------------------------------------------------------------------- cofre
 
+var chest_buttons: Dictionary = {}
+
+
 func _build_chest_panel() -> void:
 	var parts := _panel("Cofre", Vector2(560, 300))
 	_chest_panel = parts[0]
 	var v: VBoxContainer = parts[1]
 	_chest_title = (v.get_child(0) as HBoxContainer).get_child(0) as Label
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 10)
+	v.add_child(top)
 	var hint := Label.new()
 	hint.text = "Toca un objeto para pasarlo de un lado a otro."
 	hint.add_theme_font_size_override("font_size", 18)
-	v.add_child(hint)
+	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(hint)
+	chest_buttons = {}
+	for k in [["ordenar", "ORDENAR"], ["coger", "COGER TODO"], ["guardar", "GUARDAR TODO"]]:
+		var b := Button.new()
+		b.text = k[1]
+		b.custom_minimum_size = Vector2(150, 40)
+		b.add_theme_font_size_override("font_size", 17)
+		b.tooltip_text = "Guarda todo menos herramientas y armas" if k[0] == "guardar" else ""
+		var what: String = k[0]
+		b.pressed.connect(func():
+			if station == null or not is_instance_valid(station) or not station.is_chest():
+				return
+			match what:
+				"ordenar":
+					station.sort_storage()
+				"coger":
+					station.take_all()
+				"guardar":
+					station.store_all()
+			SFX.play("clic")
+			_refresh_chest())
+		top.add_child(b)
+		chest_buttons[what] = b
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 24)
 	v.add_child(h)
@@ -1426,6 +1508,13 @@ func _build_map_panel() -> void:
 	_map_marks.size = MAP_SIZE
 	_map_marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_map_area.add_child(_map_marks)
+	# marcas propias: tocar el papel (fuera de las zonas) pone o quita una chincheta
+	_map_pins = Control.new()
+	_map_pins.size = MAP_SIZE
+	_map_pins.mouse_filter = Control.MOUSE_FILTER_STOP
+	_map_pins.draw.connect(_draw_pins)
+	_map_pins.gui_input.connect(_on_pins_input)
+	_map_area.add_child(_map_pins)
 	_map_seals = Control.new()
 	_map_seals.size = MAP_SIZE
 	_map_seals.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1470,6 +1559,12 @@ func _build_map_panel() -> void:
 	_map_missions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_map_missions.add_theme_constant_override("separation", 4)
 	ms.add_child(_map_missions)
+	var pin_hint := Label.new()
+	pin_hint.text = "Toca el papel para poner o quitar tus marcas (hasta 6)."
+	pin_hint.autowrap_mode = TextServer.AUTOWRAP_WORD
+	pin_hint.add_theme_font_size_override("font_size", 15)
+	pin_hint.add_theme_color_override("font_color", Color("6a5a3e"))
+	v.add_child(pin_hint)
 	_map_travel = Button.new()
 	_map_travel.text = "Viajar"
 	_map_travel.custom_minimum_size = Vector2(0, 62)
@@ -1501,6 +1596,54 @@ func _build_map_panel() -> void:
 	close.size = Vector2(56, 52)
 	close.pressed.connect(func(): _map_panel.visible = false)
 	_map_panel.add_child(close)
+
+
+var _map_pins: Control
+
+
+## Del punto en la pantalla del mapa a coordenadas del papel entero (0-1) y al revés.
+func map_to_paper(local: Vector2) -> Vector2:
+	var v: Rect2 = MAP_VIEWS[clampi(GS.map_pieces, 1, 3)]
+	return v.position + local / MAP_SIZE * v.size
+
+
+func paper_to_map(p: Vector2) -> Vector2:
+	var v: Rect2 = MAP_VIEWS[clampi(GS.map_pieces, 1, 3)]
+	return (p - v.position) / v.size * MAP_SIZE
+
+
+func _on_pins_input(ev: InputEvent) -> void:
+	var pos := Vector2.INF
+	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+		pos = ev.position
+	elif ev is InputEventScreenTouch and ev.pressed:
+		pos = ev.position
+	if pos == Vector2.INF:
+		return
+	place_map_mark(pos)
+	_map_pins.accept_event()
+
+
+## Pone o quita una marca donde se ha tocado el mapa (coordenadas del mapa en pantalla).
+func place_map_mark(local: Vector2) -> void:
+	var added := GS.toggle_map_mark(map_to_paper(local))
+	SFX.play("clic")
+	GS.message.emit("Marca puesta en el mapa" if added else "Marca quitada")
+	_map_pins.queue_redraw()
+
+
+func _draw_pins() -> void:
+	var font := ThemeDB.fallback_font
+	for i in GS.map_marks.size():
+		var m: Array = GS.map_marks[i]
+		var c := paper_to_map(Vector2(float(m[0]), float(m[1])))
+		if c.x < 0 or c.y < 0 or c.x > MAP_SIZE.x or c.y > MAP_SIZE.y:
+			continue
+		_map_pins.draw_line(c, c + Vector2(0, -26), Color("3a2a1a"), 3.0)
+		_map_pins.draw_circle(c + Vector2(0, -30), 11.0, Color("1f5f99"))
+		_map_pins.draw_circle(c + Vector2(0, -30), 11.0, Color("0e2f4d"), false, 2.0)
+		_map_pins.draw_circle(c, 3.0, Color(0, 0, 0, 0.5))
+		_map_pins.draw_string(font, c + Vector2(-5, -25), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("f1e2bc"))
 
 
 ## Parte del papel que se ve según las piezas (igual que VISTAS en tools/mapa/mapa.py).
@@ -1604,6 +1747,8 @@ func _refresh_map() -> void:
 		c.queue_free()
 	map_buttons = {}
 	_map_route.queue_redraw()
+	if _map_pins:
+		_map_pins.queue_redraw()
 	var here_id := _map_here()
 	for id in DB.world_map:
 		if DB.map_piece(id) > pieces:

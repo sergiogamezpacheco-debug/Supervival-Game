@@ -81,6 +81,7 @@ jobs:
         run: |
           godot --headless --fixed-fps 60 res://tools/perf_zonas.tscn -- "$PWD/perf_zonas.md" > perf.log 2>&1 || true
           cat perf_zonas.md >> "$GITHUB_STEP_SUMMARY" || true
+          python3 tools/simular_progresion.py > /dev/null && sed -n '/## Tiempo hasta/,$p' docs/balance.md >> "$GITHUB_STEP_SUMMARY" || true
 
       - name: Exportar APK
         env:

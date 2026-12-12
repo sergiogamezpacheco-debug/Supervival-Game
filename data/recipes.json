@@ -3006,7 +3006,7 @@
       "placa_metal": 1,
       "cable_cobre": 3
     },
-    "unlock": 22,
+    "unlock": 23,
     "cat": "Dispositivos"
   },
   {
@@ -3093,7 +3093,7 @@
       "madera": 2,
       "cera": 1
     },
-    "unlock": 16
+    "unlock": 19
   },
   {
     "id": "tela_encerada",
@@ -3106,7 +3106,7 @@
       "tela": 2,
       "cera": 2
     },
-    "unlock": 16
+    "unlock": 19
   },
   {
     "id": "comprar_gallina",
@@ -3194,7 +3194,7 @@
       "tornillos": 3,
       "componentes": 1
     },
-    "unlock": 26,
+    "unlock": 29,
     "cat": "Accesorios"
   },
   {
@@ -3209,7 +3209,7 @@
       "placa_metal": 1,
       "tornillos": 3
     },
-    "unlock": 28,
+    "unlock": 31,
     "cat": "Accesorios"
   },
   {

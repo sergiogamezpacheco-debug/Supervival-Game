@@ -83,6 +83,8 @@ func _ready() -> void:
 	await test_central()
 	print("== Valdecruces: hordas, pueblo que se vacía y se vuelve a llenar")
 	await test_valdecruces()
+	print("== Mejoras: inventario, cofre, mapa, objetivos y música")
+	await test_mejoras()
 	print("== Clima: tormentas, olas de frío y calor, ropa de abrigo")
 	await test_clima()
 	print("== Granja: pozo, gallinero y colmena")
@@ -5411,6 +5413,97 @@ func test_valdecruces() -> void:
 
 
 ## El generador se termina con piezas de verdad (motor, alternador, depósito, escape) que se encuentran por el mundo.
+func test_mejoras() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	var w := await _new_world()
+	var hud: CanvasLayer = w.hud
+	GS.slots.resize(24)
+	for i in GS.slots.size():
+		GS.slots[i] = null
+	# Ordenar: junta montones y pone armas y herramientas primero
+	GS.slots[5] = GS.make_item("madera", 4)
+	GS.slots[2] = GS.make_item("baya", 3)
+	GS.slots[9] = GS.make_item("madera", 6)
+	GS.slots[7] = GS.make_item("hacha_piedra")
+	var pistol: Dictionary = GS.make_item("pistola")
+	pistol["mods"] = {"mira": "mira"}
+	pistol["mag"] = 5
+	GS.slots[11] = pistol
+	GS.sort_slots()
+	check(str(GS.slots[0]["id"]) == "pistola" and GS.slots[0].get("mods", {}).has("mira") and int(GS.slots[0]["mag"]) == 5, "al ordenar, las armas primero y con sus accesorios")
+	check(str(GS.slots[1]["id"]) == "hacha_piedra" and GS.count("madera") == 10 and GS.slots.filter(func(x): return x != null and x["id"] == "madera").size() == 1,
+		"luego herramientas, y la madera junta en un montón")
+	check(GS.slots[4] == null, "los huecos quedan al final")
+	# Filtros
+	check(GS.matches_filter(GS.slots[0], "Equipo") and not GS.matches_filter(GS.slots[0], "Comida") and GS.matches_filter(GS.slots[0], "Todo"), "filtros por tipo")
+	hud.inv_btn.pressed.emit()
+	await _frames(2)
+	var inv: Control = hud._inv_panel
+	inv.set_filter("Comida")
+	var food_i := _slot_of("baya")
+	check(inv.tiles[food_i].modulate.a > 0.9 and inv.tiles[0].modulate.a < 0.5, "con el filtro Comida lo demás se ve apagado")
+	inv.set_filter("Todo")
+	inv.sort_btn.pressed.emit()
+	hud.close_panels()
+	# Cofre: guardar todo (menos herramientas y armas), ordenar y coger todo
+	var chest := _build_full(w.base, "cofre", Vector3(30, 0, 30))
+	hud.open_station(chest)
+	await _pframes(1)
+	check(hud.chest_buttons.has("guardar") and hud.chest_buttons.has("coger") and hud.chest_buttons.has("ordenar"), "el cofre tiene Guardar todo, Coger todo y Ordenar")
+	hud.chest_buttons["guardar"].pressed.emit()
+	check(GS.count("madera") == 0 and GS.count("baya") == 0 and GS.count("hacha_piedra") == 1 and GS.count("pistola") == 1, "Guardar todo deja en la mochila herramientas y armas")
+	chest.storage[7] = GS.make_item("madera", 5)
+	hud.chest_buttons["ordenar"].pressed.emit()
+	check(chest.storage.filter(func(x): return x != null and x["id"] == "madera").size() == 1, "ordenar el cofre junta los montones")
+	hud.chest_buttons["coger"].pressed.emit()
+	check(GS.count("madera") == 15 and chest.storage.all(func(x): return x == null), "Coger todo")
+	hud.close_panels()
+	# Arma con accesorios pasa por el cofre sin perderlos
+	chest.bag_to_chest(_slot_of("pistola"))
+	chest.chest_to_bag(chest.storage.find(chest.storage.filter(func(x): return x != null)[0]))
+	check(GS.slots[_slot_of("pistola")].get("mods", {}).has("mira"), "la pistola sale del cofre con su mira")
+	# Marcas en el mapa
+	hud.open_map()
+	await _pframes(1)
+	var pos := Vector2(300, 300)
+	hud.place_map_mark(pos)
+	check(GS.map_marks.size() == 1, "tocar el mapa pone una marca")
+	var paper: Vector2 = hud.map_to_paper(pos)
+	check(hud.paper_to_map(paper).distance_to(pos) < 0.5, "la marca se guarda en coordenadas del papel")
+	hud.place_map_mark(pos + Vector2(3, 3))
+	check(GS.map_marks.is_empty(), "tocar una marca la quita")
+	for i in 8:
+		hud.place_map_mark(Vector2(100 + i * 80, 200))
+	check(GS.map_marks.size() == 6, "como mucho 6 marcas")
+	check(GS.to_dict().has("map_marks"), "las marcas se guardan con la partida")
+	hud.close_panels()
+	# Objetivos a la vista
+	var mid := ""
+	for id in DB.missions:
+		if str(DB.missions[id].get("type", "")) == "clear":
+			mid = str(id)
+			break
+	GS.missions[mid] = {"state": "active", "kills": 1}
+	hud.refresh_objectives()
+	await _frames(1)
+	var txt := ""
+	for c in hud.objectives.get_children():
+		txt += (c.text if c is Button or c is Label else "") + "\n"
+	check("OBJETIVOS" in txt and str(DB.missions[mid]["title"]) in txt and "1/%d" % int(DB.missions[mid].get("kill", 1)) in txt, "las misiones aceptadas salen en Objetivos con su progreso")
+	GS.missions.erase(mid)
+	hud.refresh_objectives()
+	await _frames(1)
+	check(hud.objectives.get_child_count() == 0 or hud.objectives.get_children().all(func(c): return c.is_queued_for_deletion()), "sin misiones no sale nada")
+	# Música por zona y ambientes
+	check(SFX.music_for("refugio") == "musica_refugio" and SFX.music_for("atalaya") == "musica_poblado" and SFX.music_for("central") == "musica_peligro"
+		and SFX.music_for("bunker_1") == "musica_bunker" and SFX.music_for("bosque") == "musica", "cada zona tiene su música")
+	for id in SFX.LOOPS:
+		check(ResourceLoader.exists("res://assets/audio/%s.wav" % id), "bucle %s" % id)
+	w.queue_free()
+	await _frames(3)
+
+
 func test_clima() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
 	GS.new_game()

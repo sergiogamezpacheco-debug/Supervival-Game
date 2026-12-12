@@ -3,7 +3,8 @@ extends Node
 ## todos los ajustes del jugador (sonido, gráficos, cuenta…) en user://settings.json.
 
 const PATH := "res://assets/audio/%s.wav"
-const LOOPS := ["viento", "grillos", "lluvia", "musica"]
+const LOOPS := ["viento", "grillos", "lluvia", "olas", "pajaros", "musica", "musica_refugio", "musica_poblado", "musica_peligro", "musica_bunker"]
+const MUSICS := ["musica", "musica_refugio", "musica_poblado", "musica_peligro", "musica_bunker"]
 
 const DEFAULTS := {
 	"master": 1.0, "music": 0.6, "sfx": 0.8, "ambience": 0.7, "mute": false, "vibration": "en silencio",
@@ -48,7 +49,7 @@ func _ready() -> void:
 		lp.loop_end = int(lp.get_length() * lp.mix_rate)
 		var p := AudioStreamPlayer.new()
 		p.stream = lp
-		p.bus = "Musica" if id == "musica" else "Ambiente"
+		p.bus = "Musica" if id.begins_with("musica") else "Ambiente"
 		p.volume_db = -60.0
 		add_child(p)
 		_loops[id] = p
@@ -133,16 +134,38 @@ func _process(delta: float) -> void:
 	_t = 0.5
 	var day := GS.daylight()
 	var rain := GS.raining()
-	if DB.maps.get(GS.current_map, {}).get("indoor", false):   # búnker: ni viento, ni grillos, ni lluvia
+	var mus := music_for(GS.current_map)
+	for m in MUSICS:
+		_fade(m, -16.0 if m == mus else -60.0)
+	var map: Dictionary = DB.maps.get(GS.current_map, {})
+	if map.get("indoor", false):   # búnker: ni viento, ni grillos, ni lluvia
 		_fade("viento", -40.0)
-		_fade("grillos", -60.0)
-		_fade("lluvia", -60.0)
-		_fade("musica", -16.0)
+		for a in ["grillos", "lluvia", "olas", "pajaros"]:
+			_fade(a, -60.0)
 		return
-	_fade("viento", -22.0 if day > 0.5 else -30.0)
+	_fade("viento", (-22.0 if day > 0.5 else -30.0) + (6.0 if GS.storming() else 0.0))
 	_fade("grillos", -60.0 if day > 0.5 or rain else -20.0)
-	_fade("lluvia", -12.0 if rain else -60.0)
-	_fade("musica", -16.0)
+	_fade("lluvia", (-8.0 if GS.storming() else -12.0) if rain else -60.0)
+	_fade("olas", -16.0 if map.has("harbor") or map.has("sea") else -60.0)
+	_fade("pajaros", -24.0 if day > 0.6 and not rain and str(DB.world_map.get(GS.current_map, {}).get("level", "")) in ["verde", "hogar", "segura"] else -60.0)
+
+
+## Música de cada zona: refugio, poblados, zonas peligrosas, plantas bajo tierra y la de siempre para el resto.
+## Se puede fijar con "music" en maps.json.
+func music_for(map_id: String) -> String:
+	var map: Dictionary = DB.maps.get(map_id, {})
+	if map.has("music"):
+		return str(map["music"])
+	if map.get("indoor", false):
+		return "musica_bunker"
+	var danger := str(DB.world_map.get(map_id, {}).get("level", ""))
+	if map_id == "refugio" or danger == "hogar":
+		return "musica_refugio"
+	if danger == "segura" or map.has("settlement"):
+		return "musica_poblado"
+	if danger in ["roja", "radiactiva"]:
+		return "musica_peligro"
+	return "musica"
 
 
 func _fade(id: String, db: float) -> void:

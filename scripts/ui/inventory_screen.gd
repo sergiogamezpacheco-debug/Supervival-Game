@@ -97,6 +97,30 @@ func _ready() -> void:
 	_chip.add_theme_color_override("font_color", INK)
 	_chip.add_theme_stylebox_override("normal", _box(GOLD, GOLD, 14, 12, 3))
 	add_child(_chip)
+	# Ordenar y filtros por tipo
+	var fx := 640.0
+	for f in GS.FILTERS:
+		var fb := Button.new()
+		fb.text = str(f)
+		fb.toggle_mode = true
+		fb.button_pressed = f == filter
+		fb.position = Vector2(fx, 20)
+		fb.size = Vector2(104, 42)
+		fb.add_theme_font_size_override("font_size", 17)
+		var fname: String = f
+		fb.pressed.connect(func(): set_filter(fname))
+		add_child(fb)
+		filter_buttons[f] = fb
+		fx += 110.0
+	sort_btn = Button.new()
+	sort_btn.text = "Ordenar"
+	sort_btn.position = Vector2(fx + 8.0, 20)
+	sort_btn.size = Vector2(104, 42)
+	sort_btn.add_theme_font_size_override("font_size", 17)
+	sort_btn.pressed.connect(func():
+		GS.sort_slots()
+		SFX.play("clic"))
+	add_child(sort_btn)
 	var close := Button.new()
 	close.text = "X"
 	close.position = Vector2(1204, 14)
@@ -459,6 +483,19 @@ func _worn(slot: String) -> Variant:
 	return GS.worn.get(slot)
 
 
+var filter := "Todo"
+var filter_buttons: Dictionary = {}
+var sort_btn: Button
+
+
+## Filtro por tipo: lo que no es de ese tipo se ve apagado (las casillas no se mueven).
+func set_filter(f: String) -> void:
+	filter = f
+	for k in filter_buttons:
+		(filter_buttons[k] as Button).button_pressed = k == f
+	refresh()
+
+
 func refresh() -> void:
 	if not is_inside_tree():
 		return
@@ -474,6 +511,8 @@ func refresh() -> void:
 	for i in tiles.size():
 		var locked := i >= cap
 		_set_tile(tiles[i], null if locked else GS.slots[i], sel_kind == "inv" and sel_index == i, locked)
+		if not locked:
+			tiles[i].modulate.a = 1.0 if GS.matches_filter(GS.slots[i], filter) and (filter == "Todo" or GS.slots[i] != null) else 0.28
 	for e in EQ_LAYOUT:
 		var slot: String = e[0]
 		_set_tile(eq_buttons[slot], _worn(slot), sel_kind == "eq" and sel_slot == slot, false, DB.ui_icon("slot_" + slot))

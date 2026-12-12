@@ -648,6 +648,54 @@ func chest_to_bag(i: int) -> void:
 	GS.inventory_changed.emit()
 
 
+## Guardar todo: pasa al cofre lo de la mochila menos herramientas y armas (lo que usas fuera). Devuelve cuántos montones.
+func store_all() -> int:
+	var n := 0
+	var full := false
+	for i in GS.slots.size():
+		var s = GS.slots[i]
+		if s == null or str(DB.item(str(s["id"])).get("type", "")) in ["tool", "weapon"]:
+			continue
+		var left := _store(s)
+		if left == 0:
+			GS.slots[i] = null
+			n += 1
+		else:
+			s["qty"] = left
+			full = true
+	if full:
+		GS.message.emit("%s: no cabe todo" % DB.station_name(id))
+	GS.inventory_changed.emit()
+	return n
+
+
+## Coger todo lo del cofre que quepa en la mochila.
+func take_all() -> int:
+	var n := 0
+	for i in storage.size():
+		var s = storage[i]
+		if s == null:
+			continue
+		var left := GS.add_stack(s)
+		if left == 0:
+			storage[i] = null
+			n += 1
+		else:
+			s["qty"] = left
+	if storage.any(func(x): return x != null):
+		GS.message.emit("Inventario lleno")
+	GS.inventory_changed.emit()
+	return n
+
+
+## Ordena el cofre como la mochila.
+func sort_storage() -> void:
+	var stacks: Array = GS.merge_stacks(storage)
+	for i in storage.size():
+		storage[i] = stacks[i] if i < stacks.size() else null
+	GS.inventory_changed.emit()
+
+
 func bag_to_chest(i: int) -> void:
 	var s = GS.slots[i]
 	if s == null:
