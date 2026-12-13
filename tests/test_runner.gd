@@ -1432,10 +1432,10 @@ func test_base() -> void:
 	door.interact(player)
 	var leaf: Node3D = door.find_child("Hinge", true, false)
 	check(door.is_open, "la puerta se abre")
-	await _frames(3)
+	await get_tree().create_timer(0.18).timeout
 	var mid_y: float = leaf.rotation_degrees.y if leaf else 0.0
 	check(mid_y > 1.0 and mid_y < 94.0, "la hoja gira poco a poco, no de golpe (%.0f°)" % mid_y)
-	await get_tree().create_timer(0.7).timeout
+	await get_tree().create_timer(0.6).timeout
 	check(leaf != null and leaf.find_children("*", "MeshInstance3D", true, false).size() >= 1 and is_equal_approx(leaf.rotation_degrees.y, 95.0),
 		"y la hoja gira de verdad (no va fundida con el marco)")
 	door.interact(player)
