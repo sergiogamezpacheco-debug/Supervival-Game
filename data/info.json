@@ -53,7 +53,7 @@
     "Toca el mapa en papel para poner tus propias marcas."
   ],
   "firebase": {
-    "project_id": "",
+    "project_id": "plagueward-craft-survive",
     "api_key": "",
     "database_url": ""
   }
