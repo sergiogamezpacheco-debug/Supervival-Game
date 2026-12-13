@@ -285,3 +285,30 @@ El trozo III ya no se compra en el mercader: está en el coche de mando del ased
 - Ajustes → DESARROLLO → **En el próximo camino: PERRO / CARAVANA** (`GS.dev_dog_next`, `GS.dev_caravan_next`) los hacen salir
   en el siguiente camino que recorras andando.
 - Test `SOLO=test_caravana`; fotos `tools/caravana_shots.tscn -- <dir>`.
+
+## Historia por actos
+
+**Acto I (trozo I), en solitario** — misiones con `"solo": true` (sin nadie que las dé): `GS.solo_tick()` las acepta y las
+cumple solas (cada segundo desde world). Tipos nuevos: `visit` (llegar a `place.map`) y `pieces` (tener `pieces` trozos).
+1. `solo_arboleda` — Explorar la arboleda.
+2. `solo_trozo` — Registrar al superviviente caído de la arboleda (trozo II).
+3. `solo_atalaya` — Llegar a La Atalaya.
+
+**Acto II (trozo II), La Atalaya**: encargos de los vecinos → `expedicion_emboscada` (con Sara a la casa de labranza del camino
+del pinar: emboscada) → `senales_oeste` (pide la expedición) → `asedio_chatarreros` (da el trozo III y 1 crédito).
+
+**Entre el asedio y el asalto, Villamuralla y la cooperación** (piden `provisiones_villamuralla`):
+- `provisiones_villamuralla` (Marta): acompañar a Bruno por el Paso de la Sierra; coches averiados cortan la carretera
+  (`control_coches` del tramo `r_cantera_villamuralla`), salen los Chatarreros y **hieren a Bruno** (`"hurt_guard"`, `"hurt_left"`,
+  `"hurt_msg"`: le deja con el 30 % de vida). 1 crédito y confianza con los dos pueblos (`"trust_other"`).
+- Investigación: `inv_rastro_chatarreros` (Leo, emboscada en la carretera del Desguace) → `inv_ordenes` (traer las órdenes
+  del Desguazador) y `coop_patrulla` (Sara y Leo: 6 Chatarreros; 1 crédito).
+- Cooperación y comercio: `coop_sal` (sal y carne para La Atalaya, 1 crédito) y `coop_medicinas` (Inés manda medicinas a
+  Villamuralla, 1 crédito).
+
+**Asalto al Desguace** (`golpe_desguace`, la alcaldesa): `"needs_trust"` 40 con La Atalaya y con Villamuralla y `"after_n"` 4 de
+{rastro, órdenes, sal, medicinas, patrulla, gasolinera, planos del Desguace}. Seis escoltas: Leo, Vera y Ramón (Villamuralla) y
+Sara, Tomás y Ruiz (La Atalaya). Recompensa: fichas, monedas, fusil y 2 créditos.
+
+**Créditos** (`GS.credits`, recompensa `"creditos"`): moneda exclusiva que no va a la mochila. Se ganan en asaltos (asedio,
+asalto al Desguace, asaltos al refugio rechazados) y en las misiones de cooperación. Reiniciar habilidades cuesta 1.

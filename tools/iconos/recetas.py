@@ -36,15 +36,15 @@ RECETAS = {  # id: (lámina, x, y) del marco de 96x96 de la tarjeta
     "abono_organico": ("compostadora", 718, 250),
     "humus": ("compostadora", 718, 378, 96, "oscuro"),
     # almacenamiento: baúles en marcos cuadrados; estanterías y armarios en círculos (centro x, y; radio)
-    "baul_madera": ("almacen_baules", 718, 122, 94, "fino", "convexo"),
-    "cofre_reforzado": ("almacen_baules", 718, 250, 94, "fino", "convexo"),
-    "caja_suministros": ("almacen_baules", 718, 378, 94, "fino", "convexo"),
-    "estanteria_madera": ("almacen_estanterias", 826, 146, 56, "circulo"),
-    "estanteria_industrial": ("almacen_estanterias", 826, 299, 56, "circulo"),
-    "estanteria_taller": ("almacen_estanterias", 826, 452, 56, "circulo"),
-    "armario_madera": ("almacen_armarios", 826, 146, 56, "circulo", "convexo"),
-    "armario_metal": ("almacen_armarios", 826, 299, 56, "circulo", "convexo"),
-    "armario_reforzado": ("almacen_armarios", 826, 452, 56, "circulo", "convexo"),
+    "baul_madera": ("almacen_baules", 718, 122, 94, "fino", "relleno16"),
+    "cofre_reforzado": ("almacen_baules", 718, 250, 94, "fino", "relleno16"),
+    "caja_suministros": ("almacen_baules", 718, 378, 94, "fino", "relleno16"),
+    "estanteria_madera": ("almacen_estanterias", 826, 146, 56, "circulo", "relleno16"),
+    "estanteria_industrial": ("almacen_estanterias", 826, 299, 56, "circulo", "relleno16"),
+    "estanteria_taller": ("almacen_estanterias", 826, 452, 56, "circulo", "relleno16"),
+    "armario_madera": ("almacen_armarios", 826, 146, 56, "circulo", "relleno16"),
+    "armario_metal": ("almacen_armarios", 826, 299, 56, "circulo", "relleno16"),
+    "armario_reforzado": ("almacen_armarios", 826, 452, 56, "circulo", "relleno16"),
 }
 ALMACEN = ["baul_madera", "cofre_reforzado", "caja_suministros", "estanteria_madera", "estanteria_industrial",
            "estanteria_taller", "armario_madera", "armario_metal", "armario_reforzado"]
@@ -89,9 +89,31 @@ def sobre_peana(a, y0, tol=30):
     return sq.resize((384, 384), Image.LANCZOS)
 
 
-def cut(a, tol, size, only_biggest=False, dark=False, convex=False):
+def cut(a, tol, size, only_biggest=False, dark=False, convex=False, flood=0):
     edge = np.concatenate([a[0], a[-1], a[:, 0], a[:, -1]])
     bg = np.median(edge, axis=0)
+    if flood:
+        # "relleno": el fondo es lo que se parece al color del borde Y está conectado con el borde; así las caras
+        # oscuras del mueble (que se confundían con el fondo y quedaban cortadas) no se pierden
+        near = np.sqrt(((a - bg) ** 2).sum(axis=2)) < flood
+        lab0, _ = ndimage.label(near)
+        border = np.unique(np.concatenate([lab0[0], lab0[-1], lab0[:, 0], lab0[:, -1]]))
+        bgmask = np.isin(lab0, border[border > 0])
+        fg = ~ndimage.binary_dilation(bgmask, iterations=0) if False else ~bgmask
+        fg = ndimage.binary_opening(fg, iterations=2)
+        lab, n = ndimage.label(fg)
+        if n:
+            sizes = ndimage.sum(fg, lab, range(1, n + 1))
+            fg = lab == int(np.argmax(sizes)) + 1
+        fg = ndimage.binary_fill_holes(fg)
+        alpha = Image.fromarray((fg * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.7))
+        im = Image.fromarray(a.astype(np.uint8)).convert("RGBA")
+        im.putalpha(alpha)
+        im = im.crop(im.getbbox())
+        side = int(max(im.size) * 1.06)
+        sq = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+        sq.paste(im, ((side - im.size[0]) // 2, (side - im.size[1]) // 2), im)
+        return sq.resize((size, size), Image.LANCZOS)
     if dark:
         # dibujo más oscuro que el fondo (compost): se separa por luminosidad
         fg = a.mean(axis=2) < bg.mean() * 0.88
@@ -145,7 +167,8 @@ if __name__ == "__main__":
         else:
             m = 5 if "fino" in fr else round(f * 0.094)   # "fino": el dibujo llega casi al marco
             a = np.asarray(img.crop((x + m, y + m, x + f - m, y + f - m))).astype(float)
-        ic = cut(a, 26, 128, "circulo" in fr, dark=dark, convex="convexo" in fr)
+        fl = next((int(v[7:]) for v in fr if isinstance(v, str) and v.startswith("relleno")), 0)
+        ic = cut(a, 26, 128, "circulo" in fr, dark=dark, convex="convexo" in fr, flood=fl)
         ic.save(f"{out}/recetas/{k}.png")
         if k in TAMBIEN_ITEMS:
             ic.save(f"{out}/items/{k}.png")

@@ -385,7 +385,8 @@
     ],
     "after": [
       "empalizada_lider",
-      "nido_cantera"
+      "nido_cantera",
+      "expedicion_emboscada"
     ],
     "reward": {
       "vale_atalaya": 40,
@@ -722,7 +723,8 @@
     },
     "reward": {
       "vale_atalaya": 60,
-      "componentes": 4
+      "componentes": 4,
+      "creditos": 1
     },
     "trust": 18,
     "lose_per_defender": 0.08,
@@ -1046,7 +1048,8 @@
     ],
     "reward": {
       "vale_atalaya": 30,
-      "flecha": 15
+      "flecha": 15,
+      "plano_accesorios": 1
     },
     "trust": 10,
     "min_trust": 40,
@@ -1154,7 +1157,8 @@
     "reward": {
       "vale_atalaya": 80,
       "ballesta": 1,
-      "virote": 20
+      "virote": 20,
+      "plano_armas_fuego": 1
     },
     "trust": 20,
     "min_trust": 50,
@@ -1263,7 +1267,8 @@
     ],
     "reward": {
       "ficha_villamuralla": 25,
-      "bala_fusil": 15
+      "bala_fusil": 15,
+      "plano_municion_especial": 1
     },
     "trust": 10,
     "min_trust": 20,
@@ -1279,8 +1284,8 @@
     "type": "clear",
     "kill_kind": "jefe_chatarrero",
     "kill": 1,
-    "title": "Golpe al Desguace",
-    "text": "Mientras el Desguazador siga vivo, ningún pueblo del valle estará a salvo. Leo y Vera irán contigo: entrad en el Desguace y acabad con él.",
+    "title": "Asalto al Desguace",
+    "text": "Ha llegado la hora. Tres de La Atalaya y tres de los nuestros entraréis en el Desguace: acabad con el Desguazador y los Chatarreros dejarán de ser un peligro para el valle.",
     "place": {
       "map": "desguace"
     },
@@ -1306,23 +1311,83 @@
         "damage": 55,
         "rate": 2.2,
         "say": "¡Blanco!"
+      },
+      {
+        "id": "ramon",
+        "name": "Ramón",
+        "role": "patrulla",
+        "weapon": "fusil_asalto",
+        "hp": 170,
+        "damage": 24,
+        "rate": 1.0,
+        "say": "¡Adelante!"
+      },
+      {
+        "id": "sara",
+        "name": "Sara",
+        "role": "defensora",
+        "weapon": "arco_recurvo",
+        "hp": 120,
+        "damage": 26,
+        "rate": 1.5,
+        "say": "¡Por La Atalaya!"
+      },
+      {
+        "id": "tomas_g",
+        "name": "Tomás",
+        "role": "herrero",
+        "weapon": "ballesta",
+        "hp": 160,
+        "damage": 34,
+        "rate": 1.8,
+        "say": "¡Ahí va!"
+      },
+      {
+        "id": "ruiz_g",
+        "name": "Ruiz",
+        "role": "explorador",
+        "weapon": "arco_recurvo",
+        "hp": 130,
+        "damage": 24,
+        "rate": 1.4,
+        "say": "¡Lo tengo!"
       }
     ],
     "after": [
-      "gasolinera_tomada"
+      "provisiones_villamuralla"
     ],
     "reward": {
       "ficha_villamuralla": 100,
+      "vale_atalaya": 60,
       "fusil_asalto": 1,
-      "bala_fusil": 40
+      "creditos": 2
     },
     "trust": 25,
-    "min_trust": 40,
     "repeat": 0,
     "map_pos": [
       0.075,
       0.47
-    ]
+    ],
+    "needs_trust": {
+      "atalaya": 40,
+      "villamuralla": 40
+    },
+    "after_n": {
+      "of": [
+        "inv_rastro_chatarreros",
+        "inv_ordenes",
+        "coop_sal",
+        "coop_medicinas",
+        "coop_patrulla",
+        "gasolinera_tomada",
+        "infiltracion_desguace"
+      ],
+      "n": 4
+    },
+    "trust_other": {
+      "atalaya": 20
+    },
+    "min_trust": 40
   },
   "socorro_arboleda": {
     "type": "event",
@@ -1338,5 +1403,382 @@
     ],
     "reward": {},
     "trust": 0
+  },
+  "solo_arboleda": {
+    "solo": true,
+    "town": "",
+    "type": "visit",
+    "title": "Explorar la arboleda",
+    "text": "Para sobrevivir hay que conocer los alrededores. Empieza por la arboleda de al lado del refugio: madera, bayas… y quién sabe qué más.",
+    "place": {
+      "map": "arboleda"
+    },
+    "where": "La Arboleda",
+    "reward": {
+      "venda": 2,
+      "agua_hervida": 1
+    },
+    "trust": 0,
+    "repeat": 0,
+    "map_pos": [
+      0.43,
+      0.465
+    ]
+  },
+  "solo_trozo": {
+    "solo": true,
+    "town": "",
+    "type": "pieces",
+    "pieces": 2,
+    "after": [
+      "solo_arboleda"
+    ],
+    "title": "Más allá del valle",
+    "text": "El mapa del refugio se corta enseguida. En la arboleda hay un superviviente caído que llevaba algo en la mochila: regístrale y consigue otro trozo de mapa.",
+    "where": "La Arboleda",
+    "reward": {
+      "conserva_carne": 1,
+      "cuerda": 2
+    },
+    "trust": 0,
+    "repeat": 0,
+    "map_pos": [
+      0.43,
+      0.465
+    ]
+  },
+  "solo_atalaya": {
+    "solo": true,
+    "town": "",
+    "type": "visit",
+    "after": [
+      "solo_trozo"
+    ],
+    "piece": 2,
+    "title": "Humo en la colina",
+    "text": "Con el trozo nuevo se ve un poblado amurallado en una colina: La Atalaya. Si hay gente viva, hay que llegar hasta allí.",
+    "place": {
+      "map": "atalaya"
+    },
+    "where": "La Atalaya",
+    "reward": {
+      "vale_atalaya": 5
+    },
+    "trust": 0,
+    "repeat": 0,
+    "map_pos": [
+      0.815,
+      0.235
+    ]
+  },
+  "expedicion_emboscada": {
+    "giver": "ruiz",
+    "town": "atalaya",
+    "type": "explore",
+    "title": "Expedición a la casa de labranza",
+    "text": "Han visto luces en la casa de labranza del camino del pinar. Sara y tú id a echar un vistazo: si son supervivientes, que vengan; si no, volved rápido.",
+    "place": {
+      "route": "r_pinar_atalaya",
+      "poi": "casa_labranza",
+      "offset": [
+        0,
+        0
+      ]
+    },
+    "where": "Casa de labranza · camino del pinar",
+    "ambush": [
+      [
+        "chatarrero",
+        3
+      ],
+      [
+        "chatarrero_tirador",
+        1
+      ]
+    ],
+    "ambush_msg": "¡Era una trampa! Los Chatarreros os esperaban en la casa",
+    "guards": [
+      {
+        "id": "sara",
+        "name": "Sara",
+        "role": "defensora",
+        "weapon": "arco_recurvo",
+        "hp": 120,
+        "damage": 26,
+        "rate": 1.5,
+        "say": "¡Cúbreme!"
+      }
+    ],
+    "after": [
+      "patrulla_pinar"
+    ],
+    "reward": {
+      "vale_atalaya": 25,
+      "flecha": 10
+    },
+    "trust": 10,
+    "min_trust": 15,
+    "repeat": 0,
+    "map_pos": [
+      0.7,
+      0.32
+    ]
+  },
+  "provisiones_villamuralla": {
+    "giver": "marta",
+    "town": "atalaya",
+    "type": "explore",
+    "piece": 3,
+    "title": "Provisiones para Villamuralla",
+    "text": "Villamuralla nos manda munición si les llevamos comida. Bruno lleva el carro por el Paso de la Sierra; acompáñale. Dicen que hay coches cruzados en la carretera…",
+    "place": {
+      "route": "r_cantera_villamuralla",
+      "poi": "control_coches",
+      "offset": [
+        0,
+        0
+      ]
+    },
+    "where": "Coches averiados · Paso de la Sierra",
+    "ambush": [
+      [
+        "chatarrero",
+        3
+      ],
+      [
+        "chatarrero_escopeta",
+        1
+      ],
+      [
+        "chatarrero_tirador",
+        1
+      ]
+    ],
+    "ambush_msg": "¡Los coches estaban puestos a propósito! Chatarreros por todas partes",
+    "hurt_guard": "bruno_carro",
+    "hurt_left": 0.3,
+    "hurt_msg": "¡Han herido a Bruno! Protégele hasta que acabéis con ellos",
+    "guards": [
+      {
+        "id": "bruno_carro",
+        "name": "Bruno",
+        "role": "lenador",
+        "hp": 140,
+        "vip": true,
+        "say": "¡Ay! ¡Me han dado!"
+      }
+    ],
+    "after": [
+      "asedio_chatarreros"
+    ],
+    "reward": {
+      "vale_atalaya": 30,
+      "ficha_villamuralla": 15,
+      "creditos": 1
+    },
+    "trust": 10,
+    "trust_other": {
+      "villamuralla": 8
+    },
+    "min_trust": 35,
+    "repeat": 0,
+    "map_pos": [
+      0.3,
+      0.2
+    ]
+  },
+  "inv_rastro_chatarreros": {
+    "giver": "capitan",
+    "town": "villamuralla",
+    "type": "explore",
+    "piece": 3,
+    "title": "El rastro de los Chatarreros",
+    "text": "Los que atacaron a Bruno vinieron por la carretera del Desguace. Leo te acompaña: seguid sus huellas hasta los coches abandonados y averiguad cuántos son.",
+    "place": {
+      "route": "r_centinela_desguace",
+      "poi": "coches_abandonados",
+      "offset": [
+        0,
+        0
+      ]
+    },
+    "where": "Coches abandonados · carretera del Desguace",
+    "ambush": [
+      [
+        "chatarrero",
+        2
+      ],
+      [
+        "chatarrero_tirador",
+        2
+      ]
+    ],
+    "ambush_msg": "¡Un puesto de Chatarreros escondido entre los coches!",
+    "guards": [
+      {
+        "id": "leo",
+        "name": "Leo",
+        "role": "patrulla",
+        "weapon": "fusil_asalto",
+        "hp": 180,
+        "damage": 26,
+        "rate": 0.9,
+        "say": "¡Fuego!"
+      }
+    ],
+    "after": [
+      "provisiones_villamuralla"
+    ],
+    "reward": {
+      "ficha_villamuralla": 30,
+      "bala_fusil": 10
+    },
+    "trust": 10,
+    "min_trust": 10,
+    "repeat": 0,
+    "map_pos": [
+      0.12,
+      0.47
+    ]
+  },
+  "inv_ordenes": {
+    "giver": "alcaldesa",
+    "town": "villamuralla",
+    "type": "fetch",
+    "piece": 3,
+    "title": "Las órdenes del Desguazador",
+    "text": "Uno de los Chatarreros que cayeron llevaba una radio. Dice que hay órdenes escritas en su puesto del control de la carretera. Tráelas: quiero saber qué traman.",
+    "item": "ordenes_desguazador",
+    "place": {
+      "route": "r_centinela_desguace",
+      "poi": "control_coches",
+      "offset": [
+        2.5,
+        1.0
+      ]
+    },
+    "where": "Control de la carretera del Desguace",
+    "after": [
+      "inv_rastro_chatarreros"
+    ],
+    "reward": {
+      "ficha_villamuralla": 35,
+      "componentes": 3
+    },
+    "trust": 12,
+    "min_trust": 15,
+    "repeat": 0,
+    "map_pos": [
+      0.14,
+      0.46
+    ]
+  },
+  "coop_sal": {
+    "giver": "alcaldesa",
+    "town": "villamuralla",
+    "type": "bring",
+    "piece": 3,
+    "title": "Sal y carne para La Atalaya",
+    "text": "La Atalaya conserva carne y nosotros tenemos de sobra para cambiar. Llévales sal y carne seca y diles que es de parte de Villamuralla: así empieza la confianza.",
+    "items": {
+      "sal": 8,
+      "carne_seca": 4
+    },
+    "after": [
+      "provisiones_villamuralla"
+    ],
+    "reward": {
+      "ficha_villamuralla": 25,
+      "creditos": 1
+    },
+    "trust": 8,
+    "trust_other": {
+      "atalaya": 6
+    },
+    "min_trust": 10,
+    "repeat": 0,
+    "map_pos": [
+      0.235,
+      0.165
+    ]
+  },
+  "coop_medicinas": {
+    "giver": "ines",
+    "town": "atalaya",
+    "type": "bring",
+    "piece": 3,
+    "title": "Medicinas para Villamuralla",
+    "text": "La boticaria de Villamuralla no da abasto con los heridos del Paso. Reúne vendas avanzadas y antídotos y se los mando con una nota. Hoy por ellos, mañana por nosotros.",
+    "items": {
+      "vendas_avanzadas": 3,
+      "antidoto": 2
+    },
+    "after": [
+      "provisiones_villamuralla"
+    ],
+    "reward": {
+      "vale_atalaya": 25,
+      "creditos": 1
+    },
+    "trust": 8,
+    "trust_other": {
+      "villamuralla": 6
+    },
+    "min_trust": 20,
+    "repeat": 0,
+    "map_pos": [
+      0.815,
+      0.235
+    ]
+  },
+  "coop_patrulla": {
+    "giver": "capitan",
+    "town": "villamuralla",
+    "type": "clear",
+    "kill_kind": "chatarrero",
+    "kill": 6,
+    "piece": 3,
+    "title": "Patrulla conjunta",
+    "text": "Sara, de La Atalaya, y Leo, de los nuestros, patrullarán contigo. Abatid a 6 Chatarreros donde los encontréis: que vean que los pueblos van juntos.",
+    "guards": [
+      {
+        "id": "leo",
+        "name": "Leo",
+        "role": "patrulla",
+        "weapon": "fusil_asalto",
+        "hp": 180,
+        "damage": 26,
+        "rate": 0.9,
+        "say": "¡Fuego!"
+      },
+      {
+        "id": "sara",
+        "name": "Sara",
+        "role": "defensora",
+        "weapon": "arco_recurvo",
+        "hp": 120,
+        "damage": 26,
+        "rate": 1.5,
+        "say": "¡Por La Atalaya!"
+      }
+    ],
+    "after": [
+      "inv_rastro_chatarreros"
+    ],
+    "reward": {
+      "ficha_villamuralla": 40,
+      "bala_fusil": 15,
+      "creditos": 1
+    },
+    "trust": 10,
+    "trust_other": {
+      "atalaya": 8
+    },
+    "min_trust": 20,
+    "repeat": 0,
+    "map_pos": [
+      0.12,
+      0.47
+    ]
   }
 }

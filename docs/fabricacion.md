@@ -5,6 +5,16 @@ justo para empezar; todo lo demás pide un banco del refugio (como en LDoE, pero
 Pantalla: botón *Fabricar* (`scripts/ui/craft_screen.gd`): todas las recetas en tarjetas; las de banco dicen dónde se hacen.
 Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items.json` (bruto / procesado / componente).
 
+**Reglas** (las comprueba `python3 tools/simular_progresion.py`, sección «Reglas de fabricación» de `docs/balance.md`):
+1. **Cadena por bancos**: cada objeto se fabrica en un solo banco (alternativas más baratas en el mismo banco; la
+   recicladora y la hoguera son la excepción porque sacan lo mismo de otra materia).
+2. **Tiempo según materiales**: ~5 s + 3 s por material (entre ¼ y 4 veces eso); procesar (horno, cocina, huerto…) va aparte.
+3. **Costes por familia**: herramientas de piedra = madera + piedra; de hierro = mango + lingotes + cuerda; armas de fuego =
+   acero + tornillos (+ placas y componentes las automáticas).
+4. **Planos**: lo avanzado pide un plano aprendido (`"blueprint"` en la receta; objetos `type: blueprint` que se leen una vez
+   y se guardan en `GS.blueprints`): armas de fuego automáticas, accesorios y munición especial. Salen en misiones y armeros militares.
+5. **Reparar** cuesta el 40 % de los materiales de la receta según lo gastado (`GS.repair_cost`).
+
 
 ## A mano
 | Resultado | Ingredientes | Nivel |
@@ -193,7 +203,6 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 |---|---|---|
 | Agua purificada | Agua sucia 2 | 11 |
 | Alcohol | Bayas 6, Agua purificada 1 | 11 |
-| Carbón x3 | Troncos 3 | 11 |
 | Combustible (estación nv 2) | Alcohol 2, Carbón 2 | 13 |
 
 ## Banco de electrónica · necesita el generador
@@ -209,7 +218,6 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Resultado | Ingredientes | Nivel |
 |---|---|---|
 | Vendas avanzadas x2 | Tela resistente 1, Alcohol 1 | 21 |
-| Antídoto x2 | Agua purificada 1, Seta 2 | 21 |
 | Adrenalina | Agua purificada 1, Bayas 3, Azufre 1 | 21 |
 | Cóctel molotov | Botella vacía 1, Combustible 1, Tela 1 | 21 |
 | Ácido | Azufre 2, Agua purificada 1 | 21 |

@@ -1772,5 +1772,36 @@
     },
     "desc": "Se plantan en un hueco libre del huerto: dan tomate en 30 minutos.",
     "source": "De las tomateras y en los pueblos."
+  },
+  "ordenes_desguazador": {
+    "name": "Órdenes del Desguazador",
+    "type": "quest",
+    "stack": 1,
+    "weight": 0.1,
+    "desc": "Papeles con sellos de grasa: rutas, horas y pueblos señalados. Llévaselos a la alcaldesa de Villamuralla."
+  },
+  "plano_armas_fuego": {
+    "name": "Plano de armas de fuego",
+    "type": "blueprint",
+    "stack": 1,
+    "weight": 0.05,
+    "desc": "Para fabricar el subfusil y el fusil de asalto en el banco de armas. Úsalo para aprenderlo para siempre.",
+    "source": "Se consigue en misiones y, a veces, en cajas y armeros militares."
+  },
+  "plano_accesorios": {
+    "name": "Plano de accesorios",
+    "type": "blueprint",
+    "stack": 1,
+    "weight": 0.05,
+    "desc": "Para fabricar el silenciador, la mira y el cargador ampliado. Úsalo para aprenderlo para siempre.",
+    "source": "Se consigue en misiones y, a veces, en cajas y armeros militares."
+  },
+  "plano_municion_especial": {
+    "name": "Plano de munición especial",
+    "type": "blueprint",
+    "stack": 1,
+    "weight": 0.05,
+    "desc": "Para fabricar cartuchos incendiarios y balas perforantes. Úsalo para aprenderlo para siempre.",
+    "source": "Se consigue en misiones y, a veces, en cajas y armeros militares."
   }
 }

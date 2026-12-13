@@ -612,6 +612,8 @@ func _refresh_detail() -> void:
 				acts.append(["Equipar", func(): GS.equip_slot(i)])
 			"mod":
 				acts.append(["Montar", func(): GS.use_slot(i)])
+			"blueprint":
+				acts.append(["Aprender", func(): GS.use_slot(i)])
 			"ammo":
 				if id in GS.ammo_types() and id != GS.loaded_ammo():
 					acts.append(["Cargar", func():

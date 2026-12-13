@@ -532,6 +532,11 @@
         "type": "puente",
         "at": 0.7,
         "side": "center"
+      },
+      {
+        "type": "control_coches",
+        "at": 0.55,
+        "side": "center"
       }
     ],
     "resources": {

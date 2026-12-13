@@ -33,7 +33,7 @@ recoge, fabrica, construye, mata algún infectado, descubre una zona por sesión
 | 8 | 5: viga, trampa_pinchos, placa_metal, armario_madera, estación gimnasio |
 | 9 | 14: plato_cocinado, guiso_setas, conserva_carne, conserva_bayas, sal, tarro_esterilizado, conserva_carne_tarro, conserva_bayas_tarro … |
 | 10 | 7: hacha_hierro, pico_hierro, cuero, chaqueta_piel, cofre_reforzado, abrigo_invierno, estación puesto_vigia |
-| 11 | 4: agua_purificada, alcohol, carbon_destileria, estación destileria |
+| 11 | 3: agua_purificada, alcohol, estación destileria |
 | 12 | 9: acero, machete, pantalon_cargo, botas, tornillos, traje_buzo, cuchillo_combate, estación banco_armas … |
 | 13 | 9: compost, abono_organico, humus, compost_fibra, compost_carne, tierra, combustible, maza_pinchos … |
 | 14 | 9: lingote_cobre, cultivo_setas, cultivo_fibra, cultivo_setas_abono, cultivo_hortalizas, lanza_acero, arco_recurvo, flecha … |
@@ -43,7 +43,7 @@ recoge, fabrica, construye, mata algún infectado, descubre una zona por sesión
 | 18 | 7: componentes, chaleco, armario_metal, ballesta, virote, cemento, varilla_hierro |
 | 19 | 3: antorcha_cera, tela_encerada, estación colmena |
 | 20 | 5: polvora, armario_reforzado, arco_compuesto, plomo, estación generador |
-| 21 | 8: vendas_avanzadas, antidoto_quimica, estimulante, molotov, acido, mascara_gas, pastillas_yodo, estación mesa_quimica |
+| 21 | 7: vendas_avanzadas, estimulante, molotov, acido, mascara_gas, pastillas_yodo, estación mesa_quimica |
 | 22 | 14: reciclar_componentes, reciclar_hierro, reciclar_aluminio, reciclar_cobre, pistola, bala_9mm, recargar_9mm, traje_nbq … |
 | 23 | 6: cable_cobre, circuito, circuito_avanzado, bateria, contador_geiger, estación banco_electronica |
 | 24 | 1: revolver |
@@ -55,6 +55,10 @@ recoge, fabrica, construye, mata algún infectado, descubre una zona por sesión
 | 50 | 1: estación torreta_casera |
 
 Niveles del 2 al 50 sin nada nuevo: 26, 28, 29, 31, 32, 33, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49.
+
+## Reglas de fabricación
+
+Todo cumple.
 
 ## Avisos
 

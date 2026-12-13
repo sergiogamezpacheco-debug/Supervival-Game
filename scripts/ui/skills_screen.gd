@@ -10,6 +10,7 @@ var _points: Label
 var _phys: Label
 var _lv_chip: Label
 var _reset: Button
+var _credits: Label
 var _tree: VBoxContainer
 var _sscroll: ScrollContainer
 var _preview_vp: SubViewport
@@ -61,11 +62,16 @@ func _ready() -> void:
 	how.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_build_preview()
 	_phys = _lbl("", 26, DESC, Vector2(312, 330))
-	_reset = _btn("REINICIAR HABILIDADES", Rect2(92, 618, 372, 64), false, 26)
+	_reset = _btn("REINICIAR HABILIDADES", Rect2(92, 620, 372, 62), false, 24)
 	_reset.pressed.connect(func():
-		GS.skills_reset()
+		var why: String = GS.skills_reset()
+		if why != "":
+			GS.message.emit(why)
 		SFX.play("clic")
 		refresh())
+	_credits = _lbl("", 20, PAPER, Vector2(28, 584))
+	_credits.size = Vector2(500, 28)
+	_credits.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	# derecha: árbol
 	_panel(Rect2(548, 84, 704, 616))
 	var t2 := _lbl("ÁRBOL DE HABILIDADES", 26, PAPER, Vector2(548, 98))
@@ -94,13 +100,13 @@ func _scroll_box() -> ScrollContainer:
 func _build_preview() -> void:
 	var svc := SubViewportContainer.new()
 	svc.position = Vector2(48, 232)
-	svc.size = Vector2(260, 370)
+	svc.size = Vector2(260, 345)
 	svc.stretch = true
 	svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_content.add_child(svc)
 	_preview_vp = SubViewport.new()
 	_preview_vp.transparent_bg = true
-	_preview_vp.size = Vector2i(260, 370)
+	_preview_vp.size = Vector2i(260, 345)
 	_preview_vp.own_world_3d = true
 	_preview_vp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	_preview_vp.msaa_3d = GS.msaa(Viewport.MSAA_2X)
@@ -235,7 +241,10 @@ func refresh() -> void:
 	_points.text = "PUNTOS DE HABILIDAD: %d" % GS.skill_points()
 	_phys.text = "FUERZA: %d\nRESISTENCIA: %d\nVIDA MÁX.: %d" % [1 + roundi(float(GS.physique["fuerza"]) * 9.0),
 		1 + roundi(float(GS.physique["resistencia"]) * 9.0), roundi(GS.max_health())]
+	var cost := int(DB.skills.get("reset_cost", 1))
 	_reset.disabled = GS.skill_points_used() == 0
+	_reset.text = "REINICIAR (%d CRÉDITO%s)" % [cost, "" if cost == 1 else "S"]
+	_credits.text = "Créditos: %d · se ganan en asaltos y misiones entre pueblos" % GS.credits
 	for id in rows:
 		var sk: Dictionary = DB.skills["skills"][id]
 		var r: Dictionary = rows[id]

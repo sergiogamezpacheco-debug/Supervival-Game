@@ -765,6 +765,8 @@ func start(recipe_id: String, count := 1) -> String:
 		return "La estación está ocupada"
 	if not recipe_unlocked(r):
 		return "Mejora la estación a nivel %d" % int(r.get("level", 1))
+	if GS.recipe_blueprint(r) != "":
+		return "Necesitas el %s" % DB.item_name(GS.recipe_blueprint(r)).to_lower()
 	var t := recipe_time(r) * count
 	var gen: Node3D = null
 	if needs_power():

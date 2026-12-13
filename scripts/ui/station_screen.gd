@@ -727,6 +727,8 @@ func _select(i: int) -> void:
 	elif e["kind"] == "recipe" and station.is_trader():
 		var need := int(e["r"].get("trust", 0))
 		_time.text = ("Confianza %d" % need) if need > 0 else ("x%d" % int(e["r"].get("qty", 1)))
+	elif e["kind"] == "recipe" and GS.recipe_blueprint(e["r"]) != "":
+		_time.text = "Necesita: %s" % DB.item_name(GS.recipe_blueprint(e["r"]))
 	elif e["kind"] == "recipe":
 		_time.text = "Tiempo: %s" % _clock(station.cook_time(e["r"]))
 	else:
@@ -915,6 +917,9 @@ func tick() -> void:
 			elif lock != "":
 				action_btn.text = ("NIVEL %d" % DB.recipe_unlock(e["r"])) if GS.level < DB.recipe_unlock(e["r"]) else "MEJORAR"
 				action_btn.disabled = GS.level < DB.recipe_unlock(e["r"]) or station.level >= station.max_level()
+			elif GS.recipe_blueprint(e["r"]) != "":
+				action_btn.text = "SIN PLANO"
+				action_btn.disabled = true
 			elif not station.job.is_empty():
 				action_btn.text = "OCUPADO"
 				action_btn.disabled = true

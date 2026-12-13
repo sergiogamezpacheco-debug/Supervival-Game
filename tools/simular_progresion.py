@@ -199,6 +199,28 @@ def main():
             names = unlocks[lv]
             lines.append(f"| {lv} | {len(names)}: {', '.join(names[:8])}{' …' if len(names) > 8 else ''} |")
     lines += ["", "Niveles del 2 al 50 sin nada nuevo: " + (", ".join(map(str, empty)) if empty else "ninguno") + ".", ""]
+    # 5. reglas de fabricación (docs/fabricacion.md): cada objeto en un solo banco y tiempo según materiales
+    rule = []
+    where = {}
+    for r in recipes:
+        st = r.get("station", "") or "mano"
+        if st in traders:
+            continue
+        where.setdefault(r["result"], set()).add(st)
+    for k, sts in where.items():
+        if len(sts) > 1 and not ({"recicladora", "mano", "hoguera"} & sts):
+            rule.append(f"`{k}` se fabrica en varios bancos: {', '.join(sorted(sts))}")
+    PROC = {"huerto", "compostadora", "hoguera", "cocina", "destileria", "recicladora", "horno", "secadero", "carpinteria"}
+    for r in recipes:
+        st = r.get("station", "")
+        if not st or st in traders or st in PROC or "time" not in r:
+            continue
+        mats = sum(int(v) for v in r.get("cost", {}).values())
+        exp = 5 + 3.0 * mats
+        t = float(r["time"])
+        if t < exp * 0.25 or t > exp * 4:
+            rule.append(f"`{r['id']}` tarda {int(t)} s con {mats} materiales (lo normal: ~{int(exp)} s)")
+    lines += ["## Reglas de fabricación", ""] + ([f"- {w}" for w in rule] if rule else ["Todo cumple."]) + [""]
     lines += ["## Avisos", ""] + ([f"- {w}" for w in sorted(set(warn))] if warn else ["Ninguno."]) + [""]
     with open(os.path.join(ROOT, "docs", "balance.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines))

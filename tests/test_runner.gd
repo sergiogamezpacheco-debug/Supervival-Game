@@ -568,7 +568,7 @@ func test_misiones() -> void:
 		var item_ok := DB.items.has(str(m.get("item", ""))) if str(m["type"]) == "fetch" else true
 		var rew_ok := true
 		for k in m.get("reward", {}):
-			rew_ok = rew_ok and DB.items.has(str(k))
+			rew_ok = rew_ok and (DB.items.has(str(k)) or str(k) == "creditos")
 		check(item_ok and rew_ok and m.has("reward") and int(m.get("trust", 0)) > 0, "misión %s bien definida" % id) if not (item_ok and rew_ok) else null
 	check(GS.mission_state("medicinas_gasolinera") == "available" and GS.mission_state("herramientas_centinela") == "locked", "misiones libres y otras que piden confianza")
 
@@ -694,8 +694,9 @@ func test_misiones() -> void:
 	check(steps.size() == 4 and steps[0][1] and not steps[2][1], "pasos: aceptada hecho, coger el botiquín pendiente")
 	hud._mission_panel.find_child("Volver", true, false).pressed.emit()
 	check(not hud._mission_panel.visible and hud._map_panel.visible, "Volver al mapa")
+	_solo_done()
 	hud._select_map("arboleda")
-	check(hud._map_missions.find_child("Mision_*", true, false) == null, "en La Arboleda no hay misiones")
+	check(hud._map_missions.find_child("Mision_*", true, false) == null, "en La Arboleda no hay misiones (de pueblos)")
 	hud._select_map("refugio")
 	check(hud._map_missions.find_child("Mision_medicinas_gasolinera", true, false) != null, "la de la gasolinera sale también en las zonas de su camino")
 	hud.close_panels()
@@ -4370,6 +4371,8 @@ func test_encuentros() -> void:
 	check(GS.mission_state("senales_oeste") == "locked", "la misión final pide antes otras")
 	GS.missions["empalizada_lider"] = {"state": "done", "t": GS.now()}
 	GS.missions["nido_cantera"] = {"state": "done", "t": GS.now()}
+	check(GS.mission_state("senales_oeste") == "locked", "y antes la expedición de la emboscada")
+	GS.missions["expedicion_emboscada"] = {"state": "done", "t": GS.now()}
 	check(GS.accept_mission("senales_oeste") and GS.missions["senales_oeste"]["guards"].size() == 3, "Elena te manda al oeste con tres guardias")
 	GS.add_item("diario_explorador", 1)
 	GS.deliver_mission("senales_oeste")
@@ -4611,13 +4614,24 @@ func test_chatarreros() -> void:
 	check(vig.all(func(c): return c.global_position.y > 4.5), "y no se bajan")
 	check(_creatures_of("jefe_chatarrero").size() == 1 and _creatures_of("chatarrero").size() >= 10, "está el Desguazador y muchos Chatarreros")
 	check(get_tree().get_nodes_in_group("container").any(func(c): return c.id == "caja_militar"), "la nave del jefe tiene botín")
-	check(GS.accept_mission("golpe_desguace") == false, "el golpe al Desguace pide antes la gasolinera")
-	GS.missions["gasolinera_tomada"] = {"state": "done", "t": GS.now()}
 	GS.trust["villamuralla"] = 45
-	check(GS.accept_mission("golpe_desguace"), "la alcaldesa te manda a por el Desguazador")
+	GS.trust["atalaya"] = 45
+	GS.missions["provisiones_villamuralla"] = {"state": "done", "t": GS.now()}
+	check(GS.accept_mission("golpe_desguace") == false, "el asalto al Desguace pide antes varias misiones de los pueblos")
+	for mid in ["gasolinera_tomada", "coop_sal", "coop_medicinas"]:
+		GS.missions[mid] = {"state": "done", "t": GS.now()}
+	check(GS.accept_mission("golpe_desguace") == false, "con 3 de 4 aún no")
+	GS.missions["inv_rastro_chatarreros"] = {"state": "done", "t": GS.now()}
+	GS.trust["atalaya"] = 30
+	check(GS.mission_state("golpe_desguace") == "locked", "y confianza con los dos pueblos")
+	GS.trust["atalaya"] = 45
+	check(GS.accept_mission("golpe_desguace") and GS.missions["golpe_desguace"]["guards"].size() == 6, "asalto conjunto: 3 de La Atalaya y 3 de Villamuralla")
 	_creatures_of("jefe_chatarrero")[0].take_damage(99999.0)
 	await _pframes(2)
 	check(GS.mission_state("golpe_desguace") == "ready", "abatido el jefe, misión lista")
+	var cr0 := GS.credits
+	GS.deliver_mission("golpe_desguace")
+	check(GS.credits == cr0 + 2, "el asalto da 2 créditos")
 	w.queue_free()
 	await _frames(3)
 	GS.missions = {}
@@ -5556,6 +5570,7 @@ func test_mejoras() -> void:
 		txt += (c.text if c is Button or c is Label else "") + "\n"
 	check("OBJETIVOS" in txt and str(DB.missions[mid]["title"]) in txt and "1/%d" % int(DB.missions[mid].get("kill", 1)) in txt, "las misiones aceptadas salen en Objetivos con su progreso")
 	GS.missions.erase(mid)
+	_solo_done()
 	hud.refresh_objectives()
 	await _frames(1)
 	check(hud.objectives.get_child_count() == 0 or hud.objectives.get_children().all(func(c): return c.is_queued_for_deletion()), "sin misiones no sale nada")
@@ -5658,9 +5673,55 @@ func test_habilidades() -> void:
 	var pts := GS.skill_points()
 	sp.rows["tirador"]["btn"].pressed.emit()
 	check(GS.skill_rank("tirador") == 1 and GS.skill_points() == pts - 1 and sp.rows["tirador"]["pips"][0].on, "SUBIR NIVEL gasta un punto y marca el rombo")
+	GS.credits = 0
 	sp._reset.pressed.emit()
-	check(GS.skill_ranks.is_empty() and GS.skill_points() == 15, "REINICIAR devuelve todos los puntos")
+	check(not GS.skill_ranks.is_empty(), "sin créditos no se puede reiniciar")
+	GS.credits = 2
+	sp._reset.pressed.emit()
+	check(GS.skill_ranks.is_empty() and GS.skill_points() == 15 and GS.credits == 1, "REINICIAR cuesta 1 crédito y devuelve todos los puntos")
 	hud.close_panels()
+	# Historia: misiones en solitario que se aceptan y se cumplen solas
+	GS.missions = {}
+	GS.visited = {"refugio": true}
+	GS.map_pieces = 1
+	GS.solo_tick()
+	check(GS.mission_state("solo_arboleda") == "active" and "solo_arboleda" in GS.active_missions(), "al empezar: explorar la arboleda")
+	GS.visited["arboleda"] = true
+	GS.solo_tick()
+	check(GS.mission_state("solo_arboleda") == "done" and GS.mission_state("solo_trozo") == "active", "llegar a la arboleda la cumple y sale la del trozo de mapa")
+	GS.map_pieces = 2
+	GS.solo_tick()
+	check(GS.mission_state("solo_trozo") == "done" and GS.mission_state("solo_atalaya") == "active", "con el trozo II: ir a La Atalaya")
+	GS.visited["atalaya"] = true
+	GS.solo_tick()
+	check(GS.mission_state("solo_atalaya") == "done", "y llegar la cumple")
+	var c0 := GS.credits
+	GS.trust["villamuralla"] = 20
+	GS.map_pieces = 3
+	GS.missions["provisiones_villamuralla"] = {"state": "done", "t": GS.now()}
+	check(GS.accept_mission("coop_sal"), "misión de cooperación entre pueblos")
+	GS.add_item("sal", 8)
+	GS.add_item("carne_seca", 4)
+	var ta := GS.trust_of("atalaya")
+	check(GS.deliver_mission("coop_sal") and GS.credits == c0 + 1 and GS.trust_of("atalaya") > ta, "da 1 crédito y confianza con los dos pueblos")
+	var pm: Dictionary = DB.missions["provisiones_villamuralla"]
+	check(pm.has("hurt_guard") and pm["after"].has("asedio_chatarreros") and int(pm["reward"]["creditos"]) == 1, "provisiones a Villamuralla tras el asedio: hieren a Bruno")
+	# Planos
+	GS.test_blueprints = true
+	GS.slots.resize(48)
+	for i in GS.slots.size():
+		GS.slots[i] = null
+	var wb: Node3D = w.base._spawn_station("banco_armas", 3, w.base.ckey(Vector2i(-5, 5)), 0)
+	for k in DB.recipe("subfusil")["cost"]:
+		GS.add_item(str(k), int(DB.recipe("subfusil")["cost"][k]))
+	check(wb.start("subfusil").begins_with("Necesitas el plano"), "sin plano no se fabrica el subfusil")
+	GS.add_item("plano_armas_fuego", 1)
+	GS.use_slot(_slot_of("plano_armas_fuego"))
+	var why_s: String = wb.start("subfusil")
+	check(GS.blueprints.has("plano_armas_fuego") and GS.count("plano_armas_fuego") == 0 and why_s == "", "leyendo el plano se aprende para siempre (%s)" % why_s)
+	check(DB.recipe("silenciador")["blueprint"] == "plano_accesorios" and DB.recipe("bala_perforante")["blueprint"] == "plano_municion_especial", "accesorios y munición especial también piden plano")
+	GS.test_blueprints = false
+	wb.job = {}
 	# Recicladora
 	for rr in [["reciclar_componentes", 10], ["reciclar_hierro", 20], ["reciclar_aluminio", 30], ["reciclar_cobre", 40]]:
 		check(int(DB.recipe(rr[0])["cost"]["chatarra"]) == rr[1] and int(DB.recipe(rr[0])["qty"]) == 1, "%s: %d de chatarra" % [rr[0], rr[1]])
@@ -5681,6 +5742,13 @@ func test_habilidades() -> void:
 	GS.hand = null
 	w.queue_free()
 	await _frames(3)
+
+
+## Da por hechas las misiones en solitario (las de la historia se aceptan solas y saldrían en listas y objetivos).
+func _solo_done() -> void:
+	for id in DB.missions:
+		if DB.missions[id].get("solo", false):
+			GS.missions[id] = {"state": "done", "t": GS.now()}
 
 
 static func StationScriptT() -> GDScript:

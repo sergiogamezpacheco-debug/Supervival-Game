@@ -267,3 +267,8 @@
   plantas silvestres con `"extra"` (semillas) en resources.json. Casquillos: ya NO salen al disparar; se encuentran en
   ropero/mesilla/aparador. Buffs: `GS.buffs` + `buff_mult` (adrenalina = id `estimulante`). Accesorios a la vista:
   `DB.stack_icon(montón)` (iconos de los accesorios encima) y `WeaponModels.add_mods` (`MOUNTS`) en la mano.
+- Historia (`docs/misiones.md` > Historia por actos): misiones `"solo"` (`visit`/`pieces`, `GS.solo_tick`), `"needs_trust"`,
+  `"after_n"`, `"hurt_guard"` en emboscadas, `"trust_other"`. Créditos `GS.credits` (recompensa `"creditos"`, asaltos al refugio
+  dan `"credits"`); reiniciar habilidades cuesta `reset_cost`. Planos: `"blueprint"` en recetas, objetos `type: blueprint`,
+  `GS.blueprints/has_blueprint/learn_blueprint` (en tests todos aprendidos salvo `GS.test_blueprints`). Reglas de fabricación
+  en `docs/fabricacion.md`, comprobadas por `tools/simular_progresion.py`.

@@ -18,6 +18,8 @@ var food := 100.0
 var water := 100.0
 var dead := false
 var time_offset := 0.0         # solo para tests: adelanta el reloj
+var credits := 0                 # créditos: moneda exclusiva (asaltos, misiones entre pueblos); reinician habilidades
+var blueprints: Dictionary = {}   # planos aprendidos ({plano_id: true}): las recetas con "blueprint" los piden
 var skill_ranks: Dictionary = {}  # rangos de las habilidades ({constructor: 2, ...})
 var buffs: Dictionary = {}       # efectos con tiempo: {id: {"until": unix, ...multiplicadores}} (adrenalina)
 var poison := 0.0              # segundos de veneno que quedan
@@ -101,6 +103,17 @@ func mission_state(id: String) -> String:
 	for prev in m.get("after", []):   # misiones que hay que haber hecho antes
 		if str(missions.get(str(prev), {}).get("state", "")) != "done":
 			return "locked"
+	var nt: Dictionary = m.get("needs_trust", {})   # confianza con varios pueblos (el asalto conjunto)
+	for t in nt:
+		if trust_of(str(t)) < int(nt[t]):
+			return "locked"
+	if m.has("after_n"):   # haber hecho al menos n de una lista
+		var an: Dictionary = m["after_n"]
+		var done_n := 0
+		for prev in an.get("of", []):
+			done_n += 1 if str(missions.get(str(prev), {}).get("state", "")) == "done" else 0
+		if done_n < int(an.get("n", 1)):
+			return "locked"
 	if m.get("hidden", false):         # solo se activa desde un encuentro (no la ofrece nadie)
 		return "locked"
 	return "available"
@@ -125,6 +138,10 @@ func mission_complete(id: String) -> bool:
 			return bool(st.get("arrived", false))
 		"event":    # aviso de un encuentro (gritos en la arboleda): se cumple al salvarles
 			return bool(events.get(str(m.get("event", "")), {}).get("done", false))
+		"visit":    # misión en solitario: llegar a una zona
+			return visited.has(str(m.get("place", {}).get("map", "")))
+		"pieces":   # misión en solitario: reunir trozos de mapa
+			return map_pieces >= int(m.get("pieces", 2))
 	return mission_has_items(id)
 
 
@@ -235,6 +252,9 @@ func deliver_mission(id: String) -> bool:
 	var free := str(missions.get(id, {}).get("choice", "")) == "free"
 	var reward: Dictionary = m.get("reward_free", {}) if free else m.get("reward", {})
 	for k in reward:
+		if str(k) == "creditos":   # moneda exclusiva: no va a la mochila
+			add_credits(int(reward[k]))
+			continue
 		var left := add_item(str(k), int(reward[k]))
 		if left > 0:
 			pending_drop.append(make_item(str(k), left))
@@ -285,6 +305,66 @@ func objective_line(id: String) -> String:
 				have += mini(count(str(k)), int(m["items"][k]))
 			return "%s: %d/%d" % [t, have, need]
 	return t + ((" · " + str(m["where"])) if m.has("where") else "")
+
+
+## Misiones en solitario ("solo": true, sin nadie que las dé): se aceptan solas en cuanto se puede y se
+## cumplen solas al terminar. Se mira al cambiar de zona, al conseguir un trozo y cada poco desde world.
+func solo_tick() -> void:
+	for id in DB.missions:
+		var m: Dictionary = DB.missions[id]
+		if not bool(m.get("solo", false)):
+			continue
+		var st := mission_state(str(id))
+		if st == "available":
+			start_mission(str(id))
+			st = mission_state(str(id))
+		if st == "ready":
+			deliver_mission(str(id))
+
+
+func add_credits(n: int) -> void:
+	credits += n
+	message.emit("+%d crédito%s (tienes %d)" % [n, "" if n == 1 else "s", credits])
+	stats_changed.emit()
+
+
+## Planos: la receta pide uno aprendido (en las pruebas, todos aprendidos salvo con test_blueprints).
+var test_blueprints := false
+
+
+func has_blueprint(id: String) -> bool:
+	if id == "":
+		return true
+	if testing and not test_blueprints:
+		return true
+	return blueprints.has(id)
+
+
+func recipe_blueprint(r: Dictionary) -> String:
+	var b := str(r.get("blueprint", ""))
+	return "" if has_blueprint(b) else b
+
+
+## Leer un plano: lo aprendes para siempre y el papel se gasta.
+func learn_blueprint(i: int) -> String:
+	var s = slots[i]
+	if s == null:
+		return ""
+	var id := str(s["id"])
+	if blueprints.has(id):
+		return "Ya te sabes este plano"
+	blueprints[id] = true
+	s["qty"] = int(s["qty"]) - 1
+	if int(s["qty"]) <= 0:
+		slots[i] = null
+	var names: Array = []
+	for r in DB.recipes:
+		if str(r.get("blueprint", "")) == id:
+			names.append(DB.item_name(str(r["result"])).to_lower())
+	message.emit("Plano aprendido: ya puedes fabricar %s" % ", ".join(names))
+	SFX.play("nivel", -6.0)
+	inventory_changed.emit()
+	return ""
 
 
 func active_missions() -> Array:
@@ -564,6 +644,8 @@ func reset_stats() -> void:
 	poison = 0.0
 	buffs = {}
 	skill_ranks = {}
+	credits = 0
+	blueprints = {}
 	rad = 0.0
 	stamina = max_stamina()
 	_food_timer = 0.0
@@ -1037,6 +1119,10 @@ func use_slot(i: int) -> void:
 			var why := mount_mod(i)
 			if why != "":
 				message.emit(why)
+		"blueprint":
+			var why2 := learn_blueprint(i)
+			if why2 != "":
+				message.emit(why2)
 		"wear":
 			wear_slot(i)
 
@@ -1719,11 +1805,19 @@ func skill_up(id: String) -> String:
 	return ""
 
 
-## Devuelve todos los puntos para repartirlos otra vez.
-func skills_reset() -> void:
+## Devuelve todos los puntos para repartirlos otra vez: cuesta créditos ("reset_cost" en skills.json).
+func skills_reset() -> String:
+	var cost := int(DB.skills.get("reset_cost", 1))
+	if skill_points_used() == 0:
+		return "No hay nada que reiniciar"
+	if credits < cost:
+		return "Reiniciar cuesta %d crédito%s: se ganan en asaltos y misiones entre pueblos" % [cost, "" if cost == 1 else "s"]
+	credits -= cost
 	skill_ranks = {}
 	health = minf(health, max_health())
+	message.emit("Habilidades reiniciadas (-%d crédito%s)" % [cost, "" if cost == 1 else "s"])
 	stats_changed.emit()
+	return ""
 
 
 ## Multiplicador de las habilidades para una clave ("craft_time", "build_cost", "melee_damage"...).
@@ -1840,6 +1934,8 @@ func to_dict() -> Dictionary:
 		"map_marks": map_marks,
 		"buffs": buffs,
 		"skills": skill_ranks,
+		"credits": credits,
+		"blueprints": blueprints,
 		"travel_energy": travel_energy_now(),
 		"travel_energy_t": now(),
 		"route_from": route_from,
@@ -1919,6 +2015,8 @@ func from_dict(d: Dictionary) -> void:
 	map_marks = d.get("map_marks", [])
 	buffs = d.get("buffs", {})
 	skill_ranks = d.get("skills", {})
+	credits = int(d.get("credits", 0))
+	blueprints = d.get("blueprints", {})
 	travel_energy = float(d.get("travel_energy", travel_energy))
 	travel_energy_t = float(d.get("travel_energy_t", now()))
 	route_from = str(d.get("route_from", ""))

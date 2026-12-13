@@ -807,6 +807,7 @@ func _process(delta: float) -> void:
 		_update_ambush()
 		_update_weather(1.0)
 		update_auto_quality(1.0)
+		GS.solo_tick()
 		for st in get_tree().get_nodes_in_group("station"):
 			if st.is_watch():
 				st.hire_check()
@@ -3444,6 +3445,7 @@ func _update_raid(dt: float) -> void:
 		GS.message.emit(str(cfg.get("win", "¡Has rechazado el asalto!")))
 		SFX.play("nivel")
 		GS.add_xp(int(cfg.get("xp", 150)))
+		GS.add_credits(int(cfg.get("credits", 1)))
 		GS.trace("asalto al refugio rechazado (%s)" % ("noche" if _raid["night"] else "día"))
 		_raid = {}
 		_dirty = 0.1
@@ -3693,6 +3695,11 @@ func _update_ambush() -> void:
 				k += 1
 		GS.message.emit(str(m.get("ambush_msg", "¡Emboscada!")))
 		SFX.play("grito", -4.0)
+		if m.has("hurt_guard"):   # los Chatarreros hieren a tu acompañante: protégele hasta acabar
+			for a in get_tree().get_nodes_in_group("ally"):
+				if str(a.info.get("id", "")) == str(m["hurt_guard"]) and a.info.get("mission", "") == _ambush["id"]:
+					a.hp = maxf(a.hp * float(m.get("hurt_left", 0.3)), 1.0)
+					get_tree().create_timer(1.2).timeout.connect(func(): GS.message.emit(str(m.get("hurt_msg", "¡Han herido a tu acompañante!"))))
 		return
 	if _alive_list(_ambush["enemies"]).is_empty():
 		GS.missions[_ambush["id"]]["explored"] = true

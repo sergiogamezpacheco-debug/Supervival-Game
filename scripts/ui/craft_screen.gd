@@ -512,6 +512,10 @@ func _show(i: int) -> void:
 		_where.text = "Se fabrica en: " + DB.station_name(str(r["station"]))
 		craft_btn.text = "SE HACE EN SU BANCO"
 		craft_btn.disabled = true
+	if GS.recipe_blueprint(r) != "":
+		_where.text = "Necesita el %s (se aprende al usarlo)" % DB.item_name(GS.recipe_blueprint(r)).to_lower()
+		craft_btn.text = "SIN PLANO"
+		craft_btn.disabled = true
 
 
 ## Datos del objeto en una línea: daño, recolección, armadura, huecos y peso.

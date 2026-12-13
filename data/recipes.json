@@ -930,19 +930,6 @@
     "cat": "Líquidos"
   },
   {
-    "id": "carbon_destileria",
-    "result": "carbon",
-    "qty": 3,
-    "station": "destileria",
-    "level": 1,
-    "time": 20,
-    "cost": {
-      "madera": 3
-    },
-    "unlock": 11,
-    "cat": "Recursos"
-  },
-  {
     "id": "combustible",
     "result": "combustible",
     "qty": 1,
@@ -1023,20 +1010,6 @@
     "cost": {
       "tela_resistente": 1,
       "alcohol": 1
-    },
-    "unlock": 21,
-    "cat": "Medicamentos"
-  },
-  {
-    "id": "antidoto_quimica",
-    "result": "antidoto",
-    "qty": 2,
-    "station": "mesa_quimica",
-    "level": 1,
-    "time": 15,
-    "cost": {
-      "agua_purificada": 1,
-      "seta": 2
     },
     "unlock": 21,
     "cat": "Medicamentos"
@@ -1146,7 +1119,7 @@
     "qty": 1,
     "station": "banco_trabajo",
     "level": 2,
-    "time": 300,
+    "time": 120,
     "cost": {
       "tablon": 10,
       "lingote_hierro": 6
@@ -1174,7 +1147,7 @@
     "qty": 1,
     "station": "banco_trabajo",
     "level": 2,
-    "time": 420,
+    "time": 90,
     "cost": {
       "lingote_hierro": 8,
       "placa_metal": 4
@@ -1188,7 +1161,7 @@
     "qty": 1,
     "station": "banco_trabajo",
     "level": 2,
-    "time": 240,
+    "time": 75,
     "cost": {
       "tablon": 6,
       "lingote_hierro": 4
@@ -1217,7 +1190,7 @@
     "qty": 1,
     "station": "banco_trabajo",
     "level": 2,
-    "time": 600,
+    "time": 200,
     "cost": {
       "lingote_hierro": 15,
       "placa_metal": 8,
@@ -1232,7 +1205,7 @@
     "qty": 1,
     "station": "banco_trabajo",
     "level": 2,
-    "time": 600,
+    "time": 240,
     "cost": {
       "tablon": 20,
       "lingote_hierro": 12,
@@ -1647,7 +1620,7 @@
     "qty": 1,
     "station": "mesa_costura",
     "level": 2,
-    "time": 600,
+    "time": 120,
     "cost": {
       "tela_resistente": 4,
       "cuero": 4,
@@ -1955,7 +1928,8 @@
       "componentes": 2
     },
     "unlock": 30,
-    "cat": "De fuego"
+    "cat": "De fuego",
+    "blueprint": "plano_armas_fuego"
   },
   {
     "id": "fusil_asalto",
@@ -1971,7 +1945,8 @@
       "componentes": 3
     },
     "unlock": 34,
-    "cat": "De fuego"
+    "cat": "De fuego",
+    "blueprint": "plano_armas_fuego"
   },
   {
     "id": "bala_fusil",
@@ -2989,7 +2964,7 @@
     "qty": 1,
     "station": "mesa_costura",
     "level": 2,
-    "time": 600,
+    "time": 150,
     "cost": {
       "tela_resistente": 5,
       "cuero": 3,
@@ -3005,7 +2980,7 @@
     "qty": 1,
     "station": "mesa_costura",
     "level": 1,
-    "time": 120,
+    "time": 60,
     "cost": {
       "cuero": 2,
       "carbon": 3,
@@ -3153,7 +3128,8 @@
       "tela_resistente": 1
     },
     "unlock": 22,
-    "cat": "Accesorios"
+    "cat": "Accesorios",
+    "blueprint": "plano_accesorios"
   },
   {
     "id": "mira",
@@ -3169,7 +3145,8 @@
       "componentes": 1
     },
     "unlock": 22,
-    "cat": "Accesorios"
+    "cat": "Accesorios",
+    "blueprint": "plano_accesorios"
   },
   {
     "id": "cargador_ampliado",
@@ -3184,7 +3161,8 @@
       "tornillos": 3
     },
     "unlock": 22,
-    "cat": "Accesorios"
+    "cat": "Accesorios",
+    "blueprint": "plano_accesorios"
   },
   {
     "id": "cartucho_incendiario",
@@ -3199,7 +3177,8 @@
       "combustible": 1
     },
     "unlock": 22,
-    "cat": "Munición"
+    "cat": "Munición",
+    "blueprint": "plano_municion_especial"
   },
   {
     "id": "bala_perforante",
@@ -3214,7 +3193,8 @@
       "acero": 1
     },
     "unlock": 22,
-    "cat": "Munición"
+    "cat": "Munición",
+    "blueprint": "plano_municion_especial"
   },
   {
     "id": "abrigo_invierno",
