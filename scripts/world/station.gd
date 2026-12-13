@@ -252,6 +252,7 @@ func harvest() -> String:
 			GS.add_item(str(k), q)
 			GS.message.emit("+%d %s" % [q, DB.item_name(str(k))])
 	stock -= n
+	GS.stat_add("harvests", n)
 	var sting := float(farm().get("sting", 0))
 	if sting > 0.0 and GS.count("antorcha") <= 0:
 		GS.damage(sting)
@@ -587,6 +588,7 @@ func harvest_plot(k: int) -> String:
 		GS.add_item(seed, 1)
 		GS.message.emit("+1 %s" % DB.item_name(seed))
 	GS.add_xp(int(float(sd.get("time", 600)) / 120.0))
+	GS.stat_add("harvests")
 	plots[k] = null
 	SFX.play("recoger")
 	_refresh_plants()
@@ -837,6 +839,8 @@ func collect() -> bool:
 	if left == qty:
 		GS.message.emit("Inventario lleno")
 		return false
+	if not is_trader():
+		GS.stat_add("harvests" if id == "huerto" else "crafted", qty - left)
 	if left > 0:
 		GS.message.emit("Inventario lleno: parte se ha perdido")
 	job = {}

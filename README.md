@@ -79,12 +79,14 @@ Plan completo por fases (offline primero, online preparado): **[docs/hoja-de-rut
       ✅ clima con consecuencias: tormentas con truenos, olas de frío y de calor, abrigo, gorro y sombrero de paja,
       ✅ pantalla de carga con el mapa en papel y consejos, ✅ inventario con ordenar y filtros, guardar/coger todo en el cofre,
       ✅ marcas propias en el mapa y objetivos siempre a la vista, ✅ música por zona y ambientes (mar, pájaros),
-      ✅ vibración solo con el móvil en silencio (ajustable), ✅ simulación de progresión ([docs/balance.md](docs/balance.md)).
+      ✅ vibración solo con el móvil en silencio (ajustable), ✅ simulación de progresión ([docs/balance.md](docs/balance.md)),
+      ✅ habilidades ([docs/habilidades.md](docs/habilidades.md)), historia por actos, créditos y planos,
+      ✅ 14 logros con bronce, plata (1 crédito) y oro (5 créditos) e invitaciones de amigos ([docs/logros.md](docs/logros.md)).
 - [x] **Optimización:** calidad automática según los FPS, infectados lejanos más baratos (animación a saltos y sin sombra),
       distancia de dibujado, precarga de materiales durante «Cargando…», APK más pequeño (solo arm64, sin docs, mapas
       comprimidos) y prueba de rendimiento por zona en cada build (resumen del trabajo de GitHub).
 - [~] **Fase 6 – Online (Firebase):** ✅ código listo para enviar el registro, informes de cuelgue y partida en la nube con
-      código de recuperación ([docs/firebase.md](docs/firebase.md)); falta poner los datos del proyecto. Pendiente: jugar con un
+      código de recuperación e invitaciones de amigos ([docs/firebase.md](docs/firebase.md)); falta poner los datos del proyecto. Pendiente: jugar con un
       amigo, asaltos a otras bases, clanes, chat.
 - [ ] **Fase 7 – Monetización:** moneda premium, aceleradores, pase de temporada, AdMob, compras.
 - [ ] **Fase 8 – Publicación** en Google Play.

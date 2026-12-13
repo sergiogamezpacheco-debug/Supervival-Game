@@ -272,3 +272,8 @@
   dan `"credits"`); reiniciar habilidades cuesta `reset_cost`. Planos: `"blueprint"` en recetas, objetos `type: blueprint`,
   `GS.blueprints/has_blueprint/learn_blueprint` (en tests todos aprendidos salvo `GS.test_blueprints`). Reglas de fabricación
   en `docs/fabricacion.md`, comprobadas por `tools/simular_progresion.py`.
+- Logros (`docs/logros.md`): `data/achievements.json`, `GS.stats` (contadores) / `GS.ach` / `GS.friends`, `GS.ach_check()` cada
+  segundo (plata 1 crédito, oro 5, amigos 5 cada uno), `stat_add/stat_mark/ach_value/ach_need`. Ventana
+  `scripts/ui/achievements_screen.gd` (`hud.open_achievements`, botón LOGROS en Habilidades). Invitaciones:
+  `Cloud.invite_code/set_invited_by/validate_invite/count_friends/sync_friends` (solo con Firebase). Test `SOLO=test_logros`.
+  En pruebas se empieza con los 3 trozos de mapa: el test fija `GS.map_pieces = 1`.

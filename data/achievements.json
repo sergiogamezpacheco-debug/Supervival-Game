@@ -1,0 +1,350 @@
+{
+  "_doc": "Logros con tres medallas (bronce, plata, oro). Cada medalla: 'stat' (contador de GS.stats o valor calculado en GS.ach_value) y 'n'. Plata da 1 crédito y oro 5 ('credits' en el logro para cambiarlo). 'per_unit' = créditos por unidad del contador (amigos validados). Ver docs/logros.md.",
+  "tier_credits": [
+    0,
+    1,
+    5
+  ],
+  "list": {
+    "explorador": {
+      "name": "Explorador",
+      "icon": "trozo_mapa_3",
+      "desc": [
+        "Consigue el trozo II del mapa",
+        "Consigue el trozo III del mapa",
+        "Pisa todas las zonas del mapa"
+      ],
+      "tiers": [
+        {
+          "stat": "map_pieces",
+          "n": 2
+        },
+        {
+          "stat": "map_pieces",
+          "n": 3
+        },
+        {
+          "stat": "zones_visited",
+          "n": "all"
+        }
+      ]
+    },
+    "historia": {
+      "name": "Historia del valle",
+      "icon": "diario_explorador",
+      "desc": [
+        "Llega a La Atalaya",
+        "Resiste el asedio de La Atalaya",
+        "Asalta el Desguace con los dos pueblos"
+      ],
+      "tiers": [
+        {
+          "stat": "mission:solo_atalaya",
+          "n": 1
+        },
+        {
+          "stat": "mission:asedio_chatarreros",
+          "n": 1
+        },
+        {
+          "stat": "mission:golpe_desguace",
+          "n": 1
+        }
+      ]
+    },
+    "amistad": {
+      "name": "Amistad",
+      "icon": "vale_atalaya",
+      "desc": [
+        "1 amigo validado (+5 créditos)",
+        "3 amigos validados (+5 por amigo)",
+        "10 amigos validados (+5 por amigo)"
+      ],
+      "tiers": [
+        {
+          "stat": "friends",
+          "n": 1
+        },
+        {
+          "stat": "friends",
+          "n": 3
+        },
+        {
+          "stat": "friends",
+          "n": 10
+        }
+      ],
+      "credits": [
+        0,
+        0,
+        0
+      ],
+      "per_unit": 5
+    },
+    "constructor": {
+      "name": "Constructor",
+      "icon": "tablon",
+      "desc": [
+        "Coloca 20 piezas en el refugio",
+        "Mejora 20 piezas a piedra",
+        "Mejora 20 piezas a hormigón armado"
+      ],
+      "tiers": [
+        {
+          "stat": "built",
+          "n": 20
+        },
+        {
+          "stat": "upgrade_1",
+          "n": 20
+        },
+        {
+          "stat": "upgrade_2",
+          "n": 20
+        }
+      ]
+    },
+    "granjero": {
+      "name": "Granjero",
+      "icon": "zanahoria",
+      "desc": [
+        "Recoge 50 cosechas",
+        "Recoge 250 cosechas",
+        "Recoge 1000 cosechas"
+      ],
+      "tiers": [
+        {
+          "stat": "harvests",
+          "n": 50
+        },
+        {
+          "stat": "harvests",
+          "n": 250
+        },
+        {
+          "stat": "harvests",
+          "n": 1000
+        }
+      ]
+    },
+    "cazador": {
+      "name": "Cazador de infectados",
+      "icon": "machete",
+      "desc": [
+        "Abate 100 infectados",
+        "Abate 1000 infectados",
+        "Abate 5000 infectados"
+      ],
+      "tiers": [
+        {
+          "stat": "kills",
+          "n": 100
+        },
+        {
+          "stat": "kills",
+          "n": 1000
+        },
+        {
+          "stat": "kills",
+          "n": 5000
+        }
+      ]
+    },
+    "jefes": {
+      "name": "Matagigantes",
+      "icon": "fusil_asalto",
+      "desc": [
+        "Acaba con un jefe",
+        "Acaba con dos jefes distintos",
+        "Acaba con todos los jefes"
+      ],
+      "tiers": [
+        {
+          "stat": "bosses",
+          "n": 1
+        },
+        {
+          "stat": "bosses",
+          "n": 2
+        },
+        {
+          "stat": "bosses",
+          "n": "all"
+        }
+      ]
+    },
+    "defensor": {
+      "name": "Defensor",
+      "icon": "res://assets/icons/estaciones/puesto_vigia.png",
+      "desc": [
+        "Rechaza 1 asalto al refugio",
+        "Rechaza 5 asaltos",
+        "Rechaza 20 asaltos"
+      ],
+      "tiers": [
+        {
+          "stat": "raids_won",
+          "n": 1
+        },
+        {
+          "stat": "raids_won",
+          "n": 5
+        },
+        {
+          "stat": "raids_won",
+          "n": 20
+        }
+      ]
+    },
+    "pueblos": {
+      "name": "Amigo de los pueblos",
+      "icon": "ficha_villamuralla",
+      "desc": [
+        "50 de confianza con un pueblo",
+        "50 de confianza con los dos",
+        "100 de confianza con los dos"
+      ],
+      "tiers": [
+        {
+          "stat": "trust_max",
+          "n": 50
+        },
+        {
+          "stat": "trust_min",
+          "n": 50
+        },
+        {
+          "stat": "trust_min",
+          "n": 100
+        }
+      ]
+    },
+    "superviviente": {
+      "name": "Superviviente",
+      "icon": "conserva_carne",
+      "desc": [
+        "Juega 7 días distintos",
+        "Juega 30 días",
+        "Juega 100 días"
+      ],
+      "tiers": [
+        {
+          "stat": "days",
+          "n": 7
+        },
+        {
+          "stat": "days",
+          "n": 30
+        },
+        {
+          "stat": "days",
+          "n": 100
+        }
+      ]
+    },
+    "artesano": {
+      "name": "Artesano",
+      "icon": "res://assets/icons/habilidades/constructor.png",
+      "desc": [
+        "Fabrica 100 objetos",
+        "Fabrica 500 objetos",
+        "Aprende todos los planos"
+      ],
+      "tiers": [
+        {
+          "stat": "crafted",
+          "n": 100
+        },
+        {
+          "stat": "crafted",
+          "n": 500
+        },
+        {
+          "stat": "blueprints",
+          "n": "all"
+        }
+      ]
+    },
+    "pescador": {
+      "name": "Pescador",
+      "icon": "pescado",
+      "desc": [
+        "Pesca 10 peces",
+        "Pesca 50 peces",
+        "Pesca 150 peces"
+      ],
+      "tiers": [
+        {
+          "stat": "fish",
+          "n": 10
+        },
+        {
+          "stat": "fish",
+          "n": 50
+        },
+        {
+          "stat": "fish",
+          "n": 150
+        }
+      ]
+    },
+    "jinete": {
+      "name": "Jinete",
+      "icon": "res://assets/icons/ui/caballo.png",
+      "desc": [
+        "Recorre 1 km a caballo",
+        "Recorre 10 km a caballo",
+        "Recorre 50 km a caballo"
+      ],
+      "tiers": [
+        {
+          "stat": "horse_m",
+          "n": 1000
+        },
+        {
+          "stat": "horse_m",
+          "n": 10000
+        },
+        {
+          "stat": "horse_m",
+          "n": 50000
+        }
+      ]
+    },
+    "secretos": {
+      "name": "Secretos del valle",
+      "icon": "antorcha",
+      "desc": [
+        "Descubre un secreto",
+        "Descubre dos secretos",
+        "Descubre todos los secretos"
+      ],
+      "tiers": [
+        {
+          "stat": "secrets",
+          "n": 1
+        },
+        {
+          "stat": "secrets",
+          "n": 2
+        },
+        {
+          "stat": "secrets",
+          "n": "all"
+        }
+      ]
+    }
+  },
+  "bosses": [
+    "sargento",
+    "jefe_chatarrero",
+    "mutante_alfa",
+    "coloso"
+  ],
+  "secrets": {
+    "tren": "Poner en marcha el tren",
+    "reactor": "Bajar al reactor de la Central",
+    "barco": "Bajar a la sala de máquinas del barco"
+  },
+  "friend_level": 5
+}

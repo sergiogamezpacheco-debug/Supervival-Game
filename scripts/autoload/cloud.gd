@@ -161,3 +161,88 @@ static func download_save(tree: SceneTree, code: String) -> String:
 	_load_state()["code"] = code   # a partir de ahora este móvil sube con ese mismo código
 	_save_state()
 	return ""
+
+
+# ------------------------------------------------------------ amigos (logro Amistad)
+##   /invites/<código de invitación>/<uid del amigo> = {t, level}   amigo validado (llegó al nivel de validación)
+
+## Código de invitación del jugador (6 letras y números; se crea una vez).
+static func invite_code() -> String:
+	var s := _load_state()
+	if str(s.get("invite", "")) == "":
+		var abc := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		var c := ""
+		for i in 6:
+			c += abc[rng.randi_range(0, abc.length() - 1)]
+		s["invite"] = c
+		_save_state()
+	return str(s["invite"])
+
+
+## Código del amigo que te invitó ("" si ninguno).
+static func invited_by() -> String:
+	return str(_load_state().get("invited_by", ""))
+
+
+## Apunta el código de quien te invitó. Solo una vez y nunca el tuyo. "" si vale, o el motivo.
+static func set_invited_by(code: String) -> String:
+	code = code.strip_edges().to_upper()
+	if code.length() != 6:
+		return "El código de invitación tiene 6 letras y números"
+	if code == invite_code():
+		return "Ese es tu propio código"
+	if invited_by() != "":
+		return "Ya pusiste el código de un amigo"
+	_load_state()["invited_by"] = code
+	_save_state()
+	return ""
+
+
+## Nivel que tiene que alcanzar el invitado para que cuente como amigo validado.
+static func validation_level() -> int:
+	return int(DB.achievements.get("friend_level", 5))
+
+
+## Si te invitaron y ya llegaste al nivel, se lo apunta a tu amigo (una vez). Devuelve "" si no hay nada que hacer o fue bien.
+static func validate_invite(tree: SceneTree) -> String:
+	var s := _load_state()
+	if invited_by() == "" or bool(s.get("validated", false)) or GS.level < validation_level():
+		return ""
+	if not configured():
+		return "Falta configurar Firebase"
+	var tok: String = await token(tree)
+	if tok == "":
+		return "Sin conexión"
+	var body := {"t": Time.get_unix_time_from_system(), "level": GS.level}
+	var r: Array = await _http(tree, _db("invites/%s/%s" % [invited_by(), str(s.get("uid", "x"))], tok), HTTPClient.METHOD_PUT, JSON.stringify(body))
+	if int(r[0]) == 200:
+		s["validated"] = true
+		_save_state()
+		return ""
+	return "No se pudo validar (%d)" % int(r[0])
+
+
+## Cuenta los amigos validados con tu código y lo deja en GS.friends (los créditos los da GS.ach_check). -1 si falla.
+static func count_friends(tree: SceneTree) -> int:
+	if not configured():
+		return -1
+	var tok: String = await token(tree)
+	if tok == "":
+		return -1
+	var r: Array = await _http(tree, _db("invites/" + invite_code(), tok) + "&shallow=true", HTTPClient.METHOD_GET)
+	if int(r[0]) != 200:
+		return -1
+	var d = JSON.parse_string(str(r[1]))
+	var n: int = (d as Dictionary).size() if d is Dictionary else 0
+	GS.friends = maxi(GS.friends, n)
+	return n
+
+
+## Valida tu invitación y cuenta tus amigos (desde world cada pocos minutos y al abrir los logros).
+static func sync_friends(tree: SceneTree) -> void:
+	if not configured():
+		return
+	await validate_invite(tree)
+	await count_friends(tree)

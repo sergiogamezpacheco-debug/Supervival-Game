@@ -36,10 +36,19 @@ Todo va con el plan gratuito (Spark), sin servidor propio. El código está en `
         ".read": "auth != null && $code.length == 10",
         ".write": "auth != null && $code.length == 10 && newData.child('data').val().length < 900000"
       }
+    },
+    "invites": {
+      "$code": {
+        ".read": "auth != null && $code.length == 6",
+        "$uid": { ".write": "auth != null && auth.uid == $uid && !data.exists() && newData.child('level').val() >= 5" }
+      }
     }
   }
 }
 ```
+
+`/invites/<código>/<uid>`: cada amigo validado (logro Amistad, ver `docs/logros.md`). Solo puede escribirse a sí
+mismo, una vez, y con el nivel de validación; el que invitó cuenta las entradas con `?shallow=true`.
 
 Los registros solo se pueden escribir (no leer desde el juego); los lees tú en la consola. Una partida solo la
 lee quien sabe su código.

@@ -16,6 +16,7 @@ var routes: Dictionary = {}     # tramos de camino entre zonas (se recorren anda
 var levels: Dictionary = {}
 var info: Dictionary = {}
 var missions: Dictionary = {}   # misiones de los poblados (data/missions.json)
+var achievements: Dictionary = {}  # logros (data/achievements.json)
 var skills: Dictionary = {}     # habilidades del superviviente (data/skills.json)
 var events: Dictionary = {}     # encuentros en las zonas: supervivientes en apuros (data/events.json)
 
@@ -41,6 +42,7 @@ func reload() -> void:
 	missions = _load_json("res://data/missions.json", {})
 	events = _load_json("res://data/events.json", {})
 	skills = _load_json("res://data/skills.json", {})
+	achievements = _load_json("res://data/achievements.json", {})
 	events.erase("_doc")
 	missions.erase("_doc")
 

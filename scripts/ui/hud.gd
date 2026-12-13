@@ -808,14 +808,14 @@ func _toggle(panel: Control) -> void:
 
 
 func close_panels() -> void:
-	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel, _horse_panel, _skills_panel]:
+	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel, _horse_panel, _skills_panel, _ach_panel]:
 		if p:
 			p.visible = false
 	station = null
 
 
 func any_panel_open() -> bool:
-	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel, _horse_panel, _skills_panel]:
+	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel, _horse_panel, _skills_panel, _ach_panel]:
 		if p and p.visible:
 			return true
 	return false
@@ -1012,6 +1012,16 @@ func _make_inv_button() -> Button:
 # ------------------------------------------------------------- fabricación
 
 var _skills_panel: Control
+var _ach_panel: Control
+
+
+## Logros (desde Habilidades).
+func open_achievements() -> void:
+	close_panels()
+	if _ach_panel == null:
+		_ach_panel = load("res://scripts/ui/achievements_screen.gd").new()
+		_root.add_child(_ach_panel)
+	_ach_panel.open_achievements()
 
 
 func open_skills() -> void:

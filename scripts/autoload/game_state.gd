@@ -18,6 +18,9 @@ var food := 100.0
 var water := 100.0
 var dead := false
 var time_offset := 0.0         # solo para tests: adelanta el reloj
+var stats: Dictionary = {}      # contadores para los logros (kills, crafted, harvests, fish, horse_m, built…)
+var ach: Dictionary = {}        # medallas conseguidas por logro ({id: 0..3})
+var friends := 0                # amigos validados (de Firebase); cada uno da créditos
 var credits := 0                 # créditos: moneda exclusiva (asaltos, misiones entre pueblos); reinician habilidades
 var blueprints: Dictionary = {}   # planos aprendidos ({plano_id: true}): las recetas con "blueprint" los piden
 var skill_ranks: Dictionary = {}  # rangos de las habilidades ({constructor: 2, ...})
@@ -320,6 +323,100 @@ func solo_tick() -> void:
 			st = mission_state(str(id))
 		if st == "ready":
 			deliver_mission(str(id))
+
+
+# ------------------------------------------------------------ logros
+
+signal achievement(id: String, tier: int)
+
+
+func stat_add(key: String, n := 1) -> void:
+	stats[key] = stats.get(key, 0) + n
+
+
+## Valor actual de un contador de logro ("stat" en achievements.json).
+func ach_value(stat: String) -> float:
+	if stat.begins_with("mission:"):
+		return 1.0 if str(missions.get(stat.substr(8), {}).get("state", "")) == "done" else 0.0
+	match stat:
+		"map_pieces":
+			return map_pieces
+		"zones_visited":
+			var n := 0
+			for z in DB.world_map:
+				n += 1 if visited.has(z) and not str(z).begins_with("_") else 0
+			return n
+		"raids_won":
+			return int(raid.get("won", 0))
+		"trust_max":
+			return maxf(trust_of("atalaya"), trust_of("villamuralla"))
+		"trust_min":
+			return minf(trust_of("atalaya"), trust_of("villamuralla"))
+		"blueprints":
+			return blueprints.size()
+		"friends":
+			return friends
+		"bosses", "secrets", "days":
+			return (stats.get(stat, {}) as Dictionary).size() if stats.get(stat) is Dictionary else 0.0
+	return float(stats.get(stat, 0))
+
+
+## "n" de una medalla ("all" = todos los que hay de esa cosa).
+func ach_need(t: Dictionary) -> float:
+	if str(t["n"]) != "all":
+		return float(t["n"])
+	match str(t["stat"]):
+		"zones_visited":
+			var n := 0
+			for z in DB.world_map:
+				n += 0 if str(z).begins_with("_") else 1
+			return n
+		"bosses":
+			return (DB.achievements.get("bosses", []) as Array).size()
+		"secrets":
+			return (DB.achievements.get("secrets", {}) as Dictionary).size()
+		"blueprints":
+			var ids := {}
+			for r in DB.recipes:
+				if r.has("blueprint"):
+					ids[r["blueprint"]] = true
+			return ids.size()
+	return 1.0
+
+
+## Marca algo único (jefe abatido, secreto, día jugado) en un contador tipo conjunto.
+func stat_mark(key: String, what: String) -> void:
+	if not stats.get(key) is Dictionary:
+		stats[key] = {}
+	stats[key][what] = true
+
+
+## Mira los logros y da las medallas nuevas: plata 1 crédito, oro 5 (y "per_unit" por cada amigo nuevo).
+func ach_check() -> void:
+	stat_mark("days", Time.get_date_string_from_system())
+	var list: Dictionary = DB.achievements.get("list", {})
+	var tc: Array = DB.achievements.get("tier_credits", [0, 1, 5])
+	for id in list:
+		var a: Dictionary = list[id]
+		var got := int(ach.get(id, 0))
+		var tiers: Array = a["tiers"]
+		while got < tiers.size() and ach_value(str(tiers[got]["stat"])) >= ach_need(tiers[got]):
+			got += 1
+			ach[id] = got
+			var cr: int = int((a.get("credits", tc) as Array)[got - 1])
+			message.emit("Logro: %s (%s)%s" % [str(a["name"]), ["bronce", "plata", "oro"][got - 1], (" +%d créditos" % cr) if cr > 0 else ""])
+			if cr > 0:
+				credits += cr
+			achievement.emit(str(id), got)
+			SFX.play("nivel", -4.0)
+		if a.has("per_unit"):   # amigos: créditos por cada uno validado
+			var paid := int(stats.get("paid_" + str(id), 0))
+			var have := int(ach_value(str(tiers[0]["stat"])))
+			if have > paid:
+				var c2 := (have - paid) * int(a["per_unit"])
+				credits += c2
+				stats["paid_" + str(id)] = have
+				message.emit("¡%d amigo%s validado%s! +%d créditos" % [have - paid, "" if have - paid == 1 else "s", "" if have - paid == 1 else "s", c2])
 
 
 func add_credits(n: int) -> void:
@@ -646,6 +743,9 @@ func reset_stats() -> void:
 	skill_ranks = {}
 	credits = 0
 	blueprints = {}
+	stats = {}
+	ach = {}
+	friends = 0
 	rad = 0.0
 	stamina = max_stamina()
 	_food_timer = 0.0
@@ -979,6 +1079,7 @@ func craft(recipe_id: String) -> bool:
 		message.emit("Inventario lleno: se perdió parte del objeto")
 	message.emit("Fabricado: %s" % DB.item_name(result))
 	add_xp(craft_xp(r))
+	stat_add("crafted", int(r.get("qty", 1)))
 	return true
 
 
@@ -1935,6 +2036,9 @@ func to_dict() -> Dictionary:
 		"buffs": buffs,
 		"skills": skill_ranks,
 		"credits": credits,
+		"stats": stats,
+		"ach": ach,
+		"friends": friends,
 		"blueprints": blueprints,
 		"travel_energy": travel_energy_now(),
 		"travel_energy_t": now(),
@@ -2016,6 +2120,9 @@ func from_dict(d: Dictionary) -> void:
 	buffs = d.get("buffs", {})
 	skill_ranks = d.get("skills", {})
 	credits = int(d.get("credits", 0))
+	stats = d.get("stats", {})
+	ach = d.get("ach", {})
+	friends = int(d.get("friends", 0))
 	blueprints = d.get("blueprints", {})
 	travel_energy = float(d.get("travel_energy", travel_energy))
 	travel_energy_t = float(d.get("travel_energy_t", now()))
@@ -2187,7 +2294,10 @@ func rail_stage() -> int:
 
 
 func rail_fixed() -> bool:
-	return rail_stage() >= rail_stages().size()
+	var ok := rail_stage() >= rail_stages().size()
+	if ok and not (stats.get("secrets", {}) as Dictionary).has("tren"):
+		stat_mark("secrets", "tren")
+	return ok
 
 
 func rail_fuel() -> int:

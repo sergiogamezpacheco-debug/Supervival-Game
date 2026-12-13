@@ -164,6 +164,9 @@ func _ready() -> void:
 	GS.message.emit(str(map.get("name", "")))
 	GS.visit(map_id)
 	apply_view_ranges(self)
+	for sec in [["central_reactor", "reactor"], ["barco_maquinas", "barco"]]:   # logros: secretos del valle
+		if map_id == sec[0]:
+			GS.stat_mark("secrets", sec[1])
 	GS.trace("zona %s lista en %d ms" % [map_id, Time.get_ticks_msec() - t0])
 	GS.trace(load("res://scripts/ui/settings_screen.gd").graphics_line())
 	GS.loaded()
@@ -731,10 +734,28 @@ func spawn_bag(pos: Vector3, items: Array, is_player: bool, pile := false) -> No
 
 # ------------------------------------------------------------------- bucle
 
+var _ride_last := Vector3.INF
+var _friends_t := 20.0
+
+
+## Logro Jinete: metros recorridos a caballo.
+func _track_ride() -> void:
+	if not GS.horse_mounted() or player == null:
+		_ride_last = Vector3.INF
+		return
+	var p := player.global_position
+	if _ride_last != Vector3.INF:
+		var d := p.distance_to(_ride_last)
+		if d < 5.0:
+			GS.stats["horse_m"] = float(GS.stats.get("horse_m", 0.0)) + d
+	_ride_last = p
+
+
 func _process(delta: float) -> void:
 	GS.mark(GS.STEP_TICK)
 	GS.ticks += 1
 	GS.tick(delta)
+	_track_ride()
 
 	if GS.dead:
 		_death_timer -= delta
@@ -808,6 +829,11 @@ func _process(delta: float) -> void:
 		_update_weather(1.0)
 		update_auto_quality(1.0)
 		GS.solo_tick()
+		GS.ach_check()
+		_friends_t -= 1.0
+		if _friends_t <= 0.0 and not GS.testing:   # amigos validados: cada 5 minutos (solo con Firebase)
+			_friends_t = 300.0
+			Cloud.sync_friends(get_tree())
 		for st in get_tree().get_nodes_in_group("station"):
 			if st.is_watch():
 				st.hire_check()
@@ -1887,6 +1913,9 @@ func _on_creature_killed(c: Node3D) -> void:
 	var loot: Array = c.roll_loot(rng)
 	if not loot.is_empty():
 		spawn_bag(c.global_position, loot, false)
+	GS.stat_add("kills")   # logros: cazador y jefes
+	if str(c.kind) in (DB.achievements.get("bosses", []) as Array):
+		GS.stat_mark("bosses", str(c.kind))
 	c.visible = false
 	c.process_mode = Node.PROCESS_MODE_DISABLED
 	if c.is_in_group("night_spawn"):
@@ -2353,6 +2382,8 @@ func _reel() -> void:
 	fly_icon(id, spot.global_position)
 	GS.wear_slot_item(GS.best_tool("rod"))
 	GS.add_xp(int(DB.xp_value("fish", 6)))
+	if id.begins_with("pescado"):
+		GS.stat_add("fish")
 	SFX.play("recoger")
 	GS.message.emit("¡Has sacado %s!" % DB.item_name(id).to_lower() if id.begins_with("pescado") else "Solo era %s…" % DB.item_name(id).to_lower())
 	spot.stock -= 1

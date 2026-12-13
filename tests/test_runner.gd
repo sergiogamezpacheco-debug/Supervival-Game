@@ -87,6 +87,8 @@ func _ready() -> void:
 	await test_mejoras()
 	print("== Habilidades, recicladora y accesorios a la vista")
 	await test_habilidades()
+	print("== Logros: medallas, créditos y amigos")
+	await test_logros()
 	print("== Clima: tormentas, olas de frío y calor, ropa de abrigo")
 	await test_clima()
 	print("== Granja: pozo, gallinero y colmena")
@@ -5962,5 +5964,112 @@ func test_generador_piezas() -> void:
 	var pile := _container_with("motores_desguace")
 	check(pile != null and _has_item_in(pile, "motor_pequeno"), "en el Desguace hay un montón de motores viejos que siempre tiene un motor")
 	check("Desguace" in str(DB.item("motor_pequeno").get("source", "")), "la ventanita de Fabricar dice dónde encontrarlo")
+	w.queue_free()
+	await _frames(3)
+
+
+func test_logros() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	var list: Dictionary = DB.achievements.get("list", {})
+	check(list.size() >= 12, "hay %d logros" % list.size())
+	for id in list:
+		var a: Dictionary = list[id]
+		var ic := str(a.get("icon", ""))
+		check((a["tiers"] as Array).size() == 3 and (a.get("desc", []) as Array).size() == 3, "logro %s con bronce, plata y oro" % id)
+		check(ResourceLoader.exists(ic) if ic.begins_with("res://") else DB.items.has(ic), "logro %s con icono (%s)" % [id, ic])
+		for t in a["tiers"]:
+			check(GS.ach_need(t) >= 1.0, "logro %s: meta %s válida" % [id, str(t["n"])])
+	for b in DB.achievements.get("bosses", []):
+		check(DB.creatures.has(b), "jefe %s existe" % b)
+	var w := await _new_world()
+	GS.map_pieces = 1   # en pruebas se empieza con todos los trozos
+	GS.ach_check()
+	GS.ach = {}
+	GS.stats.erase("kills")
+	GS.credits = 0
+	# Cazador: 100 bronce (0), 1000 plata (+1), 5000 oro (+5)
+	var z: Node3D = null
+	for c in get_tree().get_nodes_in_group("creature"):
+		if c.visible and not c.get("kind") in [null, ""]:
+			z = c
+			break
+	if z != null:
+		w._on_creature_killed(z)
+		check(int(GS.stats.get("kills", 0)) == 1, "matar una criatura cuenta para Cazador")
+	GS.stats["kills"] = 100
+	GS.ach_check()
+	check(int(GS.ach.get("cazador", 0)) == 1 and GS.credits == 0, "100 infectados: bronce, sin créditos")
+	GS.stats["kills"] = 1000
+	GS.ach_check()
+	check(int(GS.ach.get("cazador", 0)) == 2 and GS.credits == 1, "1000: plata y 1 crédito")
+	GS.stats["kills"] = 5000
+	GS.ach_check()
+	GS.ach_check()
+	check(int(GS.ach.get("cazador", 0)) == 3 and GS.credits == 6, "5000: oro y 5 créditos más, una sola vez (%d)" % GS.credits)
+	# varias medallas de golpe
+	GS.credits = 0
+	GS.stats["fish"] = 200
+	GS.ach_check()
+	check(int(GS.ach.get("pescador", 0)) == 3 and GS.credits == 6, "si se pasan las tres de golpe se dan las tres (1 + 5)")
+	# Amistad: 5 por amigo validado, sin créditos de medalla
+	GS.credits = 0
+	GS.friends = 3
+	GS.ach_check()
+	check(int(GS.ach.get("amistad", 0)) == 2 and GS.credits == 15, "3 amigos validados: plata y 15 créditos (%d)" % GS.credits)
+	GS.ach_check()
+	check(GS.credits == 15, "los amigos no se pagan dos veces")
+	GS.friends = 4
+	GS.ach_check()
+	check(GS.credits == 20, "un amigo más: +5")
+	# Explorador, jefes, secretos, días
+	GS.credits = 0
+	GS.map_pieces = 2
+	GS.ach_check()
+	check(int(GS.ach.get("explorador", 0)) == 1, "trozo II: Explorador bronce")
+	GS.stat_mark("bosses", "sargento")
+	GS.ach_check()
+	check(int(GS.ach.get("jefes", 0)) == 1, "un jefe: Matagigantes bronce")
+	check((GS.stats.get("days", {}) as Dictionary).size() == 1, "se apunta el día jugado")
+	GS.rail = {"stage": 99}
+	GS.rail_fixed()
+	check((GS.stats.get("secrets", {}) as Dictionary).has("tren"), "arreglar el tren es un secreto")
+	# Fabricar y construir cuentan
+	var c0 := int(GS.stats.get("crafted", 0))
+	GS.add_item("piedra", 20)
+	GS.add_item("madera", 20)
+	GS.craft("hacha_piedra")
+	check(int(GS.stats.get("crafted", 0)) > c0, "fabricar cuenta para Artesano")
+	var b0 := int(GS.stats.get("built", 0))
+	SFX.settings["dev_free_build"] = true
+	var piece: Node3D = w.base.place("cimiento", Vector2i(-6, 4), 0, 0, Vector3(-14, 0, -14))
+	SFX.settings["dev_free_build"] = false
+	check(piece != null and int(GS.stats.get("built", 0)) == b0 + 1, "colocar una pieza cuenta para Constructor")
+	if piece != null:
+		var u0 := int(GS.stats.get("upgrade_1", 0))
+		SFX.settings["dev_free_build"] = true
+		w.base.upgrade(piece)
+		SFX.settings["dev_free_build"] = false
+		check(int(GS.stats.get("upgrade_1", 0)) == u0 + 1, "mejorar a piedra cuenta para Constructor")
+	# guardado
+	var d := GS.to_dict()
+	check(d.has("stats") and d.has("ach") and d.has("friends"), "logros y contadores se guardan")
+	# invitaciones
+	var code: String = Cloud.invite_code()
+	check(code.length() == 6 and code == Cloud.invite_code(), "código de invitación de 6 caracteres que no cambia (%s)" % code)
+	check(Cloud.set_invited_by(code) != "", "no puedes poner tu propio código")
+	check(Cloud.set_invited_by("abc") != "", "el código tiene 6 caracteres")
+	# ventana
+	w.hud.open_achievements()
+	await _frames(2)
+	var scr: Control = w.hud._ach_panel
+	check(scr != null and scr.visible and scr.rows.size() == list.size(), "la ventana de logros enseña todos")
+	check(scr.rows["cazador"]["medals"][2].on and not scr.rows["defensor"]["medals"][0].on, "medallas encendidas según lo conseguido")
+	check(w.hud.any_panel_open(), "con los logros abiertos no hay joystick")
+	w.hud.close_panels()
+	GS.stats = {}
+	GS.ach = {}
+	GS.friends = 0
+	GS.credits = 0
 	w.queue_free()
 	await _frames(3)

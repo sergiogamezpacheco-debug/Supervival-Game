@@ -227,6 +227,7 @@ func place(id: String, c: Vector2i, side: int, rot: int, player_pos: Vector3) ->
 	else:
 		GS.message.emit("Construido: %s" % piece_name(id))
 		GS.add_xp(int(DB.xp_value("build_piece", 2)))
+		GS.stat_add("built")
 	return n
 
 
@@ -310,6 +311,7 @@ func upgrade(n: Node3D) -> bool:
 		return false
 	if n.is_in_group("structure"):
 		n.set_tier(n.tier + 1)
+		GS.stat_add("upgrade_%d" % n.tier)   # logro Constructor
 	else:
 		n.set_level(n.level + 1)
 	GS.message.emit("Mejorado: %s" % n.display_name())

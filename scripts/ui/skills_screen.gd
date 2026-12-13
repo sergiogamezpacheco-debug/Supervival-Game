@@ -43,6 +43,10 @@ func _ready() -> void:
 	_lv_chip = _lbl("Nivel 1", 24, PAPER, Vector2(620, 26))
 	_lv_chip.size = Vector2(128, 32)
 	_lv_chip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var ach := _btn("LOGROS", Rect2(790, 16, 184, 54), false, 22)
+	ach.pressed.connect(func():
+		visible = false
+		get_tree().call_group("hud", "open_achievements"))
 	var unl := _btn("DESBLOQUEOS", Rect2(990, 16, 184, 54), false, 22)
 	unl.pressed.connect(func():
 		visible = false
@@ -244,7 +248,7 @@ func refresh() -> void:
 	var cost := int(DB.skills.get("reset_cost", 1))
 	_reset.disabled = GS.skill_points_used() == 0
 	_reset.text = "REINICIAR (%d CRÉDITO%s)" % [cost, "" if cost == 1 else "S"]
-	_credits.text = "Créditos: %d · se ganan en asaltos y misiones entre pueblos" % GS.credits
+	_credits.text = "Créditos: %d · se ganan en asaltos, misiones y logros" % GS.credits
 	for id in rows:
 		var sk: Dictionary = DB.skills["skills"][id]
 		var r: Dictionary = rows[id]
