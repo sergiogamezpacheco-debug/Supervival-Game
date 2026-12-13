@@ -661,13 +661,17 @@
     "weight": 0.1
   },
   "estimulante": {
-    "name": "Estimulante",
+    "name": "Adrenalina",
     "type": "consumable",
     "stack": 5,
-    "stamina": 100,
-    "heal": 5,
-    "desc": "Te devuelve toda la energía al momento.",
-    "weight": 0.1
+    "heal": 50,
+    "desc": "Un chute de adrenalina: +50 de vida y durante 5 minutos la energía se gasta la mitad de rápido.",
+    "weight": 0.1,
+    "buff": {
+      "id": "adrenalina",
+      "seconds": 300,
+      "stamina_drain": 0.5
+    }
   },
   "molotov": {
     "name": "Cóctel molotov",
@@ -737,9 +741,10 @@
     "name": "Compost fértil",
     "type": "material",
     "stack": 20,
-    "desc": "Restos orgánicos convertidos en abono. En el huerto, bayas y setas dan el doble y antes.",
+    "desc": "Restos orgánicos convertidos en abono. En el huerto: abona un hueco y lo que crece tarda un 25 % menos (y las setas dan el doble).",
     "weight": 1.0,
-    "tier": "procesado"
+    "tier": "procesado",
+    "fertilizer": 0.75
   },
   "abono_organico": {
     "name": "Abono orgánico",
@@ -753,9 +758,10 @@
     "name": "Humus rápido",
     "type": "material",
     "stack": 20,
-    "desc": "Humus húmedo: en el huerto, cosechas en muy poco tiempo.",
+    "desc": "Humus húmedo: abona un hueco del huerto y lo que crece tarda la mitad.",
     "weight": 1.0,
-    "tier": "procesado"
+    "tier": "procesado",
+    "fertilizer": 0.5
   },
   "tierra": {
     "name": "Tierra",
@@ -1192,7 +1198,8 @@
     "stack": 100,
     "desc": "Vacíos, del suelo: se recargan con pólvora y plomo en el banco de armas.",
     "weight": 0.004,
-    "tier": "componente"
+    "tier": "componente",
+    "source": "Se encuentran en armarios, mesillas y aparadores de las casas."
   },
   "cartucho_vacio": {
     "name": "Cartuchos vacíos",
@@ -1208,7 +1215,8 @@
     "stack": 100,
     "desc": "Vainas de fusil y rifle: se vuelven a cargar en el banco de armas.",
     "weight": 0.006,
-    "tier": "componente"
+    "tier": "componente",
+    "source": "Se encuentran en armarios, mesillas y aparadores de las casas."
   },
   "plomo": {
     "name": "Plomo",
@@ -1655,5 +1663,114 @@
     "durability": 70,
     "desc": "Da sombra: con ola de calor tienes menos sed.",
     "weight": 0.15
+  },
+  "lingote_aluminio": {
+    "name": "Lingote de aluminio",
+    "type": "resource",
+    "stack": 30,
+    "weight": 0.3,
+    "desc": "Ligero y que no se oxida: para piezas y recambios.",
+    "source": "Se saca de la chatarra en la recicladora."
+  },
+  "cebolla": {
+    "name": "Cebolla",
+    "type": "consumable",
+    "stack": 20,
+    "food": 12,
+    "water": 2,
+    "desc": "Cruda pica un poco pero llena.",
+    "weight": 0.15,
+    "spoil": 432000,
+    "source": "Se cultiva en el huerto o se arranca de las cebollas silvestres."
+  },
+  "zanahoria": {
+    "name": "Zanahoria",
+    "type": "consumable",
+    "stack": 20,
+    "food": 16,
+    "water": 3,
+    "desc": "Dulce y crujiente.",
+    "weight": 0.12,
+    "spoil": 432000,
+    "source": "Se cultiva en el huerto o se arranca de las zanahorias silvestres."
+  },
+  "tomate": {
+    "name": "Tomate",
+    "type": "consumable",
+    "stack": 20,
+    "food": 24,
+    "water": 6,
+    "desc": "Jugoso: llena y quita algo de sed.",
+    "weight": 0.2,
+    "spoil": 259200,
+    "source": "Se cultiva en el huerto o se coge de las tomateras."
+  },
+  "semilla_baya": {
+    "name": "Semillas de bayas",
+    "type": "resource",
+    "stack": 30,
+    "weight": 0.01,
+    "seed": {
+      "grows": "baya",
+      "time": 600,
+      "qty": [
+        3,
+        4
+      ],
+      "seed_back": 0.6
+    },
+    "desc": "Se plantan en un hueco libre del huerto: dan bayas en 10 minutos.",
+    "source": "De los arbustos de bayas y en los pueblos."
+  },
+  "semilla_cebolla": {
+    "name": "Semillas de cebolla",
+    "type": "resource",
+    "stack": 30,
+    "weight": 0.01,
+    "seed": {
+      "grows": "cebolla",
+      "time": 900,
+      "qty": [
+        3,
+        4
+      ],
+      "seed_back": 0.6
+    },
+    "desc": "Se plantan en un hueco libre del huerto: dan cebolla en 15 minutos.",
+    "source": "De las cebollas silvestres y en los pueblos."
+  },
+  "semilla_zanahoria": {
+    "name": "Semillas de zanahoria",
+    "type": "resource",
+    "stack": 30,
+    "weight": 0.01,
+    "seed": {
+      "grows": "zanahoria",
+      "time": 1200,
+      "qty": [
+        3,
+        4
+      ],
+      "seed_back": 0.6
+    },
+    "desc": "Se plantan en un hueco libre del huerto: dan zanahoria en 20 minutos.",
+    "source": "De las zanahorias silvestres y en los pueblos."
+  },
+  "semilla_tomate": {
+    "name": "Semillas de tomate",
+    "type": "resource",
+    "stack": 30,
+    "weight": 0.01,
+    "seed": {
+      "grows": "tomate",
+      "time": 1800,
+      "qty": [
+        3,
+        4
+      ],
+      "seed_back": 0.6
+    },
+    "desc": "Se plantan en un hueco libre del huerto: dan tomate en 30 minutos.",
+    "source": "De las tomateras y en los pueblos."
   }
 }

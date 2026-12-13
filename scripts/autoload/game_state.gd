@@ -18,6 +18,8 @@ var food := 100.0
 var water := 100.0
 var dead := false
 var time_offset := 0.0         # solo para tests: adelanta el reloj
+var skill_ranks: Dictionary = {}  # rangos de las habilidades ({constructor: 2, ...})
+var buffs: Dictionary = {}       # efectos con tiempo: {id: {"until": unix, ...multiplicadores}} (adrenalina)
 var poison := 0.0              # segundos de veneno que quedan
 var _spoil_timer := 0.0
 var current_map := "refugio"   # zona en la que está el jugador
@@ -555,11 +557,13 @@ func new_game() -> void:
 
 
 func reset_stats() -> void:
-	health = float(DB.bal("max_health", 100))
+	health = max_health()
 	food = float(DB.bal("max_food", 100))
 	water = float(DB.bal("max_water", 100))
 	dead = false
 	poison = 0.0
+	buffs = {}
+	skill_ranks = {}
 	rad = 0.0
 	stamina = max_stamina()
 	_food_timer = 0.0
@@ -634,7 +638,7 @@ func poison_for(seconds: float) -> void:
 
 
 func heal(amount: float) -> void:
-	health = minf(health + amount, float(DB.bal("max_health", 100)))
+	health = minf(health + amount, max_health())
 	stats_changed.emit()
 
 
@@ -1015,6 +1019,10 @@ func use_slot(i: int) -> void:
 				message.emit("Radiación: %d" % int(rad))
 			if data.has("stamina"):
 				stamina = minf(max_stamina(), stamina + float(data["stamina"]) * max_stamina() / 100.0)
+			if data.has("buff"):
+				var b: Dictionary = (data["buff"] as Dictionary).duplicate()
+				b["until"] = now() + float(b.get("seconds", 60))
+				buffs[str(b.get("id", s["id"]))] = b
 			s["qty"] = int(s["qty"]) - 1
 			if int(s["qty"]) <= 0:
 				slots[i] = null
@@ -1306,8 +1314,8 @@ func hand_damage() -> float:
 		if not bool(d.get("ranged", false)) and hand.has("dur") and float(hand["dur"]) < float(d.get("durability", 1)) * float(DB.bal("jam_below", 0.3)):
 			base *= float(DB.bal("worn_melee_mult", 0.8))
 	if bool(d.get("ranged", false)):
-		return base   # las balas no dependen de la fuerza
-	return base * (1.0 + float(physique["fuerza"]) * float(DB.bal("strength_damage_bonus", 0.4)))
+		return base * skill_mult("ranged_damage")   # las balas no dependen de la fuerza
+	return base * (1.0 + float(physique["fuerza"]) * float(DB.bal("strength_damage_bonus", 0.4))) * skill_mult("melee_damage")
 
 
 ## Gasta 1 de durabilidad del objeto en la mano. Se rompe al llegar a 0.
@@ -1667,7 +1675,94 @@ func stamina_drain() -> float:
 	var d := float(DB.bal("stamina_drain", 5.0)) * (1.0 + float(DB.bal("stamina_drain_load", 1.2)) * r)
 	if r > 1.0:
 		d *= 1.0 + (r - 1.0) * float(DB.bal("overload_run_mult", 1.5))
-	return d * (1.0 - float(physique["resistencia"]) * 0.45)
+	return d * (1.0 - float(physique["resistencia"]) * 0.45) * buff_mult("stamina_drain") * skill_mult("stamina_drain")
+
+
+# ------------------------------------------------------------ habilidades
+
+func max_health() -> float:
+	return float(DB.bal("max_health", 100)) * skill_mult("max_health")
+
+
+func skill_points_total() -> int:
+	return int(level / maxi(int(DB.skills.get("points_every", 2)), 1))
+
+
+func skill_points_used() -> int:
+	var n := 0
+	for k in skill_ranks:
+		n += int(skill_ranks[k])
+	return n
+
+
+func skill_points() -> int:
+	return maxi(skill_points_total() - skill_points_used(), 0)
+
+
+func skill_rank(id: String) -> int:
+	return int(skill_ranks.get(id, 0))
+
+
+## Sube un rango. "" o el motivo.
+func skill_up(id: String) -> String:
+	var sk: Dictionary = DB.skills.get("skills", {}).get(id, {})
+	if sk.is_empty():
+		return "No existe"
+	if skill_rank(id) >= int(sk.get("max", 5)):
+		return "Ya está al máximo"
+	if skill_points() <= 0:
+		return "No te quedan puntos: subes uno cada %d niveles" % int(DB.skills.get("points_every", 2))
+	skill_ranks[id] = skill_rank(id) + 1
+	health = minf(health, max_health())
+	message.emit("%s: rango %d" % [str(sk["name"]), skill_rank(id)])
+	stats_changed.emit()
+	return ""
+
+
+## Devuelve todos los puntos para repartirlos otra vez.
+func skills_reset() -> void:
+	skill_ranks = {}
+	health = minf(health, max_health())
+	stats_changed.emit()
+
+
+## Multiplicador de las habilidades para una clave ("craft_time", "build_cost", "melee_damage"...).
+func skill_mult(key: String) -> float:
+	var m := 1.0
+	var all: Dictionary = DB.skills.get("skills", {})
+	for id in skill_ranks:
+		var per: Dictionary = all.get(id, {}).get("per", {})
+		if per.has(key):
+			m += float(per[key]) * int(skill_ranks[id])
+	return maxf(m, 0.1)
+
+
+## Coste de una estructura con el carpintero (cada material redondeado, al menos 1).
+func structure_cost(cost: Dictionary) -> Dictionary:
+	var m := skill_mult("build_cost")
+	if is_equal_approx(m, 1.0):
+		return cost
+	var out := {}
+	for k in cost:
+		out[k] = maxi(1, roundi(float(cost[k]) * m))
+	return out
+
+
+## Multiplicador de los efectos activos (la adrenalina: "stamina_drain" 0,5 = la energía se gasta la mitad).
+func buff_mult(key: String) -> float:
+	var m := 1.0
+	for k in buffs.keys():
+		var b: Dictionary = buffs[k]
+		if now() >= float(b.get("until", 0)):
+			buffs.erase(k)
+			continue
+		m *= float(b.get(key, 1.0))
+	return m
+
+
+## Segundos que le quedan a un efecto (0 si no está).
+func buff_left(id: String) -> float:
+	return maxf(float(buffs.get(id, {}).get("until", 0)) - now(), 0.0)
 
 
 ## Velocidad relativa: a partir de media carga vas más lento, y mucho más con sobrecarga.
@@ -1743,6 +1838,8 @@ func to_dict() -> Dictionary:
 		"map_pieces": map_pieces,
 		"map_news": map_news,
 		"map_marks": map_marks,
+		"buffs": buffs,
+		"skills": skill_ranks,
 		"travel_energy": travel_energy_now(),
 		"travel_energy_t": now(),
 		"route_from": route_from,
@@ -1820,6 +1917,8 @@ func from_dict(d: Dictionary) -> void:
 	map_pieces = clampi(int(d.get("map_pieces", 2 if (visited.has("bosque") or visited.has("cantera")) else 1)), 1, 3)
 	map_news = int(d.get("map_news", 0))
 	map_marks = d.get("map_marks", [])
+	buffs = d.get("buffs", {})
+	skill_ranks = d.get("skills", {})
 	travel_energy = float(d.get("travel_energy", travel_energy))
 	travel_energy_t = float(d.get("travel_energy_t", now()))
 	route_from = str(d.get("route_from", ""))

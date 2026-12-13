@@ -527,18 +527,6 @@
     "unlock": 7
   },
   {
-    "id": "cultivo_bayas",
-    "result": "baya",
-    "qty": 6,
-    "station": "huerto",
-    "level": 1,
-    "time": 600,
-    "cost": {
-      "baya": 2
-    },
-    "unlock": 14
-  },
-  {
     "id": "cultivo_setas",
     "result": "seta",
     "qty": 4,
@@ -559,19 +547,6 @@
     "time": 300,
     "cost": {
       "fibra": 2
-    },
-    "unlock": 14
-  },
-  {
-    "id": "cultivo_bayas_abono",
-    "result": "baya",
-    "qty": 12,
-    "station": "huerto",
-    "level": 1,
-    "time": 420,
-    "cost": {
-      "baya": 2,
-      "compost": 1
     },
     "unlock": 14
   },
@@ -598,19 +573,6 @@
     "cost": {
       "abono_organico": 1,
       "fibra": 2
-    },
-    "unlock": 14
-  },
-  {
-    "id": "cultivo_bayas_humus",
-    "result": "baya",
-    "qty": 8,
-    "station": "huerto",
-    "level": 1,
-    "time": 180,
-    "cost": {
-      "baya": 2,
-      "humus": 1
     },
     "unlock": 14
   },
@@ -740,12 +702,12 @@
   {
     "id": "reciclar_componentes",
     "result": "componentes",
-    "qty": 2,
+    "qty": 1,
     "station": "recicladora",
     "level": 1,
     "time": 30,
     "cost": {
-      "chatarra": 4
+      "chatarra": 10
     },
     "unlock": 22
   },
@@ -757,7 +719,19 @@
     "level": 1,
     "time": 40,
     "cost": {
-      "chatarra": 3
+      "chatarra": 20
+    },
+    "unlock": 22
+  },
+  {
+    "id": "reciclar_aluminio",
+    "result": "lingote_aluminio",
+    "qty": 1,
+    "station": "recicladora",
+    "level": 1,
+    "time": 50,
+    "cost": {
+      "chatarra": 30
     },
     "unlock": 22
   },
@@ -769,7 +743,7 @@
     "level": 1,
     "time": 40,
     "cost": {
-      "componentes": 2
+      "chatarra": 40
     },
     "unlock": 22
   },
@@ -3178,7 +3152,7 @@
       "tornillos": 4,
       "tela_resistente": 1
     },
-    "unlock": 24,
+    "unlock": 22,
     "cat": "Accesorios"
   },
   {
@@ -3194,7 +3168,7 @@
       "tornillos": 3,
       "componentes": 1
     },
-    "unlock": 29,
+    "unlock": 22,
     "cat": "Accesorios"
   },
   {
@@ -3209,7 +3183,7 @@
       "placa_metal": 1,
       "tornillos": 3
     },
-    "unlock": 31,
+    "unlock": 22,
     "cat": "Accesorios"
   },
   {
@@ -3224,7 +3198,7 @@
       "polvora": 2,
       "combustible": 1
     },
-    "unlock": 27,
+    "unlock": 22,
     "cat": "Munición"
   },
   {
@@ -3239,7 +3213,7 @@
       "polvora": 3,
       "acero": 1
     },
-    "unlock": 34,
+    "unlock": 22,
     "cat": "Munición"
   },
   {
@@ -3280,5 +3254,125 @@
       "fibra": 10
     },
     "unlock": 4
+  },
+  {
+    "id": "comprar_semilla_baya",
+    "result": "semilla_baya",
+    "qty": 3,
+    "station": "puesto_mercader",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "vale_atalaya": 1
+    },
+    "unlock": 1,
+    "cat": "Comprar",
+    "trust": 0,
+    "trust_gain": 1
+  },
+  {
+    "id": "comprar_semilla_baya_vm",
+    "result": "semilla_baya",
+    "qty": 3,
+    "station": "botica_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 1
+    },
+    "unlock": 1,
+    "cat": "Comprar",
+    "trust": 0,
+    "trust_gain": 1
+  },
+  {
+    "id": "comprar_semilla_cebolla",
+    "result": "semilla_cebolla",
+    "qty": 3,
+    "station": "puesto_mercader",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "vale_atalaya": 1
+    },
+    "unlock": 1,
+    "cat": "Comprar",
+    "trust": 5,
+    "trust_gain": 1
+  },
+  {
+    "id": "comprar_semilla_cebolla_vm",
+    "result": "semilla_cebolla",
+    "qty": 3,
+    "station": "botica_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 1
+    },
+    "unlock": 1,
+    "cat": "Comprar",
+    "trust": 5,
+    "trust_gain": 1
+  },
+  {
+    "id": "comprar_semilla_zanahoria",
+    "result": "semilla_zanahoria",
+    "qty": 3,
+    "station": "puesto_mercader",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "vale_atalaya": 2
+    },
+    "unlock": 1,
+    "cat": "Comprar",
+    "trust": 5,
+    "trust_gain": 1
+  },
+  {
+    "id": "comprar_semilla_zanahoria_vm",
+    "result": "semilla_zanahoria",
+    "qty": 3,
+    "station": "botica_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 2
+    },
+    "unlock": 1,
+    "cat": "Comprar",
+    "trust": 5,
+    "trust_gain": 1
+  },
+  {
+    "id": "comprar_semilla_tomate",
+    "result": "semilla_tomate",
+    "qty": 3,
+    "station": "puesto_mercader",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "vale_atalaya": 3
+    },
+    "unlock": 1,
+    "cat": "Comprar",
+    "trust": 10,
+    "trust_gain": 1
+  },
+  {
+    "id": "comprar_semilla_tomate_vm",
+    "result": "semilla_tomate",
+    "qty": 3,
+    "station": "botica_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 3
+    },
+    "unlock": 1,
+    "cat": "Comprar",
+    "trust": 10,
+    "trust_gain": 1
   }
 ]

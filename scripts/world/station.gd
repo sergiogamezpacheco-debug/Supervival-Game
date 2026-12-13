@@ -55,6 +55,7 @@ var stage := 0               # fases de obra hechas (estaciones grandes); comple
 var water := 0.0             # recolector de agua: litros guardados…
 var water_t := 0.0           # …hasta este momento (unix)
 var fuel := 0.0              # generador: segundos de energía; cocina y destilería: segundos de fuego
+var plots: Array = []        # huerto: huecos [{seed, start, end, fed}] o null
 var hired_until := 0.0       # puesto de vigía: vigía contratado hasta esta hora (unix)…
 var hired_from := ""         # …en este pueblo
 var stock := 0.0             # granja (gallinero, colmena): lo producido sin recoger…
@@ -382,7 +383,7 @@ func _has_station(sid: String) -> bool:
 
 ## Tiempo real que tardará una receta aquí (el huerto va más rápido con agua).
 func recipe_time(r: Dictionary) -> float:
-	var t := float(r.get("time", 5))
+	var t := float(r.get("time", 5)) * GS.skill_mult("craft_time")
 	if id == "huerto" and (_has_station("recolector_agua") or _has_station("pozo")):
 		t *= float(DB.bal("garden_water_mult", 0.5))
 	return t
@@ -490,6 +491,152 @@ func _place_guard() -> void:
 	g.position = Vector3(0, watch_stat("height", 3.1), 0)
 	g.died.connect(func(_n): GS.message.emit("¡Han abatido a tu vigía! Volverá a su puesto cuando vuelvas al refugio"))
 	add_child(g)
+
+# ------------------------------------------------- huerto: huecos con semillas
+
+## Huecos del huerto ("plots" en stations.json; con más nivel, "plots" del nivel).
+func plot_count() -> int:
+	var lv: Dictionary = DB.station_level(id, level)
+	return int(lv.get("plots", DB.stations.get(id, {}).get("plots", 0)))
+
+
+func has_plots() -> bool:
+	return plot_count() > 0
+
+
+func _fit_plots() -> void:
+	while plots.size() < plot_count():
+		plots.append(null)
+
+
+func free_plot() -> int:
+	_fit_plots()
+	for k in plot_count():
+		if plots[k] == null:
+			return k
+	return -1
+
+
+## Planta una semilla en el primer hueco libre. "" o el motivo.
+func plant(seed: String) -> String:
+	if not is_built():
+		return "Termina antes la obra"
+	var sd: Dictionary = DB.item(seed).get("seed", {})
+	if sd.is_empty():
+		return "Eso no se planta"
+	var k := free_plot()
+	if k < 0:
+		return "No quedan huecos libres: recoge lo que esté listo"
+	if GS.count(seed) <= 0:
+		return "No tienes %s" % DB.item_name(seed).to_lower()
+	GS.remove_item(seed, 1)
+	var t := float(sd.get("time", 600)) * GS.skill_mult("craft_time")
+	plots[k] = {"seed": seed, "start": GS.now(), "end": GS.now() + t}
+	SFX.play("recoger")
+	GS.message.emit("Plantado en el hueco %d: %s" % [k + 1, DB.item_name(str(sd["grows"])).to_lower()])
+	_refresh_plants()
+	return ""
+
+
+func plot_progress(k: int) -> float:
+	var p = plots[k] if k < plots.size() else null
+	if p == null:
+		return 0.0
+	return clampf((GS.now() - float(p["start"])) / maxf(float(p["end"]) - float(p["start"]), 1.0), 0.0, 1.0)
+
+
+func plot_ready(k: int) -> bool:
+	return k < plots.size() and plots[k] != null and GS.now() >= float(plots[k]["end"])
+
+
+## Abona un hueco que está creciendo: compost (−25 %) o humus (−50 %) de lo que le queda. Una vez por siembra.
+func fertilize(k: int) -> String:
+	var p = plots[k] if k < plots.size() else null
+	if p == null or plot_ready(k):
+		return "Ahí no hay nada creciendo"
+	if bool(p.get("fed", false)):
+		return "Ese hueco ya está abonado"
+	var best := ""
+	for f in ["humus", "compost"]:
+		if GS.count(f) > 0:
+			best = f
+			break
+	if best == "":
+		return "No tienes compost ni humus"
+	GS.remove_item(best, 1)
+	var left := float(p["end"]) - GS.now()
+	p["end"] = GS.now() + left * float(DB.item(best).get("fertilizer", 0.75))
+	p["fed"] = true
+	GS.message.emit("Hueco %d abonado con %s" % [k + 1, DB.item_name(best).to_lower()])
+	return ""
+
+
+## Recoge un hueco maduro: la cosecha y, a veces, semillas para volver a plantar.
+func harvest_plot(k: int) -> String:
+	if not plot_ready(k):
+		return "Aún no está listo"
+	var seed := str(plots[k]["seed"])
+	var sd: Dictionary = DB.item(seed)["seed"]
+	var q: Array = sd.get("qty", [3, 3])
+	var n := randi_range(int(q[0]), int(q[1]))
+	var left := GS.add_item(str(sd["grows"]), n)
+	if left == n:
+		return "Inventario lleno"
+	GS.message.emit("+%d %s" % [n - left, DB.item_name(str(sd["grows"]))])
+	if randf() < float(sd.get("seed_back", 0.6)):
+		GS.add_item(seed, 1)
+		GS.message.emit("+1 %s" % DB.item_name(seed))
+	GS.add_xp(int(float(sd.get("time", 600)) / 120.0))
+	plots[k] = null
+	SFX.play("recoger")
+	_refresh_plants()
+	return ""
+
+
+var _plants_sig := ""
+
+
+## Lo plantado se ve en el cajón: brotes que crecen y, maduros, con su fruto.
+func _refresh_plants() -> void:
+	if not has_plots() or _visual == null:
+		return
+	_fit_plots()
+	var sig := ""
+	for k in plots.size():
+		var p = plots[k]
+		sig += "-" if p == null else "%s%d" % [p["seed"], int(plot_progress(k) * 4.0)]
+	if sig == _plants_sig:
+		return
+	_plants_sig = sig
+	var old := get_node_or_null("Plantas")
+	if old:
+		old.free()
+	var root := Node3D.new()
+	root.name = "Plantas"
+	add_child(root)
+	var n := plot_count()
+	var cols := 2 if n <= 4 else 3
+	var rows := ceili(float(n) / cols)
+	var sz: Vector3 = SIZES.get(id, Vector3(1.8, 0.4, 1.2))
+	for k in n:
+		var p = plots[k] if k < plots.size() else null
+		if p == null:
+			continue
+		var c := Vector3((float(k % cols) + 0.5) / cols - 0.5, 0, (float(k / cols) + 0.5) / rows - 0.5) * Vector3(sz.x * 0.8, 0, sz.z * 0.8)
+		c.y = sz.y + 0.01
+		var g := plot_progress(k)
+		var crop := str(DB.item(str(p["seed"])).get("seed", {}).get("grows", ""))
+		var h := lerpf(0.06, 0.32, g)
+		for a in 4:
+			var leaf := Builder.part(Builder.cyl(0.0, 0.04, h), Color("4f8a2e").lerp(Color("6aa536"), g), c + Vector3(cos(a * 1.6) * 0.05, h / 2.0, sin(a * 1.6) * 0.05))
+			leaf.rotation = Vector3(sin(a * 1.6) * 0.35, 0, cos(a * 1.6) * 0.35)
+			root.add_child(leaf)
+		if g >= 1.0:
+			var col: Color = {"baya": Color("6b2a8a"), "cebolla": Color("e9dfc8"), "zanahoria": Color("e8742a"), "tomate": Color("d6352a")}.get(crop, Color.RED)
+			for b in 3:
+				var off := Vector3(cos(b * 2.1) * 0.08, 0.05 if crop in ["cebolla", "zanahoria"] else h * 0.7, sin(b * 2.1) * 0.08)
+				root.add_child(Builder.part(Builder.sphere(0.035 if crop == "baya" else 0.055), col, c + off))
+
 
 # ------------------------------------------------- vigía contratado
 
@@ -797,4 +944,4 @@ func _store(it: Dictionary) -> int:
 
 
 func to_dict() -> Dictionary:
-	return {"id": id, "key": key, "level": level, "rot": rot, "job": job, "storage": storage, "stage": stage, "water": water, "water_t": water_t, "stock": stock, "stock_t": stock_t, "hired_until": hired_until, "hired_from": hired_from, "fuel": fuel, "coal": coal}
+	return {"id": id, "key": key, "level": level, "rot": rot, "job": job, "storage": storage, "stage": stage, "water": water, "water_t": water_t, "stock": stock, "stock_t": stock_t, "hired_until": hired_until, "hired_from": hired_from, "plots": plots, "fuel": fuel, "coal": coal}

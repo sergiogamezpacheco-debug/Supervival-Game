@@ -449,7 +449,7 @@ func _set_tile(b: Button, it: Variant, selected: bool, locked: bool, empty_icon:
 		ic.pivot_offset = ic.size / 2.0
 		return
 	var id := str(it["id"])
-	ic.texture = DB.item_icon(id)
+	ic.texture = DB.stack_icon(it)
 	ic.modulate = Color.WHITE
 	if int(it.get("qty", 1)) > 1:
 		q.text = str(int(it["qty"]))
@@ -591,7 +591,7 @@ func _refresh_detail() -> void:
 		stats.append("No caduca")
 	if str(data.get("type", "")) == "storage":
 		stats.append("Capacidad: %d huecos · se coloca en el refugio" % int(DB.station_level(str(data.get("place", "")), 1).get("storage", 0)))
-	_show(DB.item_icon(id), DB.item_name(id), str(data.get("desc", "")), " · ".join(stats), "x%d" % int(it["qty"]) if int(it.get("qty", 1)) > 1 else "")
+	_show(DB.stack_icon(it), DB.item_name(id), str(data.get("desc", "")), " · ".join(stats), "x%d" % int(it["qty"]) if int(it.get("qty", 1)) > 1 else "")
 	var q := int(it.get("qty", 1))
 	_d_weight.text = ("   %s" % _kg(DB.weight(id))) if q <= 1 else ("   %s c/u · %s" % [_kg(DB.weight(id)), _kg(DB.weight(id) * q)])
 	var acts: Array = []

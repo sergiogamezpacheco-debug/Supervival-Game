@@ -36,7 +36,7 @@ recoge, fabrica, construye, mata algún infectado, descubre una zona por sesión
 | 11 | 4: agua_purificada, alcohol, carbon_destileria, estación destileria |
 | 12 | 9: acero, machete, pantalon_cargo, botas, tornillos, traje_buzo, cuchillo_combate, estación banco_armas … |
 | 13 | 9: compost, abono_organico, humus, compost_fibra, compost_carne, tierra, combustible, maza_pinchos … |
-| 14 | 12: lingote_cobre, cultivo_bayas, cultivo_setas, cultivo_fibra, cultivo_bayas_abono, cultivo_setas_abono, cultivo_hortalizas, cultivo_bayas_humus … |
+| 14 | 9: lingote_cobre, cultivo_setas, cultivo_fibra, cultivo_setas_abono, cultivo_hortalizas, lanza_acero, arco_recurvo, flecha … |
 | 15 | 5: estanteria_industrial, hacha_guerra, huevos_fritos, flecha_plumas, estación gallinero |
 | 16 | 5: mochila_excursion, venda_medica, botiquin, antidoto, estación mesa_medica |
 | 17 | 1: espada |
@@ -44,19 +44,17 @@ recoge, fabrica, construye, mata algún infectado, descubre una zona por sesión
 | 19 | 3: antorcha_cera, tela_encerada, estación colmena |
 | 20 | 5: polvora, armario_reforzado, arco_compuesto, plomo, estación generador |
 | 21 | 8: vendas_avanzadas, antidoto_quimica, estimulante, molotov, acido, mascara_gas, pastillas_yodo, estación mesa_quimica |
-| 22 | 8: reciclar_componentes, reciclar_hierro, reciclar_cobre, pistola, bala_9mm, recargar_9mm, traje_nbq, estación recicladora |
+| 22 | 14: reciclar_componentes, reciclar_hierro, reciclar_aluminio, reciclar_cobre, pistola, bala_9mm, recargar_9mm, traje_nbq … |
 | 23 | 6: cable_cobre, circuito, circuito_avanzado, bateria, contador_geiger, estación banco_electronica |
-| 24 | 2: revolver, silenciador |
+| 24 | 1: revolver |
 | 25 | 4: mochila_tactica, escopeta_recortada, cartucho, recargar_cartucho |
-| 27 | 2: escopeta, cartucho_incendiario |
-| 29 | 1: mira |
+| 27 | 1: escopeta |
 | 30 | 1: subfusil |
-| 31 | 1: cargador_ampliado |
-| 34 | 4: fusil_asalto, bala_fusil, recargar_fusil, bala_perforante |
+| 34 | 3: fusil_asalto, bala_fusil, recargar_fusil |
 | 38 | 3: rifle_cerrojo, bala_rifle, recargar_rifle |
 | 50 | 1: estación torreta_casera |
 
-Niveles del 2 al 50 sin nada nuevo: 26, 28, 32, 33, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49.
+Niveles del 2 al 50 sin nada nuevo: 26, 28, 29, 31, 32, 33, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49.
 
 ## Avisos
 

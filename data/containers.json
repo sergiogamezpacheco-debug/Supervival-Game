@@ -929,6 +929,22 @@
           3
         ],
         "weight": 3
+      },
+      {
+        "id": "casquillo_pistola",
+        "qty": [
+          3,
+          8
+        ],
+        "weight": 2
+      },
+      {
+        "id": "casquillo_fusil",
+        "qty": [
+          2,
+          5
+        ],
+        "weight": 1
       }
     ]
   },
@@ -984,6 +1000,22 @@
           1
         ],
         "weight": 2
+      },
+      {
+        "id": "casquillo_pistola",
+        "qty": [
+          2,
+          6
+        ],
+        "weight": 2
+      },
+      {
+        "id": "casquillo_fusil",
+        "qty": [
+          1,
+          4
+        ],
+        "weight": 1
       }
     ]
   },
@@ -1047,6 +1079,22 @@
           1
         ],
         "weight": 2
+      },
+      {
+        "id": "casquillo_pistola",
+        "qty": [
+          3,
+          8
+        ],
+        "weight": 2
+      },
+      {
+        "id": "casquillo_fusil",
+        "qty": [
+          2,
+          5
+        ],
+        "weight": 1
       }
     ]
   },

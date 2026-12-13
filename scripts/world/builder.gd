@@ -232,6 +232,27 @@ static func resource_mesh(kind: String) -> Node3D:
 			root.add_child(part(sphere(0.55), Color("2e5e2a"), Vector3(0, 0.45, 0)))
 			for p in [Vector3(0.3, 0.6, 0.25), Vector3(-0.25, 0.7, 0.2), Vector3(0.05, 0.55, -0.4)]:
 				root.add_child(part(sphere(0.09), Color("c0262d"), p))
+		"planta_cebolla", "planta_zanahoria":
+			# matas bajas: hojas largas (cebolla) o plumosas (zanahoria) con el bulbo asomando
+			var onion := kind == "planta_cebolla"
+			for k in 3:
+				var c := Vector3(cos(k * 2.1) * 0.22, 0, sin(k * 2.1) * 0.22)
+				root.add_child(part(sphere(0.07 if onion else 0.05), Color("e9dfc8") if onion else Color("e8742a"), c + Vector3(0, 0.03, 0)))
+				for b in 5:
+					var a := TAU * b / 5.0
+					var leaf := part(cyl(0.0, 0.025 if onion else 0.045, 0.45 if onion else 0.32), Color("5f9a3a") if onion else Color("4e8a2a"),
+						c + Vector3(cos(a) * 0.03, 0.24 if onion else 0.18, sin(a) * 0.03))
+					leaf.rotation = Vector3(sin(a) * 0.25, 0, cos(a) * 0.25)
+					root.add_child(leaf)
+		"tomatera":
+			# tutor de caña con la mata y tomates rojos
+			root.add_child(part(cyl(0.015, 0.015, 1.0), Color("b89b58"), Vector3(0, 0.5, 0)))
+			for k in 4:
+				var leafy := part(sphere(0.22), Color("3f7a2c").lightened(0.05 * k), Vector3(cos(k * 1.7) * 0.12, 0.25 + k * 0.17, sin(k * 1.7) * 0.12))
+				leafy.scale = Vector3(1, 0.7, 1)
+				root.add_child(leafy)
+			for p in [Vector3(0.18, 0.35, 0.1), Vector3(-0.15, 0.5, 0.12), Vector3(0.05, 0.62, -0.18), Vector3(-0.1, 0.28, -0.14)]:
+				root.add_child(part(sphere(0.06), Color("d6352a"), p))
 		"hierba":
 			for i in 5:
 				var a := TAU * float(i) / 5.0
@@ -281,7 +302,7 @@ static func player_mesh() -> Node3D:
 
 const GUN_IN_HAND := Vector3(-2, 0, 0)   # armas a distancia: cañón hacia delante con la mano apuntando
 
-static func tool_mesh(item_id: String) -> Node3D:
+static func tool_mesh(item_id: String, mods: Dictionary = {}) -> Node3D:
 	var root := Node3D.new()
 	if item_id == "":
 		return root
@@ -305,6 +326,8 @@ static func tool_mesh(item_id: String) -> Node3D:
 		return root
 	if WeaponModels.has(item_id):
 		var wm := WeaponModels.build(item_id)
+		if not mods.is_empty():
+			WeaponModels.add_mods(wm, item_id, mods)
 		if WeaponModels.is_ranged(item_id):
 			wm.rotation_degrees = GUN_IN_HAND
 		else:

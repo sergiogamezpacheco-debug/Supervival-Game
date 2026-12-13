@@ -82,6 +82,38 @@ static func set_draw(root: Node, d: float, nocked: bool, hand = null) -> void:
 		arrow.transform = Transform3D(Basis.looking_at(dir, Vector3.UP) if absf(dir.y) < 0.99 else Basis(), nock + Vector3(0.012, 0, 0))
 
 
+## Dónde van los accesorios en cada arma: punta del cañón, raíl de arriba y cargador [pos, giro x].
+const MOUNTS := {
+	"pistola": {"muzzle": Vector3(0, 0.07, -0.16), "top": Vector3(0, 0.105, -0.07), "mag": [Vector3(0, -0.1, 0.012), -12.0]},
+	"revolver": {"top": Vector3(0, 0.105, -0.08)},
+	"subfusil": {"muzzle": Vector3(0, 0.06, -0.35), "top": Vector3(0, 0.095, -0.09), "mag": [Vector3(0, -0.15, -0.123), 8.0]},
+	"fusil_asalto": {"muzzle": Vector3(0, 0.06, -0.69), "top": Vector3(0, 0.165, -0.12), "mag": [Vector3(0, -0.16, -0.155), 12.0]},
+	"rifle_cerrojo": {"muzzle": Vector3(0, 0.07, -0.85)},   # ya lleva mira de serie
+	"ballesta": {"top": Vector3(0, 0.125, -0.12)},
+}
+
+
+## Pone el silenciador, la mira y el cargador ampliado montados en el modelo (mano e icono).
+static func add_mods(r: Node3D, id: String, mods: Dictionary) -> void:
+	var m: Dictionary = MOUNTS.get(id, {})
+	if mods.has("silenciador") and m.has("muzzle"):
+		var mz: Vector3 = m["muzzle"]
+		_tube(r, 0.022, 0.16, DARK, mz + Vector3(0, 0, -0.08)).name = "Silenciador"
+		_tube(r, 0.024, 0.012, STEEL_D, mz + Vector3(0, 0, -0.005))
+	if mods.has("mira") and m.has("top"):
+		var tp: Vector3 = m["top"]
+		var scope := _tube(r, 0.02, 0.17, DARK, tp + Vector3(0, 0.035, 0))
+		scope.name = "Mira"
+		_tube(r, 0.026, 0.04, DARK, tp + Vector3(0, 0.035, -0.095))
+		_p(r, Builder.cyl(0.02, 0.02, 0.004), Color("3f7fb0"), tp + Vector3(0, 0.035, -0.117), Vector3(90, 0, 0))
+		for dz in [-0.04, 0.04]:
+			_b(r, Vector3(0.016, 0.03, 0.016), STEEL_D, tp + Vector3(0, 0.012, dz))
+	if mods.has("cargador") and m.has("mag"):
+		var mg: Array = m["mag"]
+		_b(r, Vector3(0.028, 0.16, 0.042), DARK, mg[0], Vector3(float(mg[1]), 0, 0)).name = "Cargador"
+		_b(r, Vector3(0.032, 0.02, 0.046), STEEL_D, (mg[0] as Vector3) + Basis(Vector3.RIGHT, deg_to_rad(float(mg[1]))) * Vector3(0, -0.085, 0), Vector3(float(mg[1]), 0, 0))
+
+
 static func build(id: String) -> Node3D:
 	var r := Node3D.new()
 	match id:
@@ -151,9 +183,22 @@ static func build(id: String) -> Node3D:
 			_b(r, Vector3(0.012, 0.012, 0.42), Color("6b4a2b"), Vector3(0, 0.08, -0.38))
 		"pistola":
 			_b(r, Vector3(0.035, 0.12, 0.05), DARK, Vector3(0, -0.02, 0.0), Vector3(-12, 0, 0))
+			_b(r, Vector3(0.037, 0.08, 0.035), Color("3f3a36"), Vector3(0, -0.025, 0.003), Vector3(-12, 0, 0))   # cachas
 			_b(r, Vector3(0.04, 0.045, 0.2), STEEL_D, Vector3(0, 0.07, -0.06))
+			_b(r, Vector3(0.036, 0.02, 0.19), DARK, Vector3(0, 0.04, -0.06))    # armazón
+			for k in 4:   # estrías de la corredera
+				_b(r, Vector3(0.042, 0.035, 0.005), DARK, Vector3(0, 0.07, 0.0 + k * 0.009))
+			_b(r, Vector3(0.008, 0.012, 0.01), DARK, Vector3(0, 0.097, -0.15))   # punto de mira
+			_b(r, Vector3(0.03, 0.012, 0.01), DARK, Vector3(0, 0.097, 0.03))
+			_b(r, Vector3(0.012, 0.012, 0.06), DARK, Vector3(0, 0.0, -0.045))    # guardamonte
+			_b(r, Vector3(0.012, 0.035, 0.012), DARK, Vector3(0, 0.015, -0.075))
+			_b(r, Vector3(0.006, 0.03, 0.008), STEEL, Vector3(0, 0.022, -0.035))  # gatillo
 			_b(r, Vector3(0.03, 0.03, 0.04), DARK, Vector3(0, 0.02, -0.03))
 		"revolver":
+			_b(r, Vector3(0.012, 0.012, 0.055), STEEL_D, Vector3(0, 0.0, -0.035))   # guardamonte
+			_b(r, Vector3(0.006, 0.03, 0.008), STEEL, Vector3(0, 0.02, -0.03))
+			_b(r, Vector3(0.012, 0.03, 0.025), STEEL_D, Vector3(0, 0.1, 0.035), Vector3(-30, 0, 0))   # martillo
+			_b(r, Vector3(0.008, 0.014, 0.01), STEEL_D, Vector3(0, 0.094, -0.24))
 			_b(r, Vector3(0.035, 0.11, 0.05), WOOD, Vector3(0, -0.02, 0.01), Vector3(-15, 0, 0))
 			_p(r, Builder.cyl(0.035, 0.035, 0.06), STEEL_D, Vector3(0, 0.06, -0.04), Vector3(90, 0, 0))
 			_tube(r, 0.014, 0.18, STEEL, Vector3(0, 0.075, -0.16))

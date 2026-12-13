@@ -16,7 +16,7 @@ const ROW_BG := Color(0.13, 0.12, 0.095, 0.84)
 const ROW_LINE := Color("4d4536")
 const PANEL_BG := Color(0.07, 0.065, 0.05, 0.8)
 const W := 1280.0
-const TAB_ORDER := ["Obra", "Vigía", "Comprar", "Con monedas", "Con fichas", "Cambio", "Vender", "Herramientas", "Armas", "Distancia", "De fuego", "Munición", "Accesorios", "Trampas", "Ropa", "Mochilas", "Platos", "Comida", "Conservas",
+const TAB_ORDER := ["Obra", "Huecos", "Plantar", "Vigía", "Comprar", "Con monedas", "Con fichas", "Cambio", "Vender", "Herramientas", "Armas", "Distancia", "De fuego", "Munición", "Accesorios", "Trampas", "Ropa", "Mochilas", "Platos", "Comida", "Conservas",
 	"Medicamentos", "Medicinas", "Explosivos", "Alquimia", "Líquidos", "Circuitos", "Energía", "Dispositivos",
 	"Componentes", "Recursos", "Almacenamiento", "Baúles", "Estanterías", "Armarios", "Compost", "Residuos", "Suelo", "Combustible", "Agua", "Producción", "Comedero", "Fuego", "Reparar", "Mejorar"]
 
@@ -408,6 +408,27 @@ func _all_entries() -> Array:
 	if station.is_generator():
 		_fuel_entries(out, "Combustible", "Cada unidad da %s de energía a la recicladora, la mesa química y el banco de electrónica.")
 		return out
+	if station.has_plots() and station.is_built():
+		station._fit_plots()
+		for k in station.plot_count():
+			var p = station.plots[k]
+			if p == null:
+				out.append({"kind": "plot", "idx": k, "tab": "Huecos", "name": "Hueco %d · libre" % (k + 1), "cost": {}, "icon": "",
+					"desc": "Hueco libre: planta semillas en la pestaña Plantar."})
+			else:
+				var crop := str(DB.item(str(p["seed"]))["seed"]["grows"])
+				out.append({"kind": "plot", "idx": k, "tab": "Huecos", "name": "Hueco %d · %s" % [k + 1, DB.item_name(crop)], "cost": {}, "icon": crop,
+					"desc": "%s creciendo%s. Con compost tarda un 25 %% menos lo que le queda y con humus la mitad (una vez por siembra)." % [
+						DB.item_name(crop), " (abonado)" if p.get("fed", false) else ""]})
+		for sid in DB.items:
+			var sd: Dictionary = DB.item(str(sid)).get("seed", {})
+			if sd.is_empty():
+				continue
+			var crop2 := str(sd["grows"])
+			out.append({"kind": "plant", "id": str(sid), "tab": "Plantar", "name": "Plantar %s" % DB.item_name(crop2).to_lower(),
+				"cost": {str(sid): 1}, "icon": crop2,
+				"desc": "Da %d-%d de %s en %d minutos (y a veces semillas para repetir). %s llena %d de hambre." % [int(sd["qty"][0]), int(sd["qty"][1]),
+					DB.item_name(crop2).to_lower(), int(float(sd["time"]) / 60.0), DB.item_name(crop2), int(DB.item(crop2).get("food", 0))]})
 	if station.is_farm():
 		var f: Dictionary = station.farm()
 		var mk := str((f.get("make", {}) as Dictionary).keys()[0])
@@ -755,6 +776,10 @@ static func StationScript() -> GDScript:
 	return load("res://scripts/world/station.gd")
 
 
+func _cur_kind() -> String:
+	return str(entries[selected].get("kind", "")) if selected < entries.size() else ""
+
+
 func set_qty(n: int) -> void:
 	qty = clampi(n, 1, _max_qty())
 	tick()
@@ -782,6 +807,21 @@ func tick() -> void:
 		_prog_bar.value = float(station.stage) / float(n)
 		_prog_text.text = "Obra: %d de %d fases" % [station.stage, n]
 		_prog_time.text = ""
+	elif station.has_plots() and station.is_built() and _cur_kind() in ["plot", "plant"]:
+		var busy := 0
+		for p in station.plots:
+			busy += 1 if p != null else 0
+		_prog_label.text = "HUECOS"
+		var pe: Dictionary = entries[selected] if selected < entries.size() else {}
+		if pe.get("kind", "") == "plot" and station.plots[int(pe["idx"])] != null:
+			var k := int(pe["idx"])
+			_prog_bar.value = station.plot_progress(k)
+			_prog_text.text = "%d %%" % int(station.plot_progress(k) * 100.0)
+			_prog_time.text = "¡Listo!" if station.plot_ready(k) else "Faltan " + _clock(float(station.plots[k]["end"]) - GS.now())
+		else:
+			_prog_bar.value = float(busy) / maxf(station.plot_count(), 1.0)
+			_prog_text.text = "%d/%d ocupados" % [busy, station.plot_count()]
+			_prog_time.text = ""
 	elif station.is_farm():
 		station.farm_update()
 		var mx: float = station.farm_max()
@@ -894,6 +934,20 @@ func tick() -> void:
 		"repair":
 			action_btn.text = "REPARAR"
 			action_btn.disabled = not GS.has_cost(e["cost"])
+		"plot":
+			var k := int(e["idx"])
+			if station.plots[k] == null:
+				action_btn.text = "LIBRE"
+				action_btn.disabled = true
+			elif station.plot_ready(k):
+				action_btn.text = "RECOGER"
+				action_btn.disabled = false
+			else:
+				action_btn.text = "ABONAR"
+				action_btn.disabled = bool(station.plots[k].get("fed", false)) or (GS.count("compost") + GS.count("humus")) <= 0
+		"plant":
+			action_btn.text = "PLANTAR"
+			action_btn.disabled = GS.count(str(e["id"])) <= 0 or station.free_plot() < 0
 		"hire":
 			var hb: String = station.hire_block(str(e["town"]))
 			action_btn.text = ("AMPLIAR" if station.hired() and station.hired_from == str(e["town"]) else "CONTRATAR") if hb == "" else (
@@ -943,6 +997,13 @@ func _on_action() -> void:
 					break
 		"repair":
 			why = GS.repair(e["ref"])
+		"plot":
+			var k := int(e["idx"])
+			why = station.harvest_plot(k) if station.plot_ready(k) else station.fertilize(k)
+			refresh()
+		"plant":
+			why = station.plant(str(e["id"]))
+			refresh()
 		"hire":
 			why = station.hire(str(e["town"]))
 		"harvest":

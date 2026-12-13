@@ -109,7 +109,7 @@ static func is_edge_piece(id: String) -> bool:
 
 static func place_cost(id: String) -> Dictionary:
 	if DB.structures.has(id):
-		return DB.structure_tier(id, 0).get("cost", {})
+		return GS.structure_cost(DB.structure_tier(id, 0).get("cost", {}))
 	return DB.station_build_cost(id)
 
 
@@ -285,7 +285,7 @@ func upgrade_cost(n: Node3D) -> Dictionary:
 	if n.is_in_group("structure"):
 		if n.tier >= n.max_tier():
 			return {}
-		return DB.structure_tier(n.id, n.tier + 1).get("cost", {})
+		return GS.structure_cost(DB.structure_tier(n.id, n.tier + 1).get("cost", {}))
 	if n.level >= n.max_level():
 		return {}
 	return DB.station_level(n.id, n.level + 1).get("cost", {})
@@ -566,6 +566,8 @@ func load_list(list: Array) -> void:
 			var s := _spawn_station(id, int(e.get("level", 1)), key, int(e.get("rot", 0)), int(e.get("stage", DB.station_phases(id).size())))
 			s.water = float(e.get("water", 0.0))
 			s.water_t = float(e.get("water_t", GS.now()))
+			s.plots = e.get("plots", [])
+			s._refresh_plants()
 			s.hired_until = float(e.get("hired_until", 0.0))
 			s.hired_from = str(e.get("hired_from", ""))
 			if s.is_watch() and s.guard == null and s.hired():

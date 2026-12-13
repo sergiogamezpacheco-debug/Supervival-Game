@@ -85,6 +85,8 @@ func _ready() -> void:
 	await test_valdecruces()
 	print("== Mejoras: inventario, cofre, mapa, objetivos y música")
 	await test_mejoras()
+	print("== Habilidades, recicladora y accesorios a la vista")
+	await test_habilidades()
 	print("== Clima: tormentas, olas de frío y calor, ropa de abrigo")
 	await test_clima()
 	print("== Granja: pozo, gallinero y colmena")
@@ -1106,9 +1108,9 @@ func test_armas() -> void:
 	var r1: String = w.shoot(z)
 	check(r1 == "" and is_equal_approx(z.hp, 500.0 - 32.0) and GS.mag() == 1, "disparar quita su daño y gasta una bala (vida %.0f)" % z.hp)
 	check(int(GS.hand["dur"]) == dur0 - 1 and p.noise_radius() >= 20.0, "cada disparo gasta duración y hace mucho ruido")
-	check(get_tree().get_nodes_in_group("pile").is_empty() and GS.count("casquillo_pistola") == 1, "el casquillo va solo a la mochila (no cae al suelo)")
+	check(get_tree().get_nodes_in_group("pile").is_empty() and GS.count("casquillo_pistola") == 0, "disparar no da casquillos (ni al suelo ni a la mochila)")
 	w.shoot(z)
-	check(GS.count("casquillo_pistola") == 2, "y se van sumando")
+	check(DB.containers["ropero"]["loot"].any(func(l): return l["id"] == "casquillo_pistola"), "los casquillos se encuentran en los armarios")
 	check(w.shoot(z) == "empty", "sin balas en el cargador no dispara")
 	p.start_reload()
 	check(p.reload_t > 1.0, "recargar lleva su tiempo")
@@ -1136,7 +1138,7 @@ func test_armas() -> void:
 	p.start_reload()
 	p.reload_t = 0.01
 	await _pframes(3)
-	check(get_tree().get_nodes_in_group("pile").is_empty() and GS.count("casquillo_pistola") == cas0 + 2 and GS.mag() == 6, "y al recargar van a la mochila")
+	check(get_tree().get_nodes_in_group("pile").is_empty() and GS.count("casquillo_pistola") == cas0 and GS.mag() == 6, "y al recargar se tiran")
 	# Escopeta: de cerca hace mucho más daño que de lejos
 	GS.hand = GS.make_item("escopeta")
 	GS.hand["mag"] = 6
@@ -1808,13 +1810,13 @@ func test_shelter_structures() -> void:
 	while rec != null and not rec.is_built():
 		rec.add_phase()
 	check(rec != null and rec.is_built(), "recicladora construida en 3 fases")
-	GS.add_item("chatarra", 4)
+	GS.add_item("chatarra", 10)
 	check(rec.start("reciclar_componentes") == "Al generador le falta combustible", "sin combustible no recicla")
 	GS.add_item("carbon", 1)
 	check(gen.add_fuel("carbon") == "" and int(gen.fuel) == 300, "un carbón da 5 minutos de energía")
 	check(rec.start("reciclar_componentes") == "" and int(gen.fuel) == 270, "reciclar gasta la energía que dura")
 	GS.time_offset += 31.0
-	check(rec.collect() and GS.count("componentes") == 2, "la recicladora da 2 componentes por 4 de chatarra")
+	check(rec.collect() and GS.count("componentes") == 1, "la recicladora da 1 componente por 10 de chatarra")
 
 	# Recolector de agua: se llena solo, más con lluvia
 	_give(DB.station_build_cost("recolector_agua"))
@@ -1836,11 +1838,39 @@ func test_shelter_structures() -> void:
 	var garden: Node3D = _place_any(base, "huerto", pp)
 	garden.add_phase()
 	check(garden.is_built(), "huerto terminado")
-	check(is_equal_approx(garden.recipe_time(DB.recipe("cultivo_bayas")), 300.0), "con recolector crece el doble de rápido")
-	GS.add_item("baya", 2)
-	check(garden.start("cultivo_bayas") == "", "plantar bayas")
-	GS.time_offset += 301.0
-	check(garden.collect() and GS.count("baya") == 6, "cosecha de 6 bayas")
+	check(is_equal_approx(garden.recipe_time(DB.recipe("cultivo_fibra")), 150.0), "con recolector los cultivos van el doble de rápido")
+	# Huecos con semillas
+	check(garden.plot_count() == 4 and garden.free_plot() == 0, "el huerto tiene 4 huecos libres")
+	for sd in [["semilla_baya", 600], ["semilla_cebolla", 900], ["semilla_zanahoria", 1200], ["semilla_tomate", 1800]]:
+		check(int(DB.item(sd[0])["seed"]["time"]) == sd[1], "%s tarda %d min" % [sd[0], sd[1] / 60])
+	check(DB.item("baya")["food"] < DB.item("cebolla")["food"] and DB.item("cebolla")["food"] < DB.item("zanahoria")["food"] and DB.item("zanahoria")["food"] < DB.item("tomate")["food"],
+		"cuanto más tarda, más llena")
+	check(garden.plant("semilla_tomate") != "", "sin semillas no se planta")
+	GS.add_item("semilla_baya", 2)
+	GS.add_item("semilla_tomate", 1)
+	check(garden.plant("semilla_baya") == "" and garden.plant("semilla_tomate") == "" and GS.count("semilla_baya") == 1, "plantar bayas y tomates en dos huecos")
+	await _frames(1)
+	check(garden.get_node_or_null("Plantas") != null and garden.get_node("Plantas").get_child_count() > 0, "lo plantado se ve en el cajón")
+	check(garden.harvest_plot(0) != "", "a medio crecer no se recoge")
+	GS.add_item("compost", 1)
+	var end0: float = garden.plots[1]["end"]
+	check(garden.fertilize(1) == "" and float(garden.plots[1]["end"]) < end0 - 400.0 and garden.fertilize(1) != "", "abonar acorta lo que le queda (una vez)")
+	GS.time_offset += 601.0
+	var b0 := GS.count("baya")
+	check(garden.plot_ready(0) and garden.harvest_plot(0) == "" and GS.count("baya") >= b0 + 3 and garden.plots[0] == null, "a los 10 min las bayas: 3-4")
+	check(not garden.plot_ready(1), "el tomate aún no")
+	check(garden.to_dict().has("plots"), "los huecos se guardan con el huerto")
+	check(DB.recipe("comprar_semilla_tomate").get("station", "") == "puesto_mercader" and DB.recipe("comprar_semilla_tomate_vm").get("station", "") == "botica_villamuralla",
+		"las semillas se compran en La Atalaya y Villamuralla")
+	check(DB.resources["tomatera"]["extra"].has("semilla_tomate") and DB.resources["arbusto"]["extra"].has("semilla_baya") and DB.maps["bosque"]["resources"].has("tomatera"),
+		"y salen de sus plantas en las zonas")
+	for id in ["cebolla", "zanahoria", "tomate", "semilla_baya", "semilla_cebolla", "semilla_zanahoria", "semilla_tomate", "lingote_aluminio"]:
+		check(DB.item(id).has("weight") and DB.item_icon(id) != null and DB.item_icon(id).resource_path.ends_with(".png"), "%s con peso e icono" % id)
+	world.hud.open_station(garden)
+	await _pframes(1)
+	var gsc: Control = world.hud._station_panel
+	check(gsc.tab == "Huecos" and gsc.entries.size() == 4, "la ventana del huerto abre en Huecos")
+	world.hud.close_panels()
 
 	# Secadero, banco de armas y mesa médica
 	for id in ["secadero", "banco_armas", "mesa_medica"]:
@@ -2031,10 +2061,17 @@ func test_new_stations() -> void:
 	GS.add_item("combustible", 1)
 	check(gen.add_fuel("combustible") == "" and int(gen.fuel) == 1200, "el combustible da 20 minutos al generador")
 	check(_make(lab, "molotov", 3) and GS.count("molotov") == 3, "tres cócteles molotov")
-	check(_make(lab, "vendas_avanzadas") and _make(lab, "estimulante") and _make(lab, "acido"), "vendas avanzadas, estimulante y ácido")
+	check(_make(lab, "vendas_avanzadas") and _make(lab, "estimulante") and _make(lab, "acido"), "vendas avanzadas, adrenalina y ácido")
 	GS.stamina = 5.0
+	GS.health = 30.0
+	var drain0 := GS.stamina_drain()
 	GS.use_slot(_slot_of("estimulante"))
-	check(is_equal_approx(GS.stamina, GS.max_stamina()), "el estimulante devuelve toda la energía")
+	check(DB.item_name("estimulante") == "Adrenalina" and GS.health >= 79.0, "la adrenalina da 50 de vida (%.0f)" % GS.health)
+	var drain_b := GS.stamina_drain()
+	check(is_equal_approx(GS.buff_mult("stamina_drain"), 0.5) and drain_b < drain0 * 0.55 and GS.buff_left("adrenalina") > 290.0, "y 5 minutos gastando la energía a la mitad")
+	GS.time_offset += 301.0
+	check(is_equal_approx(GS.stamina_drain(), drain_b * 2.0), "luego vuelve a lo normal")
+	GS.time_offset -= 301.0
 	var elec := _build_full(base, "banco_electronica", pp)
 	check(elec != null and elec.is_built() and elec.phases().size() == 3, "banco de electrónica en 3 fases")
 	check(_make(elec, "cable_cobre") and GS.count("cable_cobre") == 4 and _make(elec, "circuito") and _make(elec, "bateria"), "cable, circuito y batería")
@@ -2302,15 +2339,15 @@ func test_fixes() -> void:
 	check(comp.collect() and GS.count("compost") == 2, "sale compost fértil (2)")
 	check(_make(comp, "tierra") and _make(comp, "abono_organico") and _make(comp, "humus"), "tierra, abono orgánico y humus rápido")
 	var garden := _build_full(base, "huerto", pp)
-	var plain := DB.recipe("cultivo_bayas")
-	var rich := DB.recipe("cultivo_bayas_abono")
-	check(int(rich["qty"]) == 2 * int(plain["qty"]) and float(rich["time"]) < float(plain["time"]) and rich["cost"].has("compost"), "con compost las bayas dan el doble y antes")
-	check(float(DB.recipe("cultivo_bayas_humus")["time"]) < float(rich["time"]), "con humus aún antes")
-	GS.add_item("baya", 2)
+	var plain := DB.recipe("cultivo_setas")
+	var rich := DB.recipe("cultivo_setas_abono")
+	check(int(rich["qty"]) == 2 * int(plain["qty"]) and float(rich["time"]) < float(plain["time"]) and rich["cost"].has("compost"), "con compost las setas dan el doble y antes")
+	check(float(DB.item("humus")["fertilizer"]) < float(DB.item("compost")["fertilizer"]), "el humus abona más que el compost")
+	GS.add_item("seta", 1)
 	var c0 := GS.count("compost")
-	check(garden.start("cultivo_bayas_abono") == "" and GS.count("compost") == c0 - 1, "plantar bayas con compost")
+	check(garden.start("cultivo_setas_abono") == "" and GS.count("compost") == c0 - 1, "cultivar setas con compost")
 	GS.time_offset += garden.recipe_time(rich) + 1.0
-	check(garden.collect() and GS.count("baya") >= 12, "cosecha de 12 bayas")
+	check(garden.collect() and GS.count("seta") >= 8, "cosecha de 8 setas")
 	check(_make(garden, "cultivo_hortalizas") and GS.count("hortalizas") == 6 and DB.recipe("cultivo_hortalizas")["cost"].has("abono_organico"), "hortalizas con abono orgánico")
 	world.hud.open_station(comp)
 	await _pframes(1)
@@ -5583,6 +5620,69 @@ func test_mejoras() -> void:
 	await _frames(3)
 
 
+func test_habilidades() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	var w := await _new_world()
+	var hud: CanvasLayer = w.hud
+	GS.level = 12
+	GS.skill_ranks = {}
+	check(GS.skill_points() == 6, "nivel 12: 6 puntos de habilidad (uno cada 2 niveles)")
+	for id in ["constructor", "carpintero", "luchador", "tirador", "explorador"]:
+		check(DB.skills["skills"].has(id) and ResourceLoader.exists("res://assets/icons/habilidades/%s.png" % id), "habilidad %s con su icono" % id)
+	var r := DB.recipe("cultivo_fibra")
+	var bench: Node3D = w.base._spawn_station("huerto", 1, w.base.ckey(Vector2i(5, 5)), 0)
+	var t0: float = bench.recipe_time(r)
+	var cost0: Dictionary = w.base.place_cost("pared")
+	var dmg0 := GS.hand_damage()
+	var hp0 := GS.max_health()
+	var en0 := DB.travel_energy_cost("refugio", "bosque")
+	check(GS.skill_up("constructor") == "" and GS.skill_up("constructor") == "" and GS.skill_rank("constructor") == 2, "subir Constructor a 2")
+	check(absf(bench.recipe_time(r) - t0 * 0.84) < 0.01, "Constructor 2: -16 % de tiempo")
+	for k in 5:
+		GS.skill_up("carpintero")
+	var cost1: Dictionary = w.base.place_cost("pared")
+	var k0 := str(cost0.keys()[0])
+	check(int(cost1[k0]) < int(cost0[k0]) and GS.skill_rank("carpintero") == 4, "Carpintero: la pared pide menos (%d → %d); sin puntos no sube más" % [int(cost0[k0]), int(cost1[k0])])
+	check(GS.skill_up("luchador") != "" and GS.skill_points() == 0, "sin puntos no se sube")
+	GS.level = 30
+	GS.skill_up("luchador")
+	GS.skill_up("explorador")
+	check(GS.hand_damage() > dmg0 and GS.max_health() > hp0, "Luchador: más daño cuerpo a cuerpo y más vida")
+	check(DB.travel_energy_cost("refugio", "bosque") < en0, "Explorador: viajar gasta menos energía")
+	check(GS.to_dict().has("skills"), "las habilidades se guardan")
+	hud.level_badge.pressed.emit()
+	await _frames(3)
+	var sp: Control = hud._skills_panel
+	check(sp != null and sp.visible and "PUNTOS DE HABILIDAD" in sp._points.text, "tocar el nivel abre las habilidades")
+	var pts := GS.skill_points()
+	sp.rows["tirador"]["btn"].pressed.emit()
+	check(GS.skill_rank("tirador") == 1 and GS.skill_points() == pts - 1 and sp.rows["tirador"]["pips"][0].on, "SUBIR NIVEL gasta un punto y marca el rombo")
+	sp._reset.pressed.emit()
+	check(GS.skill_ranks.is_empty() and GS.skill_points() == 15, "REINICIAR devuelve todos los puntos")
+	hud.close_panels()
+	# Recicladora
+	for rr in [["reciclar_componentes", 10], ["reciclar_hierro", 20], ["reciclar_aluminio", 30], ["reciclar_cobre", 40]]:
+		check(int(DB.recipe(rr[0])["cost"]["chatarra"]) == rr[1] and int(DB.recipe(rr[0])["qty"]) == 1, "%s: %d de chatarra" % [rr[0], rr[1]])
+	# Accesorios de armas, con el banco al nivel 3
+	for id in ["silenciador", "mira", "cargador_ampliado", "cartucho_incendiario", "bala_perforante"]:
+		check(int(DB.recipe(id)["level"]) == 3 and DB.recipe_unlock(DB.recipe(id)) <= int(DB.station_level("banco_armas", 3).get("unlock", 22)), "%s sale con el banco de armas al nivel 3" % id)
+	# Accesorio montado: icono y arma en la mano
+	GS.hand = GS.make_item("pistola")
+	GS.hand["mag"] = 5
+	var plain_icon := DB.stack_icon(GS.hand)
+	GS.hand["mods"] = {"silenciador": "silenciador", "mira": "mira"}
+	var mod_icon := DB.stack_icon(GS.hand)
+	check(mod_icon != null and mod_icon != plain_icon and mod_icon == DB.stack_icon(GS.hand), "con accesorios el icono del arma cambia")
+	w.player._hand_item = "-"
+	w.player._refresh_hand()
+	await _frames(1)
+	check(w.player._hand.find_child("Silenciador", true, false) != null and w.player._hand.find_child("Mira", true, false) != null, "y en la mano se ven el silenciador y la mira")
+	GS.hand = null
+	w.queue_free()
+	await _frames(3)
+
+
 static func StationScriptT() -> GDScript:
 	return load("res://scripts/world/station.gd")
 
@@ -5717,7 +5817,7 @@ func test_granja() -> void:
 	check(absf(dry - 60.0) < 0.5 and absf(well.water_now() - dry) < 0.5, "el pozo da 60 por hora y la lluvia no cambia nada")
 	GS.forced_rain = 0
 	var garden := _build_full(base, "huerto", pp)
-	check(is_equal_approx(garden.recipe_time(DB.recipe("cultivo_bayas")), 300.0), "con pozo el huerto crece el doble de rápido")
+	check(is_equal_approx(garden.recipe_time(DB.recipe("cultivo_fibra")), 150.0), "con pozo el huerto crece el doble de rápido")
 	# Gallinero: gallinas compradas en La Atalaya, comida y huevos
 	check(DB.recipe("comprar_gallina").get("station", "") == "puesto_mercader" and DB.recipe("comprar_enjambre").get("station", "") == "puesto_mercader",
 		"gallinas y enjambres se compran al mercader de La Atalaya")

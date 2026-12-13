@@ -96,3 +96,20 @@ Fotos: `xvfb-run ... res://tools/asalto_shots.tscn -- <dir>` y `tools/bunker_sho
 
 Las gallinas (4 monedas) y los enjambres (10) los vende el mercader de La Atalaya. Huevos fritos en la hoguera, flechas con
 plumas (10 por tanda), antorchas de cera y tela encerada. Todo sigue con el reloj real aunque el juego esté cerrado.
+
+## Huerto con huecos
+
+El huerto tiene **4 huecos** (`"plots"` en stations.json). En la pestaña PLANTAR se pone una semilla en el primer hueco libre;
+en HUECOS se ve cada uno (ABONAR mientras crece, RECOGER cuando está listo). Lo plantado se ve crecer en el cajón.
+
+| Semilla | Tarda | Da | Llena |
+|---|---|---|---|
+| Bayas | 10 min | 3-4 bayas | 8 |
+| Cebolla | 15 min | 3-4 cebollas | 12 |
+| Zanahoria | 20 min | 3-4 zanahorias | 16 |
+| Tomate | 30 min | 3-4 tomates | 24 |
+
+Al recoger, 60 % de devolver una semilla. Abonar (una vez por siembra): compost −25 % de lo que queda, humus −50 %.
+Las semillas se compran en La Atalaya (mercader) y Villamuralla (botica) o salen al recoger sus plantas silvestres
+(arbusto de bayas, cebolla y zanahoria silvestres, tomatera) en las zonas y los caminos (`"extra"` en resources.json).
+Las setas, la fibra y las hortalizas siguen siendo cultivos por receta.

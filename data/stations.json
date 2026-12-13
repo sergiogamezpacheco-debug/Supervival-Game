@@ -394,7 +394,7 @@
   },
   "huerto": {
     "name": "Huerto",
-    "desc": "Cultiva bayas, setas y fibra; con abono, el doble y antes, y hortalizas. Con recolector de agua crece el doble de rápido.",
+    "desc": "Huecos para plantar semillas (bayas, cebollas, zanahorias y tomates) y cultivos de setas, fibra y hortalizas.",
     "levels": [
       {
         "cost": {}
@@ -417,7 +417,8 @@
         }
       }
     ],
-    "unlock": 14
+    "unlock": 14,
+    "plots": 4
   },
   "mesa_medica": {
     "name": "Mesa médica",
@@ -835,7 +836,10 @@
     "fuel": {
       "baya": 1,
       "seta": 1,
-      "hortalizas": 3
+      "hortalizas": 3,
+      "cebolla": 1,
+      "zanahoria": 2,
+      "tomate": 2
     },
     "fuel_max": 20,
     "unlock": 15

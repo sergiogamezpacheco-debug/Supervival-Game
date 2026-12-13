@@ -1,0 +1,59 @@
+{
+  "_doc": "Habilidades del superviviente: 1 punto cada 'points_every' niveles; cada rango suma 'per' (multiplicadores en tanto por uno). Ver docs/habilidades.md.",
+  "points_every": 2,
+  "skills": {
+    "constructor": {
+      "name": "Constructor",
+      "desc": "Reduce el tiempo de fabricación y de cultivo.",
+      "icon": "constructor",
+      "max": 5,
+      "per": {
+        "craft_time": -0.08
+      },
+      "line": "-%d %% de tiempo"
+    },
+    "carpintero": {
+      "name": "Carpintero",
+      "desc": "Reduce los materiales necesarios para las estructuras del refugio.",
+      "icon": "carpintero",
+      "max": 5,
+      "per": {
+        "build_cost": -0.08
+      },
+      "line": "-%d %% de materiales"
+    },
+    "luchador": {
+      "name": "Luchador",
+      "desc": "Aumenta el daño cuerpo a cuerpo y la vida máxima.",
+      "icon": "luchador",
+      "max": 5,
+      "per": {
+        "melee_damage": 0.07,
+        "max_health": 0.06
+      },
+      "line": "+%d %% de daño y vida"
+    },
+    "tirador": {
+      "name": "Tirador",
+      "desc": "Más daño con armas de fuego y arcos, y recargas más rápidas.",
+      "icon": "tirador",
+      "max": 5,
+      "per": {
+        "ranged_damage": 0.05,
+        "reload_time": -0.06
+      },
+      "line": "+%d %% de daño a distancia"
+    },
+    "explorador": {
+      "name": "Explorador",
+      "desc": "Reduce la energía necesaria para viajar y lo que cansa correr.",
+      "icon": "explorador",
+      "max": 5,
+      "per": {
+        "travel_energy": -0.1,
+        "stamina_drain": -0.06
+      },
+      "line": "-%d %% de energía al viajar"
+    }
+  }
+}

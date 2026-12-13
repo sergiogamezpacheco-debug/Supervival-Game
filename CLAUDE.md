@@ -261,3 +261,9 @@
   dispara balas de 9 mm. Casquillos: van solos a la mochila (`world.keep_casings`), ya no caen al suelo. Las balas del arma
   salen en el botón de acción (`hud.reload_chip` oculto). Con arma en la mano la mano de «Abrir/Coger» solo sale pegado
   (`interact_range_armed`). Puertas del refugio giran con tween (`structure._apply_door(true)`, sonido `puerta`).
+- Habilidades (`docs/habilidades.md`): `data/skills.json`, `GS.skill_ranks/skill_mult/skill_up/structure_cost/max_health`,
+  pantalla `scripts/ui/skills_screen.gd` (`hud.open_skills`, tocar el nivel). Test `SOLO=test_habilidades`.
+- Huerto con huecos: `station.plots` (`plant/harvest_plot/fertilize/_refresh_plants`), semillas `"seed"` en items.json,
+  plantas silvestres con `"extra"` (semillas) en resources.json. Casquillos: ya NO salen al disparar; se encuentran en
+  ropero/mesilla/aparador. Buffs: `GS.buffs` + `buff_mult` (adrenalina = id `estimulante`). Accesorios a la vista:
+  `DB.stack_icon(montón)` (iconos de los accesorios encima) y `WeaponModels.add_mods` (`MOUNTS`) en la mano.

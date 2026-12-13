@@ -278,7 +278,9 @@
       "arbusto": 16,
       "hierba": 18,
       "seta": 8,
-      "piedras": 6
+      "piedras": 6,
+      "planta_cebolla": 5,
+      "planta_zanahoria": 4
     },
     "prefabs": [
       {
@@ -366,7 +368,8 @@
       "piedras": 14,
       "hierba": 10,
       "arbusto": 6,
-      "ramas": 6
+      "ramas": 6,
+      "planta_cebolla": 3
     },
     "prefabs": [
       {
@@ -439,7 +442,9 @@
       "hierba": 30,
       "seta": 24,
       "ramas": 30,
-      "piedras": 10
+      "piedras": 10,
+      "planta_zanahoria": 5,
+      "tomatera": 3
     },
     "prefabs": [
       {
@@ -1591,7 +1596,8 @@
       "ramas": 14,
       "piedras": 10,
       "seta": 8,
-      "roca": 6
+      "roca": 6,
+      "planta_cebolla": 5
     },
     "creatures": [
       {
@@ -3928,7 +3934,10 @@
       "hierba": 12,
       "arbusto": 8,
       "ramas": 5,
-      "piedras": 5
+      "piedras": 5,
+      "tomatera": 6,
+      "planta_zanahoria": 4,
+      "planta_cebolla": 4
     },
     "creatures": [
       {

@@ -66,6 +66,10 @@ func interact(_player: Node3D) -> void:
 		return
 	GS.message.emit("+%d %s" % [amount - left, DB.item_name(yield_id)])
 	get_tree().call_group("world", "fly_icon", yield_id, global_position, amount - left)
+	var extra: Dictionary = data.get("extra", {})   # semillas de las plantas silvestres
+	for k in extra:
+		if randf() < float(extra[k]) and GS.add_item(str(k), 1) == 0:
+			GS.message.emit("+1 %s" % DB.item_name(str(k)))
 	var mult := float(DB.levels.get("xp", {}).get("gather_mult", {}).get(kind, 1))
 	GS.add_xp(maxi(1, int(round((amount - left) * DB.xp_value("gather", 1) * mult))))
 	SFX.play("talar" if needed == "axe" else ("picar" if needed == "pickaxe" else "recoger"), 0.0 if has_tool or needed == "" else -6.0)

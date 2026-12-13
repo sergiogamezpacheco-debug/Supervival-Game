@@ -199,8 +199,11 @@ func _build_bars() -> void:
 		var txt := str(GS.level)
 		var fs := 24 if GS.level < 100 else 19
 		var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		level_badge.draw_string(f, Vector2(c.x - w / 2.0, c.y + fs * 0.36), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("f3ead2")))
-	level_badge.pressed.connect(open_levels)
+		level_badge.draw_string(f, Vector2(c.x - w / 2.0, c.y + fs * 0.36), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("f3ead2"))
+		if GS.skill_points() > 0:   # puntos de habilidad sin gastar: punto rojo
+			level_badge.draw_circle(c + Vector2(r * 0.72, -r * 0.72), 8.0, Color("d6352a"))
+			level_badge.draw_circle(c + Vector2(r * 0.72, -r * 0.72), 8.0, Color("1d1912"), false, 2.0))
+	level_badge.pressed.connect(open_skills)
 	lrow.add_child(level_badge)
 	var lcol := VBoxContainer.new()
 	lcol.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -329,7 +332,7 @@ func _refresh_stats() -> void:
 	var hb: ProgressBar = _bars["health"]
 	var fb: ProgressBar = _bars["food"]
 	var wb: ProgressBar = _bars["water"]
-	hb.max_value = float(DB.bal("max_health", 100))
+	hb.max_value = GS.max_health()
 	fb.max_value = float(DB.bal("max_food", 100))
 	wb.max_value = float(DB.bal("max_water", 100))
 	hb.value = GS.health
@@ -498,6 +501,12 @@ func _refresh_levels() -> void:
 	else:
 		head.text = "Nivel %d · te faltan %d de experiencia para el %d" % [GS.level, GS.xp_needed() - GS.xp, GS.level + 1]
 	_levels_list.add_child(head)
+	var sk := Button.new()
+	sk.text = "HABILIDADES (%d puntos)" % GS.skill_points()
+	sk.custom_minimum_size = Vector2(320, 48)
+	sk.add_theme_font_size_override("font_size", 20)
+	sk.pressed.connect(open_skills)
+	_levels_list.add_child(sk)
 	var how := Label.new()
 	how.autowrap_mode = TextServer.AUTOWRAP_WORD
 	how.custom_minimum_size.x = 740
@@ -734,7 +743,7 @@ func set_action(label: String, info: Dictionary = {}) -> void:
 	if info.is_empty():
 		return
 	action_icon = str(info["icon"])
-	action_button.set_icon(DB.ui_icon(action_icon) if info["ui"] else DB.item_icon(action_icon))
+	action_button.set_icon(DB.ui_icon(action_icon) if info["ui"] else (DB.stack_icon(info["item"]) if info.get("item") is Dictionary else DB.item_icon(action_icon)))
 	var it = info["item"]
 	var ring := -1.0
 	if it != null and it.has("dur"):
@@ -799,14 +808,14 @@ func _toggle(panel: Control) -> void:
 
 
 func close_panels() -> void:
-	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel, _horse_panel]:
+	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel, _horse_panel, _skills_panel]:
 		if p:
 			p.visible = false
 	station = null
 
 
 func any_panel_open() -> bool:
-	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel, _horse_panel]:
+	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel, _horse_panel, _skills_panel]:
 		if p and p.visible:
 			return true
 	return false
@@ -1001,6 +1010,17 @@ func _make_inv_button() -> Button:
 
 
 # ------------------------------------------------------------- fabricación
+
+var _skills_panel: Control
+
+
+func open_skills() -> void:
+	close_panels()
+	if _skills_panel == null:
+		_skills_panel = load("res://scripts/ui/skills_screen.gd").new()
+		_root.add_child(_skills_panel)
+	_skills_panel.open_skills()
+
 
 func _build_crafting() -> void:
 	_craft_panel = load("res://scripts/ui/craft_screen.gd").new()

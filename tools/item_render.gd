@@ -905,12 +905,14 @@ func _weapon(id: String) -> float:
 	var g := _group(Vector3.ZERO, Vector3.ZERO)
 	g.add_child(m)
 	if WeaponModels.is_ranged(id):
-		m.rotation_degrees = Vector3(0, -50, 0) if not id.begins_with("arco") else Vector3(0, -50, -20)
+		# en diagonal (cañón hacia arriba a la derecha): las armas largas llenan mejor el cuadro
+		var long_gun := aabb.size.z > 0.5
+		m.rotation_degrees = Vector3(28 if long_gun else 12, -50, 0) if not id.begins_with("arco") else Vector3(0, -50, -20)
 	else:
 		m.rotation_degrees = Vector3(0, -90, -40) if id == "hacha_guerra" else Vector3(0, 0, -40)
 	m.position = -(m.basis * aabb.get_center())
 	var big := maxf(aabb.size.x, maxf(aabb.size.y, aabb.size.z))
-	return big * 1.15
+	return big * (0.92 if WeaponModels.is_ranged(id) and aabb.size.z > 0.5 else 1.1)
 
 
 func _rounds(color_tip: Color, n: int, length: float, r: float, case_color := Color("c9a042")) -> void:
@@ -1385,3 +1387,140 @@ func _sombrero_paja() -> float:
 	for k in 6:
 		_p(_box(Vector3(1.48, 0.005, 0.015)), Color("b89b58"), Vector3(0, 0.023, 0), Vector3(0, k * 30, 0), Vector3.ONE, g)
 	return 1.8
+
+
+# ------------------------------------------- iconos de habilidades (assets/icons/habilidades/)
+# Se piden sueltos: item_render.tscn -- <dir> fibra hab_constructor hab_carpintero ...
+
+func _hab_constructor() -> float:
+	var plano := _group(Vector3(0, -0.35, 0), Vector3(0, 30, 0))
+	_p(_box(Vector3(1.3, 0.04, 0.95)), Color("2f6fb0"), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, plano)
+	for k in 5:
+		_p(_box(Vector3(1.1, 0.045, 0.012)), Color("a9cbe8"), Vector3(0, 0.0, -0.36 + k * 0.18), Vector3.ZERO, Vector3.ONE, plano)
+		_p(_box(Vector3(0.012, 0.045, 0.8)), Color("a9cbe8"), Vector3(-0.5 + k * 0.25, 0.0, 0), Vector3.ZERO, Vector3.ONE, plano)
+	var h := _group(Vector3(0.05, 0.05, 0), Vector3(0, 30, -38))
+	_p(_cyl(0.06, 0.07, 1.1), Color("b9773f"), Vector3(0, -0.1, 0), Vector3.ZERO, Vector3.ONE, h)
+	_p(_cyl(0.075, 0.075, 0.28), Color("3a3e40"), Vector3(0, -0.5, 0), Vector3.ZERO, Vector3.ONE, h)
+	_p(_box(Vector3(0.5, 0.16, 0.18)), Color("8f989e"), Vector3(0, 0.5, 0), Vector3.ZERO, Vector3.ONE, h)
+	_p(_box(Vector3(0.14, 0.2, 0.2)), Color("6a7277"), Vector3(-0.27, 0.5, 0), Vector3.ZERO, Vector3.ONE, h)
+	_p(_box(Vector3(0.22, 0.08, 0.12)), Color("8f989e"), Vector3(0.33, 0.55, 0), Vector3(0, 0, -25), Vector3.ONE, h)
+	return 1.9
+
+
+func _hab_carpintero() -> float:
+	for k in 3:
+		_p(_box(Vector3(1.4, 0.16, 0.36)), Color("a8743f").darkened(0.08 * k), Vector3(0, -0.45 + k * 0.17, -0.2 + k * 0.17), Vector3(0, 8 - k * 9, 0))
+	var saw := _group(Vector3(0.0, 0.25, 0.1), Vector3(70, 20, -30))
+	_p(_box(Vector3(1.0, 0.36, 0.02)), Color("c9d0d4"), Vector3(0.1, 0, 0), Vector3.ZERO, Vector3.ONE, saw)
+	for k in 12:
+		_p(_box(Vector3(0.05, 0.05, 0.021)), Color("8f989e"), Vector3(-0.35 + k * 0.08, -0.19, 0), Vector3(0, 0, 45), Vector3.ONE, saw)
+	_p(_box(Vector3(0.3, 0.42, 0.1)), Color("b9773f"), Vector3(-0.5, 0.04, 0), Vector3.ZERO, Vector3.ONE, saw)
+	_p(_box(Vector3(0.14, 0.2, 0.11)), Color("3a2a1a"), Vector3(-0.5, 0.06, 0), Vector3.ZERO, Vector3.ONE, saw)
+	return 1.9
+
+
+func _hab_luchador() -> float:
+	for sgn in [-1, 1]:
+		var k := _group(Vector3(0, 0, 0), Vector3(0, 30, sgn * 40))
+		_p(_box(Vector3(0.14, 1.1, 0.04)), Color("d6dde0"), Vector3(0, 0.25, 0), Vector3.ZERO, Vector3.ONE, k)
+		_p(_box(Vector3(0.3, 0.06, 0.1)), Color("5d656a"), Vector3(0, -0.32, 0), Vector3.ZERO, Vector3.ONE, k)
+		_p(_cyl(0.06, 0.06, 0.32), Color("4a2e1a"), Vector3(0, -0.52, 0), Vector3.ZERO, Vector3.ONE, k)
+	var f := _group(Vector3(0, 0.05, 0.25), Vector3(0, 30, 0))
+	_blob(5, Color("d9a074"), Vector3(0, 0, 0), Vector3(0.42, 0.42, 0.34), 0.1, f)
+	for k in 4:
+		_blob(9 + k, Color("e0ab80"), Vector3(-0.24 + k * 0.16, 0.24, 0.16), Vector3(0.11, 0.12, 0.13), 0.08, f)
+	_blob(17, Color("d9a074"), Vector3(-0.36, -0.02, 0.18), Vector3(0.1, 0.18, 0.1), 0.08, f)
+	_p(_cyl(0.24, 0.26, 0.4), Color("b8663a"), Vector3(0, -0.5, 0), Vector3.ZERO, Vector3.ONE, f)
+	return 1.9
+
+
+func _hab_tirador() -> float:
+	var g := WeaponModels.build("pistola")
+	g.scale = Vector3.ONE * 4.5
+	g.rotation_degrees = Vector3(0, 90, 0)
+	g.position = Vector3(-0.1, -0.2, 0)
+	stage.add_child(g)
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.42
+	ring.outer_radius = 0.5
+	_p(ring, Color("c0392b"), Vector3(0.15, 0.25, 0.2), Vector3(60, 30, 0))
+	for k in 4:
+		var a := k * PI / 2.0
+		_p(_box(Vector3(0.05, 0.25, 0.05)), Color("c0392b"), Vector3(0.15, 0.25, 0.2) + Basis(Vector3(1, 0, 0).rotated(Vector3.UP, deg_to_rad(30)), deg_to_rad(60)) * Vector3(cos(a) * 0.62, 0, sin(a) * 0.62))
+	return 1.8
+
+
+func _hab_explorador() -> float:
+	var c := _group(Vector3(-0.35, -0.15, 0.2), Vector3(70, 30, 0))
+	_p(_cyl(0.42, 0.42, 0.12, 20), Color("b8963c"), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, c)
+	_p(_cyl(0.36, 0.36, 0.13, 20), Color("efe2c0"), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, c)
+	_p(_box(Vector3(0.06, 0.14, 0.42)), Color("c0392b"), Vector3(0, 0.02, -0.12), Vector3.ZERO, Vector3.ONE, c)
+	_p(_box(Vector3(0.06, 0.14, 0.42)), Color("3a3e40"), Vector3(0, 0.02, 0.12), Vector3.ZERO, Vector3.ONE, c)
+	_p(_cyl(0.07, 0.07, 0.14), Color("b8963c"), Vector3(0, 0, -0.48), Vector3(90, 0, 0), Vector3.ONE, c)
+	var b := _group(Vector3(0.35, 0.15, -0.1), Vector3(0, 30, 0))
+	for sx in [-0.17, 0.17]:
+		_p(_cyl(0.15, 0.15, 0.55), Color("2b2d2f"), Vector3(sx, 0, 0), Vector3(90, 0, 0), Vector3.ONE, b)
+		_p(_cyl(0.13, 0.13, 0.02), Color("3f7fb0"), Vector3(sx, 0, -0.28), Vector3(90, 0, 0), Vector3.ONE, b)
+	_p(_box(Vector3(0.2, 0.1, 0.22)), Color("5d656a"), Vector3(0, 0, 0), Vector3.ZERO, Vector3.ONE, b)
+	return 1.9
+
+
+# ----------------------------------------------------------------- huerto
+
+func _tomate() -> float:
+	for p in [Vector3(-0.22, 0, 0.1), Vector3(0.25, -0.05, -0.05)]:
+		_blob(int(p.x * 50) + 3, Color("d6352a"), p, Vector3(0.32, 0.27, 0.32), 0.06)
+		for k in 5:
+			var a := k * TAU / 5.0
+			_p(_box(Vector3(0.05, 0.02, 0.16)), Color("3f7a2c"), p + Vector3(cos(a) * 0.07, 0.26, sin(a) * 0.07), Vector3(0, -rad_to_deg(a) + 90, 15))
+		_p(_cyl(0.02, 0.025, 0.1), Color("3f7a2c"), p + Vector3(0, 0.31, 0))
+	return 1.3
+
+
+func _zanahoria() -> float:
+	for k in 2:
+		var g := _group(Vector3(-0.15 + k * 0.3, 0, k * 0.1), Vector3(0, 30 * k, 75 - k * 20))
+		_p(_cyl(0.13, 0.02, 0.9, 10), Color("e8742a"), Vector3(0, 0, 0), Vector3(180, 0, 0), Vector3.ONE, g)
+		for r in 4:
+			_p(_box(Vector3(0.14, 0.01, 0.02)), Color("c95f1e"), Vector3(0, 0.25 - r * 0.15, 0.0), Vector3(0, r * 50, 0), Vector3.ONE, g)
+		for b in 4:
+			var a := b * TAU / 4.0
+			_p(_cyl(0.0, 0.05, 0.5), Color("4e8a2a"), Vector3(cos(a) * 0.04, -0.68, sin(a) * 0.04), Vector3(180 + sin(a) * 20, 0, cos(a) * 20), Vector3.ONE, g)
+	return 1.7
+
+
+func _cebolla() -> float:
+	for p in [Vector3(-0.2, 0, 0), Vector3(0.22, -0.04, 0.1)]:
+		_blob(int(p.x * 70) + 11, Color("e9dfc8"), p, Vector3(0.3, 0.28, 0.3), 0.05)
+		_p(_cyl(0.02, 0.07, 0.22), Color("e9dfc8").darkened(0.1), p + Vector3(0, 0.3, 0))
+		_p(_cyl(0.01, 0.02, 0.18), Color("6aa536"), p + Vector3(0, 0.48, 0))
+		for k in 5:
+			_p(_box(Vector3(0.012, 0.012, 0.06)), Color("b89b70"), p + Vector3(-0.08 + k * 0.04, -0.27, 0), Vector3(0, 0, 0))
+	return 1.2
+
+
+func _seed_bag(fruit: Color) -> float:
+	_blob(21, Color("c9ad7a"), Vector3(0, -0.1, 0), Vector3(0.5, 0.48, 0.42), 0.12)
+	_p(_cyl(0.18, 0.28, 0.2), Color("b8986a"), Vector3(0, 0.38, 0))
+	_p(_cyl(0.19, 0.19, 0.05), Color("7a5232"), Vector3(0, 0.33, 0))
+	_p(_box(Vector3(0.4, 0.32, 0.02)), Color("f1e2bc"), Vector3(0.08, -0.08, 0.41), Vector3(0, 12, 0))
+	_blob(23, fruit, Vector3(0.1, -0.06, 0.44), Vector3(0.11, 0.1, 0.05), 0.05)
+	for k in 7:
+		_p(_box(Vector3(0.05, 0.03, 0.035)), Color("8a6a3a"), Vector3(-0.35 + k * 0.1, -0.56, 0.3 + (k % 2) * 0.08), Vector3(0, k * 40, 0))
+	return 1.5
+
+
+func _semilla_baya() -> float:
+	return _seed_bag(Color("6b2a8a"))
+
+
+func _semilla_cebolla() -> float:
+	return _seed_bag(Color("e9dfc8"))
+
+
+func _semilla_zanahoria() -> float:
+	return _seed_bag(Color("e8742a"))
+
+
+func _semilla_tomate() -> float:
+	return _seed_bag(Color("d6352a"))

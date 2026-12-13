@@ -16,6 +16,7 @@ var routes: Dictionary = {}     # tramos de camino entre zonas (se recorren anda
 var levels: Dictionary = {}
 var info: Dictionary = {}
 var missions: Dictionary = {}   # misiones de los poblados (data/missions.json)
+var skills: Dictionary = {}     # habilidades del superviviente (data/skills.json)
 var events: Dictionary = {}     # encuentros en las zonas: supervivientes en apuros (data/events.json)
 
 
@@ -39,6 +40,7 @@ func reload() -> void:
 	info = _load_json("res://data/info.json", {})
 	missions = _load_json("res://data/missions.json", {})
 	events = _load_json("res://data/events.json", {})
+	skills = _load_json("res://data/skills.json", {})
 	events.erase("_doc")
 	missions.erase("_doc")
 
@@ -73,6 +75,52 @@ func item_icon(id: String) -> Texture2D:
 				_icons[id] = load(path)
 				break
 	return _icons[id]
+
+
+## Icono de un montón concreto: un arma con accesorios lleva sus iconos pequeños abajo a la izquierda.
+func stack_icon(it: Variant) -> Texture2D:
+	if it == null:
+		return null
+	var id := str(it["id"])
+	var mods: Dictionary = it.get("mods", {}) if it is Dictionary else {}
+	if mods.is_empty():
+		return item_icon(id)
+	var keys: Array = mods.values()
+	keys.sort()
+	var key := "mods:%s:%s" % [id, ",".join(keys)]
+	if _icons.has(key):
+		return _icons[key]
+	var base := item_icon(id)
+	if base == null:
+		return null
+	var img: Image = base.get_image().duplicate()
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	var w := img.get_width()
+	var sz := int(w * 0.36)
+	var x := int(w * 0.02)
+	for m in keys:
+		var t := item_icon(str(m))
+		if t == null:
+			continue
+		var mi: Image = t.get_image().duplicate()
+		if mi.is_compressed():
+			mi.decompress()
+		mi.convert(Image.FORMAT_RGBA8)
+		mi.resize(sz, sz, Image.INTERPOLATE_BILINEAR)
+		# chapa oscura detrás para que se lea sobre el arma
+		for yy in sz:
+			for xx in sz:
+				var d := Vector2(xx - sz / 2.0, yy - sz / 2.0).length()
+				if d < sz * 0.5:
+					var px := Vector2i(x + xx, w - sz - int(w * 0.02) + yy)
+					var bg := img.get_pixelv(px)
+					img.set_pixelv(px, bg.blend(Color(0.08, 0.08, 0.07, 0.85)))
+		img.blend_rect(mi, Rect2i(0, 0, sz, sz), Vector2i(x, w - sz - int(w * 0.02)))
+		x += sz - int(sz * 0.12)
+	_icons[key] = ImageTexture.create_from_image(img)
+	return _icons[key]
 
 
 func ui_icon(name_: String) -> Texture2D:
@@ -253,7 +301,7 @@ func travel_energy_cost(from_id: String, to_id: String) -> int:
 	var a: Array = world_map.get(from_id, {}).get("pos", [0.5, 0.5])
 	var b: Array = world_map.get(to_id, {}).get("pos", [0.5, 0.5])
 	var d := Vector2(float(a[0]), float(a[1])).distance_to(Vector2(float(b[0]), float(b[1])))
-	return maxi(int(bal("travel_energy_min", 10)), roundi(d * float(bal("travel_energy_per_unit", 120))))
+	return maxi(int(bal("travel_energy_min", 10)), roundi(d * float(bal("travel_energy_per_unit", 120)) * GS.skill_mult("travel_energy")))
 
 
 func travel_cost(from_id: String, to_id: String) -> Dictionary:

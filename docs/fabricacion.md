@@ -100,11 +100,11 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Balas de rifle x5 (estación nv 3) | Lingote de cobre 1, Plomo 1, Pólvora 3 | 38 |
 | Balas de rifle x5 (estación nv 3) | Casquillos de fusil 5, Plomo 1, Pólvora 3 | 38 |
 | Flecha x10 (estación nv 2) | Troncos 2, Pluma 4, Clavos 2 | 15 |
-| Silenciador (estación nv 3) | Acero forjado 2, Tornillos 4, Tela resistente 1 | 24 |
-| Mira telescópica (estación nv 3) | Acero forjado 1, Tarro de cristal 1, Tornillos 3, Componentes 1 | 29 |
-| Cargador ampliado (estación nv 3) | Acero forjado 2, Placas de metal 1, Tornillos 3 | 31 |
-| Cartucho incendiario x6 (estación nv 3) | Cartuchos vacíos 6, Pólvora 2, Combustible 1 | 27 |
-| Bala perforante x10 (estación nv 3) | Casquillos de fusil 10, Pólvora 3, Acero forjado 1 | 34 |
+| Silenciador (estación nv 3) | Acero forjado 2, Tornillos 4, Tela resistente 1 | 22 |
+| Mira telescópica (estación nv 3) | Acero forjado 1, Tarro de cristal 1, Tornillos 3, Componentes 1 | 22 |
+| Cargador ampliado (estación nv 3) | Acero forjado 2, Placas de metal 1, Tornillos 3 | 22 |
+| Cartucho incendiario x6 (estación nv 3) | Cartuchos vacíos 6, Pólvora 2, Combustible 1 | 22 |
+| Bala perforante x10 (estación nv 3) | Casquillos de fusil 10, Pólvora 3, Acero forjado 1 | 22 |
 
 ## Mesa de costura
 | Resultado | Ingredientes | Nivel |
@@ -143,13 +143,10 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 ## Huerto
 | Resultado | Ingredientes | Nivel |
 |---|---|---|
-| Bayas x6 | Bayas 2 | 14 |
 | Seta x4 | Seta 1 | 14 |
 | Fibra vegetal x8 | Fibra vegetal 2 | 14 |
-| Bayas x12 | Bayas 2, Compost fértil 1 | 14 |
 | Seta x8 | Seta 1, Compost fértil 1 | 14 |
 | Hortalizas x6 | Abono orgánico 1, Fibra vegetal 2 | 14 |
-| Bayas x8 | Bayas 2, Humus rápido 1 | 14 |
 
 ## Compostadora
 | Resultado | Ingredientes | Nivel |
@@ -171,9 +168,10 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 ## Recicladora · necesita el generador
 | Resultado | Ingredientes | Nivel |
 |---|---|---|
-| Componentes x2 | Chatarra 4 | 22 |
-| Lingote de hierro | Chatarra 3 | 22 |
-| Lingote de cobre | Componentes 2 | 22 |
+| Componentes | Chatarra 10 | 22 |
+| Lingote de hierro | Chatarra 20 | 22 |
+| Lingote de aluminio | Chatarra 30 | 22 |
+| Lingote de cobre | Chatarra 40 | 22 |
 
 ## Cocina de campo · arde con leña, carbón o combustible
 | Resultado | Ingredientes | Nivel |
@@ -212,7 +210,7 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 |---|---|---|
 | Vendas avanzadas x2 | Tela resistente 1, Alcohol 1 | 21 |
 | Antídoto x2 | Agua purificada 1, Seta 2 | 21 |
-| Estimulante | Agua purificada 1, Bayas 3, Azufre 1 | 21 |
+| Adrenalina | Agua purificada 1, Bayas 3, Azufre 1 | 21 |
 | Cóctel molotov | Botella vacía 1, Combustible 1, Tela 1 | 21 |
 | Ácido | Azufre 2, Agua purificada 1 | 21 |
 | Pastillas de yodo x2 | Sal 2, Ácido 1 | 21 |
@@ -239,6 +237,10 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Enjambre | Moneda de La Atalaya 10 | 1 |
 | Moneda de La Atalaya x2 | Miel 2 | 1 |
 | Moneda de La Atalaya | Huevo 4 | 1 |
+| Semillas de bayas x3 | Moneda de La Atalaya 1 | 1 |
+| Semillas de cebolla x3 | Moneda de La Atalaya 1 | 1 |
+| Semillas de zanahoria x3 | Moneda de La Atalaya 2 | 1 |
+| Semillas de tomate x3 | Moneda de La Atalaya 3 | 1 |
 
 ## Armero
 | Resultado | Ingredientes | Nivel |
@@ -291,9 +293,13 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Vendas avanzadas | Ficha de Villamuralla 4 | 1 |
 | Antídoto | Ficha de Villamuralla 5 | 1 |
 | Botiquín | Ficha de Villamuralla 9 | 1 |
-| Estimulante | Ficha de Villamuralla 12 | 1 |
+| Adrenalina | Ficha de Villamuralla 12 | 1 |
 | Conserva de carne x2 | Ficha de Villamuralla 4 | 1 |
 | Agua purificada x2 | Ficha de Villamuralla 2 | 1 |
+| Semillas de bayas x3 | Ficha de Villamuralla 1 | 1 |
+| Semillas de cebolla x3 | Ficha de Villamuralla 1 | 1 |
+| Semillas de zanahoria x3 | Ficha de Villamuralla 2 | 1 |
+| Semillas de tomate x3 | Ficha de Villamuralla 3 | 1 |
 
 ## Caravana de Ruperto
 | Resultado | Ingredientes | Nivel |
@@ -306,8 +312,8 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Mochila táctica | Ficha de Villamuralla 35 | 1 |
 | Chaleco táctico | Moneda de La Atalaya 18 | 1 |
 | Chaleco táctico | Ficha de Villamuralla 16 | 1 |
-| Estimulante x2 | Moneda de La Atalaya 18 | 1 |
-| Estimulante x2 | Ficha de Villamuralla 20 | 1 |
+| Adrenalina x2 | Moneda de La Atalaya 18 | 1 |
+| Adrenalina x2 | Ficha de Villamuralla 20 | 1 |
 | Circuito avanzado x2 | Moneda de La Atalaya 16 | 1 |
 | Circuito avanzado x2 | Ficha de Villamuralla 18 | 1 |
 | Batería x2 | Moneda de La Atalaya 10 | 1 |

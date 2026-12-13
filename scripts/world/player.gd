@@ -337,7 +337,7 @@ func start_reload() -> String:
 		return "lleno"
 	if not GS.can_reload():
 		return "sin munición"
-	_reload_len = float(GS.hand_data().get("reload", 1.5))
+	_reload_len = float(GS.hand_data().get("reload", 1.5)) * GS.skill_mult("reload_time")
 	if _reload_len <= 0.0:   # arcos: la flecha se coloca al momento
 		GS.reload_hand()
 		return ""
@@ -511,12 +511,14 @@ func _refresh_hand() -> void:
 	var id := str(info["icon"])
 	if info["ui"] or info.get("missing", false):   # sin herramienta que usar: se ve el arma equipada (o nada)
 		id = "" if GS.hand == null else str(GS.hand["id"])
-	if id == _hand_item:
+	var mods: Dictionary = GS.hand.get("mods", {}) if GS.hand != null and str(GS.hand["id"]) == id else {}
+	var key := id + ("|" + str(mods.values()) if not mods.is_empty() else "")
+	if key == _hand_item:
 		return
-	_hand_item = id
+	_hand_item = key
 	for c in _hand.get_children():
 		c.queue_free()
-	var tool := Builder.tool_mesh(id)
+	var tool := Builder.tool_mesh(id, mods)
 	tool.rotation_degrees.x = -80.0
 	_hand.add_child(tool)
 

@@ -68,7 +68,10 @@
     "hand_ok": true,
     "respawn": 45,
     "radius": 0.0,
-    "pick": "waist"
+    "pick": "waist",
+    "extra": {
+      "semilla_baya": 0.3
+    }
   },
   "hierba": {
     "name": "Hierba",
@@ -181,5 +184,59 @@
     "hand_ok": true,
     "respawn": 60,
     "radius": 0.0
+  },
+  "planta_cebolla": {
+    "name": "Cebolla silvestre",
+    "action": "Arrancar",
+    "yield": "cebolla",
+    "amount": [
+      1,
+      2
+    ],
+    "hits": 2,
+    "tool": "",
+    "hand_ok": true,
+    "respawn": 90,
+    "radius": 0.0,
+    "pick": "ground",
+    "extra": {
+      "semilla_cebolla": 0.35
+    }
+  },
+  "planta_zanahoria": {
+    "name": "Zanahoria silvestre",
+    "action": "Arrancar",
+    "yield": "zanahoria",
+    "amount": [
+      1,
+      2
+    ],
+    "hits": 2,
+    "tool": "",
+    "hand_ok": true,
+    "respawn": 110,
+    "radius": 0.0,
+    "pick": "ground",
+    "extra": {
+      "semilla_zanahoria": 0.35
+    }
+  },
+  "tomatera": {
+    "name": "Tomatera",
+    "action": "Recoger",
+    "yield": "tomate",
+    "amount": [
+      1,
+      2
+    ],
+    "hits": 2,
+    "tool": "",
+    "hand_ok": true,
+    "respawn": 150,
+    "radius": 0.0,
+    "pick": "waist",
+    "extra": {
+      "semilla_tomate": 0.35
+    }
   }
 }

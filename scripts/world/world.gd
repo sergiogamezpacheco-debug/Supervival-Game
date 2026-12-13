@@ -784,6 +784,9 @@ func _process(delta: float) -> void:
 		var rs := rad_status()
 		if rs == "":
 			rs = town_status()
+		if rs == "" and GS.buff_left("adrenalina") > 0.0:
+			var bl := GS.buff_left("adrenalina")
+			rs = "Adrenalina %d:%02d" % [int(bl / 60.0), int(fmod(bl, 60.0))]
 		if rs == "":
 			rs = weather_status()
 		hud.set_status("Envenenado" if GS.poison > 0.0 else (rs if rs != "" else (raid_status() if not _raid.is_empty() else fish_status())))
@@ -807,6 +810,8 @@ func _process(delta: float) -> void:
 		for st in get_tree().get_nodes_in_group("station"):
 			if st.is_watch():
 				st.hire_check()
+			elif st.has_plots():
+				st._refresh_plants()
 		# La comida de los cofres también se estropea (las conservas no)
 		for st in get_tree().get_nodes_in_group("station"):
 			if st.is_chest():
@@ -1187,9 +1192,9 @@ func drop_spent() -> void:
 		keep_casings(str(GS.hand_data()["casing"]), keep)
 
 
-## Los casquillos van solos a la mochila (antes caían al suelo y había que recogerlos). Si no caben, se pierden.
-func keep_casings(id: String, n: int) -> void:
-	GS.add_item(id, n)
+## Los casquillos ya no se recogen al disparar: se encuentran en armarios, mesillas y aparadores de las casas.
+func keep_casings(_id: String, _n: int) -> void:
+	pass
 
 
 ## Deja en el suelo casquillos o flechas, juntándolos en el montón más cercano.

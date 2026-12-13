@@ -28,7 +28,9 @@
       "ramas": 12,
       "arbusto": 10,
       "hierba": 10,
-      "seta": 4
+      "seta": 4,
+      "planta_zanahoria": 2,
+      "tomatera": 2
     },
     "creatures": [
       {
@@ -79,7 +81,8 @@
       "roca": 8,
       "piedras": 12,
       "hierba": 8,
-      "arbusto": 4
+      "arbusto": 4,
+      "planta_cebolla": 2
     },
     "creatures": [
       {
@@ -135,7 +138,8 @@
       "ramas": 10,
       "arbusto": 8,
       "seta": 6,
-      "roca": 3
+      "roca": 3,
+      "planta_zanahoria": 2
     },
     "creatures": [
       {
@@ -200,7 +204,9 @@
       "piedras": 10,
       "veta_hierro": 4,
       "pino": 6,
-      "hierba": 8
+      "hierba": 8,
+      "tomatera": 2,
+      "planta_cebolla": 2
     },
     "creatures": [
       {
@@ -270,7 +276,8 @@
       "arbusto": 10,
       "hierba": 12,
       "roca": 4,
-      "chatarra": 3
+      "chatarra": 3,
+      "planta_zanahoria": 2
     },
     "creatures": [
       {
@@ -335,7 +342,8 @@
       "hierba": 16,
       "seta": 6,
       "piedras": 6,
-      "ramas": 6
+      "ramas": 6,
+      "planta_cebolla": 2
     },
     "creatures": [
       {
@@ -405,7 +413,9 @@
       "arbusto": 8,
       "chatarra": 8,
       "roca": 4,
-      "hierba": 10
+      "hierba": 10,
+      "planta_zanahoria": 2,
+      "tomatera": 2
     },
     "creatures": [
       {
@@ -471,7 +481,8 @@
       "roca": 8,
       "chatarra": 6,
       "arbusto": 6,
-      "hierba": 10
+      "hierba": 10,
+      "planta_cebolla": 2
     },
     "creatures": [
       {
@@ -528,7 +539,8 @@
       "veta_cobre": 4,
       "veta_hierro": 4,
       "pino": 10,
-      "piedras": 8
+      "piedras": 8,
+      "planta_zanahoria": 2
     },
     "creatures": [
       {
@@ -593,7 +605,9 @@
       "arbusto": 8,
       "hierba": 12,
       "roca": 6,
-      "pino": 6
+      "pino": 6,
+      "tomatera": 2,
+      "planta_cebolla": 2
     },
     "creatures": [
       {
@@ -649,7 +663,8 @@
       "chatarra": 12,
       "roca": 8,
       "hierba": 8,
-      "arbusto": 6
+      "arbusto": 6,
+      "planta_zanahoria": 2
     },
     "creatures": [
       {
@@ -714,7 +729,8 @@
       "roca": 6,
       "chatarra": 8,
       "arbusto": 6,
-      "hierba": 8
+      "hierba": 8,
+      "planta_cebolla": 2
     },
     "creatures": [
       {
@@ -779,7 +795,9 @@
       "arbusto": 6,
       "hierba": 10,
       "roca": 5,
-      "pino": 5
+      "pino": 5,
+      "planta_zanahoria": 2,
+      "tomatera": 2
     },
     "creatures": [
       {
