@@ -54,7 +54,7 @@
   ],
   "firebase": {
     "project_id": "plagueward-craft-survive",
-    "api_key": "",
-    "database_url": ""
+    "api_key": "AIzaSyB6xXoZORfDtxV_sBHPF3MZAmfNYnYS34M",
+    "database_url": "https://plagueward-craft-survive-default-rtdb.europe-west1.firebasedatabase.app"
   }
 }

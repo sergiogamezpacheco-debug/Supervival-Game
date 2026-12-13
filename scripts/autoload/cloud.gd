@@ -10,6 +10,7 @@ const STATE := "user://cloud.json"
 const MAX_LOG := 60000
 
 static var _state: Dictionary = {}
+static var test_net := false   # en tests y herramientas (GS.testing) la nube va apagada salvo que se pida
 
 
 static func config() -> Dictionary:
@@ -17,6 +18,8 @@ static func config() -> Dictionary:
 
 
 static func configured() -> bool:
+	if GS.testing and not test_net:
+		return false
 	var c := config()
 	return str(c.get("api_key", "")) != "" and str(c.get("database_url", "")) != ""
 
