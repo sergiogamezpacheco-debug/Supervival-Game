@@ -277,3 +277,12 @@
   `scripts/ui/achievements_screen.gd` (`hud.open_achievements`, botón LOGROS en Habilidades). Invitaciones:
   `Cloud.invite_code/set_invited_by/validate_invite/count_friends/sync_friends` (solo con Firebase). Test `SOLO=test_logros`.
   En pruebas se empieza con los 3 trozos de mapa: el test fija `GS.map_pieces = 1`.
+- Suelo (`scripts/world/terrain.gd`): UNA malla con shader (manchas, capa de tierra, charcos, grano por posición en el mundo);
+  temas en `data/terrains.json` (`"terrain"` en maps.json; si no, `Terrain.theme_from_color(ground)`; caminos: `camino_<bioma>`).
+  Nada de parches planos superpuestos a la misma altura: daban destellos (z-fighting). Cámara con `near = 0.5`.
+  Se siguen gastando 200 números del rng (zonas) y 5×L/6 (caminos) donde iban los parches para no mover árboles.
+- Talud de los caminos (`RouteBuilder._bank`, `bank_height`, `BANK_FOOT/BANK_BACK`): terraplén a la izquierda con musgo, rocas y
+  choque en el pie; se corta junto a las casas de la izquierda; `"bank": false` en el tramo lo quita. Recursos y criaturas no salen dentro.
+- Online listo para lanzar: permiso de internet en export_presets (hay test), copia automática (`Cloud.auto_backup`, ajuste
+  `cloud_auto`, cada 20 min si cambió), `cloud_reports` (cuelgues), `Cloud.check/ago/delete_cloud`, fila «Borrar mis datos de la nube».
+  `Cloud.configured()` es false con `GS.testing` (salvo `Cloud.test_net`). Política de privacidad en `info.json > legal`.

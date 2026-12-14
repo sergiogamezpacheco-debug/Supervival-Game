@@ -181,7 +181,7 @@ func _ready() -> void:
 
 ## Si la partida anterior se colgó y Firebase está configurado, manda ese registro solo (una vez por cuelgue).
 func _auto_report() -> void:
-	if not Cloud.configured() or not FileAccess.file_exists(GS.HANG_LOG):
+	if not Cloud.configured() or not bool(SFX.settings.get("cloud_reports", true)) or not FileAccess.file_exists(GS.HANG_LOG):
 		return
 	var mark := str(FileAccess.get_modified_time(GS.HANG_LOG))
 	var st := Cloud._load_state()
@@ -316,30 +316,18 @@ func _build_environment() -> void:
 		camera = Camera3D.new()
 		camera.fov = 50
 		camera.far = 120
+		camera.near = 0.5   # la cámara va a ≥8 m: más precisión de profundidad (menos destellos en el móvil)
 		add_child(camera)
 		return   # el camino trae su propio suelo (RouteBuilder)
-	var ground := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(_half * 2.0 + 30.0, _half * 2.0 + 30.0)
-	ground.mesh = plane
-	var gcol := Color(str(map.get("ground", "4f6b3a")))
 	env.fog_density = float(map.get("fog", 0.012))
-	ground.material_override = Builder.mat(gcol)
-	add_child(ground)
-	for i in 40:
-		var patch := MeshInstance3D.new()
-		var pm := PlaneMesh.new()
-		var s := rng.randf_range(2.0, 6.0)
-		pm.size = Vector2(s, s * rng.randf_range(0.6, 1.4))
-		patch.mesh = pm
-		patch.material_override = Builder.mat(gcol.lightened(0.08) if i % 2 == 0 else gcol.darkened(0.12))
-		patch.position = Vector3(rng.randf_range(-_half, _half), 0.01, rng.randf_range(-_half, _half))
-		patch.rotation.y = rng.randf_range(0, TAU)
-		add_child(patch)
-
+	# suelo: una sola malla con shader (antes 40 parches planos a la misma altura que se pisaban y daban destellos)
+	add_child(Terrain.ground(_half * 2.0 + 30.0, Terrain.theme_for(map)))
+	for i in 200:   # los parches gastaban 200 números del generador: se gastan igual para no mover árboles ni rocas
+		rng.randf()
 	camera = Camera3D.new()
 	camera.fov = 50
 	camera.far = 120
+	camera.near = 0.5   # la cámara va a ≥8 m: más precisión de profundidad (menos destellos en el móvil)
 	add_child(camera)
 
 
@@ -831,9 +819,10 @@ func _process(delta: float) -> void:
 		GS.solo_tick()
 		GS.ach_check()
 		_friends_t -= 1.0
-		if _friends_t <= 0.0 and not GS.testing:   # amigos validados: cada 5 minutos (solo con Firebase)
+		if _friends_t <= 0.0 and not GS.testing:   # amigos validados y copia en la nube: cada 5 minutos (solo con Firebase)
 			_friends_t = 300.0
 			Cloud.sync_friends(get_tree())
+			Cloud.auto_backup(get_tree())
 		for st in get_tree().get_nodes_in_group("station"):
 			if st.is_watch():
 				st.hire_check()

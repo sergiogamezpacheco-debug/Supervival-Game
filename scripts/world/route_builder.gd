@@ -33,20 +33,24 @@ static func build(root: Node3D, route: Dictionary, visit_seed: int) -> Dictionar
 	stat.name = "Estatico"
 	root.add_child(stat)
 
-	# suelo y manchas
+	# suelo: una malla con el shader de Terrain (antes manchas planas a la misma altura que se pisaban y daban destellos)
 	var gcol := Color(str(GROUND.get(str(route.get("biome", "")), "5a6a40")))
-	var g := Builder.part(Builder.box(Vector3(140, 0.1, L + 60)), gcol, Vector3(0, -0.05, -L / 2.0))
-	stat.add_child(g)
-	for i in int(L / 6.0):
-		var s := rng.randf_range(2.0, 6.0)
-		var z := rng.randf_range(-L - 20, 20)
-		var p := Builder.part(Builder.box(Vector3(s, 0.02, s * rng.randf_range(0.6, 1.4))),
-			gcol.lightened(0.07) if i % 2 == 0 else gcol.darkened(0.1), Vector3(center_x(route, z) + rng.randf_range(-30, 30), 0.01, z))
-		p.rotation.y = rng.randf_range(0, TAU)
-		stat.add_child(p)
+	var theme: Dictionary = DB.terrains.get("camino_" + str(route.get("biome", "")), Terrain.theme_from_color(gcol))
+	var g := Terrain.ground(1.0, theme)
+	(g.mesh as PlaneMesh).size = Vector2(140, L + 60)
+	g.position = Vector3(0, 0, -L / 2.0)
+	root.add_child(g)
+	for i in int(L / 6.0) * 5:   # se gastan los mismos números que las manchas: el tramo no cambia
+		rng.randf()
 
 	var props := {}
 	_road(stat, route, L, props)
+	var left_pois: Array = []   # el talud se corta junto a las casas del lado izquierdo
+	for poi in route.get("pois", []):
+		if str(poi.get("side", "right")) == "left":
+			left_pois.append([-L * float(poi.get("at", 0.5)), {"pueblo_abandonado": 16.0, "gasolinera": 14.0}.get(str(poi.get("type", "")), 9.0)])
+	if bool(route.get("bank", true)):
+		_bank(stat, root, route, L, rng, props, left_pois)
 	var borders: Dictionary = route.get("borders", {})
 	_border(stat, root, route, L, -1.0, str(borders.get("left", "pinar_denso")), rng, props)
 	_border(stat, root, route, L, 1.0, str(borders.get("right", "pinar_denso")), rng, props)
@@ -110,6 +114,7 @@ static func build(root: Node3D, route: Dictionary, visit_seed: int) -> Dictionar
 			var x := center_x(route, z) + vrng.randf_range(-HALF + 1.5, HALF - 1.5)
 			if absf(x - center_x(route, z)) < 3.2:
 				x += 4.0 * signf(x - center_x(route, z) + 0.01)
+			x = maxf(x, center_x(route, z) - BANK_FOOT + 1.0)   # no dentro del talud
 			var blocked := false
 			for av in avoid:
 				if Vector2(x - av[0].x, z - av[0].z).length() < float(av[1]):
@@ -121,14 +126,14 @@ static func build(root: Node3D, route: Dictionary, visit_seed: int) -> Dictionar
 	for k in keep:
 		var a := vrng.randf() * TAU
 		var gp: Vector3 = k + Vector3(cos(a), 0, sin(a)) * vrng.randf_range(4.0, 8.0)
-		gp.x = clampf(gp.x, center_x(route, gp.z) - HALF + 2.0, center_x(route, gp.z) + HALF - 2.0)
+		gp.x = clampf(gp.x, center_x(route, gp.z) - BANK_FOOT + 1.5, center_x(route, gp.z) + HALF - 2.0)
 		for j in vrng.randi_range(1, 2):
 			out["creatures"].append([guard, gp + Vector3(vrng.randf_range(-1.5, 1.5), 0, vrng.randf_range(-1.5, 1.5))])
 	for c in route.get("creatures", []):
 		var size: Array = c.get("size", [1, 1])
 		for i in int(c.get("groups", 1)):
 			var z := vrng.randf_range(-L + 20, -20)
-			var cx := center_x(route, z) + vrng.randf_range(-HALF + 3, HALF - 3)
+			var cx := center_x(route, z) + vrng.randf_range(-BANK_FOOT + 2.0, HALF - 3)
 			for j in vrng.randi_range(int(size[0]), int(size[1])):
 				out["creatures"].append([str(c["type"]), Vector3(cx + vrng.randf_range(-2, 2), 0, z + vrng.randf_range(-2, 2))])
 	Builder.merge(stat)
@@ -150,6 +155,107 @@ static func spots(route: Dictionary) -> Array:
 			out.append(Vector3(center_x(route, -L * f), 0, -L * f))
 		f += 0.17
 	return out
+
+
+# ------------------------------------------------------------------ talud
+## Zona elevada en el lateral izquierdo: un terraplén de tierra con la cara hacia el camino, musgo arriba,
+## rocas asomando y alguna mata. Tiene choque en el pie (no se sube). Se corta junto a las casas de la izquierda
+## ("bank": false en el tramo lo quita).
+const BANK_FOOT := HALF - 2.6   # pie del talud (desde el centro del camino)
+const BANK_BACK := HALF + 5.5   # donde vuelve a bajar, ya detrás de la frontera invisible
+
+
+## Altura del talud a la altura z (0 junto a las casas de la izquierda).
+static func bank_height(route: Dictionary, z: float, left_pois: Array) -> float:
+	var ph := float(hash(str(route.get("name", ""))) % 97)
+	var h := 1.45 + sin(z / 23.0 + ph) * 0.45 + sin(z / 7.3 + ph * 0.7) * 0.18
+	for lp in left_pois:
+		var d := absf(z - float(lp[0]))
+		h *= clampf((d - float(lp[1])) / 6.0, 0.0, 1.0)
+	return h
+
+
+static func _bank(stat: Node3D, root: Node3D, route: Dictionary, L: float, rng: RandomNumberGenerator, props: Dictionary, left_pois: Array) -> void:
+	# perfil: [distancia al centro, fracción de la altura, ¿musgo?]
+	var prof := [[BANK_FOOT - 0.3, -0.05, false], [BANK_FOOT + 0.6, 0.45, false], [BANK_FOOT + 1.5, 0.85, false],
+		[BANK_FOOT + 2.4, 1.0, true], [HALF + 1.5, 1.05, true], [HALF + 3.5, 0.95, true], [BANK_BACK, 0.6, true], [BANK_BACK + 2.5, -0.05, true]]
+	var earth := Color("6b5338")
+	var moss := Color({"roquedal": "6e6a40", "montana": "66663c", "costa": "75704a", "via": "596438", "carretera": "56633a"}.get(str(route.get("biome", "")), "4a6230"))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var prev: Array = []
+	var z := 4.0
+	while z > -L - 4.0:
+		var cx := center_x(route, z)
+		var h := bank_height(route, z, left_pois)
+		var row: Array = []
+		var tint := 0.9 + 0.2 * sin(z * 0.37) * sin(z * 0.11 + 1.0)
+		for pt in prof:
+			var y: float = float(pt[1]) * h
+			var col: Color = (moss * tint).lerp(earth, 0.15) if pt[2] else earth * (0.85 + 0.15 * float(pt[1]))
+			row.append([Vector3(cx - float(pt[0]), y, z), col])
+		if not prev.is_empty():
+			for k in row.size() - 1:
+				var a: Array = prev[k]
+				var b: Array = prev[k + 1]
+				var c: Array = row[k]
+				var d: Array = row[k + 1]
+				for tri in [[a, b, c], [b, d, c]]:
+					for v in tri:
+						st.set_color(v[1] as Color)
+						st.add_vertex(v[0])
+		prev = row
+		z -= STEP
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "Talud"
+	mi.mesh = st.commit()
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 0.95
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # sin sombra propia (rayas en el móvil)
+	var holder := Node3D.new()   # aparte del Builder.merge (si no, perdería el «sin sombra»)
+	holder.name = "TaludAparte"
+	holder.set_meta("no_merge", true)
+	holder.add_child(mi)
+	stat.add_child(holder)
+	# choque en el pie: no se sube al talud
+	var wall := StaticBody3D.new()
+	wall.name = "Talud_choque"
+	root.add_child(wall)
+	z = 0.0
+	while z > -L:
+		if bank_height(route, z - 5.0, left_pois) > 0.3:
+			var cs := CollisionShape3D.new()
+			var b := BoxShape3D.new()
+			b.size = Vector3(2.4, 3.0, 10.4)
+			cs.shape = b
+			cs.position = Vector3(center_x(route, z - 5.0) - (BANK_FOOT + 1.2), 1.5, z - 5.0)
+			cs.rotation.y = atan2(center_x(route, z) - center_x(route, z - 10.0), 10.0)
+			wall.add_child(cs)
+		z -= 10.0
+	# rocas que asoman de la cara, musgo encima y alguna mata en lo alto
+	z = 1.0
+	while z > -L - 2.0:
+		var h := bank_height(route, z, left_pois)
+		var cx := center_x(route, z)
+		if h > 0.4:
+			if rng.randf() < 0.42:
+				var sc := rng.randf_range(0.8, 1.5)
+				var px := cx - (BANK_FOOT + rng.randf_range(0.4, 1.4))
+				var py := h * rng.randf_range(0.1, 0.35)
+				_add(props, "%s_%d" % [["rocaa", "rocab", "rocac"][rng.randi() % 3], rng.randi() % 3 + 1],
+					_tr(Vector3(px, py - 0.15, z + rng.randf_range(-0.8, 0.8)), rng.randf() * TAU, Vector3(sc, sc * rng.randf_range(0.7, 1.2), sc)))
+				if rng.randf() < 0.7:
+					_add(props, "musgo_%d" % (rng.randi() % 3 + 1), _tr(Vector3(px, py - 0.15 + sc * 0.55, z), rng.randf() * TAU, Vector3(sc * 0.75, sc * 0.3, sc * 0.75)))
+			if rng.randf() < 0.5:
+				_add(props, "musgo_%d" % (rng.randi() % 3 + 1), _tr(Vector3(cx - rng.randf_range(BANK_FOOT + 2.5, HALF + 3.0), h - 0.04, z + rng.randf_range(-0.9, 0.9)),
+					rng.randf() * TAU, Vector3(rng.randf_range(0.9, 1.6), rng.randf_range(0.18, 0.3), rng.randf_range(0.9, 1.6))))
+			if rng.randf() < 0.22:
+				_add(props, "mata_%d" % (rng.randi() % 3 + 1), _tr(Vector3(cx - rng.randf_range(BANK_FOOT + 2.4, HALF + 3.0), h, z), rng.randf() * TAU, Vector3.ONE * rng.randf_range(0.5, 0.9)))
+		z -= STEP
 
 
 # ------------------------------------------------------------------ camino
@@ -249,6 +355,7 @@ static func proto(key: String) -> Mesh:
 		"rocab": n.add_child(Nature.rock_b(v))
 		"rocac": n.add_child(Nature.rock_c(v))
 		"mata": n.add_child(Builder.part(Nature.blob(v * 13 + 5, 0.3, 6, 3), Color("3e5a30")))
+		"musgo": n.add_child(Builder.part(Nature.blob(v * 7 + 31, 0.18, 9, 3), Color("4a6a2c")))
 		"caña": n.add_child(Builder.part(Builder.cyl(0.0, 0.05, 1.0), Color("7a8a46"), Vector3(0, 0.5, 0)))
 		"raya": n.add_child(Builder.part(Builder.box(Vector3(0.18, 0.02, 2.5)), Color("d8d2b0")))
 		"traviesa": n.add_child(Builder.part(Builder.box(Vector3(2.6, 0.08, 0.25)), Color("5a4232")))
@@ -318,6 +425,9 @@ static func _border(stat: Node3D, root: Node3D, route: Dictionary, L: float, sid
 		wall.add_child(cs)
 		z -= 10.0
 	var e := HALF + 0.8     # donde empieza la frontera
+	if side < 0.0 and bool(route.get("bank", true)):
+		e += BANK_BACK - HALF + 0.6   # a la izquierda está el talud: la frontera empieza detrás
+
 	# franjas continuas (agua, barranco, terraplén)
 	match kind:
 		"arroyo":

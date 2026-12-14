@@ -87,6 +87,8 @@ func _ready() -> void:
 	await test_mejoras()
 	print("== Habilidades, recicladora y accesorios a la vista")
 	await test_habilidades()
+	print("== Lanzamiento: suelo sin destellos, talud en los caminos, nube")
+	await test_lanzamiento()
 	print("== Logros: medallas, créditos y amigos")
 	await test_logros()
 	print("== Clima: tormentas, olas de frío y calor, ropa de abrigo")
@@ -6075,3 +6077,55 @@ func test_logros() -> void:
 	GS.credits = 0
 	w.queue_free()
 	await _frames(3)
+
+
+func test_lanzamiento() -> void:
+	# suelo de las zonas: una sola malla (antes 40 parches planos que se pisaban)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	var w := await _new_world()
+	var flats := 0
+	for g in w.get_children():
+		if g is MeshInstance3D and g.mesh is PlaneMesh and g.name != "Suelo":
+			flats += 1
+	check(w.get_node_or_null("Suelo") != null and flats == 0, "el suelo es una malla sin parches encima (%d parches)" % flats)
+	check(w.camera.near >= 0.3, "cámara con el plano cercano lejos (más precisión, menos destellos)")
+	w.queue_free()
+	await _frames(3)
+	# talud a la izquierda de los caminos
+	var r0: Dictionary = DB.routes["r_refugio_pinar"].duplicate(true)
+	r0["name"] = str(r0.get("name", "r_refugio_pinar"))
+	var root := Node3D.new()
+	add_child(root)
+	var info := RouteBuilder.build(root, r0, 5)
+	check(root.find_child("Talud", true, false) != null and root.find_child("Talud_choque", true, false) != null, "el camino tiene talud a la izquierda con choque")
+	var inside := 0
+	for res in info["resources"]:
+		var p: Vector3 = res[1]
+		if p.x < RouteBuilder.center_x(r0, p.z) - RouteBuilder.BANK_FOOT + 0.5:
+			inside += 1
+	for c in info["creatures"]:
+		var p2: Vector3 = c[1]
+		if p2.x < RouteBuilder.center_x(r0, p2.z) - RouteBuilder.BANK_FOOT + 0.5:
+			inside += 1
+	check(inside == 0, "ni recursos ni criaturas dentro del talud (%d)" % inside)
+	var poi_z := -float(r0["length"]) * 0.5
+	for poi in r0.get("pois", []):
+		if str(poi.get("side", "")) == "left":
+			poi_z = -float(r0["length"]) * float(poi["at"])
+			check(RouteBuilder.bank_height(r0, poi_z, [[poi_z, 9.0]]) == 0.0, "el talud se corta junto a la casa de la izquierda")
+			break
+	root.queue_free()
+	var r1: Dictionary = r0.duplicate(true)
+	r1["bank"] = false
+	var root2 := Node3D.new()
+	add_child(root2)
+	RouteBuilder.build(root2, r1, 5)
+	check(root2.find_child("Talud", true, false) == null, "\"bank\": false quita el talud")
+	root2.queue_free()
+	await _frames(2)
+	# nube
+	check(SFX.DEFAULTS.get("cloud_auto") == true and SFX.DEFAULTS.get("cloud_reports") == true, "copia automática e informes activados por defecto")
+	check(Cloud.ago(0.0) == "nunca" and Cloud.ago(Time.get_unix_time_from_system() - 600.0) == "hace 10 min", "texto de la última copia")
+	check(await Cloud.auto_backup(get_tree()) == "no", "sin nube (pruebas) no se sube nada")
+	check("Firebase" in str(DB.info.get("legal", "")) and "Borrar mis datos" in str(DB.info.get("legal", "")), "la política de privacidad explica la nube y cómo borrar")

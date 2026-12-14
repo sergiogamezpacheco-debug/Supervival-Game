@@ -40,7 +40,7 @@ Todo va con el plan gratuito (Spark), sin servidor propio. El código está en `
     "invites": {
       "$code": {
         ".read": "auth != null && $code.length == 6",
-        "$uid": { ".write": "auth != null && auth.uid == $uid && !data.exists() && newData.child('level').val() >= 5" }
+        "$uid": { ".write": "auth != null && auth.uid == $uid && ((!data.exists() && newData.child('level').val() >= 5) || !newData.exists())" }
       }
     }
   }

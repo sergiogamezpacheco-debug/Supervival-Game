@@ -8,6 +8,7 @@ extends RefCounted
 
 const STATE := "user://cloud.json"
 const MAX_LOG := 60000
+const AUTO_EVERY := 1200.0   # copia automática de la partida: como mucho cada 20 minutos (si ha cambiado)
 
 static var _state: Dictionary = {}
 static var test_net := false   # en tests y herramientas (GS.testing) la nube va apagada salvo que se pida
@@ -162,6 +163,67 @@ static func download_save(tree: SceneTree, code: String) -> String:
 		return "No se pudo escribir la partida"
 	f.store_string(str(d["data"]))
 	_load_state()["code"] = code   # a partir de ahora este móvil sube con ese mismo código
+	_save_state()
+	return ""
+
+
+# ------------------------------------------------------------ lanzamiento: copia automática, estado y borrar
+
+## Hora (unix) de la última copia subida; 0 si nunca.
+static func last_upload() -> float:
+	return float(_load_state().get("uploaded", 0.0))
+
+
+## Copia automática (ajuste "cloud_auto"): sube la partida si cambió y pasaron AUTO_EVERY segundos. "" si subió.
+static func auto_backup(tree: SceneTree) -> String:
+	if not configured() or not bool(SFX.settings.get("cloud_auto", true)) or not FileAccess.file_exists(GS.save_path):
+		return "no"
+	var now := Time.get_unix_time_from_system()
+	if now - last_upload() < AUTO_EVERY or float(FileAccess.get_modified_time(GS.save_path)) <= last_upload():
+		return "no"
+	var why: String = await upload_save(tree)
+	GS.trace("nube: copia automática %s" % ("subida" if why == "" else why))
+	return why
+
+
+## Comprueba la conexión (entra con el usuario anónimo). "" si va bien, o el motivo.
+static func check(tree: SceneTree) -> String:
+	if not configured():
+		return "Falta configurar Firebase"
+	var tok: String = await token(tree)
+	return "" if tok != "" else "Sin conexión"
+
+
+## «Hace 5 min», «hace 3 h», «nunca».
+static func ago(t: float) -> String:
+	if t <= 0.0:
+		return "nunca"
+	var d := Time.get_unix_time_from_system() - t
+	if d < 90.0:
+		return "hace un momento"
+	if d < 5400.0:
+		return "hace %d min" % int(d / 60.0)
+	if d < 172800.0:
+		return "hace %d h" % int(d / 3600.0)
+	return "hace %d días" % int(d / 86400.0)
+
+
+## Borra lo que este móvil tiene en la nube: la partida (código de recuperación) y su apunte de amigo validado.
+## Los registros de errores se borran pidiéndolo a soporte (no llevan datos personales). "" si fue bien.
+static func delete_cloud(tree: SceneTree) -> String:
+	if not configured():
+		return "Falta configurar Firebase"
+	var tok: String = await token(tree)
+	if tok == "":
+		return "Sin conexión"
+	var s := _load_state()
+	var r: Array = await _http(tree, _db("saves/" + recovery_code(), tok), HTTPClient.METHOD_DELETE)
+	if int(r[0]) != 200:
+		return "No se pudo borrar (%d)" % int(r[0])
+	if invited_by() != "" and bool(s.get("validated", false)):
+		await _http(tree, _db("invites/%s/%s" % [invited_by(), str(s.get("uid", "x"))], tok), HTTPClient.METHOD_DELETE)
+	s.erase("uploaded")
+	s.erase("validated")
 	_save_state()
 	return ""
 

@@ -644,6 +644,9 @@ func _fill_list() -> void:
 			_option_row("Vibración al recibir golpes", "vibration", VIBRATION)
 			_account_row()
 			_cloud_row()
+			_toggle_row("Copia automática en la nube", "cloud_auto")
+			_toggle_row("Enviar informes de cuelgue", "cloud_reports")
+			_cloud_delete_row()
 			_option_row("Calidad gráfica", "quality", QUALITY)
 			_slider_row("Distancia de la cámara", "zoom", 0.55, 1.3)
 			_slider_row("Volumen música", "music")
@@ -842,9 +845,11 @@ func _cloud_row() -> void:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", -2)
 	col.add_child(_lbl("PARTIDA EN LA NUBE", 23))
-	var sub := _lbl(("Código de recuperación: %s" % Cloud.recovery_code()) if Cloud.configured() else "Sin configurar todavía", 18, PAPER.darkened(0.15))
+	var sub := _lbl(("Código: %s · copia: %s" % [Cloud.recovery_code(), Cloud.ago(Cloud.last_upload())]) if Cloud.configured() else "Sin configurar todavía", 18, PAPER.darkened(0.15))
 	col.add_child(sub)
 	controls["cloud_code"] = sub
+	if Cloud.configured():   # estado de la conexión al abrir
+		_cloud_status(sub)
 	h.add_child(col)
 	var up := _btn("SUBIR", 22, 120, 50)
 	up.pressed.connect(func():
@@ -859,6 +864,31 @@ func _cloud_row() -> void:
 	controls["cloud_down"] = down
 	p.add_child(h)
 	_list.add_child(p)
+
+
+func _cloud_status(sub: Label) -> void:
+	var why: String = await Cloud.check(get_tree())
+	if is_instance_valid(sub) and sub.text.begins_with("Código:"):
+		sub.text += " · " + ("conectado" if why == "" else why.to_lower())
+
+
+## Borrar lo que hay en la nube (partida y apunte de amigo). Pide confirmación con un segundo toque.
+func _cloud_delete_row() -> void:
+	var h := _hrow("Borrar mis datos de la nube")
+	var b := _btn("BORRAR", 22, 150, 50)
+	var armed := [false]
+	b.pressed.connect(func():
+		if not armed[0]:
+			armed[0] = true
+			b.text = "¿SEGURO?"
+			return
+		b.text = "…"
+		var why: String = await Cloud.delete_cloud(get_tree())
+		GS.message.emit("Datos de la nube borrados" if why == "" else why)
+		b.text = "BORRAR"
+		armed[0] = false)
+	h.add_child(b)
+	controls["cloud_delete"] = b
 
 
 func _ask_code(sub: Label) -> void:
