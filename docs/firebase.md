@@ -37,6 +37,12 @@ Todo va con el plan gratuito (Spark), sin servidor propio. El código está en `
         ".write": "auth != null && $code.length == 10 && newData.child('data').val().length < 900000"
       }
     },
+    "reports": {
+      "$player": { "$stamp": { ".write": "auth != null && !data.exists() && newData.child('text').val().length < 2000 && (!newData.child('shot').exists() || newData.child('shot').val().length < 120000)", ".read": false } }
+    },
+    "feedback": {
+      "$player": { "$stamp": { ".write": "auth != null && !data.exists() && newData.child('text').val().length < 2000", ".read": false } }
+    },
     "invites": {
       "$code": {
         ".read": "auth != null && $code.length == 6",
@@ -52,3 +58,6 @@ mismo, una vez, y con el nivel de validación; el que invitó cuenta las entrada
 
 Los registros solo se pueden escribir (no leer desde el juego); los lees tú en la consola. Una partida solo la
 lee quien sabe su código.
+
+`/reports/<jugador>/<fecha>`: informes de fallo de la beta (texto, final del registro y captura JPG en base64).
+`/feedback/<jugador>/<fecha>`: opiniones (estrellas y comentario). Se leen desde la consola de Firebase.

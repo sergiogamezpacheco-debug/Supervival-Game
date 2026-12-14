@@ -1,7 +1,8 @@
 class_name KeyDoor
 extends StaticBody3D
-## Puerta blindada del búnker: se abre con la tarjeta de su planta (se gasta). Abierta se queda así un día (lo mismo que
-## tardan en rellenarse las cajas, `house_refill_seconds`); luego vuelve a cerrarse y la tarjeta vuelve a su soldado.
+## Puerta blindada del búnker: se abre con la tarjeta de su planta (se gasta). En el búnker de la Base Centinela
+## (zonas bunker_*) la primera puerta abre la incursión: todo queda abierto 24 h y luego se repone entero
+## (GS.bunker_start/bunker_tick/bunker_reset). En otros sitios (barco, reactor) cada puerta dura un día.
 ## Se recuerda en GS.cleared[clave] = hora a la que se abrió.
 
 var card := "tarjeta_verde"
@@ -49,7 +50,10 @@ func setup(p_card: String, p_key: String, width: float, along_x: bool) -> void:
 	_shape.shape = b
 	_shape.position.y = Bunker.WALL_H / 2.0
 	add_child(_shape)
-	if GS.now() - float(GS.cleared.get(key, -1e12)) < float(DB.bal("house_refill_seconds", 86400)):
+	if key.begins_with(GS.BUNKER_PREFIX):   # búnker: abierta mientras dure la incursión (GS.bunker_*)
+		if GS.cleared.has(key) and GS.bunker_left() > 0.0:
+			_set_open(false)
+	elif GS.now() - float(GS.cleared.get(key, -1e12)) < float(DB.bal("house_refill_seconds", 86400)):
 		_set_open(false)
 
 
@@ -77,6 +81,11 @@ func interact(_by: Node3D) -> void:
 		SFX.play("error")
 		return
 	GS.remove_item(card, 1)
+	if key.begins_with(GS.BUNKER_PREFIX):
+		var first := GS.bunker_left() <= 0.0
+		GS.bunker_start()
+		if first:
+			GS.message.emit("El búnker queda abierto 24 horas; después se cerrará y se repondrá")
 	GS.cleared[key] = GS.now()
 	SFX.play("clic")
 	GS.message.emit("La %s abre la puerta" % DB.item_name(card).to_lower())

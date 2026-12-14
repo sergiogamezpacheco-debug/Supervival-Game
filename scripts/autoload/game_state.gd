@@ -20,6 +20,8 @@ var dead := false
 var time_offset := 0.0         # solo para tests: adelanta el reloj
 var stats: Dictionary = {}      # contadores para los logros (kills, crafted, harvests, fish, horse_m, built…)
 var ach: Dictionary = {}        # medallas conseguidas por logro ({id: 0..3})
+var tutorial: Dictionary = {}   # tutorial guiado: {step, done, seen{consejo: true}, base} (scripts/ui/tutorial.gd)
+var test_tutorial := false      # en pruebas el tutorial va apagado salvo que se pida
 var friends := 0                # amigos validados (de Firebase); cada uno da créditos
 var credits := 0                 # créditos: moneda exclusiva (asaltos, misiones entre pueblos); reinician habilidades
 var blueprints: Dictionary = {}   # planos aprendidos ({plano_id: true}): las recetas con "blueprint" los piden
@@ -323,6 +325,64 @@ func solo_tick() -> void:
 			st = mission_state(str(id))
 		if st == "ready":
 			deliver_mission(str(id))
+
+
+# ------------------------------------------------------------ búnker: abierto 24 h y rejugable
+
+const BUNKER_KEY := "bunker|ciclo"
+const BUNKER_PREFIX := "bunker_"
+
+
+## Segundos que dura una incursión al búnker desde que se abre la primera puerta.
+func bunker_span() -> float:
+	return float(DB.bal("bunker_open_seconds", 86400))
+
+
+## Segundos que quedan de la incursión abierta (0 si no hay ninguna).
+func bunker_left() -> float:
+	if not cleared.has(BUNKER_KEY):
+		return 0.0
+	return maxf(0.0, float(cleared[BUNKER_KEY]) + bunker_span() - now())
+
+
+## Al abrir una puerta del búnker: empieza la incursión (si no había) y todo queda abierto hasta que acabe.
+func bunker_start() -> void:
+	if bunker_left() <= 0.0:
+		cleared[BUNKER_KEY] = now()
+
+
+## Acabada la incursión (y con el jugador fuera), el búnker se cierra y se repone entero: puertas, tarjetas,
+## guardianes, cajas, taquillas y la cámara acorazada. Devuelve true si se ha repuesto.
+func bunker_tick() -> bool:
+	if not cleared.has(BUNKER_KEY) or bunker_left() > 0.0 or current_map.begins_with(BUNKER_PREFIX):
+		return false
+	bunker_reset()
+	message.emit("El búnker se ha cerrado y se ha repuesto: puedes volver a bajar")
+	return true
+
+
+func bunker_reset() -> void:
+	cleared.erase(BUNKER_KEY)
+	for k in cleared.keys():
+		if str(k).begins_with(BUNKER_PREFIX):
+			cleared.erase(k)
+	for k in dead_until.keys():
+		if str(k).begins_with(BUNKER_PREFIX):
+			dead_until.erase(k)
+	for k in route_loot.keys():
+		if str(k).begins_with(BUNKER_PREFIX):
+			route_loot.erase(k)
+	trace("búnker repuesto")
+
+
+## «abierto: quedan 13 h 20 min» / «cerrado» (para la escotilla).
+func bunker_status() -> String:
+	var left := bunker_left()
+	if left <= 0.0:
+		return ""
+	var h := int(left / 3600.0)
+	var m := int(fmod(left, 3600.0) / 60.0)
+	return "abierto: quedan %d h %02d min" % [h, m] if h > 0 else "abierto: quedan %d min" % maxi(1, m)
 
 
 # ------------------------------------------------------------ logros
@@ -745,6 +805,7 @@ func reset_stats() -> void:
 	blueprints = {}
 	stats = {}
 	ach = {}
+	tutorial = {"step": 0, "done": testing and not test_tutorial, "seen": {}}
 	friends = 0
 	rad = 0.0
 	stamina = max_stamina()
@@ -756,6 +817,7 @@ func reset_stats() -> void:
 # ---------------------------------------------------------------- stats
 
 func tick(delta: float) -> void:
+	stats["play_s"] = float(stats.get("play_s", 0.0)) + delta   # tiempo jugado (encuesta de la beta)
 	invulnerable = maxf(invulnerable - delta, 0.0)
 	if dead:
 		return
@@ -2039,6 +2101,7 @@ func to_dict() -> Dictionary:
 		"stats": stats,
 		"ach": ach,
 		"friends": friends,
+		"tutorial": tutorial,
 		"blueprints": blueprints,
 		"travel_energy": travel_energy_now(),
 		"travel_energy_t": now(),
@@ -2123,6 +2186,12 @@ func from_dict(d: Dictionary) -> void:
 	stats = d.get("stats", {})
 	ach = d.get("ach", {})
 	friends = int(d.get("friends", 0))
+	if d.has("tutorial"):
+		tutorial = d["tutorial"]
+	else:   # partida de antes del tutorial: no se enseña y las zonas ya pisadas no dan consejo
+		tutorial = {"step": 0, "done": true, "seen": {}}
+		for z in visited:
+			tutorial["seen"]["zona:" + str(z)] = true
 	blueprints = d.get("blueprints", {})
 	travel_energy = float(d.get("travel_energy", travel_energy))
 	travel_energy_t = float(d.get("travel_energy_t", now()))

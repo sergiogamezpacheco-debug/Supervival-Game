@@ -85,6 +85,7 @@
       1
     ],
     "ground": "4f6b3a",
+    "terrain": "prop_refugio",
     "prefabs": [
       {
         "type": "pozo",
@@ -271,6 +272,7 @@
       36
     ],
     "ground": "56723f",
+    "terrain": "prop_arboleda",
     "fog": 0.012,
     "resources": {
       "arbol": 34,
@@ -361,6 +363,7 @@
       0
     ],
     "ground": "7d6e55",
+    "terrain": "prop_pedregal",
     "fog": 0.012,
     "resources": {
       "roca": 27,
@@ -434,6 +437,7 @@
       48
     ],
     "ground": "3d5a2e",
+    "terrain": "prop_bosque",
     "fog": 0.02,
     "resources": {
       "pino": 110,
@@ -584,6 +588,7 @@
       0
     ],
     "ground": "8a6248",
+    "terrain": "prop_cantera",
     "fog": 0.014,
     "resources": {
       "roca": 30,
@@ -747,6 +752,7 @@
       44
     ],
     "ground": "6d7a42",
+    "terrain": "prop_atalaya",
     "fog": 0.01,
     "settlement": {
       "name": "LA ATALAYA",
@@ -1124,6 +1130,7 @@
       0
     ],
     "ground": "6b6a4c",
+    "terrain": "prop_centinela",
     "fog": 0.013,
     "camp": {
       "name": "BASE CENTINELA",
@@ -1468,6 +1475,7 @@
       -50
     ],
     "ground": "55683e",
+    "terrain": "prop_marismas",
     "fog": 0.022,
     "water": {
       "deep": [
@@ -1644,6 +1652,7 @@
       52
     ],
     "ground": "75764f",
+    "terrain": "prop_villamuralla",
     "fog": 0.012,
     "settlement": {
       "name": "VILLAMURALLA",
@@ -2025,6 +2034,7 @@
       66
     ],
     "ground": "6e6a55",
+    "terrain": "prop_desguace",
     "fog": 0.014,
     "raider_town": {
       "name": "EL DESGUACE",
@@ -2502,6 +2512,7 @@
       -44
     ],
     "ground": "8a8a62",
+    "terrain": "prop_puerto",
     "fog": 0.012,
     "water": {
       "sea": [
@@ -2933,6 +2944,7 @@
       46
     ],
     "ground": "7d7a5e",
+    "terrain": "prop_estacion",
     "fog": 0.012,
     "unlock": 20,
     "piece": 3,
@@ -3291,6 +3303,7 @@
       52
     ],
     "ground": "6f6f58",
+    "terrain": "prop_central",
     "fog": 0.016,
     "unlock": 22,
     "piece": 3,
@@ -3675,6 +3688,7 @@
       58
     ],
     "ground": "7a7558",
+    "terrain": "prop_valdecruces",
     "fog": 0.014,
     "unlock": 19,
     "piece": 3,

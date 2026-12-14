@@ -288,3 +288,12 @@
   `Cloud.configured()` es false con `GS.testing` (salvo `Cloud.test_net`). Política de privacidad en `info.json > legal`.
   Propuestas de suelo `prop_<zona>` en terrains.json con detalle (`"scatter"`: matas, piedras, hojas, pinocha, juncos, cascotes
   en MultiMesh por trozos de 16 m con visibility_range); fotos antes/propuesta: `tools/terreno_shots.tscn -- <dir> [zona…]`.
+- Fase BETA: sello en el HUD (`hud.beta_badge`, `open_beta("novedades"|"fallo"|"encuesta")`, `scripts/ui/beta_screen.gd`) y en la
+  pantalla de carga; `data/novedades.json` (AÑADIR UNA ENTRADA CON CADA TANDA DE CAMBIOS; la primera se abre sola una vez),
+  `Cloud.send_report/send_feedback/screenshot` (reglas `reports`/`feedback` en docs/firebase.md), encuesta tras 3 h (`stats.play_s`).
+- Búnker de la Base Centinela: incursión de 24 h desde la primera puerta y luego se repone entero (`GS.bunker_*`, `SOLO=test_bunker_ciclo`).
+- Tutorial guiado (`scripts/ui/tutorial.gd`, `hud.tutorial`, datos `data/tutorial.json`, estado `GS.tutorial` {step, done, seen}):
+  pasos de los primeros minutos (objetivos walk/item/gain/built/panel/station/info, aro en el botón del HUD y flecha 3D sobre el
+  recurso) y consejos de primera vez `zona:<id>`, `estacion:<id>`, `sistema:<clave>` (`tutorial.tip(clave)`). **CADA VEZ QUE SE
+  AÑADA O CAMBIE ALGO, ACTUALIZAR data/tutorial.json** (el test exige consejo por zona y por estación). En tests va apagado salvo
+  `GS.test_tutorial`. «Repetir» en Ajustes. `SOLO=test_tutorial`.

@@ -647,6 +647,7 @@ func _fill_list() -> void:
 			_toggle_row("Copia automática en la nube", "cloud_auto")
 			_toggle_row("Enviar informes de cuelgue", "cloud_reports")
 			_cloud_delete_row()
+			_beta_row()
 			_option_row("Calidad gráfica", "quality", QUALITY)
 			_slider_row("Distancia de la cámara", "zoom", 0.55, 1.3)
 			_slider_row("Volumen música", "music")
@@ -870,6 +871,28 @@ func _cloud_status(sub: Label) -> void:
 	var why: String = await Cloud.check(get_tree())
 	if is_instance_valid(sub) and sub.text.begins_with("Código:"):
 		sub.text += " · " + ("conectado" if why == "" else why.to_lower())
+
+
+## Fase beta: novedades e informar de un fallo (lo mismo que el sello BETA del HUD).
+func _beta_row() -> void:
+	var h := _hrow("Beta")
+	for b in [["NOVEDADES", "novedades"], ["INFORMAR", "fallo"], ["OPINIÓN", "encuesta"]]:
+		var bt := _btn(b[0], 20, 150, 50)
+		var which: String = b[1]
+		bt.pressed.connect(func():
+			visible = false
+			get_tree().call_group("hud", "open_beta", which))
+		h.add_child(bt)
+	controls["beta"] = h
+	var h2 := _hrow("Tutorial")
+	var bt := _btn("REPETIR", 20, 150, 50)
+	bt.pressed.connect(func():
+		visible = false
+		var hud = get_tree().get_first_node_in_group("hud")
+		if hud and hud.tutorial:
+			hud.tutorial.restart())
+	h2.add_child(bt)
+	controls["tutorial"] = bt
 
 
 ## Borrar lo que hay en la nube (partida y apunte de amigo). Pide confirmación con un segundo toque.

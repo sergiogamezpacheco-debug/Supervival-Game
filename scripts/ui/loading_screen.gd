@@ -161,6 +161,13 @@ func setup(id: String) -> void:
 	_bar.color = GOLD
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bar_bg.add_child(_bar)
+	var beta := _label("BETA %s" % str(ProjectSettings.get_setting("application/config/version", "")), 18, GOLD)
+	beta.name = "Beta"
+	beta.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	beta.position = Vector2(-200, 18)
+	beta.size = Vector2(180, 30)
+	beta.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	add_child(beta)
 	set_progress(0.08, "Montando la zona")
 
 

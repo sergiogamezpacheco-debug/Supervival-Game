@@ -12,7 +12,7 @@ const DEFAULTS := {
 	"quality": "auto", "auto_level": "medio", "shadows": true, "fps": 60, "render_scale": 1.0, "brightness": 1.0,
 	"damage_numbers": true, "show_fps": false, "minimap": true, "zoom": 0.85,
 	"renderer": "opengl", "dev_free_build": false, "player_id": "", "last_access": 0.0,
-	"cloud_auto": true, "cloud_reports": true,
+	"cloud_auto": true, "cloud_reports": true, "news_seen": "", "survey_done": false,
 }
 var settings := DEFAULTS.duplicate()
 var previous_access := 0.0     # último acceso anterior a esta sesión (unix)

@@ -170,6 +170,8 @@ func _ready() -> void:
 	GS.trace("zona %s lista en %d ms" % [map_id, Time.get_ticks_msec() - t0])
 	GS.trace(load("res://scripts/ui/settings_screen.gd").graphics_line())
 	GS.loaded()
+	if hud and hud.tutorial:   # consejo de primera vez de la zona (si es un camino, no)
+		hud.tutorial.tip("zona:" + map_id)
 	if GS.zone_change:
 		GS.zone_change = false
 		_warmup.call_deferred()
@@ -326,7 +328,10 @@ func _build_environment() -> void:
 	if theme.has("scatter"):   # matas, piedrecitas, hojas… (con su propio generador: no mueve el resto)
 		var srng := RandomNumberGenerator.new()
 		srng.seed = hash(map_id + "detalle")
-		Terrain.scatter(self, _half, theme, srng, func(p: Vector3) -> bool: return water_depth(p) == 0)
+		var tmask := Terrain.mask(map_id)
+		var bh := float(map.get("base_half", 0)) + 1.0   # el refugio (lo que construye el jugador) va limpio
+		Terrain.scatter(self, _half, theme, srng, func(p: Vector3) -> bool:
+			return water_depth(p) == 0 and not Terrain.masked(tmask, p) and not (bh > 1.0 and absf(p.x) < bh and absf(p.z) < bh))
 	for i in 200:   # los parches gastaban 200 números del generador: se gastan igual para no mover árboles ni rocas
 		rng.randf()
 	camera = Camera3D.new()
@@ -823,6 +828,7 @@ func _process(delta: float) -> void:
 		update_auto_quality(1.0)
 		GS.solo_tick()
 		GS.ach_check()
+		GS.bunker_tick()
 		_friends_t -= 1.0
 		if _friends_t <= 0.0 and not GS.testing:   # amigos validados y copia en la nube: cada 5 minutos (solo con Firebase)
 			_friends_t = 300.0
@@ -1918,6 +1924,8 @@ func _on_creature_killed(c: Node3D) -> void:
 		# grupos con "respawn": [mín, máx] s de reloj real (el refugio: casi no vuelven)
 		var r: Array = c.get_meta("respawn_range")
 		var secs := rng.randf_range(float(r[0]), float(r[1]))
+		if GS.current_map.begins_with(GS.BUNKER_PREFIX) and GS.bunker_left() > 0.0:
+			secs = GS.bunker_left() + 5.0   # en la incursión no vuelven: vuelven todos al reponerse
 		if not GS.dead_until.has(GS.current_map):
 			GS.dead_until[GS.current_map] = {}
 		GS.dead_until[GS.current_map][str(c.get_meta("respawn_key"))] = GS.now() + secs

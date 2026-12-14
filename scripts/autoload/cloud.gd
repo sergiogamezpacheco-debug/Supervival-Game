@@ -121,6 +121,52 @@ static func send_log(tree: SceneTree, text: String, hang := false) -> String:
 	return "" if int(r[0]) == 200 else "No se pudo enviar (%d)" % int(r[0])
 
 
+## Fase beta: informe de un fallo escrito por el jugador, con el final del registro y (opcional) una captura JPG.
+static func send_report(tree: SceneTree, text: String, shot: PackedByteArray = PackedByteArray()) -> String:
+	if not configured():
+		return "Falta configurar Firebase"
+	var tok: String = await token(tree)
+	if tok == "":
+		return "Sin conexión"
+	var player := str(SFX.settings.get("player_id", "")).replace("#", "-")
+	var stamp := Time.get_datetime_string_from_system(true).replace(":", "-")
+	var log := ""
+	if FileAccess.file_exists("user://logs/godot.log"):
+		log = FileAccess.get_file_as_string("user://logs/godot.log").right(20000)
+	var body := {"t": Time.get_unix_time_from_system(), "version": str(ProjectSettings.get_setting("application/config/version", "")),
+		"device": "%s %s" % [OS.get_name(), OS.get_model_name()], "zone": GS.current_map, "level": GS.level,
+		"text": text.left(1500), "log": log}
+	if shot.size() > 0 and shot.size() < 85000:
+		body["shot"] = Marshalls.raw_to_base64(shot)
+	var r: Array = await _http(tree, _db("reports/%s/%s" % [player, stamp], tok), HTTPClient.METHOD_PUT, JSON.stringify(body))
+	return "" if int(r[0]) == 200 else "No se pudo enviar (%d)" % int(r[0])
+
+
+## Fase beta: opinión (1-5 estrellas y comentario).
+static func send_feedback(tree: SceneTree, stars: int, text: String) -> String:
+	if not configured():
+		return "Falta configurar Firebase"
+	var tok: String = await token(tree)
+	if tok == "":
+		return "Sin conexión"
+	var player := str(SFX.settings.get("player_id", "")).replace("#", "-")
+	var stamp := Time.get_datetime_string_from_system(true).replace(":", "-")
+	var body := {"t": Time.get_unix_time_from_system(), "version": str(ProjectSettings.get_setting("application/config/version", "")),
+		"stars": clampi(stars, 1, 5), "text": text.left(1500), "level": GS.level, "hours": int(float(GS.stats.get("play_s", 0)) / 3600.0)}
+	var r: Array = await _http(tree, _db("feedback/%s/%s" % [player, stamp], tok), HTTPClient.METHOD_PUT, JSON.stringify(body))
+	return "" if int(r[0]) == 200 else "No se pudo enviar (%d)" % int(r[0])
+
+
+## Captura de la pantalla en JPG pequeño (640 de ancho) para el informe.
+static func screenshot(vp: Viewport) -> PackedByteArray:
+	var img := vp.get_texture().get_image()
+	if img == null or img.is_empty():
+		return PackedByteArray()
+	img.convert(Image.FORMAT_RGB8)
+	img.resize(640, int(640.0 * img.get_height() / maxf(1.0, img.get_width())))
+	return img.save_jpg_to_buffer(0.6)
+
+
 ## Sube la partida guardada con el código de recuperación.
 static func upload_save(tree: SceneTree) -> String:
 	if not configured():

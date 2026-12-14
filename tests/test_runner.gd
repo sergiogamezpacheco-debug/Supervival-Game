@@ -89,6 +89,10 @@ func _ready() -> void:
 	await test_habilidades()
 	print("== Lanzamiento: suelo sin destellos, talud en los caminos, nube")
 	await test_lanzamiento()
+	print("== Tutorial guiado y consejos")
+	await test_tutorial()
+	print("== Búnker abierto 24 h y rejugable")
+	await test_bunker_ciclo()
 	print("== Logros: medallas, créditos y amigos")
 	await test_logros()
 	print("== Clima: tormentas, olas de frío y calor, ropa de abrigo")
@@ -6099,6 +6103,16 @@ func test_lanzamiento() -> void:
 		for sc in DB.terrains[k].get("scatter", []):
 			check(Terrain._scatter_mesh(str(sc["kind"])) != null, "tema %s: detalle %s con malla" % [k, sc["kind"]])
 		check(Terrain.material(DB.terrains[k]) is ShaderMaterial, "tema %s: material del suelo" % k)
+	# suelos aplicados: cada zona con detalle tiene su máscara (calles, casas, andenes sin matas) y del tamaño de la zona
+	for id in DB.maps:
+		var tt = DB.maps[id].get("terrain", null)
+		if tt is String and DB.terrains.get(tt, {}).has("scatter"):
+			var mk := Terrain.mask(str(id))
+			check(not mk.is_empty(), "zona %s con máscara de detalle (godot --headless res://tools/scatter_mask.tscn)" % id)
+			if not mk.is_empty():
+				var size_z := float(DB.maps[id].get("size", 80)) / 2.0
+				check(absf(float(mk["half"]) - size_z) < 0.6 and (mk["bits"] as PackedByteArray).size() == int(mk["n"]) * int(mk["n"]),
+					"máscara de %s del tamaño de la zona (volver a generarla si cambia)" % id)
 	# talud a la izquierda de los caminos
 	var r0: Dictionary = DB.routes["r_refugio_pinar"].duplicate(true)
 	r0["name"] = str(r0.get("name", "r_refugio_pinar"))
@@ -6131,8 +6145,150 @@ func test_lanzamiento() -> void:
 	check(root2.find_child("Talud", true, false) == null, "\"bank\": false quita el talud")
 	root2.queue_free()
 	await _frames(2)
+	# beta: novedades, informar de un fallo y opinión
+	var nl: Array = DB.novedades.get("list", [])
+	check(nl.size() > 0 and not (nl[0].get("items", []) as Array).is_empty(), "hay novedades")
+	var nids := {}
+	for e in nl:
+		nids[str(e.get("id", ""))] = true
+	check(nids.size() == nl.size(), "cada entrada de novedades tiene su id")
+	var BetaS = load("res://scripts/ui/beta_screen.gd")
+	SFX.settings["news_seen"] = ""
+	check(BetaS.news_pending(), "novedades sin ver")
+	SFX.settings["survey_done"] = false
+	GS.stats["play_s"] = 100.0
+	check(not BetaS.survey_due(), "la encuesta no sale al empezar")
+	GS.stats["play_s"] = 4.0 * 3600.0
+	check(BetaS.survey_due(), "la encuesta sale tras 3 h de juego")
+	var w2 := await _new_world()
+	check(w2.hud.beta_badge != null and w2.hud.beta_badge.visible, "sello BETA en el HUD")
+	w2.hud.open_beta("novedades")
+	await get_tree().create_timer(0.3).timeout
+	check(w2.hud._beta_panel.visible and not BetaS.news_pending(), "al abrir las novedades se dan por vistas")
+	check(w2.hud.any_panel_open() and not w2.hud.beta_badge.visible, "con la ventana de la beta no hay controles ni sello")
+	w2.hud.open_beta("fallo")
+	await _frames(2)
+	w2.hud._beta_panel._send_report()
+	check(w2.hud._beta_panel._status.text.begins_with("Escribe"), "no se envía un informe vacío")
+	w2.hud.open_beta("encuesta")
+	await _frames(2)
+	w2.hud._beta_panel._send_survey()
+	check(w2.hud._beta_panel._status.text.begins_with("Elige"), "la opinión pide estrellas")
+	w2.hud.close_panels()
+	GS.stats.erase("play_s")
+	w2.queue_free()
+	await _frames(3)
 	# nube
 	check(SFX.DEFAULTS.get("cloud_auto") == true and SFX.DEFAULTS.get("cloud_reports") == true, "copia automática e informes activados por defecto")
 	check(Cloud.ago(0.0) == "nunca" and Cloud.ago(Time.get_unix_time_from_system() - 600.0) == "hace 10 min", "texto de la última copia")
 	check(await Cloud.auto_backup(get_tree()) == "no", "sin nube (pruebas) no se sube nada")
 	check("Firebase" in str(DB.info.get("legal", "")) and "Borrar mis datos" in str(DB.info.get("legal", "")), "la política de privacidad explica la nube y cómo borrar")
+
+
+func test_bunker_ciclo() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	check(GS.bunker_left() == 0.0 and GS.bunker_status() == "", "sin incursión el búnker está cerrado")
+	GS.bunker_start()
+	check(absf(GS.bunker_left() - GS.bunker_span()) < 2.0 and "quedan" in GS.bunker_status(), "al abrir la primera puerta queda abierto 24 h")
+	var t0: float = GS.cleared[GS.BUNKER_KEY]
+	GS.bunker_start()
+	check(float(GS.cleared[GS.BUNKER_KEY]) == t0, "abrir otra puerta no alarga la incursión")
+	GS.cleared["bunker_1|dV"] = GS.now()
+	GS.dead_until["bunker_2"] = {"0_t1": GS.now() + 999999.0}
+	GS.route_loot["bunker_3|c2"] = {"t": GS.now(), "items": []}
+	GS.route_loot["atalaya|p1"] = {"t": GS.now(), "items": [], "keep": true}
+	GS.current_map = "centinela"
+	check(not GS.bunker_tick(), "mientras dura no se repone")
+	GS.cleared[GS.BUNKER_KEY] = GS.now() - GS.bunker_span() - 10.0
+	GS.current_map = "bunker_2"
+	check(not GS.bunker_tick(), "si estás dentro espera a que salgas")
+	GS.current_map = "centinela"
+	check(GS.bunker_tick(), "acabadas las 24 h se repone")
+	check(not GS.cleared.has("bunker_1|dV") and not GS.dead_until.has("bunker_2") and not GS.route_loot.has("bunker_3|c2"),
+		"puertas, guardianes y cajas del búnker vuelven a estar como al principio")
+	check(GS.route_loot.has("atalaya|p1") and GS.bunker_left() == 0.0, "lo de fuera no se toca y se puede volver a empezar")
+	# la puerta se queda abierta mientras dure la incursión
+	GS.bunker_start()
+	GS.cleared["bunker_1|dV"] = GS.now()
+	var d := KeyDoor.new()
+	add_child(d)
+	d.setup("tarjeta_verde", "bunker_1|dV", 2.5, false)
+	check(d.is_open, "puerta del búnker abierta durante la incursión")
+	d.queue_free()
+	GS.cleared[GS.BUNKER_KEY] = GS.now() - GS.bunker_span() - 10.0
+	var d2 := KeyDoor.new()
+	add_child(d2)
+	d2.setup("tarjeta_verde", "bunker_1|dV", 2.5, false)
+	check(not d2.is_open, "acabada la incursión la puerta vuelve a estar cerrada")
+	d2.queue_free()
+	GS.bunker_reset()
+	GS.route_loot.erase("atalaya|p1")
+	GS.current_map = "refugio"
+	await _frames(2)
+
+
+func test_tutorial() -> void:
+	# datos al día: cada paso con objetivo válido; un consejo por zona y por estación (hay que actualizarlo con lo nuevo)
+	var steps: Array = DB.tutorial.get("steps", [])
+	var tips: Dictionary = DB.tutorial.get("tips", {})
+	check(steps.size() >= 8, "el tutorial tiene %d pasos" % steps.size())
+	for st in steps:
+		var g: Dictionary = st.get("goal", {})
+		var ty := str(g.get("type", ""))
+		check(ty in ["walk", "item", "gain", "built", "panel", "station", "info"], "paso %s: objetivo %s conocido" % [st.get("id"), ty])
+		if ty in ["item", "gain"]:
+			check(DB.items.has(str(g["id"])), "paso %s: el objeto %s existe" % [st.get("id"), g["id"]])
+		if ty == "station":
+			check(DB.stations.has(str(g["id"])), "paso %s: la estación %s existe" % [st.get("id"), g["id"]])
+	for id in DB.maps:
+		check(tips.has("zona:" + str(id)), "consejo para la zona %s (data/tutorial.json)" % id)
+	for id in DB.stations:
+		var sd: Dictionary = DB.stations[id]
+		if sd.get("trader", false) or sd.has("item"):
+			continue
+		check(tips.has("estacion:" + str(id)), "consejo para la estación %s (data/tutorial.json)" % id)
+	# recorrido
+	GS.test_tutorial = true
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	check(int(GS.tutorial.get("step", -1)) == 0 and not GS.tutorial.get("done", true), "partida nueva: empieza el tutorial")
+	var w := await _new_world()
+	var tut = w.hud.tutorial
+	check(tut != null and tut.active() and w.hud.tutorial_active(), "tutorial en marcha")
+	await get_tree().create_timer(0.6).timeout
+	check(GS.tutorial.get("seen", {}).has("zona:refugio") and tut._tip_now == "zona:refugio", "consejo de la zona al llegar")
+	tut._on_ok()
+	check(tut._tip_now == "", "ENTENDIDO cierra el consejo")
+	tut.tip("zona:refugio")
+	check(tut._tips.is_empty(), "un consejo solo sale una vez")
+	GS.tutorial["base"] = 50.0
+	await get_tree().create_timer(0.45).timeout
+	check(int(GS.tutorial["step"]) == 1, "andar completa el primer paso")
+	GS.add_item("madera", 8)
+	await get_tree().create_timer(0.45).timeout
+	check(int(GS.tutorial["step"]) == 2, "la madera completa el segundo")
+	GS.add_item("piedra", 5)
+	await get_tree().create_timer(0.45).timeout
+	check(int(GS.tutorial["step"]) == 3, "la piedra el tercero")
+	w.hud._toggle(w.hud._inv_panel)
+	await get_tree().create_timer(0.45).timeout
+	check(int(GS.tutorial["step"]) == 4, "abrir la mochila el cuarto")
+	w.hud.close_panels()
+	check(tut._hud_target("hud:fabricar") == w.hud.craft_btn, "el aro señala Fabricar")
+	tut._on_skip()
+	check(tut.active(), "saltar pide confirmación")
+	tut._on_skip()
+	check(not tut.active() and GS.tutorial.get("done", false), "saltar termina el tutorial")
+	tut.restart()
+	check(tut.active() and int(GS.tutorial["step"]) == 0, "se puede repetir desde Ajustes")
+	# partida antigua sin tutorial: no se enseña y lo visitado no da consejo
+	var d := GS.to_dict()
+	d.erase("tutorial")
+	d["visited"] = {"refugio": true, "arboleda": true}
+	GS.from_dict(d)
+	check(GS.tutorial.get("done", false) and GS.tutorial["seen"].has("zona:arboleda"), "partida antigua: sin tutorial y sin consejos de lo ya visto")
+	GS.test_tutorial = false
+	GS.tutorial = {"step": 0, "done": true, "seen": {}}
+	w.queue_free()
+	await _frames(3)

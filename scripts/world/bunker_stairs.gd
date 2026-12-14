@@ -50,7 +50,10 @@ func interact_reach() -> float:
 
 func action_label() -> String:
 	if hatch:
-		return "Bajar a la bodega" if style == "barco" else ("Bajar al reactor" if style == "reactor" else "Bajar al búnker")
+		if style == "barco" or style == "reactor":
+			return "Bajar a la bodega" if style == "barco" else "Bajar al reactor"
+		var st := GS.bunker_status()
+		return "Bajar al búnker" + ((" (%s)" % st) if st != "" else "")
 	return "Subir" if up else "Bajar"
 
 

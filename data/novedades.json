@@ -1,0 +1,47 @@
+{
+ "_doc": "Novedades que ve el jugador (ventana BETA > NOVEDADES). La primera es la más nueva; se abre sola una vez cuando cambia su 'id'. Añadir una entrada con cada tanda de cambios (hay test).",
+ "list": [
+  {
+   "id": "2026-12-14",
+   "title": "Comienza la beta",
+   "items": [
+    "El juego entra en fase BETA: toca el sello BETA (abajo) para ver las novedades, informar de un fallo o darnos tu opinión.",
+    "Suelos nuevos en todas las zonas: hierba, hojarasca, pinocha, grava, barro con juncos, dunas, balasto, cascotes y óxido según el sitio.",
+    "Adiós a los destellos del suelo en el móvil.",
+    "Los caminos tienen un talud a la izquierda con musgo y rocas.",
+    "Nube: copia automática de tu partida, estado de la conexión y botón para borrar tus datos.",
+    "Tutorial guiado para empezar y consejos la primera vez que llegas a cada sitio.",
+    "El búnker queda abierto 24 horas; cuando se cierra, se repone y se puede volver a jugar."
+   ]
+  },
+  {
+   "id": "2026-12-13",
+   "title": "Logros y amigos",
+   "items": [
+    "14 logros con medalla de bronce, plata (1 crédito) y oro (5 créditos).",
+    "Invita a amigos con tu código: cada amigo validado da 5 créditos.",
+    "Conexión con Firebase: informes de errores y copia de la partida en la nube."
+   ]
+  },
+  {
+   "id": "2026-12-12",
+   "title": "Habilidades, historia y planos",
+   "items": [
+    "Árbol de habilidades: constructor, carpintero, luchador, tirador y explorador.",
+    "Historia por actos con misiones de exploración, investigación y cooperación entre La Atalaya y Villamuralla, hasta el asalto conjunto al Desguace.",
+    "Créditos: moneda especial de asaltos, misiones y logros.",
+    "Planos que desbloquean accesorios, armas de fuego y munición especial."
+   ]
+  },
+  {
+   "id": "2026-12-10",
+   "title": "Huerto, armas y comodidades",
+   "items": [
+    "Huerto con huecos para semillas: bayas, cebolla, zanahoria y tomate.",
+    "Accesorios de armas que se ven en el icono y en la mano; munición especial.",
+    "Adrenalina, recicladora, pozo, gallinero y colmena.",
+    "Ordenar y filtrar la mochila, chinchetas en el mapa y objetivos a la vista."
+   ]
+  }
+ ]
+}

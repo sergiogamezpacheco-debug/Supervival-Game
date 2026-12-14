@@ -154,9 +154,11 @@ dibujada con una **cuadrícula de texto** de casillas de 2,5 m (`scripts/world/b
 | -3 | 20 | soldados, blindados, purulento, corredora y **el sargento** | roja | la **cámara acorazada** con la caja fuerte |
 
 - Bajo tierra siempre está oscuro: linterna encendida, focos de obra y sin lluvia ni viento (`daynight.indoor`, `SFX`).
-- **Puertas con tarjeta** (`KeyDoor`): la tarjeta se queda en el lector y la puerta queda abierta **un día** (`GS.cleared[clave]`);
-  luego se cierra y la tarjeta vuelve a su soldado (los contenedores se rellenan cada día, `house_refill_seconds`).
-- Los guardianes vuelven al cabo de un día (`"respawn"`). El caballo se queda arriba.
+- **Incursión de 24 h** (`GS.bunker_start/bunker_left/bunker_tick/bunker_reset`, `bunker_open_seconds` en balance.json): la primera
+  puerta con tarjeta (`KeyDoor`) abre el búnker **24 horas**. Mientras dura, las puertas abiertas siguen abiertas, los guardianes
+  muertos no vuelven y lo saqueado no se rellena. Al acabar (y con el jugador fuera) se cierra y **se repone entero**: puertas,
+  tarjetas en sus soldados, guardianes, cajas, taquillas y la cámara acorazada; se puede volver a jugar. La escotilla dice el tiempo que queda.
+- El caballo se queda arriba.
 - **Caja fuerte** (`caja_fuerte`): fusil de asalto, subfusil, rifle, munición, chaleco, mochila táctica, vendas avanzadas…
 - Escaleras: «Bajar» y «Subir» (`world.go_floor(zona, sitio)`); al subir de la -1 sales junto a la escotilla.
 - Test: `SOLO=test_bunker`. Fotos: `tools/bunker_shots.tscn -- <dir>`.

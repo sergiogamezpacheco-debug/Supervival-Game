@@ -157,6 +157,9 @@ func _ready() -> void:
 	_death.visible = false
 	_root.add_child(_death)
 
+	_build_beta_badge()
+	tutorial = load("res://scripts/ui/tutorial.gd").new(self)
+	_root.add_child(tutorial)
 	# El inventario ocupa toda la pantalla: va encima de todo (salvo los avisos).
 	_root.move_child(_map_panel, -1)
 	_root.move_child(_inv_panel, -1)
@@ -164,6 +167,7 @@ func _ready() -> void:
 	_root.move_child(_settings_panel, -1)
 	_root.move_child(_levelup, -1)
 	_root.move_child(_msg, -1)
+	_root.move_child(tutorial, -1)
 	GS.stats_changed.connect(_refresh_stats)
 	GS.inventory_changed.connect(_refresh_inventory)
 	GS.inventory_changed.connect(refresh_missions)
@@ -808,14 +812,14 @@ func _toggle(panel: Control) -> void:
 
 
 func close_panels() -> void:
-	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel, _horse_panel, _skills_panel, _ach_panel]:
+	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel, _horse_panel, _skills_panel, _ach_panel, _beta_panel]:
 		if p:
 			p.visible = false
 	station = null
 
 
 func any_panel_open() -> bool:
-	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel, _horse_panel, _skills_panel, _ach_panel]:
+	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel, _horse_panel, _skills_panel, _ach_panel, _beta_panel]:
 		if p and p.visible:
 			return true
 	return false
@@ -857,9 +861,17 @@ func _process(delta: float) -> void:
 	if inv_open and reload_chip:
 		reload_chip.visible = false
 	# Con una ventana abierta solo se ve el mundo detrás (sin barras ni minimapa encima)
-	for n in [_stats_box, _side_box, settings_btn, location_label, mission_label]:
+	for n in [_stats_box, _side_box, settings_btn, location_label, mission_label, beta_badge]:
 		if n:
 			n.visible = not inv_open
+	_beta_t -= delta
+	if _beta_t <= 0.0 and beta_badge:   # el punto rojo (novedades o encuesta) y, la primera vez, abrir las novedades
+		_beta_t = 5.0
+		beta_badge.queue_redraw()
+		var BetaScreen = load("res://scripts/ui/beta_screen.gd")
+		if not GS.testing and not inv_open and not _beta_auto and BetaScreen.news_pending() and not GS.loading and not tutorial_active():
+			_beta_auto = true
+			open_beta("novedades")
 	if minimap:
 		minimap.visible = not inv_open and bool(SFX.settings.get("minimap", true))
 	if _gym_panel and _gym_panel.visible:
@@ -1013,6 +1025,71 @@ func _make_inv_button() -> Button:
 
 var _skills_panel: Control
 var _ach_panel: Control
+var _beta_panel: Control
+var tutorial = null   # Tutorial (scripts/ui/tutorial.gd)
+var beta_badge: Button
+var _beta_t := 8.0
+var _beta_auto := false
+
+
+## ¿Está el tutorial guiado en marcha? (no se abren otras ventanas solas encima)
+func tutorial_active() -> bool:
+	return tutorial != null and tutorial.active()
+
+
+## Ventana de la beta: "novedades" | "fallo" | "encuesta".
+func open_beta(which := "novedades") -> void:
+	if _beta_panel == null:
+		_beta_panel = load("res://scripts/ui/beta_screen.gd").new()
+		_root.add_child(_beta_panel)
+	var shot_first := which == "fallo"
+	if shot_first:   # la captura, sin la ventana encima
+		_beta_panel.shot = Cloud.screenshot(get_viewport())
+	close_panels()
+	_beta_panel.open_tab(which)
+	if shot_first:
+		_beta_panel.show_mode("fallo")
+	if beta_badge:
+		beta_badge.queue_redraw()
+
+
+## Sello BETA abajo en el centro: toca para novedades / informar de un fallo / opinión. Punto rojo si hay algo nuevo.
+func _build_beta_badge() -> void:
+	var BetaScreen = load("res://scripts/ui/beta_screen.gd")
+	beta_badge = Button.new()
+	beta_badge.name = "SelloBeta"
+	beta_badge.flat = true
+	beta_badge.focus_mode = Control.FOCUS_NONE
+	beta_badge.anchor_left = 0.5
+	beta_badge.anchor_right = 0.5
+	beta_badge.anchor_top = 1.0
+	beta_badge.anchor_bottom = 1.0
+	beta_badge.offset_left = -92
+	beta_badge.offset_right = 92
+	beta_badge.offset_top = -46
+	beta_badge.offset_bottom = -8
+	beta_badge.draw.connect(func():
+		var r := Rect2(Vector2.ZERO, beta_badge.size)
+		beta_badge.draw_style_box(_beta_style(), r)
+		var f := beta_badge.get_theme_default_font()
+		var txt := "BETA %s" % BetaScreen.version()
+		var fs := 19
+		var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		beta_badge.draw_string(f, Vector2((r.size.x - w) / 2.0, r.size.y / 2.0 + fs * 0.36), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("f3ead2"))
+		if BetaScreen.news_pending() or BetaScreen.survey_due():
+			beta_badge.draw_circle(Vector2(r.size.x - 8, 8), 7.0, Color("d6352a")))
+	beta_badge.pressed.connect(func():
+		open_beta("encuesta" if BetaScreen.survey_due() and not BetaScreen.news_pending() else "novedades"))
+	_root.add_child(beta_badge)
+
+
+func _beta_style() -> StyleBoxFlat:
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.055, 0.07, 0.047, 0.72)
+	st.border_color = Color("e8b84a")
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(19)
+	return st
 
 
 ## Logros (desde Habilidades).
@@ -1217,6 +1294,8 @@ func set_build_info(visible_bar: bool, mode: String, text: String, ok: bool) -> 
 func open_station(s: Node3D) -> void:
 	close_panels()
 	station = s
+	if tutorial and s.get("id") != null:
+		tutorial.tip("estacion:" + str(s.id))
 	if s.has_method("is_gym") and s.is_gym():   # los contenedores de las zonas no tienen gimnasio
 		_gym_panel.visible = true
 		_refresh_gym()

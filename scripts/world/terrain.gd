@@ -36,11 +36,12 @@ void fragment() {
 	c = mix(c, light_col, smoothstep(0.62 - patch_edge, 0.62 + patch_edge, n1) * patch_amount);
 	c = mix(c, dark_col, smoothstep(0.62 - patch_edge, 0.62 + patch_edge, n2) * patch_amount);
 	float fine = texture(noise, p / 2.3 + vec2(0.13, 0.29)).r - 0.5;   // bordes rotos, no manchas de camuflaje
-	float a = texture(noise, p / accent_scale + vec2(0.71, 0.53)).r + fine * 0.18;
+	vec2 pr = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p;   // segunda muestra girada: sin repetición visible
+	float a = mix(texture(noise, p / accent_scale + vec2(0.71, 0.53)).r, texture(noise, pr / (accent_scale * 2.3) + vec2(0.3, 0.9)).r, 0.45) + fine * 0.18;
 	float at = 0.76 - accent_amount * 0.22;
 	float acc = smoothstep(at - 0.05, at + 0.05, a) * step(0.001, accent_amount);
 	c = mix(c, accent_col * (1.0 + fine * 0.25), acc * 0.8);
-	float w = texture(noise, p / 13.0 + vec2(0.19, 0.83)).r + fine * 0.08;
+	float w = mix(texture(noise, p / 13.0 + vec2(0.19, 0.83)).r, texture(noise, pr / 31.0 + vec2(0.61, 0.07)).r, 0.4) + fine * 0.08;
 	float wt = 0.86 - wet_amount * 0.1;
 	float wet = smoothstep(wt - 0.02, wt + 0.03, w) * step(0.001, wet_amount);
 	c = mix(c, wet_col, wet * 0.7);
@@ -130,6 +131,37 @@ static func ground(size: float, theme: Dictionary) -> MeshInstance3D:
 	g.material_override = material(theme)
 	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return g
+
+
+static var _masks := {}
+
+
+## Máscara de la zona (data/terrain_masks.json, tools/scatter_mask.tscn): PackedByteArray n×n (1 = tapado) o vacío.
+static func mask(zone: String) -> Dictionary:
+	if _masks.has(zone):
+		return _masks[zone]
+	var m := {}
+	if FileAccess.file_exists("res://data/terrain_masks.json"):
+		var all = JSON.parse_string(FileAccess.get_file_as_string("res://data/terrain_masks.json"))
+		if all is Dictionary and all.has(zone):
+			var d: Dictionary = all[zone]
+			var raw := Marshalls.base64_to_raw(str(d["bits"]))
+			m = {"half": float(d["half"]), "n": int(d["n"]), "bits": raw.decompress(int(d["size"]), FileAccess.COMPRESSION_DEFLATE)}
+	_masks[zone] = m
+	return m
+
+
+## ¿Está tapada esa casilla (calle, casa, andén…)?
+static func masked(m: Dictionary, p: Vector3) -> bool:
+	if m.is_empty():
+		return false
+	var n: int = m["n"]
+	var i := floori(p.x + float(m["half"]))
+	var j := floori(p.z + float(m["half"]))
+	if i < 0 or j < 0 or i >= n or j >= n:
+		return false
+	var bits: PackedByteArray = m["bits"]
+	return bits[j * n + i] != 0
 
 
 ## Detalle por encima del suelo según el tema ("scatter": [{"kind", "count", "color"}]): matas de hierba,

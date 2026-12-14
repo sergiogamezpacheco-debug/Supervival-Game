@@ -1,0 +1,178 @@
+{
+ "_doc": "Tutorial guiado (scripts/ui/tutorial.gd). 'steps' = primeros minutos; 'tips' = consejos la primera vez que llegas a una zona ('zona:<id>'), abres una estación ('estacion:<id>') o usas un sistema ('sistema:<clave>'). HAY QUE ACTUALIZARLO con cada cosa nueva: un test exige un consejo por zona y por estación.",
+ "steps": [
+  {
+   "id": "mover",
+   "title": "Muévete",
+   "text": "Arrastra el círculo de abajo a la izquierda para andar. Da unos pasos por el refugio.",
+   "goal": {
+    "type": "walk",
+    "n": 10
+   },
+   "target": "hud:joystick"
+  },
+  {
+   "id": "madera",
+   "title": "Madera",
+   "text": "Busca ramas secas por el suelo y recógelas con el botón de acción. Consigue 8 de madera.",
+   "goal": {
+    "type": "item",
+    "id": "madera",
+    "n": 8
+   },
+   "target": "res:madera"
+  },
+  {
+   "id": "piedra",
+   "title": "Piedra",
+   "text": "Ahora piedras sueltas: coge 5 de piedra.",
+   "goal": {
+    "type": "item",
+    "id": "piedra",
+    "n": 5
+   },
+   "target": "res:piedra"
+  },
+  {
+   "id": "mochila",
+   "title": "La mochila",
+   "text": "Abre la mochila para ver lo que llevas. Ahí también comes, bebes y te equipas.",
+   "goal": {
+    "type": "panel",
+    "panel": "inventario"
+   },
+   "target": "hud:mochila"
+  },
+  {
+   "id": "hacha",
+   "title": "Tu primera herramienta",
+   "text": "Abre Fabricar y haz un hacha de piedra (5 de madera y 3 de piedra).",
+   "goal": {
+    "type": "item",
+    "id": "hacha_piedra",
+    "n": 1
+   },
+   "target": "hud:fabricar"
+  },
+  {
+   "id": "talar",
+   "title": "Tala un árbol",
+   "text": "Con el hacha en la mochila ya puedes talar. Consigue 5 de madera más de un árbol.",
+   "goal": {
+    "type": "gain",
+    "id": "madera",
+    "n": 5
+   },
+   "target": "res:arbol"
+  },
+  {
+   "id": "cimiento",
+   "title": "Empieza tu refugio",
+   "text": "Toca la casa, elige el cimiento y colócalo dentro del recuadro del refugio.",
+   "goal": {
+    "type": "built",
+    "n": 1
+   },
+   "target": "hud:construir"
+  },
+  {
+   "id": "hoguera",
+   "title": "Fuego",
+   "text": "En Fabricar → Estaciones construye una hoguera (6 de madera y 4 de piedra). Sirve para cocinar y para no pasar frío.",
+   "goal": {
+    "type": "station",
+    "id": "hoguera"
+   },
+   "target": "hud:fabricar"
+  },
+  {
+   "id": "barras",
+   "title": "Vida, comida, agua y energía",
+   "text": "Vigila las barras de arriba: si la comida o el agua se acaban, pierdes vida. Las bayas de los arbustos y el agua del recolector te salvarán al principio.",
+   "goal": {
+    "type": "info"
+   },
+   "target": "hud:barras"
+  },
+  {
+   "id": "mapa",
+   "title": "El mapa",
+   "text": "Abre el mapa: desde ahí viajas a otras zonas (rápido gastando energía de viaje, o andando por los caminos).",
+   "goal": {
+    "type": "panel",
+    "panel": "mapa"
+   },
+   "target": "hud:mapa"
+  },
+  {
+   "id": "nivel",
+   "title": "Niveles y habilidades",
+   "text": "Todo lo que haces da experiencia. Toca tu nivel para ver habilidades, desbloqueos y logros.",
+   "goal": {
+    "type": "panel",
+    "panel": "habilidades"
+   },
+   "target": "hud:nivel"
+  },
+  {
+   "id": "fin",
+   "title": "¡Listo para sobrevivir!",
+   "text": "Ya sabes lo básico. Cuando llegues a un sitio nuevo o uses una estación por primera vez te daremos un consejo. Tu primer objetivo: explorar La Arboleda.",
+   "goal": {
+    "type": "info"
+   },
+   "target": ""
+  }
+ ],
+ "tips": {
+  "zona:refugio": "Tu refugio. Aquí casi no llegan infectados: construye, guarda tus cosas en cofres y monta las estaciones.",
+  "zona:arboleda": "La Arboleda: árboles, arbustos y setas de sobra, conejos y ciervos para cazar. El muerto del claro lleva algo útil.",
+  "zona:pedregal": "El Pedregal: piedra y hierro a mano, pero mira dónde pisas: hay víboras. Lleva pico.",
+  "zona:bosque": "Pinar del Cuervo: mucha madera, setas y caza, pero también lobos, corredoras y gritonas.",
+  "zona:cantera": "Cantera del Tajo: vetas de hierro, carbón y cobre. Bajo ella está la Mina abandonada.",
+  "zona:mina_1": "Mina abandonada: está a oscuras (lleva linterna), hay vetas ricas y el techo puede ceder: si caen piedras, apártate.",
+  "zona:mina_2": "El pozo profundo de la mina: mineral raro y lo peor de los mineros infectados.",
+  "zona:atalaya": "La Atalaya: un poblado amigo. Habla con sus vecinos, haz misiones y gana confianza para comerciar.",
+  "zona:centinela": "Base Centinela: militares infectados y la escotilla del búnker. Ve bien armado.",
+  "zona:marismas": "Marismas del Guadal: agua honda (sin traje no se bucea), víboras y ahogados que salen del agua.",
+  "zona:villamuralla": "Villamuralla: pueblo de hormigón con guardias armados. Su confianza abre la armería y la botica.",
+  "zona:desguace": "El Desguace: territorio de los chatarreros. Disparan desde las torres; buen sitio para piezas de motor.",
+  "zona:bunker_1": "Búnker, planta -1: la primera puerta con tarjeta abre el búnker 24 horas; después se cierra y se repone.",
+  "zona:bunker_2": "Búnker, planta -2: soldados y blindados. La tarjeta amarilla la lleva un soldado caído.",
+  "zona:bunker_3": "Búnker, planta -3: el sargento guarda la cámara acorazada.",
+  "zona:puerto": "Puerto de la Caleta: pesca en los muelles con caña y entra al barco por su escotilla.",
+  "zona:barco_bodega": "La bodega del barco: cajas, ahogados y la bajada a las máquinas.",
+  "zona:barco_maquinas": "Sala de máquinas: el capitán y la caja fuerte del barco.",
+  "zona:estacion": "Estación de tren: arregla la locomotora por fases para viajar a zonas lejanas.",
+  "zona:central": "Central Nuclear: radiación. Lleva traje o máscara, contador Geiger y algo para curarla.",
+  "zona:central_reactor": "El reactor: la radiación es muy alta y los mutantes se regeneran.",
+  "zona:valdecruces": "Valdecruces: pueblo vacío… hasta que llega la horda. Límpialo y se vuelve a llenar al cabo de unas horas.",
+  "estacion:banco_trabajo": "Banco de trabajo: herramientas, tablones y muebles. Mejóralo para fabricar más cosas.",
+  "estacion:carpinteria": "Carpintería: tablones y piezas de madera para el refugio.",
+  "estacion:cantero": "Mesa de cantería: bloques de piedra para paredes y cimientos de piedra.",
+  "estacion:hoguera": "Hoguera: echa troncos o carbón y asa la carne. Con carbón cocina en la mitad de tiempo.",
+  "estacion:horno": "Horno de fundición: lingotes de hierro, cobre y aluminio.",
+  "estacion:mesa_costura": "Mesa de costura: ropa, mochilas y protecciones.",
+  "estacion:cofre": "Cofre: guarda aquí lo que no quieras perder si mueres.",
+  "estacion:gimnasio": "Gimnasio: entrena fuerza y resistencia más rápido.",
+  "estacion:banco_armas": "Banco de armas: cuerpo a cuerpo, arcos y armas de fuego por niveles; accesorios en el nivel 3.",
+  "estacion:recolector_agua": "Recolector de agua: junta agua solo, y con lluvia cuatro veces más rápido.",
+  "estacion:secadero": "Secadero: carne seca que llena mucho y no necesita fuego.",
+  "estacion:compostadora": "Compostadora: convierte restos en abono para el huerto.",
+  "estacion:huerto": "Huerto: planta semillas en sus huecos; cuanto más tardan, más alimentan. El abono acelera.",
+  "estacion:mesa_medica": "Mesa médica: vendas, botiquines y curas.",
+  "estacion:generador": "Generador: da energía a las estaciones eléctricas. Necesita combustible.",
+  "estacion:recicladora": "Recicladora: la chatarra se convierte en componentes, hierro, aluminio o cobre.",
+  "estacion:cocina": "Cocina de campo: platos, conservas y agua hervida. Arde con leña, carbón o combustible.",
+  "estacion:destileria": "Destilería: agua limpia, alcohol y combustible.",
+  "estacion:mesa_quimica": "Mesa química: pólvora, antídotos y cosas que arden.",
+  "estacion:banco_electronica": "Banco de electrónica: piezas eléctricas para el generador y la torreta.",
+  "estacion:puesto_vigia": "Puesto de vigía: contrata un vigía en un pueblo aliado para que defienda el refugio 24 h.",
+  "estacion:torreta_casera": "Torreta casera: dispara balas de 9 mm por encima de las paredes.",
+  "estacion:pozo": "Pozo: agua aunque no llueva.",
+  "estacion:gallinero": "Gallinero: dales comida y pondrán huevos.",
+  "estacion:colmena": "Colmena: miel y cera; ojo con las picaduras.",
+  "sistema:cooperativo": "Juego con un amigo: uno crea una sala y le pasa el código; el otro lo escribe. Os veréis en la misma zona.",
+  "sistema:logros": "Logros: la plata da 1 crédito, el oro 5 y cada amigo validado 5."
+ }
+}
