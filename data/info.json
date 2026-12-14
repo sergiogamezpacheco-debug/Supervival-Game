@@ -1,7 +1,7 @@
 {
   "_doc": "Datos de la pantalla de ajustes: redes sociales del estudio, contacto y textos legales. Una url vacía muestra 'Próximamente'.",
   "studio": "Lost Anarchy Games",
-  "support_email": "",
+  "support_email": "rocketrush.lostanarchygames@hotmail.com",
   "server": "Local · sin conexión",
   "redes": [
     {
@@ -25,7 +25,7 @@
       "url": ""
     }
   ],
-  "legal": "TÉRMINOS DE SERVICIO\n\nSupervival es un juego de Lost Anarchy Games en fase alfa. Puedes jugarlo gratis para uso personal. El contenido del juego (nombres, modelos, iconos y textos) pertenece al estudio. Al ser una versión alfa puede tener fallos, cambios de equilibrio y reinicios de progreso.\n\nPOLÍTICA DE PRIVACIDAD\n\n· Tu partida y tus ajustes se guardan en este dispositivo. No pedimos nombre, correo ni ningún dato personal, y no hay publicidad.\n· Funciones en línea (Google Firebase): el juego entra con un usuario anónimo que crea Firebase. Con él se guarda:\n   – la copia de tu partida en la nube, bajo tu código de recuperación (si tienes activada la copia automática o pulsas SUBIR);\n   – los informes de errores y de cuelgues (registro técnico, modelo del móvil y de la gráfica), si los envías o tienes activados los informes automáticos;\n   – el apunte de amigo validado, si escribiste el código de invitación de un amigo.\n· Estos datos se usan solo para el juego: recuperar tu partida, arreglar fallos y contar invitaciones. No se venden ni se comparten con nadie más.\n· El ID de jugador es un número aleatorio creado en tu móvil; sirve para identificarte si contactas con soporte.\n· Puedes desactivar la copia automática y los informes en Ajustes, y borrar tus datos de la nube con «Borrar mis datos de la nube». Para borrar también los informes enviados, escribe a soporte con tu ID de jugador.\n· «Borrar datos» elimina la partida guardada de este dispositivo.",
+  "legal": "TÉRMINOS DE SERVICIO\n\nSupervival es un juego de Lost Anarchy Games en fase alfa. Puedes jugarlo gratis para uso personal. El contenido del juego (nombres, modelos, iconos y textos) pertenece al estudio. Al ser una versión alfa puede tener fallos, cambios de equilibrio y reinicios de progreso.\n\nPOLÍTICA DE PRIVACIDAD\n\n· Tu partida y tus ajustes se guardan en este dispositivo. No pedimos nombre, correo ni ningún dato personal, y no hay publicidad.\n· Funciones en línea (Google Firebase): el juego entra con un usuario anónimo que crea Firebase. Con él se guarda:\n   – la copia de tu partida en la nube, bajo tu código de recuperación (si tienes activada la copia automática o pulsas SUBIR);\n   – los informes de errores y de cuelgues (registro técnico, modelo del móvil y de la gráfica), si los envías o tienes activados los informes automáticos;\n   – el apunte de amigo validado, si escribiste el código de invitación de un amigo.\n· Estos datos se usan solo para el juego: recuperar tu partida, arreglar fallos y contar invitaciones. No se venden ni se comparten con nadie más.\n· El ID de jugador es un número aleatorio creado en tu móvil; sirve para identificarte si contactas con soporte.\n· Puedes desactivar la copia automática y los informes en Ajustes, y borrar tus datos de la nube con «Borrar mis datos de la nube». Para borrar también los informes enviados, escribe a rocketrush.lostanarchygames@hotmail.com con tu ID de jugador.\n· «Borrar datos» elimina la partida guardada de este dispositivo.",
   "tips": [
     "De noche salen más infectados: mejor estar en el refugio con la hoguera encendida.",
     "La comida se pudre: guárdala en la nevera o cocínala pronto.",
