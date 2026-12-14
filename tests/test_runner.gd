@@ -5621,6 +5621,8 @@ func test_mejoras() -> void:
 	SFX.settings["dev_free_build"] = false
 	# Nube (Firebase): sin configurar no hace nada raro
 	check(not Cloud.configured() or str(DB.info["firebase"].get("api_key", "")) != "", "sin datos de Firebase la nube está apagada")
+	var preset := FileAccess.get_file_as_string("res://export_presets.cfg")
+	check(preset == "" or "permissions/internet=true" in preset, "el APK pide permiso de internet (si no, Firebase no conecta en el móvil)")
 	var code: String = Cloud.recovery_code()
 	check(code.length() == 10 and code == Cloud.recovery_code(), "código de recuperación de 10 caracteres que no cambia (%s)" % code)
 	if not Cloud.configured():
