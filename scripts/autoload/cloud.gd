@@ -159,6 +159,8 @@ static func send_feedback(tree: SceneTree, stars: int, text: String) -> String:
 
 ## Captura de la pantalla en JPG pequeño (640 de ancho) para el informe.
 static func screenshot(vp: Viewport) -> PackedByteArray:
+	if DisplayServer.get_name() == "headless":   # sin pantalla (pruebas): no hay imagen que sacar
+		return PackedByteArray()
 	var img := vp.get_texture().get_image()
 	if img == null or img.is_empty():
 		return PackedByteArray()

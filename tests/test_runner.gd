@@ -6230,6 +6230,7 @@ func test_bunker_ciclo() -> void:
 	GS.route_loot.erase("atalaya|p1")
 	GS.current_map = "refugio"
 	await _frames(2)
+	GS.new_game()
 
 
 func test_tutorial() -> void:
@@ -6293,9 +6294,9 @@ func test_tutorial() -> void:
 	GS.from_dict(d)
 	check(GS.tutorial.get("done", false) and GS.tutorial["seen"].has("zona:arboleda"), "partida antigua: sin tutorial y sin consejos de lo ya visto")
 	GS.test_tutorial = false
-	GS.tutorial = {"step": 0, "done": true, "seen": {}}
 	w.queue_free()
 	await _frames(3)
+	GS.new_game()   # deja el estado limpio para las pruebas siguientes
 
 
 func test_mina() -> void:
@@ -6371,6 +6372,7 @@ func test_mina() -> void:
 	w3.queue_free()
 	GS.current_map = "refugio"
 	await _frames(3)
+	GS.new_game()
 
 
 func test_cooperativo() -> void:
@@ -6458,3 +6460,4 @@ func test_cooperativo() -> void:
 	check(DB.tutorial["tips"].has("sistema:cooperativo"), "consejo del cooperativo")
 	w.queue_free()
 	await _frames(3)
+	GS.new_game()
