@@ -164,12 +164,14 @@ func _ready() -> void:
 	GS.message.emit(str(map.get("name", "")))
 	GS.visit(map_id)
 	apply_view_ranges(self)
-	for sec in [["central_reactor", "reactor"], ["barco_maquinas", "barco"]]:   # logros: secretos del valle
+	for sec in [["central_reactor", "reactor"], ["barco_maquinas", "barco"], ["mina_2", "mina"]]:   # logros: secretos del valle
 		if map_id == sec[0]:
 			GS.stat_mark("secrets", sec[1])
 	GS.trace("zona %s lista en %d ms" % [map_id, Time.get_ticks_msec() - t0])
 	GS.trace(load("res://scripts/ui/settings_screen.gd").graphics_line())
 	GS.loaded()
+	if not Coop.friend_said.is_connected(_on_friend_said):
+		Coop.friend_said.connect(_on_friend_said)
 	if hud and hud.tutorial:   # consejo de primera vez de la zona (si es un camino, no)
 		hud.tutorial.tip("zona:" + map_id)
 	if GS.zone_change:
@@ -561,6 +563,15 @@ func _spawn_prefabs() -> void:
 		var bk: Dictionary = Bunker.build(self, map["bunker"], map_id)
 		for cb in bk["containers"]:
 			_zone_container(str(cb[0]), cb[1], str(cb[2]), rng)
+		for rs in bk.get("resources", []):   # mina: vetas en su casilla
+			var node := ResourceScript.new()
+			node.setup(str(rs[0]))
+			node.position = rs[1]
+			node.rotation.y = rng.randf_range(0, TAU)
+			add_child(node)
+		_caveins.clear()
+		for cv in bk.get("caveins", []):
+			_caveins.append({"p": cv, "t": rng.randf_range(4.0, 12.0), "warn": -1.0})
 		var crs: Array = map.get("creatures", []).duplicate()
 		for e in bk["enemies"]:
 			crs.append({"type": e[0], "at": [e[1].x, e[1].z], "exact": true, "respawn": map.get("respawn", [86400, 108000])})
@@ -733,6 +744,78 @@ func spawn_bag(pos: Vector3, items: Array, is_player: bool, pile := false) -> No
 # ------------------------------------------------------------------- bucle
 
 var _ride_last := Vector3.INF
+var _companions: Dictionary = {}   # uid -> Companion (amigos de la sala en esta zona)
+
+
+## Juego con un amigo: crea, mueve y quita su personaje según lo que llega de la sala (Coop.players).
+func update_companions() -> void:
+	var here: Dictionary = {}
+	for u in Coop.players:
+		var st: Dictionary = Coop.players[u]
+		if str(st.get("z", "")) != GS.current_map:
+			continue
+		here[u] = true
+		var c: Companion = _companions.get(u)
+		if c == null or not is_instance_valid(c):
+			c = Companion.new()
+			c.setup(u, st)
+			add_child(c)
+			_companions[u] = c
+		c.apply(st)
+	for u in _companions.keys():
+		if not here.has(u):
+			if is_instance_valid(_companions[u]):
+				_companions[u].queue_free()
+			_companions.erase(u)
+
+
+func _on_friend_said(who: String, msg: String) -> void:
+	for c in _companions.values():
+		if is_instance_valid(c) and str(Coop.players.get(c.uid, {}).get("n", "")) == who:
+			c.show_say(msg)
+var _caveins: Array = []   # mina: techos que se derrumban [{p, t (s hasta el aviso), warn (s hasta que caen)}]
+const CAVEIN_RADIUS := 2.2
+const CAVEIN_DAMAGE := 25.0
+
+
+## Mina: cada pocos segundos un techo agrietado cruje (aviso y temblor de cámara) y, al poco, caen piedras.
+## Si el jugador sigue debajo pierde vida. Solo se activan con el jugador cerca (no gastan si no).
+func _update_caveins(delta: float) -> void:
+	if _caveins.is_empty() or player == null:
+		return
+	for cv in _caveins:
+		var near := Vector2(player.global_position.x - cv["p"].x, player.global_position.z - cv["p"].z).length()
+		if cv["warn"] >= 0.0:
+			cv["warn"] -= delta
+			if cv["warn"] <= 0.0:
+				cv["warn"] = -1.0
+				cv["t"] = rng.randf_range(10.0, 18.0)
+				_cavein_fall(cv["p"])
+				if near < CAVEIN_RADIUS and not GS.dead:
+					GS.damage(CAVEIN_DAMAGE)
+					GS.message.emit("¡Te han caído piedras encima!")
+			continue
+		if near > 9.0:
+			continue
+		cv["t"] -= delta
+		if cv["t"] <= 0.0:
+			cv["warn"] = 1.4
+			SFX.play("golpe", -6.0)
+			if near < 6.0:
+				GS.message.emit("¡Cruje el techo! Apártate")
+				player.shake = maxf(player.shake, 0.35)
+
+
+func _cavein_fall(p: Vector3) -> void:
+	SFX.play("golpe")
+	for k in 6:
+		var r := Builder.part(Builder.sphere(rng.randf_range(0.12, 0.25), rng.randf_range(0.2, 0.4)), Color("6d6158"),
+			p + Vector3(rng.randf_range(-1.4, 1.4), 2.6, rng.randf_range(-1.4, 1.4)))
+		add_child(r)
+		var tw := create_tween()
+		tw.tween_property(r, "position:y", 0.08, 0.35 + rng.randf() * 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_interval(2.5)
+		tw.tween_callback(r.queue_free)
 var _friends_t := 20.0
 
 
@@ -754,6 +837,9 @@ func _process(delta: float) -> void:
 	GS.ticks += 1
 	GS.tick(delta)
 	_track_ride()
+	if Coop.in_room():
+		update_companions()
+	_update_caveins(delta)
 
 	if GS.dead:
 		_death_timer -= delta

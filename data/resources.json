@@ -238,5 +238,7 @@
     "extra": {
       "semilla_tomate": 0.35
     }
-  }
+  },
+  "veta_hierro_rica": {"name": "Veta rica de hierro", "action": "Picar", "yield": "mineral_hierro", "amount": [3, 5], "hits": 8, "tool": "pickaxe", "hand_ok": false, "respawn": 900, "radius": 0.8},
+  "veta_cobre_rica": {"name": "Veta rica de cobre", "action": "Picar", "yield": "mineral_cobre", "amount": [3, 5], "hits": 8, "tool": "pickaxe", "hand_ok": false, "respawn": 900, "radius": 0.8}
 }

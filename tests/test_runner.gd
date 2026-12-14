@@ -89,6 +89,10 @@ func _ready() -> void:
 	await test_habilidades()
 	print("== Lanzamiento: suelo sin destellos, talud en los caminos, nube")
 	await test_lanzamiento()
+	print("== Jugar con un amigo (cooperativo)")
+	await test_cooperativo()
+	print("== Mina abandonada")
+	await test_mina()
 	print("== Tutorial guiado y consejos")
 	await test_tutorial()
 	print("== Búnker abierto 24 h y rejugable")
@@ -6290,5 +6294,167 @@ func test_tutorial() -> void:
 	check(GS.tutorial.get("done", false) and GS.tutorial["seen"].has("zona:arboleda"), "partida antigua: sin tutorial y sin consejos de lo ya visto")
 	GS.test_tutorial = false
 	GS.tutorial = {"step": 0, "done": true, "seen": {}}
+	w.queue_free()
+	await _frames(3)
+
+
+func test_mina() -> void:
+	for id in ["mina_1", "mina_2"]:
+		check(DB.maps.has(id) and DB.maps[id].get("indoor", false), "%s es una planta bajo tierra" % id)
+		var g: Array = DB.maps[id]["bunker"]["grid"]
+		# todas las casillas se alcanzan desde la escalera de subida
+		var start := Vector2i(-1, -1)
+		var total := 0
+		for i in g.size():
+			for j in str(g[i]).length():
+				if str(g[i])[j] != "#":
+					total += 1
+				if str(g[i])[j] == "U":
+					start = Vector2i(i, j)
+		var seen := {start: true}
+		var q: Array = [start]
+		while not q.is_empty():
+			var c: Vector2i = q.pop_back()
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var n: Vector2i = c + d
+				if n.x >= 0 and n.x < g.size() and n.y >= 0 and n.y < str(g[n.x]).length() and str(g[n.x])[n.y] != "#" and not seen.has(n):
+					seen[n] = true
+					q.append(n)
+		check(seen.size() == total, "%s: se llega a todas las galerías (%d/%d)" % [id, seen.size(), total])
+	check(DB.maps["cantera"].get("bunker_to") == "mina_1" and DB.maps["cantera"].get("hatch_style") == "mina", "la boca de la mina está en la Cantera")
+	check(DB.creatures.has("capataz") and "capataz" in DB.achievements["bosses"], "el capataz es un jefe")
+	# planta 1: vetas, derrumbes, mineros
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	GS.current_map = "mina_1"
+	var w := await _new_world()
+	var g1: Array = DB.maps["mina_1"]["bunker"]["grid"]
+	var nv := 0
+	var nw := 0
+	for r in g1:
+		nv += str(r).count("v") + str(r).count("V")
+		nw += str(r).count("w")
+	var veins := get_tree().get_nodes_in_group("resource").filter(func(r): return str(r.kind).begins_with("veta"))
+	check(veins.size() == nv, "una veta por cada v/V de la cuadrícula (%d/%d)" % [veins.size(), nv])
+	check(w._caveins.size() == nw and nw > 0, "techos que se derrumban (%d)" % w._caveins.size())
+	var mineros := get_tree().get_nodes_in_group("creature").filter(func(c): return c.kind == "minero")
+	check(mineros.size() > 0, "mineros infectados en la galería")
+	# derrumbe: con el jugador debajo, cruje y luego caen piedras
+	for c in get_tree().get_nodes_in_group("creature"):
+		c.process_mode = Node.PROCESS_MODE_DISABLED
+	var cv: Dictionary = w._caveins[0]
+	w.player.global_position = cv["p"]
+	GS.health = 100.0
+	GS.invulnerable = 0.0
+	cv["t"] = 0.01
+	w._update_caveins(0.05)
+	check(cv["warn"] > 0.0, "el techo cruje antes de caer (aviso)")
+	w._update_caveins(2.0)
+	check(GS.health <= 100.0 - w.CAVEIN_DAMAGE + 0.1, "si sigues debajo te caen piedras (%.0f de vida)" % GS.health)
+	var st := get_tree().get_nodes_in_group("bunker_stairs").filter(func(b): return b.up)
+	check(not st.is_empty() and st[0].dest == "cantera", "la escalera sube a la Cantera")
+	w.queue_free()
+	await _frames(3)
+	# planta 2: el capataz y su cofre; contar como secreto
+	GS.current_map = "mina_2"
+	var w2 := await _new_world()
+	check(get_tree().get_nodes_in_group("creature").any(func(c): return c.kind == "capataz"), "el capataz guarda el pozo profundo")
+	check(get_tree().get_nodes_in_group("container").any(func(c): return str(c.get("id")) == "cofre_capataz"), "el cofre del capataz")
+	check((GS.stats.get("secrets", {}) as Dictionary).has("mina"), "llegar al pozo profundo es un secreto")
+	w2.queue_free()
+	await _frames(3)
+	# la boca de la mina en la Cantera
+	GS.current_map = "cantera"
+	var w3 := await _new_world()
+	var hatch = get_tree().get_nodes_in_group("bunker_stairs").filter(func(b): return b.hatch)
+	check(not hatch.is_empty() and hatch[0].action_label() == "Entrar en la mina" and hatch[0].dest == "mina_1", "boca de la mina en el túnel de la Cantera")
+	w3.queue_free()
+	GS.current_map = "refugio"
+	await _frames(3)
+
+
+func test_cooperativo() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	var w := await _new_world()
+	var store := {}
+	Coop.fake = store
+	Coop.uid = ""
+	var other = load("res://scripts/autoload/coop.gd").new()   # el segundo jugador (misma base de datos de mentira)
+	other.fake = store
+	add_child(other)
+	other.set_process(false)
+	check(await Coop.join_room("ABC") != "", "el código de la sala tiene 6 caracteres")
+	check(await Coop.join_room("ZZZZZZ") == "Esa sala no existe", "no se entra en una sala que no existe")
+	check(await Coop.create_room() == "" and Coop.in_room() and Coop.is_host and Coop.room.length() == 6, "crear sala")
+	var code: String = Coop.room
+	check(await other.join_room(code) == "" and other.in_room(), "el amigo entra con el código")
+	check((store["rooms"][code]["players"] as Dictionary).size() == 2, "dos jugadores en la sala")
+	# el estado del amigo: en esta zona, cerca
+	var fst: Dictionary = other.my_state()
+	fst["n"] = "Lucía"
+	fst["z"] = GS.current_map
+	fst["p"] = [w.player.global_position.x + 3.0, w.player.global_position.z, 0.5]
+	fst["inv"] = "QWE234"
+	fst["lv"] = 7
+	store["rooms"][code]["players"][other.uid] = fst
+	await Coop._poll_players()
+	check(Coop.players.has(other.uid) and Coop.friend().get("n") == "Lucía", "se ve al amigo de la sala")
+	w.update_companions()
+	var comp = w.get_node_or_null("Amigo_" + other.uid)
+	check(comp != null and comp.position.distance_to(w.player.global_position) < 4.0, "su personaje aparece en tu zona, a su lado")
+	check("Lucía" in comp._name.text and "7" in comp._name.text, "con su nombre y nivel encima")
+	# mensaje rápido
+	fst = fst.duplicate(true)
+	fst["k"] = int(fst["k"]) + 1
+	fst["s"] = {"m": "¡Hola!", "t": 12345.0}
+	store["rooms"][code]["players"][other.uid] = fst
+	await Coop._poll_players()
+	await _frames(1)
+	check(comp._bubble.visible and comp._bubble.text == "¡Hola!", "su mensaje rápido sale en un bocadillo")
+	# se va a otra zona: desaparece
+	fst = fst.duplicate(true)
+	fst["k"] = int(fst["k"]) + 1
+	fst["z"] = "atalaya"
+	store["rooms"][code]["players"][other.uid] = fst
+	await Coop._poll_players()
+	w.update_companions()
+	await _frames(1)
+	check(w.get_node_or_null("Amigo_" + other.uid) == null, "si se va a otra zona deja de verse")
+	# regalos: se quita de tu mochila y le llega al otro (y no se duplica)
+	GS.add_item("madera", 10)
+	var slot := -1
+	for i in GS.slots.size():
+		if GS.slots[i] is Dictionary and GS.slots[i]["id"] == "madera":
+			slot = i
+	var before := GS.count("madera")
+	check(await Coop.gift(slot, 4) == "" and GS.count("madera") == before - 4, "regalar quita de tu mochila")
+	check((store["rooms"][code]["gifts"][other.uid] as Dictionary).size() == 1, "el regalo espera en la sala")
+	check(await other.claim_gifts() == 1 and GS.count("madera") == before, "el amigo lo recibe")
+	check(await other.claim_gifts() == 0, "un regalo no se recibe dos veces")
+	# validar la invitación jugando juntos
+	Cloud._load_state()["invited_by"] = "QWE234"
+	Coop.validated = false
+	Coop.together = Coop.MIN_TOGETHER - 0.5
+	fst = fst.duplicate(true)
+	fst["k"] = int(fst["k"]) + 1
+	store["rooms"][code]["players"][other.uid] = fst
+	await Coop._poll_players()
+	Coop._process(1.0)
+	check(Coop.validated, "tras 10 minutos juntos con quien te invitó se valida la amistad")
+	Cloud._load_state().erase("invited_by")
+	# si deja de mandar, se ha ido
+	Coop.seen_t[other.uid] = [int(fst["k"]), Time.get_ticks_msec() / 1000.0 - Coop.GONE_AFTER - 1.0]
+	Coop.apply_players(store["rooms"][code]["players"])
+	check(Coop.friend().is_empty(), "si deja de dar señales se da por ido")
+	# el anfitrión cierra la sala: el otro se entera
+	await Coop.leave_room()
+	check(not Coop.in_room() and not (store["rooms"] as Dictionary).has(code), "el anfitrión cierra la sala")
+	await other._poll_players()
+	check(not other.in_room(), "al invitado le avisa de que se ha cerrado")
+	other.queue_free()
+	Coop.fake = null
+	Coop.uid = ""
+	check(DB.tutorial["tips"].has("sistema:cooperativo"), "consejo del cooperativo")
 	w.queue_free()
 	await _frames(3)

@@ -13,6 +13,11 @@ const KINDS := {
 	"infectado": {"look": {"sex": "m", "hair": 1, "hair_color": 0, "eyes": 4, "mouth": 4, "skin_color": Color("8a9a78")}, "phys": {"fuerza": 0.15}, "outfit": {"torso": "camiseta", "piernas": "pantalon_tela"}},
 	"acorazado": {"look": {"sex": "m", "hair": 0, "eyes": 2, "mouth": 2, "skin_color": Color("8b97a0")}, "phys": {"fuerza": 1.0}, "outfit": {"piernas": "pantalon_cargo"}, "scale": Vector3(1.18, 1.1, 1.25), "top": 2.2},
 	"corredora": {"look": {"sex": "f", "hair": 2, "hair_color": 0, "eyes": 3, "mouth": 3, "skin_color": Color("a9ad9a")}, "phys": {}, "outfit": {"torso": "camiseta", "piernas": "pantalon_tela", "pies": "zapatillas"}, "top": 1.75},
+	# Capataz infectado: jefe de la mina; corpulento, casco blanco, chaleco naranja y botas altas
+	"capataz": {"look": {"sex": "m", "hair": 0, "hair_color": 0, "eyes": 2, "mouth": 4, "skin_color": Color("8a8c70")}, "phys": {"fuerza": 1.0},
+		"outfit": {"cabeza": "casco_obra", "torso": "chaleco", "piernas": "pantalon_cargo", "pies": "botas", "manos": "guantes"},
+		"tint": {"casco_obra": Color("e8e4d8"), "chaleco": Color("d96a1e"), "pantalon_cargo": Color("3c4250"), "botas": Color("2a241e"), "guantes": Color("5a3e26")},
+		"scale": Vector3(1.28, 1.2, 1.28), "top": 2.4},
 	"minero": {"look": {"sex": "m", "hair": 4, "hair_color": 0, "eyes": 4, "mouth": 4, "skin_color": Color("93957a")}, "phys": {"fuerza": 0.4}, "outfit": {"cabeza": "casco_obra", "torso": "chaleco", "piernas": "pantalon_cargo", "pies": "botas"}},
 	# Gritona: melena canosa, camiseta verde, vaqueros claros y zapatillas rosas
 	"gritona": {"look": {"sex": "f", "hair": 2, "hair_color": 4, "eyes": 2, "mouth": 2, "skin_color": Color("c9c1c6")}, "phys": {}, "outfit": {"torso": "camiseta", "piernas": "pantalon_tela", "pies": "zapatillas"},

@@ -158,6 +158,7 @@ func _ready() -> void:
 	_root.add_child(_death)
 
 	_build_beta_badge()
+	_build_coop_badge()
 	tutorial = load("res://scripts/ui/tutorial.gd").new(self)
 	_root.add_child(tutorial)
 	# El inventario ocupa toda la pantalla: va encima de todo (salvo los avisos).
@@ -812,14 +813,14 @@ func _toggle(panel: Control) -> void:
 
 
 func close_panels() -> void:
-	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel, _horse_panel, _skills_panel, _ach_panel, _beta_panel]:
+	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel, _horse_panel, _skills_panel, _ach_panel, _beta_panel, _coop_panel]:
 		if p:
 			p.visible = false
 	station = null
 
 
 func any_panel_open() -> bool:
-	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel, _horse_panel, _skills_panel, _ach_panel, _beta_panel]:
+	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel, _horse_panel, _skills_panel, _ach_panel, _beta_panel, _coop_panel]:
 		if p and p.visible:
 			return true
 	return false
@@ -861,13 +862,15 @@ func _process(delta: float) -> void:
 	if inv_open and reload_chip:
 		reload_chip.visible = false
 	# Con una ventana abierta solo se ve el mundo detrás (sin barras ni minimapa encima)
-	for n in [_stats_box, _side_box, settings_btn, location_label, mission_label, beta_badge]:
+	for n in [_stats_box, _side_box, settings_btn, location_label, mission_label, beta_badge, coop_badge]:
 		if n:
 			n.visible = not inv_open
 	_beta_t -= delta
 	if _beta_t <= 0.0 and beta_badge:   # el punto rojo (novedades o encuesta) y, la primera vez, abrir las novedades
-		_beta_t = 5.0
+		_beta_t = 1.0
 		beta_badge.queue_redraw()
+		if coop_badge:
+			coop_badge.queue_redraw()
 		var BetaScreen = load("res://scripts/ui/beta_screen.gd")
 		if not GS.testing and not inv_open and not _beta_auto and BetaScreen.news_pending() and not GS.loading and not tutorial_active():
 			_beta_auto = true
@@ -1027,6 +1030,49 @@ var _skills_panel: Control
 var _ach_panel: Control
 var _beta_panel: Control
 var tutorial = null   # Tutorial (scripts/ui/tutorial.gd)
+var _coop_panel: Control
+var coop_badge: Button
+
+
+## Jugar con un amigo (Coop).
+func open_coop() -> void:
+	close_panels()
+	if _coop_panel == null:
+		_coop_panel = load("res://scripts/ui/coop_screen.gd").new()
+		_root.add_child(_coop_panel)
+	_coop_panel.open_coop()
+	if tutorial:
+		tutorial.tip("sistema:cooperativo")
+
+
+## Botón «JUGAR CON AMIGO» abajo, a la izquierda del sello BETA (en sala: el código y si está tu amigo).
+func _build_coop_badge() -> void:
+	coop_badge = Button.new()
+	coop_badge.name = "BotonAmigo"
+	coop_badge.flat = true
+	coop_badge.focus_mode = Control.FOCUS_NONE
+	coop_badge.anchor_left = 0.5
+	coop_badge.anchor_right = 0.5
+	coop_badge.anchor_top = 1.0
+	coop_badge.anchor_bottom = 1.0
+	coop_badge.offset_left = -304
+	coop_badge.offset_right = -104
+	coop_badge.offset_top = -46
+	coop_badge.offset_bottom = -8
+	coop_badge.draw.connect(func():
+		var r := Rect2(Vector2.ZERO, coop_badge.size)
+		var st := _beta_style()
+		st.border_color = Color("8fd4ff") if Coop.in_room() else Color("e8b84a")
+		coop_badge.draw_style_box(st, r)
+		var f := coop_badge.get_theme_default_font()
+		var txt := "JUGAR CON AMIGO"
+		if Coop.in_room():
+			txt = "SALA %s · %d/2" % [Coop.room, 1 + Coop.players.size()]
+		var fs := 17
+		var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		coop_badge.draw_string(f, Vector2((r.size.x - w) / 2.0, r.size.y / 2.0 + fs * 0.36), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("f3ead2")))
+	coop_badge.pressed.connect(open_coop)
+	_root.add_child(coop_badge)
 var beta_badge: Button
 var _beta_t := 8.0
 var _beta_auto := false

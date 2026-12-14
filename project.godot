@@ -19,6 +19,7 @@ run/flush_stdout_on_print=true
 DB="*res://scripts/autoload/game_data.gd"
 GS="*res://scripts/autoload/game_state.gd"
 SFX="*res://scripts/autoload/sfx.gd"
+Coop="*res://scripts/autoload/coop.gd"
 
 [debug]
 

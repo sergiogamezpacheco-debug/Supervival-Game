@@ -297,3 +297,11 @@
   recurso) y consejos de primera vez `zona:<id>`, `estacion:<id>`, `sistema:<clave>` (`tutorial.tip(clave)`). **CADA VEZ QUE SE
   AÑADA O CAMBIE ALGO, ACTUALIZAR data/tutorial.json** (el test exige consejo por zona y por estación). En tests va apagado salvo
   `GS.test_tutorial`. «Repetir» en Ajustes. `SOLO=test_tutorial`.
+- Mina (`docs/zonas.md`): plantas `mina_1`/`mina_2` con `Bunker.build` (nuevos `n` minero, `F` capataz, `v`/`V` vetas de `"veins"`/
+  `"rich"`, `w` derrumbe → `world._update_caveins`, `x` vagoneta, `"timber"`), boca en el túnel de la Cantera (`hatch_style: mina`).
+  `SOLO=test_mina`.
+- Juego con un amigo (`scripts/autoload/coop.gd`, autoload `Coop`): salas `/rooms/<código>` en Firebase, estado ~6/s por HTTPClient
+  keep-alive (`_Conn`), `Companion` (`scripts/world/companion.gd`) en `world.update_companions`, mensajes rápidos `Coop.say`,
+  regalos `Coop.gift/claim_gifts` (acción «Regalar» en la mochila), ventana `scripts/ui/coop_screen.gd` (`hud.open_coop`, botón
+  JUGAR CON AMIGO). Validar invitación jugando juntos 10 min (`Cloud.validate_invite_with`, reglas en docs/firebase.md).
+  En tests: `Coop.fake = {}` (base de datos en memoria) y una segunda instancia de coop.gd. `SOLO=test_cooperativo`.

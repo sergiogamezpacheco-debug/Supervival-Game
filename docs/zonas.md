@@ -293,3 +293,19 @@ lluvia). Una de cada tres lluvias es **tormenta**: truenos y relámpagos, más v
 
 `SFX.music_for(zona)`: refugio, poblados (La Atalaya, Villamuralla), zonas rojas y radiactivas, plantas bajo tierra y la de
 siempre para el resto (se puede fijar con `"music"` en maps.json). Olas en el Puerto y pájaros de día en las zonas tranquilas.
+
+## Mina abandonada (bajo la Cantera del Tajo)
+
+Se entra por el túnel de la Cantera (`"bunker_hatch"` + `"bunker_to": "mina_1"` + `"hatch_style": "mina"`). Dos plantas con la
+cuadrícula de `Bunker.build` y `"timber": true` (marcos de madera en los pasillos):
+
+| Planta | Nivel | Qué hay |
+|---|---|---|
+| `mina_1` galería | 12 | mineros infectados (`n`), vetas (`v`: hierro, carbón, cobre) y vetas ricas (`V`), cajas de la mina y taquillas, vagonetas (`x`) |
+| `mina_2` pozo profundo | 16 | más mineros, vetas de azufre, vetas ricas y el **capataz infectado** (`F`, jefe) con su cofre (`X` → `cofre_capataz`) |
+
+- **Derrumbes** (`w`): el techo cruje (aviso, temblor y sonido) y al 1,4 s caen piedras; si sigues debajo, 25 de daño
+  (`world._update_caveins`, `CAVEIN_RADIUS`, `CAVEIN_DAMAGE`). Solo se activan con el jugador cerca.
+- Vetas ricas `veta_hierro_rica` / `veta_cobre_rica` (3-5 de mineral, tardan 15 min en volver). Los guardianes vuelven a las 12-18 h.
+- Llegar al pozo profundo es un secreto del valle; el capataz cuenta para Matagigantes.
+- Test `SOLO=test_mina`; fotos `tools/zone_shots.tscn -- <dir> mina_1` (y `cantera 30,-24` para la entrada).

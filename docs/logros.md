@@ -44,7 +44,9 @@ llegar a `central_reactor` y `barco_maquinas`). `"n": "all"` se calcula en `GS.a
 
 - Cada jugador tiene un código de invitación de 6 caracteres (`Cloud.invite_code()`), que se copia desde la ventana.
 - El amigo nuevo escribe ese código una vez (`Cloud.set_invited_by`; no vale el propio).
-- Al llegar al nivel `friend_level` (5), su juego escribe `/invites/<código>/<uid>` (`Cloud.validate_invite`).
+- Cuando tiene nivel `friend_level` (5) y lleva 10 minutos en la misma sala de juego con quien le invitó (`Coop.MIN_TOGETHER`),
+  su juego escribe a la vez `/invites/<código>/<uid>` y `/validated/<uid>` (`Cloud.validate_invite_with`). Las reglas de
+  Firebase comprueban que el que invitó está en esa sala con ese código y que esa cuenta no se ha validado antes.
 - El que invitó cuenta las entradas (`Cloud.count_friends` → `GS.friends`) cada 5 minutos y al abrir los logros;
   `ach_check` paga 5 créditos por cada amigo nuevo.
 - Sin Firebase configurado no se valida nada (la ventana lo dice).

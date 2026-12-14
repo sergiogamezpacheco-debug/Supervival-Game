@@ -46,7 +46,22 @@ Todo va con el plan gratuito (Spark), sin servidor propio. El código está en `
     "invites": {
       "$code": {
         ".read": "auth != null && $code.length == 6",
-        "$uid": { ".write": "auth != null && auth.uid == $uid && ((!data.exists() && newData.child('level').val() >= 5) || !newData.exists())" }
+        "$uid": { ".write": "auth != null && auth.uid == $uid && ((!data.exists() && newData.child('level').val() >= 5 && root.child('rooms/' + newData.child('room').val() + '/players/' + newData.child('with').val() + '/inv').val() == $code && newData.parent().parent().parent().child('validated/' + $uid).val() == $code) || !newData.exists())" }
+      }
+    },
+    "validated": {
+      "$uid": { ".read": false, ".write": "auth != null && auth.uid == $uid && !data.exists()" }
+    },
+    "rooms": {
+      "$room": {
+        ".read": "auth != null && $room.length == 6",
+        ".write": "auth != null && $room.length == 6 && ((!data.exists() && newData.child('host').val() == auth.uid) || (data.child('host').val() == auth.uid && !newData.exists()))",
+        "players": {
+          "$uid": { ".write": "auth != null && auth.uid == $uid && (!newData.exists() || newData.child('n').val().length < 40)" }
+        },
+        "gifts": {
+          "$to": { "$g": { ".write": "auth != null && ((!data.exists() && newData.child('from').val() == auth.uid && newData.child('qty').val() > 0 && newData.child('qty').val() <= 999) || (auth.uid == $to && !newData.exists()))" } }
+        }
       }
     }
   }
@@ -61,3 +76,12 @@ lee quien sabe su código.
 
 `/reports/<jugador>/<fecha>`: informes de fallo de la beta (texto, final del registro y captura JPG en base64).
 `/feedback/<jugador>/<fecha>`: opiniones (estrellas y comentario). Se leen desde la consola de Firebase.
+
+## Juego con un amigo (cooperativo, `scripts/autoload/coop.gd`)
+
+- `/rooms/<sala>`: `host` (uid de quien la creó) y `players/<uid>` con el estado de cada uno (~6 veces por segundo: zona,
+  posición, giro, si anda o golpea, arma, vida, nivel, aspecto, código de invitación y último mensaje rápido).
+- `/rooms/<sala>/gifts/<uid>/<id>`: regalos pendientes; el que los recibe los borra antes de dárselos (no se duplican).
+- Validar amigo: el invitado, tras 10 min en la misma sala que quien le invitó, escribe a la vez `/invites/<código>/<uid>` y
+  `/validated/<uid>`. Las reglas exigen nivel 5, que el que invitó esté en esa sala con ese código de invitación y que ese
+  uid no se haya validado nunca antes (cada cuenta solo cuenta una vez y para una sola persona).

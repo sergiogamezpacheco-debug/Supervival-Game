@@ -589,6 +589,9 @@
     ],
     "ground": "8a6248",
     "terrain": "prop_cantera",
+    "bunker_hatch": [30, -30.6],
+    "bunker_to": "mina_1",
+    "hatch_style": "mina",
     "fog": 0.014,
     "resources": {
       "roca": 30,
@@ -4017,5 +4020,116 @@
       "type": "infectado",
       "count": 4
     }
+  },
+  "mina_1": {
+    "name": "Mina abandonada · galería",
+    "size": 60,
+    "seed": 4411,
+    "spawn": [
+      -23.75,
+      -11.25
+    ],
+    "ground": "0c0b0a",
+    "fog": 0.035,
+    "indoor": true,
+    "unlock": 12,
+    "bunker": {
+      "veins": [
+        "veta_hierro",
+        "veta_carbon",
+        "veta_cobre"
+      ],
+      "rich": [
+        "veta_hierro_rica",
+        "veta_cobre_rica"
+      ],
+      "boxes": {
+        "c": "caja_minera",
+        "t": "taquilla_minero"
+      },
+      "vault": "cofre_capataz",
+      "light": "ffb35a",
+      "wall": "86786a",
+      "floor_col": "6e6254",
+      "timber": true,
+      "cell": 2.5,
+      "floor": 1,
+      "grid": [
+        "######################",
+        "#U..L#....v.....#v...#",
+        "#....#.##...n...#..t.#",
+        "#.x..w.##.......w..c.#",
+        "##.#####.####.####.###",
+        "#..v.n.....w.....L...#",
+        "#.####.#####.###.###.#",
+        "#...v#.L...#.n...#..v#",
+        "#.c..#..n..#..x..w...#",
+        "#.####.###.#####.###.#",
+        "#v.....w.....v....n.D#",
+        "######################"
+      ],
+      "up": "cantera",
+      "down": "mina_2"
+    },
+    "respawn": [
+      43200,
+      64800
+    ],
+    "creatures": []
+  },
+  "mina_2": {
+    "name": "Mina abandonada · pozo profundo",
+    "size": 60,
+    "seed": 4412,
+    "spawn": [
+      -23.75,
+      -11.25
+    ],
+    "ground": "0c0b0a",
+    "fog": 0.04,
+    "indoor": true,
+    "unlock": 16,
+    "bunker": {
+      "veins": [
+        "veta_carbon",
+        "veta_azufre",
+        "veta_cobre"
+      ],
+      "rich": [
+        "veta_hierro_rica",
+        "veta_cobre_rica"
+      ],
+      "boxes": {
+        "c": "caja_minera",
+        "t": "taquilla_minero"
+      },
+      "vault": "cofre_capataz",
+      "light": "ffb35a",
+      "wall": "86786a",
+      "floor_col": "6e6254",
+      "timber": true,
+      "cell": 2.5,
+      "floor": 2,
+      "grid": [
+        "######################",
+        "#U...#..V....w...#..V#",
+        "#.L..#.....n.....#.n.#",
+        "#..n.w..####.###.#...#",
+        "###.###.#..L..t#.##.##",
+        "#V..n...#......#.....#",
+        "#.###.###..c...###.#.#",
+        "#..x#...w.n..n.....#V#",
+        "###.#.####.#####.###.#",
+        "#v..L.....F..X#..w...#",
+        "#..n.....v....#.n..c.#",
+        "######################"
+      ],
+      "up": "mina_1"
+    },
+    "respawn": [
+      43200,
+      64800
+    ],
+    "creatures": []
   }
 }

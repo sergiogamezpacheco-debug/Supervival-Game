@@ -6,6 +6,9 @@ class_name Bunker
 ##   z  infectado   s  soldado   b  blindado   p  purulento   r  corredora   S  sargento
 ##   a  ahogado     C  capitán ahogado         M  máquina (motor del barco: bloque sólido)
 ##   m  mutante     A  mutante alfa (reactor de la Central)
+##   n  minero      F  capataz (jefe de la mina)
+##   v  veta (una de "veins" en la planta)   V  veta rica ("rich")   w  techo que se derrumba   x  vagoneta
+##   "timber": true  marcos de madera en los pasillos (mina)
 ## El barco del Puerto usa lo mismo: "boxes" cambia qué mueble sale en c/t y "vault" el de la X.
 ## Colores opcionales: "floor_col", "wall", "light". "floor" es el número de planta.
 ## Cada casilla mide `cell` m. El centro de la cuadrícula es el origen de la zona.
@@ -13,7 +16,7 @@ class_name Bunker
 ## el mundo tiene que poner: contenedores y criaturas.
 
 const ENEMIES := {"z": "infectado", "s": "soldado", "b": "blindado", "p": "purulento", "r": "corredora", "S": "sargento",
-	"a": "ahogado", "C": "capitan_ahogado", "m": "mutante", "A": "mutante_alfa"}
+	"a": "ahogado", "C": "capitan_ahogado", "m": "mutante", "A": "mutante_alfa", "n": "minero", "F": "capataz"}
 const BOXES := {"c": "caja_militar", "t": "taquilla_militar", "X": "caja_fuerte"}
 const WALL_H := 1.6   # más altas tapan al personaje con la cámara desde arriba
 
@@ -68,7 +71,7 @@ static func build(root: Node3D, cfg: Dictionary, map_id: String) -> Dictionary:
 	var c := cell_size(cfg)
 	var floor_col := Color(str(cfg.get("floor_col", "5a5d57")))
 	var wall_col := Color(str(cfg.get("wall", "7b7e76")))
-	var out := {"containers": [], "enemies": []}
+	var out := {"containers": [], "enemies": [], "resources": [], "caveins": []}
 	# suelo: una losa por fila (pocas mallas, pocas luces por malla)
 	var slabs := Node3D.new()
 	for i in g.size():
@@ -135,6 +138,14 @@ static func build(root: Node3D, cfg: Dictionary, map_id: String) -> Dictionary:
 				n_box += 1
 			elif ch == "L":
 				_lamp(root, p, str(cfg.get("light", "ffd9a0")))
+			elif ch == "v" or ch == "V":
+				var vs: Array = cfg.get("veins", ["veta_hierro"]) if ch == "v" else cfg.get("rich", ["veta_hierro_rica"])
+				out["resources"].append([str(vs[(i * 7 + j * 3) % vs.size()]), p])
+			elif ch == "w":
+				out["caveins"].append(p)
+				_rubble(root, p, c, i * 31 + j)
+			elif ch == "x":
+				_cart(root, body, p, _wall_side(g, i, j))
 			elif ch == "M":
 				_engine(root, body, p, c)
 			elif ch == "U" or ch == "D":
@@ -149,7 +160,72 @@ static func build(root: Node3D, cfg: Dictionary, map_id: String) -> Dictionary:
 				d.setup(str(cfg.get("door", "tarjeta_verde")), "%s|d%s" % [map_id, ch], c, along_x)
 				d.position = p
 				root.add_child(d)
+	if bool(cfg.get("timber", false)):
+		_timber(root, cfg)
 	return out
+
+
+## Mina: marcos de madera (dos postes y una viga) cada dos casillas en los pasillos de una casilla de ancho.
+static func _timber(root: Node3D, cfg: Dictionary) -> void:
+	var g: Array = cfg["grid"]
+	var c := cell_size(cfg)
+	var wood := Color("6b4a2a")
+	var n := Node3D.new()
+	for i in g.size():
+		for j in str(g[i]).length():
+			if _ch(g, i, j) == "#" or (i + j) % 2 != 0:
+				continue
+			var ns := _ch(g, i - 1, j) == "#" and _ch(g, i + 1, j) == "#"   # pasillo este-oeste
+			var ew := _ch(g, i, j - 1) == "#" and _ch(g, i, j + 1) == "#"   # pasillo norte-sur
+			if not (ns or ew):
+				continue
+			var p := cell_pos(cfg, i, j)
+			var axis := Vector3(0, 0, 1) if ns else Vector3(1, 0, 0)
+			for sgn in [-1.0, 1.0]:
+				n.add_child(Builder.part(Builder.box(Vector3(0.2, WALL_H + 0.2, 0.2)), wood, p + axis * sgn * (c / 2.0 - 0.15) + Vector3(0, (WALL_H + 0.2) / 2.0, 0)))
+			var beam := Builder.part(Builder.box(Vector3(0.22, 0.2, c) if ns else Vector3(c, 0.2, 0.22)), wood.darkened(0.15), p + Vector3(0, WALL_H + 0.1, 0))
+			n.add_child(beam)
+	root.add_child(Builder.merge(n))
+
+
+## Techo agrietado: piedras caídas y una viga rota en el suelo; avisa de que ahí se derrumba (world._update_caveins).
+static func _rubble(root: Node3D, p: Vector3, c: float, seed_: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_
+	var n := Node3D.new()
+	for k in 7:
+		var r := Builder.part(Builder.sphere(rng.randf_range(0.12, 0.28), rng.randf_range(0.2, 0.4)), Color("6d6158").darkened(rng.randf() * 0.2),
+			p + Vector3(rng.randf_range(-c * 0.4, c * 0.4), 0.06, rng.randf_range(-c * 0.4, c * 0.4)))
+		n.add_child(r)
+	var beam := Builder.part(Builder.box(Vector3(c * 0.7, 0.18, 0.18)), Color("5a3d22"), p + Vector3(0, 0.12, 0))
+	beam.rotation = Vector3(0.2, rng.randf() * TAU, 0.15)
+	n.add_child(beam)
+	root.add_child(Builder.merge(n))
+
+
+## Vagoneta de mina sobre su trozo de vía (sólida).
+static func _cart(root: Node3D, body: StaticBody3D, p: Vector3, side: int) -> void:
+	var n := Node3D.new()
+	n.position = p
+	n.rotation.y = side * PI / 2.0
+	for x in [-0.45, 0.45]:
+		n.add_child(Builder.part(Builder.box(Vector3(0.08, 0.06, 2.4)), Color("4a4644"), Vector3(x, 0.05, 0)))
+	for z in [-0.9, -0.3, 0.3, 0.9]:
+		n.add_child(Builder.part(Builder.box(Vector3(1.2, 0.05, 0.18)), Color("5a3d22"), Vector3(0, 0.03, z)))
+	n.add_child(Builder.part(Builder.box(Vector3(0.95, 0.6, 1.3)), Color("6e4b33"), Vector3(0, 0.55, 0)))
+	n.add_child(Builder.part(Builder.box(Vector3(0.85, 0.12, 1.15)), Color("3a3634"), Vector3(0, 0.82, 0)))
+	for x in [-0.45, 0.45]:
+		for z in [-0.42, 0.42]:
+			n.add_child(Builder.part(Builder.cyl(0.14, 0.14, 0.08), Color("2e2c2a"), Vector3(x, 0.18, z)))
+			n.get_child(n.get_child_count() - 1).rotation_degrees.z = 90
+	root.add_child(n)
+	var sh := CollisionShape3D.new()
+	var b := BoxShape3D.new()
+	b.size = Vector3(1.0, 1.0, 1.4)
+	sh.shape = b
+	sh.position = p + Vector3(0, 0.5, 0)
+	sh.rotation.y = side * PI / 2.0
+	body.add_child(sh)
 
 
 static func _is_wall_face(g: Array, i: int, j: int) -> bool:

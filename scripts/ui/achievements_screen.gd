@@ -71,7 +71,7 @@ func _ready() -> void:
 	var ft := _lbl("AMIGOS", 26, DESC, Vector2(44, 334))
 	ft.size = Vector2(468, 32)
 	ft.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var how := _lbl("Pasa tu código. Cuando tu amigo llegue al nivel %d, cuenta como validado y te da %d créditos." %
+	var how := _lbl("Pasa tu código. Cuenta como validado cuando tu amigo llegue al nivel %d y juguéis 10 minutos juntos en una sala: %d créditos." %
 		[int(DB.achievements.get("friend_level", 5)), int(DB.achievements.get("list", {}).get("amistad", {}).get("per_unit", 5))],
 		17, PAPER, Vector2(60, 370))
 	how.autowrap_mode = TextServer.AUTOWRAP_WORD
@@ -249,8 +249,8 @@ func refresh() -> void:
 	var st := "Amigos validados: %d." % GS.friends
 	if not Cloud.configured():
 		st += " Falta configurar Firebase: los amigos aún no se pueden validar."
-	elif by != "" and GS.level < Cloud.validation_level():
-		st += " Te invitó %s: cuenta al llegar al nivel %d." % [by, Cloud.validation_level()]
+	elif by != "" and not bool(Cloud._load_state().get("validated", false)):
+		st += " Te invitó %s: cuenta al llegar al nivel %d y jugar 10 minutos juntos en una sala." % [by, Cloud.validation_level()]
 	_friend_line.text = st
 
 

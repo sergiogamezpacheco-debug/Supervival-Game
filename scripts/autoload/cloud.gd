@@ -316,25 +316,6 @@ static func validation_level() -> int:
 	return int(DB.achievements.get("friend_level", 5))
 
 
-## Si te invitaron y ya llegaste al nivel, se lo apunta a tu amigo (una vez). Devuelve "" si no hay nada que hacer o fue bien.
-static func validate_invite(tree: SceneTree) -> String:
-	var s := _load_state()
-	if invited_by() == "" or bool(s.get("validated", false)) or GS.level < validation_level():
-		return ""
-	if not configured():
-		return "Falta configurar Firebase"
-	var tok: String = await token(tree)
-	if tok == "":
-		return "Sin conexión"
-	var body := {"t": Time.get_unix_time_from_system(), "level": GS.level}
-	var r: Array = await _http(tree, _db("invites/%s/%s" % [invited_by(), str(s.get("uid", "x"))], tok), HTTPClient.METHOD_PUT, JSON.stringify(body))
-	if int(r[0]) == 200:
-		s["validated"] = true
-		_save_state()
-		return ""
-	return "No se pudo validar (%d)" % int(r[0])
-
-
 ## Cuenta los amigos validados con tu código y lo deja en GS.friends (los créditos los da GS.ach_check). -1 si falla.
 static func count_friends(tree: SceneTree) -> int:
 	if not configured():
@@ -351,9 +332,33 @@ static func count_friends(tree: SceneTree) -> int:
 	return n
 
 
-## Valida tu invitación y cuenta tus amigos (desde world cada pocos minutos y al abrir los logros).
+## Invitado: tras jugar MIN_TOGETHER s en la misma sala que quien te invitó (Coop), se apunta como amigo validado.
+## Las reglas comprueban que el que invitó está en esa sala con ese código: así no basta con escribir un número.
+static func validate_invite_with(tree: SceneTree, room: String, with_uid: String) -> String:
+	var s := _load_state()
+	if invited_by() == "" or bool(s.get("validated", false)) or GS.level < validation_level():
+		return ""
+	if not configured():
+		return "Falta configurar Firebase"
+	var tok: String = await token(tree)
+	if tok == "":
+		return "Sin conexión"
+	var me := str(s.get("uid", "x"))
+	var body := {"t": Time.get_unix_time_from_system(), "level": GS.level, "room": room, "with": with_uid}
+	# las dos cosas a la vez: el apunte en la lista del que invitó y /validated/<uid> (una sola vez en la vida)
+	var both := {"invites/%s/%s" % [invited_by(), me]: body, "validated/%s" % me: invited_by()}
+	var r: Array = await _http(tree, _db("", tok), HTTPClient.METHOD_PATCH, JSON.stringify(both))
+	if int(r[0]) == 200:
+		s["validated"] = true
+		_save_state()
+		GS.message.emit("¡Ya cuentas como amigo validado de quien te invitó!")
+		return ""
+	GS.trace("nube: no se pudo validar la invitación (%d)" % int(r[0]))
+	return "No se pudo validar (%d)" % int(r[0])
+
+
+## Cuenta tus amigos validados (desde world cada pocos minutos y al abrir los logros).
 static func sync_friends(tree: SceneTree) -> void:
 	if not configured():
 		return
-	await validate_invite(tree)
 	await count_friends(tree)

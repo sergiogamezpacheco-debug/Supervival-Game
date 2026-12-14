@@ -50,6 +50,8 @@ func interact_reach() -> float:
 
 func action_label() -> String:
 	if hatch:
+		if style == "mina":
+			return "Entrar en la mina"
 		if style == "barco" or style == "reactor":
 			return "Bajar a la bodega" if style == "barco" else "Bajar al reactor"
 		var st := GS.bunker_status()
@@ -70,6 +72,23 @@ func interact(_by: Node3D) -> void:
 
 func _model() -> void:
 	var metal := Color("5b6064")
+	if hatch and style == "mina":
+		# boca de la mina (dentro del túnel de la Cantera): vía que se mete en la oscuridad, cartel y farol
+		for x in [-0.5, 0.5]:
+			add_child(Builder.part(Builder.box(Vector3(0.08, 0.06, 3.6)), Color("4a4644"), Vector3(x, 0.05, 0.4)))
+		for z in [-1.2, -0.5, 0.2, 0.9, 1.6]:
+			add_child(Builder.part(Builder.box(Vector3(1.3, 0.05, 0.2)), Color("5a3d22"), Vector3(0, 0.03, z)))
+		add_child(Builder.part(Builder.box(Vector3(1.6, 0.4, 0.06)), Color("8a6a3a"), Vector3(0, 3.05, 1.95)))
+		add_child(Builder.part(Builder.box(Vector3(1.0, 0.12, 0.07)), Color("2a2420"), Vector3(0, 3.07, 1.97)))
+		var lamp := Builder.part(Builder.box(Vector3(0.18, 0.26, 0.18)), Color("ffb35a"), Vector3(1.3, 2.6, 1.9), 2.0)
+		add_child(lamp)
+		var l := OmniLight3D.new()
+		l.light_color = Color("ffb35a")
+		l.light_energy = 1.2
+		l.omni_range = 5.0
+		l.position = Vector3(1.3, 2.5, 2.1)
+		add_child(l)
+		return
 	if hatch and style == "barco":
 		# escotilla de carga del barco: brocal de chapa, tapa de tablas abierta y escalerilla
 		add_child(Builder.part(Builder.box(Vector3(2.2, 0.4, 2.2)), Color("6e4a3a"), Vector3(0, 0.2, 0)))

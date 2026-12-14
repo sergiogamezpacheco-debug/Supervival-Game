@@ -339,12 +339,14 @@
     "sargento",
     "jefe_chatarrero",
     "mutante_alfa",
-    "coloso"
+    "coloso",
+    "capataz"
   ],
   "secrets": {
     "tren": "Poner en marcha el tren",
     "reactor": "Bajar al reactor de la Central",
-    "barco": "Bajar a la sala de máquinas del barco"
+    "barco": "Bajar a la sala de máquinas del barco",
+    "mina": "Llegar al pozo profundo de la mina"
   },
   "friend_level": 5
 }

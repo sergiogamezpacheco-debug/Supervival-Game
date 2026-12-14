@@ -627,6 +627,11 @@ func _refresh_detail() -> void:
 			"storage":
 				var pid := str(data.get("place", ""))
 				acts.append(["Colocar", func(): get_tree().call_group("world", "place_furniture", pid)])
+		if Coop.in_room() and not Coop.friend().is_empty():   # juego con un amigo: regalarle uno o todo el montón
+			var gq := int(GS.slots[i].get("qty", 1)) if GS.slots[i] is Dictionary else 1
+			acts.append(["Regalar" if gq <= 1 else "Regalar 1", func(): Coop.gift(i, 1)])
+			if gq > 1:
+				acts.append(["Regalar todo", func(): Coop.gift(i, gq)])
 		acts.append(["Tirar", func(): GS.drop_slot(i)])
 	for k in acts.size():
 		var b := Button.new()
