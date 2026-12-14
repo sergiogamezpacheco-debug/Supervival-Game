@@ -321,7 +321,12 @@ func _build_environment() -> void:
 		return   # el camino trae su propio suelo (RouteBuilder)
 	env.fog_density = float(map.get("fog", 0.012))
 	# suelo: una sola malla con shader (antes 40 parches planos a la misma altura que se pisaban y daban destellos)
-	add_child(Terrain.ground(_half * 2.0 + 30.0, Terrain.theme_for(map)))
+	var theme := Terrain.theme_for(map)
+	add_child(Terrain.ground(_half * 2.0 + 30.0, theme))
+	if theme.has("scatter"):   # matas, piedrecitas, hojas… (con su propio generador: no mueve el resto)
+		var srng := RandomNumberGenerator.new()
+		srng.seed = hash(map_id + "detalle")
+		Terrain.scatter(self, _half, theme, srng, func(p: Vector3) -> bool: return water_depth(p) == 0)
 	for i in 200:   # los parches gastaban 200 números del generador: se gastan igual para no mover árboles ni rocas
 		rng.randf()
 	camera = Camera3D.new()

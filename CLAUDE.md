@@ -286,3 +286,5 @@
 - Online listo para lanzar: permiso de internet en export_presets (hay test), copia automática (`Cloud.auto_backup`, ajuste
   `cloud_auto`, cada 20 min si cambió), `cloud_reports` (cuelgues), `Cloud.check/ago/delete_cloud`, fila «Borrar mis datos de la nube».
   `Cloud.configured()` es false con `GS.testing` (salvo `Cloud.test_net`). Política de privacidad en `info.json > legal`.
+  Propuestas de suelo `prop_<zona>` en terrains.json con detalle (`"scatter"`: matas, piedras, hojas, pinocha, juncos, cascotes
+  en MultiMesh por trozos de 16 m con visibility_range); fotos antes/propuesta: `tools/terreno_shots.tscn -- <dir> [zona…]`.

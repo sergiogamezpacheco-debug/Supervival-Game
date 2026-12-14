@@ -6092,6 +6092,13 @@ func test_lanzamiento() -> void:
 	check(w.camera.near >= 0.3, "cámara con el plano cercano lejos (más precisión, menos destellos)")
 	w.queue_free()
 	await _frames(3)
+	# temas de suelo (propuestas): cada tipo de detalle tiene malla y los colores son válidos
+	for k in DB.terrains:
+		if not DB.terrains[k] is Dictionary:
+			continue
+		for sc in DB.terrains[k].get("scatter", []):
+			check(Terrain._scatter_mesh(str(sc["kind"])) != null, "tema %s: detalle %s con malla" % [k, sc["kind"]])
+		check(Terrain.material(DB.terrains[k]) is ShaderMaterial, "tema %s: material del suelo" % k)
 	# talud a la izquierda de los caminos
 	var r0: Dictionary = DB.routes["r_refugio_pinar"].duplicate(true)
 	r0["name"] = str(r0.get("name", "r_refugio_pinar"))

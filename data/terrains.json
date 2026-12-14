@@ -1,1 +1,336 @@
-{}
+{
+ "_doc": "Temas de suelo (scripts/world/terrain.gd). 'prop_<zona>' = propuestas para revisar con fotos (tools/terreno_shots.tscn); se aplican poniendo \"terrain\": \"prop_<zona>\" en maps.json. Claves: base/light/dark (manchas), accent + accent_amount (tierra, grava, arena…), wet (charcos), grain, scatter [{kind: hierba|hierba_seca|juncos|piedras|hojas|agujas|escombro, count, color, size}].",
+ "prop_refugio": {
+  "_name": "Prado con tierra pisada",
+  "base": "52703a",
+  "light": "5e7d42",
+  "dark": "46612f",
+  "accent": "7a6446",
+  "accent_amount": 0.35,
+  "grain": 0.06,
+  "scatter": [
+   {
+    "kind": "hierba",
+    "count": 3080,
+    "color": "5c7c3c"
+   },
+   {
+    "kind": "piedras",
+    "count": 352,
+    "color": "8a8678",
+    "size": [
+     0.6,
+     1.1
+    ]
+   }
+  ]
+ },
+ "prop_arboleda": {
+  "_name": "Hojarasca de arboleda",
+  "base": "587540",
+  "light": "637f47",
+  "dark": "4b6536",
+  "accent": "7b6a3a",
+  "accent_amount": 0.5,
+  "grain": 0.06,
+  "scatter": [
+   {
+    "kind": "hojas",
+    "count": 3300,
+    "color": "a8743a"
+   },
+   {
+    "kind": "hierba",
+    "count": 1540,
+    "color": "5f7f3e"
+   }
+  ]
+ },
+ "prop_pedregal": {
+  "_name": "Pedregal con grava",
+  "base": "7d6e55",
+  "light": "8a7c63",
+  "dark": "6b5e48",
+  "accent": "8a8476",
+  "accent_amount": 0.6,
+  "grain": 0.12,
+  "scatter": [
+   {
+    "kind": "piedras",
+    "count": 3960,
+    "color": "8f8a7e",
+    "size": [
+     0.7,
+     1.6
+    ]
+   },
+   {
+    "kind": "hierba_seca",
+    "count": 880,
+    "color": "8a8a50"
+   }
+  ]
+ },
+ "prop_bosque": {
+  "_name": "Pinocha de pinar",
+  "base": "3f5b2f",
+  "light": "48663a",
+  "dark": "33492a",
+  "accent": "6a5233",
+  "accent_amount": 0.55,
+  "grain": 0.07,
+  "scatter": [
+   {
+    "kind": "agujas",
+    "count": 3960,
+    "color": "7a5a34"
+   },
+   {
+    "kind": "hierba",
+    "count": 880,
+    "color": "4d6a33"
+   }
+  ]
+ },
+ "prop_cantera": {
+  "_name": "Tierra de cantera",
+  "base": "8f6a4c",
+  "light": "a07a58",
+  "dark": "7a5940",
+  "accent": "ad936f",
+  "accent_amount": 0.5,
+  "grain": 0.14,
+  "scatter": [
+   {
+    "kind": "piedras",
+    "count": 3960,
+    "color": "a89a86",
+    "size": [
+     0.7,
+     1.8
+    ]
+   },
+   {
+    "kind": "escombro",
+    "count": 550,
+    "color": "b0a090"
+   }
+  ]
+ },
+ "prop_atalaya": {
+  "_name": "Hierba pisoteada de poblado",
+  "base": "6d7a42",
+  "light": "788650",
+  "dark": "5d6a37",
+  "accent": "8a7550",
+  "accent_amount": 0.55,
+  "grain": 0.07,
+  "scatter": [
+   {
+    "kind": "hierba",
+    "count": 1980,
+    "color": "7b8a48"
+   },
+   {
+    "kind": "piedras",
+    "count": 440,
+    "color": "8a8478"
+   }
+  ]
+ },
+ "prop_centinela": {
+  "_name": "Grava militar con charcos",
+  "base": "6b6a4c",
+  "light": "77765a",
+  "dark": "5a5940",
+  "accent": "7d7b6e",
+  "accent_amount": 0.5,
+  "wet": 0.3,
+  "grain": 0.1,
+  "scatter": [
+   {
+    "kind": "escombro",
+    "count": 770,
+    "color": "7a7a72"
+   },
+   {
+    "kind": "hierba_seca",
+    "count": 880,
+    "color": "8a8a58"
+   }
+  ],
+  "wet_col": "343a3a"
+ },
+ "prop_marismas": {
+  "_name": "Barro y juncos de marisma",
+  "base": "4f633a",
+  "light": "5a6e42",
+  "dark": "3d4d2c",
+  "accent": "5a4a33",
+  "accent_amount": 0.55,
+  "wet": 0.8,
+  "grain": 0.07,
+  "scatter": [
+   {
+    "kind": "juncos",
+    "count": 2640,
+    "color": "7f8a48",
+    "size": [
+     0.8,
+     1.4
+    ]
+   },
+   {
+    "kind": "hierba",
+    "count": 1320,
+    "color": "52703a"
+   }
+  ]
+ },
+ "prop_villamuralla": {
+  "_name": "Hierba seca y polvo",
+  "base": "7a7a52",
+  "light": "87865c",
+  "dark": "6a6a45",
+  "accent": "a08f68",
+  "accent_amount": 0.5,
+  "grain": 0.09,
+  "scatter": [
+   {
+    "kind": "hierba_seca",
+    "count": 2860,
+    "color": "b0a466"
+   },
+   {
+    "kind": "piedras",
+    "count": 550,
+    "color": "928a7a"
+   }
+  ]
+ },
+ "prop_desguace": {
+  "_name": "Tierra aceitosa con óxido",
+  "base": "6a6450",
+  "light": "756e58",
+  "dark": "4c463a",
+  "accent": "6d4b36",
+  "accent_amount": 0.45,
+  "wet": 0.45,
+  "wet_col": "15130f",
+  "grain": 0.12,
+  "scatter": [
+   {
+    "kind": "escombro",
+    "count": 1980,
+    "color": "6e6a64",
+    "size": [
+     0.7,
+     1.5
+    ]
+   },
+   {
+    "kind": "piedras",
+    "count": 660,
+    "color": "7a746a"
+   }
+  ]
+ },
+ "prop_puerto": {
+  "_name": "Dunas y hierba de costa",
+  "base": "8f8a62",
+  "light": "9c9770",
+  "dark": "7d7856",
+  "accent": "cbb98a",
+  "accent_amount": 0.75,
+  "grain": 0.08,
+  "scatter": [
+   {
+    "kind": "hierba_seca",
+    "count": 1760,
+    "color": "9a9a5c",
+    "size": [
+     0.8,
+     1.5
+    ]
+   },
+   {
+    "kind": "piedras",
+    "count": 660,
+    "color": "d8d0bc",
+    "size": [
+     0.4,
+     0.8
+    ]
+   }
+  ]
+ },
+ "prop_estacion": {
+  "_name": "Balasto y maleza de vía",
+  "base": "7d7a5e",
+  "light": "888569",
+  "dark": "6b6850",
+  "accent": "7f7b71",
+  "accent_amount": 0.6,
+  "grain": 0.12,
+  "scatter": [
+   {
+    "kind": "piedras",
+    "count": 3520,
+    "color": "8a867c"
+   },
+   {
+    "kind": "hierba_seca",
+    "count": 1100,
+    "color": "9a9658"
+   }
+  ]
+ },
+ "prop_central": {
+  "_name": "Hierba enferma y ceniza",
+  "base": "76744e",
+  "light": "8a8550",
+  "dark": "4f4a38",
+  "accent": "5a5650",
+  "accent_amount": 0.45,
+  "grain": 0.1,
+  "scatter": [
+   {
+    "kind": "hierba_seca",
+    "count": 2200,
+    "color": "a8a650"
+   },
+   {
+    "kind": "escombro",
+    "count": 550,
+    "color": "6a6660"
+   }
+  ]
+ },
+ "prop_valdecruces": {
+  "_name": "Pueblo abandonado: tierra, hojas y cascotes",
+  "base": "7a7558",
+  "light": "858063",
+  "dark": "68634a",
+  "accent": "8c7a58",
+  "accent_amount": 0.5,
+  "wet": 0.2,
+  "grain": 0.09,
+  "scatter": [
+   {
+    "kind": "hierba_seca",
+    "count": 1760,
+    "color": "a29a5e"
+   },
+   {
+    "kind": "escombro",
+    "count": 770,
+    "color": "8a8278"
+   },
+   {
+    "kind": "hojas",
+    "count": 880,
+    "color": "8a6a3a"
+   }
+  ]
+ }
+}

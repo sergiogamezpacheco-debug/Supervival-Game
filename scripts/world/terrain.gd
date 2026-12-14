@@ -35,12 +35,15 @@ void fragment() {
 	vec3 c = base_col;
 	c = mix(c, light_col, smoothstep(0.62 - patch_edge, 0.62 + patch_edge, n1) * patch_amount);
 	c = mix(c, dark_col, smoothstep(0.62 - patch_edge, 0.62 + patch_edge, n2) * patch_amount);
-	float a = texture(noise, p / accent_scale + vec2(0.71, 0.53)).r;
-	float acc = smoothstep(0.72 - accent_amount * 0.4, 0.78 - accent_amount * 0.4, a) * step(0.001, accent_amount);
-	c = mix(c, accent_col, acc);
-	float w = texture(noise, p / 9.0 + vec2(0.19, 0.83)).r;
-	float wet = smoothstep(0.80 - wet_amount * 0.25, 0.84 - wet_amount * 0.25, w) * step(0.001, wet_amount);
-	c = mix(c, wet_col, wet * 0.85);
+	float fine = texture(noise, p / 2.3 + vec2(0.13, 0.29)).r - 0.5;   // bordes rotos, no manchas de camuflaje
+	float a = texture(noise, p / accent_scale + vec2(0.71, 0.53)).r + fine * 0.18;
+	float at = 0.76 - accent_amount * 0.22;
+	float acc = smoothstep(at - 0.05, at + 0.05, a) * step(0.001, accent_amount);
+	c = mix(c, accent_col * (1.0 + fine * 0.25), acc * 0.8);
+	float w = texture(noise, p / 13.0 + vec2(0.19, 0.83)).r + fine * 0.08;
+	float wt = 0.86 - wet_amount * 0.1;
+	float wet = smoothstep(wt - 0.02, wt + 0.03, w) * step(0.001, wet_amount);
+	c = mix(c, wet_col, wet * 0.7);
 	float g = texture(noise, p * 1.7).r - 0.5;
 	c *= 1.0 + g * grain * 2.0;
 	ALBEDO = c;
@@ -48,6 +51,8 @@ void fragment() {
 	SPECULAR = mix(0.25, 0.6, wet);
 }
 """
+
+const CHUNK := 16.0   # trozos del detalle (m)
 
 static var _shader: Shader
 static var _noise: NoiseTexture2D
@@ -137,38 +142,44 @@ static func scatter(root: Node3D, half: float, theme: Dictionary, rng: RandomNum
 		if mesh == null:
 			continue
 		var n := int(s.get("count", 200))
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
-		mm.mesh = mesh
-		var xs: Array = []
-		for i in n * 2:
-			if xs.size() >= n:
-				break
+		var col := Color(str(s.get("color", "5e7d3f")))
+		var sz: Array = s.get("size", [0.7, 1.3])
+		# en trozos de CHUNK metros: cada trozo se deja de dibujar lejos de la cámara (visibility_range va por trozo)
+		var cells := {}
+		for i in n:
 			var p := Vector3(rng.randf_range(-half, half), 0, rng.randf_range(-half, half))
 			if ok.is_valid() and not ok.call(p):
 				continue
-			xs.append(p)
-		mm.instance_count = xs.size()
-		var col := Color(str(s.get("color", "5e7d3f")))
-		var sz: Array = s.get("size", [0.7, 1.3])
-		for i in xs.size():
-			var sc := rng.randf_range(float(sz[0]), float(sz[1]))
-			var b := Basis(Vector3.UP, rng.randf_range(0, TAU)).scaled(Vector3(sc, sc * rng.randf_range(0.8, 1.2), sc))
-			mm.set_instance_transform(i, Transform3D(b, xs[i]))
-			mm.set_instance_color(i, col.lightened(rng.randf_range(-0.12, 0.1)))
-		var mi := MultiMeshInstance3D.new()
-		mi.name = "Detalle_" + kind
-		mi.multimesh = mm
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.visibility_range_end = float(s.get("view", 40.0))
+			var key := Vector2i(floori(p.x / CHUNK), floori(p.z / CHUNK))
+			if not cells.has(key):
+				cells[key] = []
+			cells[key].append(p)
 		var m := StandardMaterial3D.new()
 		m.vertex_color_use_as_albedo = true
 		m.albedo_color = Color.WHITE
-		m.roughness = 0.9 if kind != "charco" else 0.15
+		m.roughness = 0.9
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		mi.material_override = m
-		root.add_child(mi)
+		for key in cells:
+			var xs: Array = cells[key]
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_colors = true
+			mm.mesh = mesh
+			mm.instance_count = xs.size()
+			var center := Vector3((key.x + 0.5) * CHUNK, 0, (key.y + 0.5) * CHUNK)
+			for i in xs.size():
+				var sc := rng.randf_range(float(sz[0]), float(sz[1]))
+				var b := Basis(Vector3.UP, rng.randf_range(0, TAU)).scaled(Vector3(sc, sc * rng.randf_range(0.8, 1.2), sc))
+				mm.set_instance_transform(i, Transform3D(b, xs[i] - center))
+				mm.set_instance_color(i, col.lightened(rng.randf_range(-0.12, 0.1)))
+			var mi := MultiMeshInstance3D.new()
+			mi.name = "Detalle_%s_%d_%d" % [kind, key.x, key.y]
+			mi.multimesh = mm
+			mi.position = center
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.visibility_range_end = float(s.get("view", 42.0))
+			mi.material_override = m
+			root.add_child(mi)
 
 
 ## Mallas de detalle hechas con primitivas (nada de dibujos planos).
@@ -187,13 +198,13 @@ static func _make_mesh(kind: String) -> Mesh:
 	match kind:
 		"hierba", "juncos", "hierba_seca":
 			# mata: hojas finas en abanico (prismas triangulares)
-			var blades := 7 if kind != "juncos" else 5
-			var h := 0.32 if kind == "hierba" else (0.9 if kind == "juncos" else 0.26)
+			var blades := 11 if kind != "juncos" else 7
+			var h := 0.55 if kind == "hierba" else (1.1 if kind == "juncos" else 0.45)
 			for i in blades:
 				var a := TAU * float(i) / blades + 0.3 * i
-				var lean := Vector3(cos(a), 0, sin(a)) * (0.12 if kind != "juncos" else 0.08)
-				var base := Vector3(cos(a), 0, sin(a)) * 0.04
-				var side := Vector3(-sin(a), 0, cos(a)) * 0.025
+				var lean := Vector3(cos(a), 0, sin(a)) * (0.2 if kind != "juncos" else 0.1)
+				var base := Vector3(cos(a), 0, sin(a)) * 0.07
+				var side := Vector3(-sin(a), 0, cos(a)) * 0.04
 				var tip := base + lean + Vector3(0, h * (0.75 + 0.25 * sin(i * 1.7)), 0)
 				st.add_vertex(base - side)
 				st.add_vertex(base + side)
@@ -201,8 +212,8 @@ static func _make_mesh(kind: String) -> Mesh:
 		"piedras":
 			# piedrecitas achatadas (octaedros irregulares)
 			for k in 3:
-				var c := Vector3(randf_range(-0.25, 0.25), 0.0, randf_range(-0.25, 0.25))
-				var r := randf_range(0.05, 0.12)
+				var c := Vector3(randf_range(-0.35, 0.35), 0.0, randf_range(-0.35, 0.35))
+				var r := randf_range(0.09, 0.2)
 				var pts := [Vector3(r, 0.02, 0), Vector3(-r, 0.02, 0), Vector3(0, 0.02, r * 0.8), Vector3(0, 0.02, -r * 0.8)]
 				var top := c + Vector3(0, r * 0.7, 0)
 				for i in 4:
@@ -216,8 +227,8 @@ static func _make_mesh(kind: String) -> Mesh:
 			for k in 4:
 				var c := Vector3(randf_range(-0.3, 0.3), 0.03 + 0.004 * k, randf_range(-0.3, 0.3))
 				var a := randf_range(0, TAU)
-				var d := Vector3(cos(a), 0, sin(a)) * 0.07
-				var s := Vector3(-sin(a), 0.012, cos(a)) * 0.035
+				var d := Vector3(cos(a), 0, sin(a)) * 0.12
+				var s := Vector3(-sin(a), 0.02, cos(a)) * 0.06
 				st.add_vertex(c - d)
 				st.add_vertex(c + s)
 				st.add_vertex(c + d)
@@ -229,8 +240,8 @@ static func _make_mesh(kind: String) -> Mesh:
 			for k in 9:
 				var c := Vector3(randf_range(-0.3, 0.3), 0.025, randf_range(-0.3, 0.3))
 				var a := randf_range(0, TAU)
-				var d := Vector3(cos(a), 0, sin(a)) * 0.09
-				var s := Vector3(-sin(a), 0, cos(a)) * 0.006
+				var d := Vector3(cos(a), 0, sin(a)) * 0.14
+				var s := Vector3(-sin(a), 0, cos(a)) * 0.012
 				st.add_vertex(c - d - s)
 				st.add_vertex(c + d)
 				st.add_vertex(c - d + s + Vector3(0, 0.01, 0))
@@ -238,7 +249,7 @@ static func _make_mesh(kind: String) -> Mesh:
 			# cascotes: cajitas giradas
 			for k in 3:
 				var c := Vector3(randf_range(-0.3, 0.3), 0.0, randf_range(-0.3, 0.3))
-				var e := Vector3(randf_range(0.05, 0.14), randf_range(0.03, 0.08), randf_range(0.05, 0.12))
+				var e := Vector3(randf_range(0.08, 0.22), randf_range(0.04, 0.1), randf_range(0.08, 0.18))
 				_box(st, c + Vector3(0, e.y, 0), e, randf_range(0, TAU))
 		_:
 			return null
