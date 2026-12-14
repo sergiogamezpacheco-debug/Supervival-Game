@@ -5,17 +5,27 @@ extends Node
 ##   godot --headless res://tools/scatter_mask.tscn [-- zona ...]
 
 const SKIP_GROUPS := ["creature", "npc", "player", "ally", "dog", "horse"]
+var min_top := 0.004   # lo que no llega a esta altura no tapa (con --build, 0,3 m: calles y suelos sí se pueden pisar)
 
 
 func _ready() -> void:
 	var args: Array = Array(OS.get_cmdline_user_args())
+	var build := "--build" in args   # máscara de construcción de los pueblos: solo lo que tiene altura (casas, muralla, muebles)
+	args.erase("--build")
+	if build:
+		min_top = 0.3
+		if args.is_empty():
+			for id in DB.maps:
+				if DB.maps[id].has("defense_half"):
+					args.append(str(id))
 	GS.testing = true
 	GS.forced_hour = 12.0
 	GS.forced_rain = 0
 	GS.save_path = "user://mask.json"
+	var out_path := "res://data/build_masks.json" if build else "res://data/terrain_masks.json"
 	var out: Dictionary = {}
-	if FileAccess.file_exists("res://data/terrain_masks.json"):
-		out = JSON.parse_string(FileAccess.get_file_as_string("res://data/terrain_masks.json"))
+	if FileAccess.file_exists(out_path):
+		out = JSON.parse_string(FileAccess.get_file_as_string(out_path))
 	var zones: Array = args
 	if zones.is_empty():
 		for id in DB.maps:
@@ -44,7 +54,7 @@ func _ready() -> void:
 				var mm: MultiMesh = g.multimesh
 				for k in mm.instance_count:
 					var ab: AABB = (g.global_transform * mm.get_instance_transform(k)) * mm.mesh.get_aabb()
-					if ab.position.y < 1.2 and ab.end.y > 0.004:
+					if ab.position.y < 1.2 and ab.end.y > min_top:
 						_mark_rect(bits, n, half, ab.position.x, ab.position.z, ab.end.x, ab.end.z)
 		var blocked := 0
 		for b in bits:
@@ -54,7 +64,7 @@ func _ready() -> void:
 		w.queue_free()
 		for i in 3:
 			await get_tree().process_frame
-	var f := FileAccess.open(ProjectSettings.globalize_path("res://data/terrain_masks.json"), FileAccess.WRITE)
+	var f := FileAccess.open(ProjectSettings.globalize_path(out_path), FileAccess.WRITE)
 	f.store_string(JSON.stringify(out, " "))
 	f.close()
 	get_tree().quit(0)
@@ -63,7 +73,7 @@ func _ready() -> void:
 func _skip(g: Node) -> bool:
 	if not g.is_visible_in_tree() or g is Label3D or g is Sprite3D or g is GPUParticles3D or g is CPUParticles3D:
 		return true
-	if str(g.name) == "Suelo" or str(g.name).begins_with("Detalle_"):
+	if str(g.name) == "Suelo" or str(g.name).begins_with("Detalle_") or g.is_in_group("structure"):
 		return true
 	var p: Node = g
 	while p != null:
@@ -78,7 +88,7 @@ func _skip(g: Node) -> bool:
 
 func _raster_mesh(mesh: Mesh, xf: Transform3D, bits: PackedByteArray, n: int, half: float) -> void:
 	var ab: AABB = xf * mesh.get_aabb()
-	if ab.position.y > 1.2 or ab.end.y < 0.004:
+	if ab.position.y > 1.2 or ab.end.y < min_top:
 		return
 	for s in mesh.get_surface_count():
 		var arr := mesh.surface_get_arrays(s)
@@ -93,7 +103,7 @@ func _raster_mesh(mesh: Mesh, xf: Transform3D, bits: PackedByteArray, n: int, ha
 			t += 3
 			var lo := minf(a.y, minf(b.y, c.y))
 			var hi := maxf(a.y, maxf(b.y, c.y))
-			if lo > 1.2 or hi < 0.004:
+			if lo > 1.2 or hi < min_top:
 				continue
 			_raster_tri(bits, n, half, Vector2(a.x, a.z), Vector2(b.x, b.z), Vector2(c.x, c.z))
 

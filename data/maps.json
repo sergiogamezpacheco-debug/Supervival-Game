@@ -756,8 +756,9 @@
     ],
     "ground": "6d7a42",
     "terrain": "prop_atalaya",
+    "defense_half": 44,
     "fog": 0.01,
-    "settlement": {
+    "settlement": {"walk": true, 
       "name": "LA ATALAYA",
       "rect": [
         -22,
@@ -1656,8 +1657,9 @@
     ],
     "ground": "75764f",
     "terrain": "prop_villamuralla",
+    "defense_half": 54,
     "fog": 0.012,
-    "settlement": {
+    "settlement": {"walk": true, 
       "name": "VILLAMURALLA",
       "style": "hormigon",
       "rect": [

@@ -116,3 +116,5 @@ Todo el proyecto explicado (arquitectura, datos, código, guías paso a paso y t
 
 Cada zona es una entrada de `data/maps.json` (recursos, grupos de criaturas, zona de construcción).
 Nuevas zonas = nuevas entradas + los recursos/criaturas que falten en sus JSON.
+- [x] Eventos: semana de la horda, convoy perdido, fiebre del mineral, fines de semana cooperativos, mega horda de los viernes en
+  La Atalaya / Villamuralla (defensas, provisiones, informe) y gran mercado mensual con verbena y puesto propio (`docs/eventos.md`).

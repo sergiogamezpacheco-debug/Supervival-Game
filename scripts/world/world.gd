@@ -121,8 +121,11 @@ func _ready() -> void:
 	hud.add_minimap(self)
 
 	var base_half := float(map.get("base_half", 0))
-	if base_half > 0.0:
-		base = BaseScript.new(base_half)
+	if base_half > 0.0 or float(map.get("defense_half", 0)) > 0.0:
+		base = BaseScript.new(base_half if base_half > 0.0 else float(map["defense_half"]))
+		if base_half <= 0.0:   # pueblo: defensas para la mega horda
+			base.town = map_id
+			base.load_town_mask(map_id)
 		add_child(base)
 		base.drop_items.connect(func(pos: Vector3, items: Array): spawn_bag(pos, items, false))
 		base.changed.connect(func(): _dirty = maxf(_dirty, 0.0))
@@ -837,6 +840,7 @@ func _process(delta: float) -> void:
 	GS.ticks += 1
 	GS.tick(delta)
 	_track_ride()
+	_update_mega(delta)
 	if Coop.in_room():
 		update_companions()
 	_update_caveins(delta)
@@ -862,16 +866,15 @@ func _process(delta: float) -> void:
 			_check_zone_edge(delta)
 		if _town_gate:
 			_town_guard(delta)
-		if base:
-			player.floor_y = base.floor_height(player.global_position)
-		elif not _upper_houses.is_empty():
-			# casas de dos plantas: escalera y piso de arriba
-			var fy := 0.0
-			for hh in _upper_houses:
-				var y: float = RouteBuilder.floor_at(hh, player.global_position)
-				if y >= 0.0:
-					fy = y
-			player.floor_y = fy
+		# suelo bajo los pies: cimientos del refugio, piso de arriba de las casas y adarve de los pueblos
+		var fy: float = base.floor_height(player.global_position) if base else 0.0
+		for hh in _upper_houses:
+			var y: float = RouteBuilder.floor_at(hh, player.global_position)
+			if y >= 0.0:
+				fy = maxf(fy, y)
+		if not _walk.is_empty():
+			fy = maxf(fy, Settlement.walk_height(_walk, player.global_position))
+		player.floor_y = fy
 		GS.mark(GS.STEP_TARGET)
 		var t := find_target()
 		player.target = t
@@ -894,7 +897,7 @@ func _process(delta: float) -> void:
 			rs = "Adrenalina %d:%02d" % [int(bl / 60.0), int(fmod(bl, 60.0))]
 		if rs == "":
 			rs = weather_status()
-		hud.set_status("Envenenado" if GS.poison > 0.0 else (rs if rs != "" else (raid_status() if not _raid.is_empty() else fish_status())))
+		hud.set_status("Envenenado" if GS.poison > 0.0 else (rs if rs != "" else (raid_status() if not _raid.is_empty() else (mega_status() if not _mega.is_empty() else fish_status()))))
 
 	if build_mode != "":
 		_update_build()
@@ -915,6 +918,11 @@ func _process(delta: float) -> void:
 		GS.solo_tick()
 		GS.ach_check()
 		GS.bunker_tick()
+		_mega_tick()
+		_market_tick()
+		if _convoy and is_instance_valid(_convoy) and _convoy.storage.all(func(x): return x == null):   # convoy vaciado: hasta mañana
+			GS.cleared["convoy|%d" % Calendar.day_index()] = GS.now()
+			_convoy = null
 		_friends_t -= 1.0
 		if _friends_t <= 0.0 and not GS.testing:   # amigos validados y copia en la nube: cada 5 minutos (solo con Firebase)
 			_friends_t = 300.0
@@ -1997,9 +2005,12 @@ func _on_creature_killed(c: Node3D) -> void:
 		GS.add_xp(int(c.data.get("xp", 100)))
 		return
 	var loot: Array = c.roll_loot(rng)
+	loot.append_array(horde_drops(c))
 	if not loot.is_empty():
 		spawn_bag(c.global_position, loot, false)
 	GS.stat_add("kills")   # logros: cazador y jefes
+	if c.get_meta("event", "") == "mega" and not _mega.is_empty():
+		_mega["killed"] = int(_mega["killed"]) + 1
 	if str(c.kind) in (DB.achievements.get("bosses", []) as Array):
 		GS.stat_mark("bosses", str(c.kind))
 	c.visible = false
@@ -2026,6 +2037,7 @@ func _on_creature_killed(c: Node3D) -> void:
 	if c.behavior() != "passive":
 		GS.mission_kill(map_id, c.kind)   # misiones de limpiar esta zona o este camino (o de cazar)
 	var xp_kill: int = int(c.data.get("xp", round(float(c.data.get("health", 20)) * DB.xp_value("kill_default_per_hp", 0.25))))
+	xp_kill = int(round(xp_kill * event_xp_mult(c)))
 	GS.add_xp(maxi(1, xp_kill))
 
 
@@ -2267,6 +2279,9 @@ func _check_town_cleared() -> void:
 		return
 	var cyc: Dictionary = map["cycle"]
 	var r: Array = cyc.get("refill", [14400, 28800])
+	if Calendar.is_weekly("horda"):   # semana de la horda: vuelven antes
+		var rm := float(Calendar.weekly().get("refill_mult", 0.5))
+		r = [float(r[0]) * rm, float(r[1]) * rm]
 	var secs := rng.randf_range(float(r[0]), float(r[1]))
 	GS.cleared[town_key(map_id)] = GS.now() + secs
 	GS.add_xp(int(cyc.get("xp", 150)))
@@ -2796,6 +2811,8 @@ func _on_missions_changed() -> void:
 	spawn_mission_items()
 	_spawn_escorts()
 	_check_siege()
+	_mega_setup()
+	_market_setup()
 	_spawn_ambushes()
 	# escoltas de misiones ya entregadas: se despiden y se van
 	for a in get_tree().get_nodes_in_group("ally"):
@@ -2910,6 +2927,426 @@ func _exit_tree() -> void:
 	GS.ticks = 0   # sin mundo no hay lógica que vigilar
 
 
+# ------------------------------------------------- mega horda (Calendar.siege_*, MegaHorde)
+
+var _walk: Dictionary = {}     # adarve del pueblo (Settlement.walk_spec)
+var _mega: Dictionary = {}     # asedio en directo
+var _post: Node3D = null       # puesto de provisiones de la plaza
+
+
+## Al entrar en una zona: informe pendiente, aviso del jueves, puesto de provisiones en el pueblo amenazado.
+func _mega_setup() -> void:
+	if map.has("settlement") and bool(map["settlement"].get("walk", false)):
+		_walk = Settlement.walk_spec(map["settlement"], map_id)
+	_mega_resolve_pending()
+	var sg := MegaHorde.sync()
+	var town := str(sg.get("town", ""))
+	var phase := Calendar.siege_phase()
+	if phase == "prep" and not bool(sg.get("warned", false)) and not GS.testing:
+		sg["warned"] = true
+		var ld: Array = MegaHorde.cfg().get("leaders", {}).get(town, ["lider", "La jefa del pueblo"])
+		var txt := "Viene una mega horda hacia %s. Llegará el viernes a las %d:00. Necesitamos armas, munición, medicinas y comida en el puesto de provisiones de la plaza, y defensas delante de la muralla. Sube al adarve por las escaleras para ayudarnos." % [DB.map_name(town), int(MegaHorde.cfg().get("hour", 20))]
+		if hud:
+			hud.open_speech(str(ld[0]), str(ld[1]), "¡MEGA HORDA EL VIERNES!", txt, [["ENTENDIDO", func(): hud.close_panels()]])
+	if map_id == town and (phase == "prep" or phase == "live") and not bool(sg.get("done", false)):
+		_spawn_post()
+		if hud and hud.tutorial:
+			hud.tutorial.tip("sistema:mega_horda")
+	if sg.has("report") and not bool(sg.get("report_seen", false)) and hud and not GS.testing:
+		hud.open_siege_report(sg["report"])
+
+
+## Puesto de provisiones (estación con huecos) en la plaza; su contenido vive en GS.siege["stock"].
+func _spawn_post() -> void:
+	var sc: Dictionary = map["settlement"]
+	var fire: Array = sc.get("fire", [0, -6])
+	_post = StationScript.new()
+	_post.stage = DB.station_phases("provisiones").size()
+	_post.setup("provisiones", 1, "z|provisiones", 0)
+	_post.position = Vector3(float(fire[0]) + 3.5, 0, float(fire[1]) + 3.0)
+	add_child(_post)
+	_post.storage = GS.siege.get("stock", []).duplicate(true)
+	var slots := int(DB.stations["provisiones"].get("storage", 24))
+	while _post.storage.size() < slots:
+		_post.storage.append(null)
+	_keepout.append([_post.position, 3.0])
+
+
+## Lo que hay en el puesto pasa a GS.siege (cada segundo y antes de guardar).
+func _post_sync() -> void:
+	if _post and is_instance_valid(_post):
+		GS.siege["stock"] = _post.storage.filter(func(x): return x != null).duplicate(true)
+
+
+## Semana anterior sin resolver, o el asedio ya pasó y no estabas: se calcula (MegaHorde.resolve).
+func _mega_resolve_pending() -> void:
+	var sg: Dictionary = GS.siege
+	if sg.is_empty() or bool(sg.get("done", false)):
+		return
+	var old_week := str(sg.get("key", "")) != Calendar.siege_key()
+	if old_week or Calendar.siege_phase() == "after":
+		var town := str(sg.get("town", ""))
+		var pts := int(sg.get("defense_pts", 0))
+		var rep := MegaHorde.resolve(town, sg.get("stock", []), pts, hash(str(sg.get("key", ""))))
+		sg["done"] = true
+		sg["report"] = rep
+		sg["report_seen"] = false
+		sg["stock"] = []
+		GS.trace("mega horda %s resuelta sin ti: %s" % [town, rep["result"]])
+		if old_week:   # el informe de la semana pasada se queda para enseñarlo; el estado nuevo empieza limpio
+			var keep := sg.duplicate(true)
+			GS.siege = {"key": Calendar.siege_key(), "town": Calendar.siege_town(), "stock": [], "warned": false, "done": false,
+				"report": keep["report"], "report_seen": false, "old_report": true}
+
+
+## Cada segundo: guardar el puesto, contar las defensas construidas y empezar el asedio si toca y estás aquí.
+func _mega_tick() -> void:
+	if GS.siege.is_empty():
+		return
+	_post_sync()
+	if base and base.town != "" and base.town == str(GS.siege.get("town", "")):
+		var pts := 0
+		for st in get_tree().get_nodes_in_group("structure"):
+			pts += 2 if str(DB.structures.get(str(st.get("id")), {}).get("kind", "")) == "spikes" else 1
+		GS.siege["defense_pts"] = pts
+	if _mega.is_empty() and map_id == str(GS.siege.get("town", "")) and Calendar.siege_phase() == "live" and not bool(GS.siege.get("done", false)):
+		start_mega()
+
+
+## Empieza el asedio en directo: defensores al adarve con las armas que llevaste y aviso de 20 s.
+func start_mega() -> void:
+	if not _mega.is_empty() or _walk.is_empty():
+		return
+	_post_sync()
+	var town := map_id
+	var sup := MegaHorde.supplies(GS.siege.get("stock", []))
+	var ds := MegaHorde.defenders(town, sup)
+	var pools := {}
+	var npcs: Array = []
+	var segs: Array = _walk["segs"]
+	var per := int(ceil(ds.size() / 2.0))
+	for i in ds.size():
+		var sg: Array = segs[i / per] if i / per < segs.size() else segs[segs.size() - 1]
+		var k := i % per
+		var x := lerpf(float(sg[0]) + 0.6, float(sg[1]) - 0.6, (k + 0.5) / per)
+		var at := str(DB.item(str(ds[i]["weapon"])).get("ammo", "flecha"))
+		if not pools.has(at):
+			var pool := AmmoPool.new()
+			pool.fuel = float(sup["ammo"].get(at, 0)) + (30.0 * ds.size() if at in ["flecha", "virote"] or at == "bala_rifle" and town == "villamuralla" else 0.0)
+			add_child(pool)
+			pools[at] = pool
+		var n := Npc.new("arquero")
+		n.weapon = str(ds[i]["weapon"])
+		n.reach = 26.0
+		n.ammo_src = pools[at]
+		n.position = Vector3(x, float(_walk["h"]) + 0.05, (float(_walk["z_out"]) + float(_walk["z_in"])) / 2.0)
+		n.rotation.y = PI   # mira hacia fuera (al sur)
+		n.set_meta("defender", i)
+		add_child(n)
+		npcs.append(n)
+	_mega = {"phase": "wait", "t": 20.0, "elapsed": 0.0, "wave": 0, "enemies": [], "npcs": npcs, "ds": ds, "sup": sup,
+		"meds": int(sup["meds"]), "climb": {}, "killed": 0, "pools": pools, "z": MegaHorde.total_zombies()}
+	GS.message.emit("¡La mega horda está llegando a %s! Subid al adarve" % DB.map_name(town))
+	SFX.play("gritos", -2.0)
+	GS.trace("mega horda en directo en %s (%d defensores)" % [town, ds.size()])
+
+
+func _update_mega(delta: float) -> void:
+	if _mega.is_empty():
+		return
+	if _mega["phase"] == "wait":
+		_mega["t"] = float(_mega["t"]) - delta
+		if float(_mega["t"]) <= 0.0:
+			_mega["phase"] = "run"
+			GS.message.emit("¡Ya están aquí!")
+		return
+	_mega["elapsed"] = float(_mega["elapsed"]) + delta
+	var cfg := MegaHorde.cfg()
+	var waves: Array = cfg.get("waves", [])
+	var z1 := float(map["settlement"]["rect"][3])
+	while int(_mega["wave"]) < waves.size() and float(_mega["elapsed"]) >= float(waves[int(_mega["wave"])].get("t", 0)):
+		var wv: Dictionary = waves[int(_mega["wave"])].duplicate(true)
+		var reach_z := minf(z1 + 26.0, _half - 4.0)
+		wv["from"] = [[-16, reach_z], [0, reach_z + 2.0], [16, reach_z]]
+		var before := (_mega["enemies"] as Array).size()
+		_spawn_wave(wv, _mega["enemies"], "mega")
+		for e in (_mega["enemies"] as Array).slice(before):
+			if is_instance_valid(e):
+				e.breaker = true
+				e.home = Vector3(0, 0, z1 + 1.0)   # van a por la muralla
+		_mega["wave"] = int(_mega["wave"]) + 1
+	# los que llegan a la muralla trepan y hieren al defensor más cercano (las armas cuerpo a cuerpo lo frenan)
+	var dmg := float(cfg.get("climb_damage", 12)) * (0.6 if int(_mega["sup"]["melee"]) >= 3 else 1.0)
+	var climb: Dictionary = _mega["climb"]
+	for e in _alive_list(_mega["enemies"]):
+		var p: Vector3 = e.global_position
+		if p.z < z1 or p.z > z1 + 2.6:
+			continue
+		var best: Node3D = null
+		var bd := 6.0
+		for n in _mega["npcs"]:
+			if is_instance_valid(n) and float(n.hp) > 0.0 and absf(n.global_position.x - p.x) < bd:
+				bd = absf(n.global_position.x - p.x)
+				best = n
+		if best == null:
+			continue
+		var id: int = e.get_instance_id()
+		climb[id] = float(climb.get(id, 0.0)) + delta
+		if float(climb[id]) >= 2.0:
+			climb[id] = 0.0
+			best.take_hit(dmg)
+			if float(best.hp) > 0.0 and float(best.hp) < 45.0 and int(_mega["meds"]) > 0:   # le curan con lo que llevaste
+				_mega["meds"] = int(_mega["meds"]) - 1
+				best.hp = 100.0
+	var alive_npcs := (_mega["npcs"] as Array).filter(func(n): return is_instance_valid(n) and float(n.hp) > 0.0)
+	var all_spawned := int(_mega["wave"]) >= waves.size()
+	var over := all_spawned and _alive_list(_mega["enemies"]).is_empty()
+	if over or alive_npcs.is_empty() or float(_mega["elapsed"]) > float(cfg.get("time_limit", 480)):
+		_finish_mega()
+
+
+func _finish_mega() -> void:
+	var ds: Array = _mega["ds"]
+	var npc_kills := 0
+	for i in ds.size():
+		var n: Node3D = _mega["npcs"][i] if i < (_mega["npcs"] as Array).size() else null
+		if n and is_instance_valid(n):
+			ds[i]["kills"] = int(n.kills)
+			npc_kills += int(n.kills)
+			ds[i]["status"] = "caído" if float(n.hp) <= 0.0 else ("herido" if float(n.hp) < 60.0 else "vivo")
+	var killed := int(_mega["killed"])
+	var rep := MegaHorde.make_report(map_id, ds, int(_mega["z"]), killed, maxi(0, killed - npc_kills), _mega["sup"], int(GS.siege.get("defense_pts", 0)), true)
+	for e in _alive_list(_mega["enemies"]):   # los que quedan se retiran
+		e.queue_free()
+	for n in _mega["npcs"]:
+		if is_instance_valid(n):
+			n.queue_free()
+	for pl in (_mega["pools"] as Dictionary).values():
+		pl.queue_free()
+	_mega = {}
+	GS.siege["done"] = true
+	GS.siege["report"] = rep
+	GS.siege["report_seen"] = false
+	GS.siege["stock"] = []
+	if _post and is_instance_valid(_post):
+		_post.queue_free()
+		_post = null
+	GS.trace("mega horda en directo terminada: %s (%d/%d)" % [rep["result"], killed, int(rep["zombies"])])
+	SFX.play("nivel")
+	if hud:
+		hud.open_siege_report(rep)
+	_dirty = 0.1
+
+
+## Lo que sale en la línea de estado durante el asedio.
+func mega_status() -> String:
+	if _mega.is_empty():
+		return ""
+	if _mega["phase"] == "wait":
+		return "Mega horda en %d s" % int(_mega["t"])
+	return "Mega horda: %d infectados · oleada %d" % [_alive_list(_mega["enemies"]).size(), int(_mega["wave"])]
+
+
+# ------------------------------------------------- gran mercado (Calendar.market_*, Market)
+
+var _stall: Node3D = null
+
+
+func _market_setup() -> void:
+	var m := Market.sync()
+	if map_id != Calendar.market_town() or not Calendar.market_active() or not map.has("settlement"):
+		return
+	var fire: Array = map["settlement"].get("fire", [0, -6])
+	var c := Vector3(float(fire[0]), 0, float(fire[1]))
+	Market.decorate(self, c)
+	var ex := StationScript.new()
+	ex.stage = DB.station_phases("mercado_" + map_id).size()
+	ex.setup("mercado_" + map_id, 1, "z|mercado", 2)
+	ex.position = c + Vector3(-6.5, 0, 2.5)
+	add_child(ex)
+	_stall = StationScript.new()
+	_stall.stage = DB.station_phases("puesto_jugador").size()
+	_stall.setup("puesto_jugador", 1, "z|puesto_jugador", 2)
+	_stall.position = c + Vector3(6.5, 0, 2.5)
+	add_child(_stall)
+	_stall.storage = m.get("stall", []).duplicate(true)
+	while _stall.storage.size() < int(DB.stations["puesto_jugador"].get("storage", 6)):
+		_stall.storage.append(null)
+	for p in [ex.position, _stall.position]:
+		_keepout.append([p, 3.0])
+	# tablón de LO MÁS BUSCADO
+	var board := Node3D.new()
+	board.name = "TablonDemanda"
+	board.position = c + Vector3(0, 0, 6.5)
+	board.add_child(Builder.part(Builder.box(Vector3(2.6, 1.6, 0.1)), Color("8a6a44"), Vector3(0, 1.7, 0)))
+	for x in [-1.2, 1.2]:
+		board.add_child(Builder.part(Builder.box(Vector3(0.12, 2.5, 0.12)), Color("5a3d22"), Vector3(x, 1.25, 0)))
+	var txt := Label3D.new()
+	var names: Array = Market.demand().map(func(i): return DB.item_name(str(i)))
+	txt.text = "LO MÁS BUSCADO\n" + "\n".join(names)
+	txt.font_size = 40
+	txt.pixel_size = 0.006
+	txt.modulate = Color("f3ead2")
+	txt.outline_size = 8
+	txt.position = Vector3(0, 1.75, 0.07)
+	board.add_child(txt)
+	add_child(board)
+	if hud and hud.tutorial:
+		hud.tutorial.tip("sistema:mercado")
+	if not GS.events.has("mercado_aviso|" + str(m["key"])):
+		GS.events["mercado_aviso|" + str(m["key"])] = true
+		GS.message.emit("¡Hoy hay gran mercado y verbena en %s!" % DB.map_name(map_id))
+
+
+func _market_tick() -> void:
+	if _stall and is_instance_valid(_stall):
+		GS.market["stall"] = _stall.storage.filter(func(x): return x != null).duplicate(true)
+	var n := Market.simulate()
+	if n > 0:
+		if _stall and is_instance_valid(_stall):   # lo vendido desaparece del puesto
+			var st: Array = GS.market["stall"].duplicate(true)
+			while st.size() < _stall.storage.size():
+				st.append(null)
+			_stall.storage = st
+		GS.message.emit("Mercado: has vendido %d cosas en tu puesto" % n)
+
+
+## Tu puesto: alquilarlo, cobrar lo vendido o abrirlo para dejar cosas.
+func market_stall_dialog(st: Node3D) -> void:
+	var m := Market.sync()
+	var dem := ", ".join(Market.demand().map(func(i): return DB.item_name(str(i))))
+	if not bool(m.get("rented", false)):
+		var fee := int(Market.cfg().get("fee", 15))
+		hud.open_speech("mercader", "Encargado del mercado", "TU PUESTO EN LA VERBENA",
+			"Por %d monedas de La Atalaya te dejo este puesto todo el fin de semana. Lo que pongas se irá vendiendo solo, en %s. Lo que más se busca: %s." % [fee, DB.item_name(Market.coin(map_id)), dem],
+			[["ALQUILAR", func():
+				var why := Market.rent()
+				GS.message.emit("¡Puesto alquilado! Pon lo que quieras vender" if why == "" else why)
+				if why == "":
+					hud.open_station(st)
+				else:
+					hud.close_panels()], ["AHORA NO", func(): hud.close_panels()]])
+		return
+	var earn := floori(float(m.get("earn", 0.0)))
+	var sold := 0
+	for k in m.get("sold", {}):
+		sold += int(m["sold"][k])
+	hud.open_speech("mercader", "Encargado del mercado", "TU PUESTO",
+		"Llevas vendidas %d cosas. Tienes %d %s por cobrar. Lo que más se busca: %s." % [sold, earn, DB.item_name(Market.coin(map_id)), dem],
+		[["COBRAR", func():
+			var c := Market.collect()
+			GS.message.emit("Cobras %d %s" % [c, DB.item_name(Market.coin(map_id))] if c > 0 else "Aún no hay nada que cobrar")
+			hud.close_panels()], ["VER PUESTO", func(): hud.open_station(st)]])
+
+
+# ------------------------------------------------- eventos de la semana (data/calendar.json, Calendar)
+
+var _convoy: Node3D = null
+
+
+## Multiplicador de experiencia por eventos: semana de la horda (infectados) y fin de semana cooperativo (con tu amigo).
+func event_xp_mult(c: Node3D = null) -> float:
+	var m := 1.0
+	if Calendar.is_weekly("horda") and c != null and Infected.KINDS.has(str(c.kind)):
+		m *= float(Calendar.weekly().get("xp_mult", 1.5))
+	if Calendar.coop_weekend() and Coop.in_room() and not Coop.friend().is_empty():
+		m *= float(DB.calendar.get("coop_weekend", {}).get("xp_mult", 1.5))
+	return m
+
+
+## Semana de la horda: los infectados sueltan además algún objeto (sin créditos).
+func horde_drops(c: Node3D) -> Array:
+	if not Calendar.is_weekly("horda") or not Infected.KINDS.has(str(c.kind)):
+		return []
+	var ev := Calendar.weekly()
+	if rng.randf() >= float(ev.get("drop_chance", 0.3)):
+		return []
+	var d: Array = ev.get("drops", [])
+	if d.is_empty():
+		return []
+	var pick: Array = d[rng.randi() % d.size()]
+	return [GS.make_item(str(pick[0]), rng.randi_range(int(pick[1]), int(pick[2])))]
+
+
+## Al cargar una zona: el convoy perdido (si hoy está aquí) y el desprendimiento de la fiebre del mineral.
+## El aviso del convoy sale una vez al día, estés donde estés.
+func _spawn_weekly() -> void:
+	var ev := Calendar.weekly()
+	match str(ev.get("id", "")):
+		"convoy":
+			var zone := convoy_zone()
+			var day := Calendar.day_index()
+			if not GS.events.has("convoy_aviso|%d" % day):
+				GS.events["convoy_aviso|%d" % day] = true
+				GS.message.emit("Convoy perdido: hoy hay un camión militar volcado en %s" % DB.map_name(zone))
+			if map_id == zone and not GS.cleared.has("convoy|%d" % day):
+				_spawn_convoy(day)
+		"fiebre":
+			if map_id == str(ev.get("zone", "")):
+				_spawn_landslide(ev)
+
+
+## Zona del convoy de hoy (rota por días entre las de la lista).
+static func convoy_zone() -> String:
+	var zs: Array = Calendar.weekly().get("zones", [])
+	return str(zs[posmod(Calendar.day_index(), zs.size())]) if not zs.is_empty() else ""
+
+
+func _spawn_convoy(day: int) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = day * 7919 + hash(map_id)
+	var old := rng.state
+	rng.seed = r.seed
+	var p := _free_spot(4.0, 14.0)
+	rng.state = old
+	var box := ContainerScript.new()
+	box.setup("convoy_militar", rng)
+	box.loot_key = "convoy|%d" % day
+	box.name = "Convoy"
+	box.add_to_group("convoy")
+	add_child(box)
+	box.global_position = p
+	box.rotation.y = r.randf_range(0, TAU)
+	_convoy = box
+	_keepout.append([p, 6.0])
+	# chatarreros que también lo buscan y algún infectado atraído por el ruido
+	var guards := ["chatarrero", "chatarrero_tirador", "chatarrero_escopeta", "chatarrero"]
+	for i in guards.size():
+		var a := TAU * float(i) / guards.size() + r.randf()
+		var cr := _spawn_event_zombie(guards[i], p + Vector3(cos(a), 0, sin(a)) * r.randf_range(5.0, 8.0), "convoy")
+		if cr:
+			cr.home = cr.position
+	for i in 3:
+		var a2 := r.randf() * TAU
+		_spawn_event_zombie("infectado", p + Vector3(cos(a2), 0, sin(a2)) * r.randf_range(9.0, 13.0), "convoy")
+	GS.trace("convoy perdido en %s (%.0f, %.0f)" % [map_id, p.x, p.z])
+
+
+## Fiebre del mineral: montón de rocas del desprendimiento y vetas ricas alrededor.
+func _spawn_landslide(ev: Dictionary) -> void:
+	var sp: Array = ev.get("spot", [0, 0])
+	var c := Vector3(float(sp[0]), 0, float(sp[1]))
+	var r := RandomNumberGenerator.new()
+	r.seed = Calendar.week_index() * 31 + 7
+	var n := Node3D.new()
+	n.name = "Desprendimiento"
+	for k in 14:
+		var rr := Builder.part(Builder.sphere(r.randf_range(0.4, 1.2), r.randf_range(0.5, 1.5)), Color("7d6e5e").darkened(r.randf() * 0.25),
+			c + Vector3(r.randf_range(-3.5, 3.5), r.randf_range(0.1, 0.6), r.randf_range(-1.5, -4.5)))
+		n.add_child(rr)
+	add_child(Builder.merge(n))
+	var veins: Array = ev.get("veins", ["veta_hierro_rica"])
+	for i in veins.size():
+		var a := PI * 0.15 + PI * 0.7 * float(i) / maxf(1.0, veins.size() - 1.0)
+		var node := ResourceScript.new()
+		node.setup(str(veins[i]))
+		node.position = c + Vector3(cos(a) * 4.5, 0, sin(a) * 3.0 + 1.0)
+		node.rotation.y = r.randf() * TAU
+		node.add_to_group("landslide")
+		add_child(node)
+	_keepout.append([c, 7.0])
+
+
 # ------------------------------------------------- poblados cerrados, encuentros y escoltas
 
 ## Al cargar la zona: escoltas de tus misiones, rescates de este camino y encuentros (data/events.json).
@@ -2919,6 +3356,7 @@ func _spawn_people() -> void:
 	if route.is_empty():
 		_spawn_events()
 		_event_alerts()
+		_spawn_weekly()
 	_check_arrivals()
 	_spawn_ambushes()
 	_spawn_map_wreck()

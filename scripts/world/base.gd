@@ -21,6 +21,8 @@ var half := 18.0
 var foundations: Dictionary = {}   # "i,j" -> estructura
 var edges: Dictionary = {}         # "i,j,d" -> estructura
 var objects: Dictionary = {}       # "i,j" -> estación o cofre
+var town := ""                     # defensas de un pueblo (mega horda): solo piezas y solo el jueves/viernes antes del asedio
+var blocked: Dictionary = {}       # "i,j" -> true: casillas con casas, muralla o muebles del pueblo (data/build_masks.json)
 
 
 func _init(p_half: float = 18.0) -> void:
@@ -29,7 +31,35 @@ func _init(p_half: float = 18.0) -> void:
 
 
 func _ready() -> void:
-	add_child(Builder.base_border(half))
+	if town == "":   # el pueblo no lleva la cerca de la zona del refugio
+		add_child(Builder.base_border(half))
+
+
+## Pueblo: casillas tapadas a partir de la máscara de construcción (celdas de 1 m) de tools/scatter_mask.tscn.
+func load_town_mask(zone: String) -> void:
+	blocked.clear()
+	if not FileAccess.file_exists("res://data/build_masks.json"):
+		return
+	var all = JSON.parse_string(FileAccess.get_file_as_string("res://data/build_masks.json"))
+	if not all is Dictionary or not all.has(zone):
+		return
+	var d: Dictionary = all[zone]
+	var n := int(d["n"])
+	var hf := float(d["half"])
+	var bits := Marshalls.base64_to_raw(str(d["bits"])).decompress(int(d["size"]), FileAccess.COMPRESSION_DEFLATE)
+	for j in n:
+		for i in n:
+			if bits[j * n + i] != 0:
+				blocked[ckey(cell_of(Vector3(i - hf + 0.5, 0, j - hf + 0.5)))] = true
+
+
+## ¿Se puede construir ahora en este pueblo? "" o el motivo.
+func town_open() -> String:
+	if town == "":
+		return ""
+	if Calendar.siege_town() != town or Calendar.siege_phase() != "prep":
+		return "Las defensas del pueblo se construyen el jueves y el viernes antes de la mega horda"
+	return ""
 
 
 # ------------------------------------------------------------- geometría
@@ -145,7 +175,15 @@ func check_place(id: String, c: Vector2i, side: int, player_pos: Vector3, rot :=
 	if GS.level < unlock_level(id):
 		return "Se desbloquea en el nivel %d" % unlock_level(id)
 	if not in_base(c):
-		return "Fuera de la zona del refugio"
+		return "Fuera de la zona del refugio" if town == "" else "Fuera de la zona de defensas"
+	if town != "":
+		var why := town_open()
+		if why != "":
+			return why
+		if not DB.structures.has(id):
+			return "En el pueblo solo se construyen defensas"
+		if blocked.has(ckey(c)) or (is_edge_piece(id) and blocked.has(ckey(cell_of(edge_center(edge_of(c, side)) + Vector3(0.01, 0, 0.01))))):
+			return "Ahí no se puede construir"
 	if is_edge_piece(id):
 		var e := edge_of(c, side)
 		if edges.has(ekey(e)):

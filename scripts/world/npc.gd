@@ -115,6 +115,7 @@ var _arrow_t := 0.0
 var weapon := ""            # arquero: "arco_recurvo" o "ballesta" (en la mano, con el gesto de apuntar)
 var _aim := 0.0
 var _aim_shot := -1.0
+var kills := 0               # infectados abatidos (informe de la mega horda)
 var hp := 100.0              # los vigías de las torres pueden caer (asedio de los Chatarreros)
 var ammo_src: Node3D = null  # puesto de vigía del refugio: cada disparo gasta un virote de la torre (`fuel`)
 var reach := 0.0             # alcance propio (0 = el de los arqueros de los poblados)
@@ -359,6 +360,9 @@ func _shoot(target: Node3D) -> void:
 	_arrow_t = 0.0
 	if target.has_method("take_damage"):
 		target.take_damage(float(DB.bal("archer_damage", 40.0)) * (1.5 if weapon == "ballesta" or is_firearm() else 1.0), false, false, "golpe")
+		if target.get("hp") != null and float(target.hp) <= 0.0 and not target.has_meta("abatido"):
+			target.set_meta("abatido", true)
+			kills += 1
 	SFX.play("disparo_fusil" if is_firearm() else "arco", -10.0 if is_firearm() else -8.0)
 
 

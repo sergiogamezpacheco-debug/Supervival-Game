@@ -4,6 +4,10 @@ extends StaticBody3D
 ## aunque cierres el juego. El cofre guarda objetos.
 
 const SIZES := {
+	"provisiones": Vector3(2.6, 1.6, 1.6),
+	"mercado_atalaya": Vector3(2.6, 1.6, 1.6),
+	"mercado_villamuralla": Vector3(2.6, 1.6, 1.6),
+	"puesto_jugador": Vector3(2.6, 1.6, 1.6),
 	"banco_trabajo": Vector3(1.7, 1.0, 0.9),
 	"carpinteria": Vector3(1.8, 1.0, 0.8),
 	"cantero": Vector3(1.6, 1.0, 1.0),
@@ -718,6 +722,9 @@ func action_label() -> String:
 
 
 func interact(_by: Node3D) -> void:
+	if bool(DB.stations.get(id, {}).get("market_stall", false)):   # tu puesto del mercado: alquilar / cobrar / ver
+		get_tree().call_group("world", "market_stall_dialog", self)
+		return
 	if is_built() and not is_chest() and is_done():
 		collect()
 		return
@@ -799,8 +806,13 @@ func _trade(r: Dictionary, count: int) -> String:
 		return "Hoy no trae eso"
 	if GS.trust_of(town()) < int(r.get("trust", 0)):
 		return "Necesitas %d de confianza con el poblado" % int(r.get("trust", 0))
+	if r.has("limit") and Market.left_of(r) < count:   # gran mercado: unidades contadas
+		return "Agotado: ya no quedan" if Market.left_of(r) == 0 else "Solo quedan %d" % Market.left_of(r)
 	if not GS.pay(cost_times(r, count)):
 		return "No tienes lo que pide"
+	if r.has("limit"):
+		Market.sync()
+		GS.market["bought"][str(r["id"])] = int(GS.market["bought"].get(str(r["id"]), 0)) + count
 	var left := GS.add_item(str(r["result"]), int(r.get("qty", 1)) * count)
 	if left > 0:
 		get_tree().call_group("world", "spawn_bag", global_position + Vector3(0, 0, -1.2), [GS.make_item(str(r["result"]), left)], false)

@@ -173,6 +173,11 @@
   "estacion:gallinero": "Gallinero: dales comida y pondrán huevos.",
   "estacion:colmena": "Colmena: miel y cera; ojo con las picaduras.",
   "sistema:cooperativo": "Juego con un amigo: uno crea una sala y le pasa el código; el otro lo escribe. Os veréis en la misma zona.",
-  "sistema:logros": "Logros: la plata da 1 crédito, el oro 5 y cada amigo validado 5."
+  "sistema:logros": "Logros: la plata da 1 crédito, el oro 5 y cada amigo validado 5.",
+  "estacion:provisiones": "Puesto de provisiones: lo que dejes aquí (armas a distancia, munición, medicinas, comida y armas cuerpo a cuerpo) lo usarán los defensores contra la mega horda.",
+  "estacion:puesto_jugador": "Tu puesto del mercado: alquílalo, deja lo que quieras vender y vuelve a cobrar. Lo del tablón LO MÁS BUSCADO se vende antes y más caro.",
+  "sistema:mega_horda": "Mega horda: el viernes a las 20:00 atacan el pueblo. Construye defensas delante de la muralla, deja provisiones en el puesto de la plaza y sube al adarve por las escaleras para ayudar.",
+  "sistema:mercado": "Gran mercado: puestos con productos exclusivos que solo se pagan con la moneda de este pueblo, y un puesto que puedes alquilar para vender lo tuyo.",
+  "sistema:eventos": "Eventos: cada semana hay uno distinto (horda, convoy o fiebre del mineral), los fines de semana jugar con un amigo da más, los viernes llega la mega horda y una vez al mes hay mercado."
  }
 }

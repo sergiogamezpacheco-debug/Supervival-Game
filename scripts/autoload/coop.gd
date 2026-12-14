@@ -252,7 +252,11 @@ func claim_gifts() -> int:
 		var del: Array = await _req(HTTPClient.METHOD_DELETE, "rooms/%s/gifts/%s/%s" % [room, uid, gid])
 		if int(del[0]) != 200:
 			continue
-		var left := GS.add_item(str(g["id"]), int(g["qty"]))
+		var qty := int(g["qty"])
+		if Calendar.coop_weekend():   # fin de semana cooperativo: los regalos llegan dobles
+			qty *= int(DB.calendar.get("coop_weekend", {}).get("gift_mult", 2))
+		g["qty"] = qty
+		var left := GS.add_item(str(g["id"]), qty)
 		if left > 0:
 			var w := get_tree().get_first_node_in_group("world")
 			if w:

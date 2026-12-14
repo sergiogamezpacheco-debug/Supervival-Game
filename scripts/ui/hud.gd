@@ -159,6 +159,7 @@ func _ready() -> void:
 
 	_build_beta_badge()
 	_build_coop_badge()
+	_build_events_badge()
 	tutorial = load("res://scripts/ui/tutorial.gd").new(self)
 	_root.add_child(tutorial)
 	# El inventario ocupa toda la pantalla: va encima de todo (salvo los avisos).
@@ -813,14 +814,14 @@ func _toggle(panel: Control) -> void:
 
 
 func close_panels() -> void:
-	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel, _horse_panel, _skills_panel, _ach_panel, _beta_panel, _coop_panel]:
+	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel, _horse_panel, _skills_panel, _ach_panel, _beta_panel, _coop_panel, _events_panel, _report_panel]:
 		if p:
 			p.visible = false
 	station = null
 
 
 func any_panel_open() -> bool:
-	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel, _horse_panel, _skills_panel, _ach_panel, _beta_panel, _coop_panel]:
+	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel, _horse_panel, _skills_panel, _ach_panel, _beta_panel, _coop_panel, _events_panel, _report_panel]:
 		if p and p.visible:
 			return true
 	return false
@@ -862,7 +863,7 @@ func _process(delta: float) -> void:
 	if inv_open and reload_chip:
 		reload_chip.visible = false
 	# Con una ventana abierta solo se ve el mundo detrás (sin barras ni minimapa encima)
-	for n in [_stats_box, _side_box, settings_btn, location_label, mission_label, beta_badge, coop_badge]:
+	for n in [_stats_box, _side_box, settings_btn, location_label, mission_label, beta_badge, coop_badge, events_badge]:
 		if n:
 			n.visible = not inv_open
 	_beta_t -= delta
@@ -871,6 +872,8 @@ func _process(delta: float) -> void:
 		beta_badge.queue_redraw()
 		if coop_badge:
 			coop_badge.queue_redraw()
+		if events_badge:
+			events_badge.queue_redraw()
 		var BetaScreen = load("res://scripts/ui/beta_screen.gd")
 		if not GS.testing and not inv_open and not _beta_auto and BetaScreen.news_pending() and not GS.loading and not tutorial_active():
 			_beta_auto = true
@@ -1032,6 +1035,58 @@ var _beta_panel: Control
 var tutorial = null   # Tutorial (scripts/ui/tutorial.gd)
 var _coop_panel: Control
 var coop_badge: Button
+var _events_panel: Control
+var events_badge: Button
+var _report_panel: Control
+
+
+## Informe en papel de la mega horda (MegaHorde).
+func open_siege_report(rep: Dictionary) -> void:
+	close_panels()
+	if _report_panel == null:
+		_report_panel = load("res://scripts/ui/siege_report.gd").new()
+		_root.add_child(_report_panel)
+	_report_panel.open_report(rep)
+
+
+## EVENTOS (Calendar): semana, fin de semana cooperativo, mega horda y gran mercado.
+func open_events() -> void:
+	close_panels()
+	if _events_panel == null:
+		_events_panel = load("res://scripts/ui/events_screen.gd").new()
+		_root.add_child(_events_panel)
+	_events_panel.open_events()
+	if tutorial:
+		tutorial.tip("sistema:eventos")
+
+
+func _build_events_badge() -> void:
+	events_badge = Button.new()
+	events_badge.name = "BotonEventos"
+	events_badge.flat = true
+	events_badge.focus_mode = Control.FOCUS_NONE
+	events_badge.anchor_left = 0.5
+	events_badge.anchor_right = 0.5
+	events_badge.anchor_top = 1.0
+	events_badge.anchor_bottom = 1.0
+	events_badge.offset_left = 104
+	events_badge.offset_right = 254
+	events_badge.offset_top = -46
+	events_badge.offset_bottom = -8
+	events_badge.draw.connect(func():
+		var r := Rect2(Vector2.ZERO, events_badge.size)
+		var st := _beta_style()
+		var hot := Calendar.siege_phase() == "live" or Calendar.market_active()
+		st.border_color = Color("e05a3a") if hot else Color("e8b84a")
+		events_badge.draw_style_box(st, r)
+		var f := events_badge.get_theme_default_font()
+		var fs := 17
+		var w := f.get_string_size("EVENTOS", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		events_badge.draw_string(f, Vector2((r.size.x - w) / 2.0, r.size.y / 2.0 + fs * 0.36), "EVENTOS", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("f3ead2"))
+		if Calendar.siege_phase() in ["prep", "live"]:
+			events_badge.draw_circle(Vector2(r.size.x - 8, 8), 7.0, Color("d6352a")))
+	events_badge.pressed.connect(open_events)
+	_root.add_child(events_badge)
 
 
 ## Jugar con un amigo (Coop).
@@ -1630,8 +1685,9 @@ func set_location(id: String) -> void:
 	if location_label:
 		location_label.text = str(DB.maps.get(id, DB.routes.get(id, {})).get("name", id))
 	# Solo se construye en el refugio.
-	if build_btn:
-		build_btn.visible = DB.maps.get(id, {}).get("base_half", 0) > 0
+	if build_btn:   # en los pueblos, solo el jueves y el viernes antes de su mega horda
+		var md: Dictionary = DB.maps.get(id, {})
+		build_btn.visible = md.get("base_half", 0) > 0 or (md.get("defense_half", 0) > 0 and Calendar.siege_town() == id and Calendar.siege_phase() == "prep")
 
 
 const MAP_INK := Color("2b2418")

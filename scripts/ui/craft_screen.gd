@@ -271,8 +271,8 @@ static func station_cards() -> Array:
 	var out: Array = []
 	for id in DB.stations:
 		var d: Dictionary = DB.stations[id]
-		if d.has("item") or d.has("trader"):
-			continue   # muebles (se fabrican en el banco) y comerciantes
+		if d.has("item") or d.has("trader") or d.has("nobuild"):
+			continue   # muebles (se fabrican en el banco), comerciantes y puestos de los pueblos
 		out.append({"station": str(id), "manual": false})
 	out.sort_custom(func(a, b): return DB.station_unlock(a["station"]) < DB.station_unlock(b["station"]))
 	return out

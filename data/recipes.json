@@ -3354,5 +3354,19 @@
     "cat": "Comprar",
     "trust": 10,
     "trust_gain": 1
-  }
+  },
+  {"id": "verbena_atalaya_arco_compuesto", "result": "arco_compuesto", "qty": 1, "station": "mercado_atalaya", "level": 1, "time": 0, "cost": {"vale_atalaya": 30}, "unlock": 1, "cat": "Exclusivo", "trust_gain": 1, "limit": 2},
+  {"id": "verbena_atalaya_espada", "result": "espada", "qty": 1, "station": "mercado_atalaya", "level": 1, "time": 0, "cost": {"vale_atalaya": 35}, "unlock": 1, "cat": "Exclusivo", "trust_gain": 1, "limit": 1},
+  {"id": "verbena_atalaya_mochila_tactica", "result": "mochila_tactica", "qty": 1, "station": "mercado_atalaya", "level": 1, "time": 0, "cost": {"vale_atalaya": 40}, "unlock": 1, "cat": "Exclusivo", "trust_gain": 1, "limit": 1},
+  {"id": "verbena_atalaya_abrigo_invierno", "result": "abrigo_invierno", "qty": 1, "station": "mercado_atalaya", "level": 1, "time": 0, "cost": {"vale_atalaya": 18}, "unlock": 1, "cat": "Exclusivo", "trust_gain": 1, "limit": 2},
+  {"id": "verbena_atalaya_miel", "result": "miel", "qty": 1, "station": "mercado_atalaya", "level": 1, "time": 0, "cost": {"vale_atalaya": 3}, "unlock": 1, "cat": "Exclusivo", "trust_gain": 1, "limit": 8},
+  {"id": "verbena_atalaya_plano_accesorios", "result": "plano_accesorios", "qty": 1, "station": "mercado_atalaya", "level": 1, "time": 0, "cost": {"vale_atalaya": 60}, "unlock": 1, "cat": "Exclusivo", "trust_gain": 1, "limit": 1},
+  {"id": "verbena_atalaya_sombrero_paja", "result": "sombrero_paja", "qty": 1, "station": "mercado_atalaya", "level": 1, "time": 0, "cost": {"vale_atalaya": 5}, "unlock": 1, "cat": "Exclusivo", "trust_gain": 1, "limit": 3},
+  {"id": "verbena_villamuralla_rifle_cerrojo", "result": "rifle_cerrojo", "qty": 1, "station": "mercado_villamuralla", "level": 1, "time": 0, "cost": {"ficha_villamuralla": 60}, "unlock": 1, "cat": "Exclusivo", "trust_gain": 1, "limit": 1},
+  {"id": "verbena_villamuralla_mira", "result": "mira", "qty": 1, "station": "mercado_villamuralla", "level": 1, "time": 0, "cost": {"ficha_villamuralla": 35}, "unlock": 1, "cat": "Exclusivo", "trust_gain": 1, "limit": 1},
+  {"id": "verbena_villamuralla_cargador_ampliado", "result": "cargador_ampliado", "qty": 1, "station": "mercado_villamuralla", "level": 1, "time": 0, "cost": {"ficha_villamuralla": 40}, "unlock": 1, "cat": "Exclusivo", "trust_gain": 1, "limit": 1},
+  {"id": "verbena_villamuralla_plano_municion_especial", "result": "plano_municion_especial", "qty": 1, "station": "mercado_villamuralla", "level": 1, "time": 0, "cost": {"ficha_villamuralla": 70}, "unlock": 1, "cat": "Exclusivo", "trust_gain": 1, "limit": 1},
+  {"id": "verbena_villamuralla_traje_nbq", "result": "traje_nbq", "qty": 1, "station": "mercado_villamuralla", "level": 1, "time": 0, "cost": {"ficha_villamuralla": 45}, "unlock": 1, "cat": "Exclusivo", "trust_gain": 1, "limit": 1},
+  {"id": "verbena_villamuralla_vendas_avanzadas", "result": "vendas_avanzadas", "qty": 1, "station": "mercado_villamuralla", "level": 1, "time": 0, "cost": {"ficha_villamuralla": 6}, "unlock": 1, "cat": "Exclusivo", "trust_gain": 1, "limit": 6},
+  {"id": "verbena_villamuralla_estimulante", "result": "estimulante", "qty": 1, "station": "mercado_villamuralla", "level": 1, "time": 0, "cost": {"ficha_villamuralla": 10}, "unlock": 1, "cat": "Exclusivo", "trust_gain": 1, "limit": 3}
 ]

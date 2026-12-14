@@ -2,6 +2,18 @@
  "_doc": "Novedades que ve el jugador (ventana BETA > NOVEDADES). La primera es la más nueva; se abre sola una vez cuando cambia su 'id'. Añadir una entrada con cada tanda de cambios (hay test).",
  "list": [
   {
+   "id": "2026-12-15",
+   "title": "Eventos, mega horda y gran mercado",
+   "items": [
+    "Nuevo botón EVENTOS: qué toca esta semana, el fin de semana, la mega horda y el próximo mercado.",
+    "Eventos semanales por turnos: Semana de la horda (los infectados sueltan objetos y dan más experiencia), Convoy perdido (un camión militar volcado en una zona, con guardias) y Fiebre del mineral (un desprendimiento en la Cantera ha dejado al aire una zona rica en vetas).",
+    "Fines de semana cooperativos: desde el viernes por la tarde, jugar con un amigo da más experiencia y los regalos valen el doble.",
+    "Mega horda: cada viernes a las 20:00 atacan La Atalaya o Villamuralla (por turnos). El jueves te avisamos: tienes hasta el asedio para construir defensas en el pueblo, dejar armas, munición, medicinas y comida en el puesto de provisiones de la plaza y subir a la muralla por las escaleras.",
+    "Al acabar, informe en papel con las bajas de cada defensor y las muertes del pueblo, y recompensas: objetos, experiencia, monedas del pueblo y confianza.",
+    "Gran mercado con verbena el primer fin de semana de cada mes, por turnos en cada pueblo: productos exclusivos que solo se pagan con su moneda y un puesto que puedes alquilar (15 monedas de La Atalaya) para vender lo tuyo. Mira el tablón LO MÁS BUSCADO."
+   ]
+  },
+  {
    "id": "2026-12-14",
    "title": "Comienza la beta",
    "items": [

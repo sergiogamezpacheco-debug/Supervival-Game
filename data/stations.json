@@ -883,5 +883,9 @@
       "sting": 6
     },
     "unlock": 19
-  }
+  },
+  "provisiones": {"name": "Puesto de provisiones", "levels": [{"cost": {}}], "desc": "Deja aquí armas, munición, medicinas y comida: los defensores del pueblo los usarán contra la mega horda.", "storage": 24, "siege_post": true, "nobuild": true},
+  "mercado_atalaya": {"name": "Puesto de la verbena (La Atalaya)", "desc": "Solo en el gran mercado: productos exclusivos que se pagan con monedas de La Atalaya.", "trader": true, "town": "atalaya", "market": true, "levels": [{"cost": {}}], "unlock": 1},
+  "mercado_villamuralla": {"name": "Puesto de la verbena (Villamuralla)", "desc": "Solo en el gran mercado: productos exclusivos que se pagan con fichas de Villamuralla.", "trader": true, "town": "villamuralla", "market": true, "levels": [{"cost": {}}], "unlock": 1},
+  "puesto_jugador": {"name": "Tu puesto del mercado", "desc": "Alquílalo por una tasa y deja aquí lo que quieras vender. Lo más buscado se vende antes y más caro.", "storage": 6, "market_stall": true, "nobuild": true, "levels": [{"cost": {}}], "unlock": 1}
 }

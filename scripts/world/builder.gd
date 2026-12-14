@@ -545,6 +545,24 @@ static func creature_mesh(kind: String) -> Node3D:
 static func container_mesh(id: String) -> Node3D:
 	var root := Node3D.new()
 	match id:
+		"convoy_militar":   # camión militar volcado de lado (evento «Convoy perdido»)
+			var t := Node3D.new()
+			t.rotation_degrees.z = 82
+			t.position = Vector3(0.9, 1.25, 0)
+			var olive := Color("4f5a3a")
+			t.add_child(part(box(Vector3(2.3, 1.2, 1.9)), olive, Vector3(0, 0.6, -1.9)))          # cabina
+			t.add_child(part(box(Vector3(2.0, 0.5, 0.06)), Color("2a3236"), Vector3(0, 0.95, -2.86)))   # parabrisas
+			t.add_child(part(box(Vector3(2.4, 0.25, 5.4)), Color("2e2c2a"), Vector3(0, 0.05, 0)))       # chasis
+			t.add_child(part(box(Vector3(2.4, 1.6, 3.4)), olive.darkened(0.08), Vector3(0, 1.0, 0.9)))  # caja con lona
+			t.add_child(part(box(Vector3(2.45, 0.1, 3.45)), Color("6b6a48"), Vector3(0, 1.82, 0.9)))
+			for z in [-1.9, 0.4, 1.8]:
+				for x in [-1.15, 1.15]:
+					var wh := part(cyl(0.48, 0.48, 0.34), Color("1e1c1a"), Vector3(x, -0.25, z))
+					wh.rotation_degrees.z = 90
+					t.add_child(wh)
+			root.add_child(t)
+			for k in 5:   # cajas desparramadas
+				root.add_child(part(box(Vector3(0.6, 0.4, 0.45)), Color("5a5236"), Vector3(-1.6 - (k % 2) * 0.8, 0.2, -1.5 + k * 0.8), 0.0))
 		"restos_blindado":   # restos del coche blindado de los Chatarreros (se registran)
 			root.add_child(VehicleModels.armored_car(true, false))
 		"baul_atalaya":

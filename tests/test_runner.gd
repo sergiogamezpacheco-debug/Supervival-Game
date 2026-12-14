@@ -89,6 +89,9 @@ func _ready() -> void:
 	await test_habilidades()
 	print("== Lanzamiento: suelo sin destellos, talud en los caminos, nube")
 	await test_lanzamiento()
+	print("== Eventos semanales y mega horda")
+	await test_eventos()
+	await test_mercado()
 	print("== Jugar con un amigo (cooperativo)")
 	await test_cooperativo()
 	print("== Mina abandonada")
@@ -6460,4 +6463,291 @@ func test_cooperativo() -> void:
 	check(DB.tutorial["tips"].has("sistema:cooperativo"), "consejo del cooperativo")
 	w.queue_free()
 	await _frames(3)
+	GS.new_game()
+
+
+## Fecha fija para los eventos (diccionario de Calendar.dt).
+func _date(y: int, m: int, d: int, h := 12, mi := 0) -> Dictionary:
+	return {"year": y, "month": m, "day": d, "hour": h, "minute": mi, "second": 0}
+
+
+## Primera semana, desde el jueves dado, en la que la mega horda le toca a `town` (devuelve el jueves).
+func _siege_thursday(town: String) -> Dictionary:
+	var d := _date(2026, 12, 17)
+	for k in 4:
+		GS.forced_date = d
+		if Calendar.siege_town() == town:
+			return d
+		var u := Time.get_unix_time_from_datetime_dict(d) + 7 * 86400
+		d = Time.get_datetime_dict_from_unix_time(u)
+		d["hour"] = 12
+	return d
+
+
+func test_mercado() -> void:
+	print("-- gran mercado")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	GS.forced_date = _date(2027, 1, 2, 12)   # primer sábado de enero
+	check(Calendar.market_active(), "el primer sábado del mes hay mercado")
+	var town := Calendar.market_town()
+	check(town in ["atalaya", "villamuralla"], "el mercado toca en un pueblo")
+	GS.forced_date = _date(2027, 1, 9, 12)
+	check(not Calendar.market_active(), "el segundo sábado no hay mercado")
+	GS.forced_date = _date(2027, 2, 6, 12)
+	check(Calendar.market_town() != town, "el mercado rota de pueblo cada mes")
+	GS.forced_date = _date(2027, 1, 2, 12)
+	var dem := Market.demand()
+	check(dem.size() == int(DB.market.get("demand_n", 6)) and dem == Market.demand(), "LO MÁS BUSCADO es fijo en el mercado")
+	for i in dem:
+		check(DB.items.has(str(i)), "lo buscado existe: %s" % i)
+	check(Market.price(str(dem[0])) > Market.value(str(dem[0])), "lo buscado se paga más")
+	# exclusivos: solo con la moneda del pueblo y con unidades contadas
+	var ex := "mercado_" + town
+	check(DB.stations.has(ex), "hay puesto exclusivo en " + town)
+	var coin := Market.coin(town)
+	var lim: Dictionary = {}
+	for r in DB.recipes_for(ex):
+		for c in r.get("cost", {}):
+			check(str(c) == coin, "%s se paga solo con %s" % [r["id"], coin])
+		if r.has("limit") and lim.is_empty():
+			lim = r
+	check(not lim.is_empty(), "los exclusivos tienen unidades contadas")
+	var st: Node3D = StationScriptT().new()
+	st.stage = DB.station_phases(ex).size()
+	st.setup(ex, 1, "t|ex", 2)
+	add_child(st)
+	GS.trust[town] = 100.0
+	GS.add_item(coin, 999)
+	var n := int(lim["limit"])
+	check(st.start(str(lim["id"]), n + 1) != "", "no se compran más de las que hay")
+	check(st.start(str(lim["id"]), n) == "", "se compran las que hay")
+	check(Market.left_of(lim) == 0 and st.start(str(lim["id"]), 1) != "", "agotado tras comprarlas")
+	st.queue_free()
+	# tu puesto: tasa, ventas con el tiempo y cobro
+	GS.remove_item("vale_atalaya", GS.count("vale_atalaya"))
+	check(Market.rent() != "", "sin la tasa no hay puesto")
+	GS.add_item("vale_atalaya", int(DB.market.get("fee", 15)))
+	check(Market.rent() == "" and GS.count("vale_atalaya") == 0, "alquilar cobra la tasa en monedas de La Atalaya")
+	var other := ""   # uno del mismo tipo que no esté en lo buscado
+	for id in DB.items:
+		if str(DB.items[id].get("type", "")) == str(DB.item(str(dem[0])).get("type", "")) and not id in dem:
+			other = id
+			break
+	GS.market["stall"] = [{"id": str(dem[0]), "qty": 400}, {"id": other, "qty": 400}]
+	GS.market["last"] = GS.now() - 3600 * 24
+	var sold := Market.simulate()
+	check(sold > 0 and float(GS.market["earn"]) > 0, "el puesto vende solo con el tiempo (%d)" % sold)
+	check(int(GS.market["sold"].get(str(dem[0]), 0)) >= int(GS.market["sold"].get(other, 0)), "lo buscado se vende más")
+	var before := GS.count(coin)
+	var got := Market.collect()
+	check(got > 0 and GS.count(coin) == before + got, "cobras en la moneda del pueblo")
+	# fin del mercado: lo no vendido vuelve
+	var left := 0
+	for x in GS.market["stall"]:
+		left += int(x["qty"])
+	var have := GS.count(str(dem[0])) + GS.count(other)
+	GS.forced_date = _date(2027, 1, 12, 12)
+	Market.sync()
+	check(GS.count(str(dem[0])) + GS.count(other) >= mini(have + left, have + 1), "al acabar vuelve lo no vendido")
+	check(not bool(GS.market["rented"]) and GS.market["stall"].is_empty(), "el puesto se libera al acabar")
+	# en el pueblo: puestos, verbena y tablón
+	GS.forced_date = _date(2027, 1, 2, 12)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	GS.forced_date = _date(2027, 1, 2, 12)
+	GS.current_map = town
+	var w := await _new_world()
+	check(w.find_child("Verbena", true, false) != null, "hay verbena en el pueblo del mercado")
+	check(w.find_child("TablonDemanda", true, false) != null, "hay tablón de lo más buscado")
+	check(w._stall != null and w._stall.id == "puesto_jugador", "está tu puesto")
+	var found := false
+	for c in w.get_children():
+		if c.get_script() == StationScriptT() and c.id == ex:
+			found = true
+	check(found, "está el puesto exclusivo")
+	w.queue_free()
+	await get_tree().process_frame
+	GS.forced_date = {}
+	GS.new_game()
+
+
+func test_eventos() -> void:
+	# calendario
+	GS.forced_date = _date(2026, 12, 17)
+	check(Calendar.weekday() == 4 and Calendar.siege_phase() == "prep", "jueves: preparación de la mega horda")
+	GS.forced_date = _date(2026, 12, 18, 19, 59)
+	check(Calendar.siege_phase() == "prep" and Calendar.siege_left() > 0 and Calendar.siege_left() <= 60, "viernes antes de las 20:00: aún preparación (falta 1 min)")
+	GS.forced_date = _date(2026, 12, 18, 20, 30)
+	check(Calendar.siege_phase() == "live", "viernes a las 20:30: asedio")
+	GS.forced_date = _date(2026, 12, 19)
+	check(Calendar.siege_phase() == "after", "sábado: informe")
+	GS.forced_date = _date(2026, 12, 14)
+	check(Calendar.siege_phase() == "none", "lunes: nada")
+	var t1 := Calendar.siege_town()
+	GS.forced_date = _date(2026, 12, 21)
+	check(Calendar.siege_town() != t1, "la mega horda va alternando entre pueblos cada semana")
+	var ids := {}
+	for k in 3:
+		GS.forced_date = Time.get_datetime_dict_from_unix_time(Time.get_unix_time_from_datetime_dict(_date(2026, 12, 14)) + k * 7 * 86400)
+		ids[Calendar.weekly_id()] = true
+	check(ids.size() == 3 and ids.has("horda") and ids.has("convoy") and ids.has("fiebre"), "tres semanas: horda, convoy y fiebre del mineral")
+	GS.forced_date = _date(2026, 12, 18, 14)
+	check(not Calendar.coop_weekend(), "viernes a las 14:00 aún no es fin de semana cooperativo")
+	GS.forced_date = _date(2026, 12, 18, 16)
+	check(Calendar.coop_weekend(), "viernes por la tarde: fin de semana cooperativo")
+	GS.forced_date = _date(2027, 1, 2)
+	check(Calendar.market_active() and Calendar.market_day(), "primer sábado del mes: gran mercado")
+	GS.forced_date = _date(2027, 1, 9)
+	check(not Calendar.market_day(), "el segundo sábado no hay mercado")
+	GS.forced_date = _date(2026, 12, 14)
+	check(not Calendar.next_market().is_empty(), "se sabe cuándo es el próximo mercado")
+	# semana de la horda: más experiencia y objetos (sin créditos)
+	var hd := _date(2026, 12, 14)
+	for k in 3:
+		GS.forced_date = hd
+		if Calendar.is_weekly("horda"):
+			break
+		hd = Time.get_datetime_dict_from_unix_time(Time.get_unix_time_from_datetime_dict(hd) + 7 * 86400)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	var w := await _new_world()
+	var z = null
+	for c in get_tree().get_nodes_in_group("creature"):
+		if Infected.KINDS.has(str(c.kind)):
+			z = c
+			break
+	if z == null:
+		z = w._spawn_event_zombie("infectado", w.player.global_position + Vector3(20, 0, 0), "prueba")
+	check(w.event_xp_mult(z) > 1.0, "semana de la horda: los infectados dan más experiencia")
+	var drops := 0
+	for k in 40:
+		drops += w.horde_drops(z).size()
+	check(drops > 0, "y a veces sueltan objetos")
+	var cr0 := GS.credits
+	w._on_creature_killed(z)
+	check(GS.credits == cr0, "la horda no da créditos")
+	w.queue_free()
+	await _frames(3)
+	# convoy perdido: camión con botín y chatarreros en la zona del día
+	var cd := hd
+	for k in 3:
+		GS.forced_date = cd
+		if Calendar.is_weekly("convoy"):
+			break
+		cd = Time.get_datetime_dict_from_unix_time(Time.get_unix_time_from_datetime_dict(cd) + 7 * 86400)
+	var czs: Array = Calendar.weekly()["zones"]
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.current_map = str(czs[posmod(Calendar.day_index(), czs.size())])
+	var wc := await _new_world()
+	var conv := get_tree().get_nodes_in_group("convoy")
+	check(conv.size() == 1 and str(conv[0].id) == "convoy_militar", "convoy perdido en %s" % GS.current_map)
+	check(get_tree().get_nodes_in_group("creature").any(func(c): return str(c.kind).begins_with("chatarrero")), "con chatarreros alrededor")
+	for i in conv[0].storage.size():
+		conv[0].storage[i] = null
+	wc._mega_tick()
+	wc._convoy = conv[0]
+	GS.health = 100.0
+	await get_tree().create_timer(1.2).timeout
+	check(GS.cleared.has("convoy|%d" % Calendar.day_index()), "vaciado, no vuelve hasta mañana")
+	wc.queue_free()
+	await _frames(3)
+	# fiebre del mineral: desprendimiento con vetas ricas en la Cantera
+	var fd := hd
+	for k in 3:
+		GS.forced_date = fd
+		if Calendar.is_weekly("fiebre"):
+			break
+		fd = Time.get_datetime_dict_from_unix_time(Time.get_unix_time_from_datetime_dict(fd) + 7 * 86400)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.current_map = "cantera"
+	var wf := await _new_world()
+	check(get_tree().get_nodes_in_group("landslide").size() >= 5, "el desprendimiento deja vetas a la vista")
+	wf.queue_free()
+	await _frames(3)
+	# mega horda: provisiones y cálculo
+	var sup := MegaHorde.supplies([{"id": "ballesta", "qty": 2}, {"id": "virote", "qty": 40}, {"id": "machete", "qty": 3}, {"id": "botiquin", "qty": 2}, {"id": "conserva_carne", "qty": 5}])
+	check((sup["weapons"] as Array).size() == 2 and int(sup["ammo"]["virote"]) == 40 and int(sup["melee"]) == 3 and int(sup["meds"]) == 4 and int(sup["food"]) == 5, "el puesto clasifica armas, munición, cuerpo a cuerpo, medicinas y comida")
+	var ds := MegaHorde.defenders("atalaya", sup)
+	check(ds.size() >= 10 and ds[0]["weapon"] == "ballesta" and ds[2]["weapon"] == "arco_recurvo", "las armas que llevas las usan los defensores")
+	var poor := MegaHorde.resolve("atalaya", [], 0, 7)
+	var rich := MegaHorde.resolve("atalaya", [{"id": "ballesta", "qty": 6}, {"id": "virote", "qty": 120}, {"id": "machete", "qty": 6}, {"id": "botiquin", "qty": 6}, {"id": "conserva_carne", "qty": 15}], 20, 7)
+	check(int(rich["kills"]) >= int(poor["kills"]) and int(rich["dead"]) <= int(poor["dead"]), "con provisiones y defensas se abaten más y caen menos (%d/%d vs %d/%d)" % [rich["kills"], rich["dead"], poor["kills"], poor["dead"]])
+	check(int(rich["rewards"]["coins"]) >= int(poor["rewards"]["coins"]) and int(rich["rewards"]["xp"]) > 0, "y las recompensas son mejores")
+	var sumk := 0
+	for d in rich["defenders"]:
+		sumk += int(d["kills"])
+	check(sumk == int(rich["kills"]), "el informe reparte las bajas entre los defensores")
+	# pueblo el jueves: defensas, adarve y puesto de provisiones
+	_siege_thursday("atalaya")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	GS.trust["atalaya"] = 60.0
+	GS.current_map = "atalaya"
+	var wa := await _new_world()
+	check(wa.base != null and wa.base.town == "atalaya", "el pueblo amenazado deja construir defensas")
+	check(not wa.base.blocked.is_empty(), "con las casas y la muralla tapadas")
+	var blocked_c: Vector2i = wa.base.cell_of(Vector3(0, 0, -20.5))
+	check(wa.base.check_place("cimiento", blocked_c, 0, wa.player.global_position) != "", "no se construye encima de la casa grande")
+	var outside: Vector2i = wa.base.cell_of(Vector3(12, 0, 30))
+	check(wa.base.check_place("cimiento", outside, 0, Vector3(0, 0, 0)) == "", "sí delante de la muralla")
+	check(wa.base.check_place("hoguera", outside, 0, Vector3(0, 0, 0)) != "", "en el pueblo solo defensas")
+	check(wa.hud.build_btn.visible, "el botón de construir sale el jueves")
+	var sp: Dictionary = wa._walk
+	check(not sp.is_empty() and Settlement.walk_height(sp, Vector3(float(sp["segs"][0][0]) + 1.0, 0, float(sp["z_in"]) + 0.5)) == float(sp["h"]), "adarve a su altura")
+	var ld: Array = sp["ladders"][0]
+	var mid := Settlement.walk_height(sp, Vector3(float(ld[0]), 0, (float(ld[1]) + float(ld[2])) / 2.0))
+	check(mid > 0.3 and mid < float(sp["h"]), "la escalera sube poco a poco (%.2f)" % mid)
+	wa.player.global_position = Vector3(float(sp["segs"][1][0]) + 2.0, 0, float(sp["z_in"]) + 0.6)
+	await get_tree().create_timer(0.2).timeout
+	check(absf(wa.player.floor_y - float(sp["h"])) < 0.05, "subido al adarve")
+	var post := get_tree().get_nodes_in_group("station").filter(func(st): return str(st.id) == "provisiones")
+	check(post.size() == 1, "puesto de provisiones en la plaza")
+	post[0].storage[0] = {"id": "ballesta", "qty": 1}
+	post[0].storage[1] = {"id": "virote", "qty": 30}
+	wa._mega_tick()
+	check(GS.siege["stock"].size() == 2, "lo que dejas en el puesto se apunta")
+	# viernes a las 20:30 estando en el pueblo: asedio en directo
+	var fri := GS.forced_date.duplicate()
+	fri["day"] = int(fri["day"]) + 1
+	fri["hour"] = 20
+	fri["minute"] = 30
+	GS.forced_date = fri
+	wa._mega_tick()
+	check(not wa._mega.is_empty() and (wa._mega["npcs"] as Array).size() >= 10, "empieza el asedio con los defensores en el adarve")
+	check(str(wa._mega["ds"][0]["weapon"]) == "ballesta", "el primero con la ballesta que llevaste")
+	wa._mega["t"] = 0.0
+	wa._update_mega(0.1)
+	wa._update_mega(0.1)
+	check(not (wa._mega["enemies"] as Array).is_empty(), "llega la primera oleada")
+	for e in wa._mega["enemies"]:
+		if is_instance_valid(e):
+			e.queue_free()
+	wa._mega["wave"] = (MegaHorde.cfg()["waves"] as Array).size()
+	await _frames(2)
+	wa._update_mega(0.1)
+	check(wa._mega.is_empty() and GS.siege.get("done", false) and GS.siege["report"]["live"], "acabadas las oleadas: informe")
+	await _frames(2)
+	var coins0 := GS.count("vale_atalaya")
+	var rep: Dictionary = GS.siege["report"]
+	MegaHorde.claim(rep)
+	MegaHorde.claim(rep)
+	check(GS.count("vale_atalaya") == coins0 + int(rep["rewards"]["coins"]), "recompensas en monedas del pueblo, una sola vez")
+	wa.hud.close_panels()
+	wa.queue_free()
+	await _frames(3)
+	# si no estabas: se resuelve al volver (sábado)
+	_siege_thursday("villamuralla")
+	GS.siege = {}
+	MegaHorde.sync()
+	GS.siege["stock"] = [{"id": "botiquin", "qty": 2}]
+	var sat := GS.forced_date.duplicate()
+	sat["day"] = int(sat["day"]) + 2
+	GS.forced_date = sat
+	GS.current_map = "refugio"
+	var wr := await _new_world()
+	check(GS.siege.get("done", false) and not GS.siege["report"]["live"], "sin estar allí, el resultado se calcula al volver")
+	wr.queue_free()
+	await _frames(3)
+	GS.forced_date = {}
 	GS.new_game()

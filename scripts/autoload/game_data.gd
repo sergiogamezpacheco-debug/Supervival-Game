@@ -16,6 +16,8 @@ var routes: Dictionary = {}     # tramos de camino entre zonas (se recorren anda
 var levels: Dictionary = {}
 var info: Dictionary = {}
 var missions: Dictionary = {}   # misiones de los poblados (data/missions.json)
+var market: Dictionary = {}        # gran mercado (data/market.json, Market)
+var calendar: Dictionary = {}      # eventos por fecha (data/calendar.json, Calendar)
 var tutorial: Dictionary = {}      # tutorial guiado y consejos (data/tutorial.json)
 var novedades: Dictionary = {}     # novedades de la beta (data/novedades.json)
 var terrains: Dictionary = {}      # temas de suelo (data/terrains.json, Terrain)
@@ -49,6 +51,8 @@ func reload() -> void:
 	terrains = _load_json("res://data/terrains.json", {})
 	novedades = _load_json("res://data/novedades.json", {})
 	tutorial = _load_json("res://data/tutorial.json", {})
+	calendar = _load_json("res://data/calendar.json", {})
+	market = _load_json("res://data/market.json", {})
 	events.erase("_doc")
 	missions.erase("_doc")
 

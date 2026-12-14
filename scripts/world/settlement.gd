@@ -46,6 +46,8 @@ static func build(root: Node3D, cfg: Dictionary, markers: Array = [], town := ""
 		else:                     # en La Atalaya no hay armas de fuego: arcos y ballestas alternos
 			_tower(root, body, Vector3(p.x, 0, p.y), "ballesta" if tk % 2 == 1 else "arco_recurvo")
 		tk += 1
+	if bool(cfg.get("walk", false)):   # adarve con escaleras junto a la puerta (mega horda)
+		_walkway(deco, cfg, town)
 	# puerta (cerrada mientras no se fíen de ti) y cartel
 	var tg := TownGate.new()
 	tg.name = "Puerta"
@@ -554,3 +556,69 @@ static func _metal_tower(deco: Node3D, body: StaticBody3D, p: Vector3) -> void:
 	cs.shape = bx
 	cs.position = p + Vector3(0, 1.5, 0)
 	body.add_child(cs)
+
+
+
+# ------------------------------------------------------------ adarve (mega horda)
+## Pasarela de tablones por dentro de la muralla sur, a los dos lados de la puerta, con una escalera en cada tramo.
+## Por ella se sube a ayudar a los defensores. `walk_spec` da las medidas; world usa `walk_height` para la altura.
+
+static func walk_spec(cfg: Dictionary, town := "") -> Dictionary:
+	var r: Array = cfg.get("rect", [-24, -28, 24, 20])
+	var gate: Array = cfg.get("gate", [-3, 3])
+	var x0 := float(r[0])
+	var x1 := float(r[2])
+	var z1 := float(r[3])
+	var h := float(DB.calendar.get("siege", {}).get("walk_h", {}).get(town, 2.0 if str(cfg.get("style", "")) == "hormigon" else 1.9))
+	var gx0 := float(gate[0]) - 3.0
+	var gx1 := float(gate[1]) + 3.0
+	return {"h": h, "z_out": z1 - 0.45, "z_in": z1 - 1.9,
+		"segs": [[x0 + 2.2, gx0], [gx1, x1 - 2.2]],
+		"ladders": [[gx0 - 1.2, z1 - 1.9, z1 - 5.4], [gx1 + 1.2, z1 - 1.9, z1 - 5.4]]}
+
+
+## Altura del suelo en ese punto si está en el adarve o en su escalera; -1 si no.
+static func walk_height(spec: Dictionary, p: Vector3) -> float:
+	if spec.is_empty():
+		return -1.0
+	var h := float(spec["h"])
+	if p.z <= float(spec["z_out"]) and p.z >= float(spec["z_in"]) - 0.05:
+		for sg in spec["segs"]:
+			if p.x >= float(sg[0]) - 0.1 and p.x <= float(sg[1]) + 0.1:
+				return h
+	for ld in spec["ladders"]:
+		if absf(p.x - float(ld[0])) <= 0.75 and p.z <= float(ld[1]) and p.z >= float(ld[2]):
+			return h * clampf((p.z - float(ld[2])) / (float(ld[1]) - float(ld[2])), 0.0, 1.0)
+	return -1.0
+
+
+static func _walkway(deco: Node3D, cfg: Dictionary, town := "") -> void:
+	var sp := walk_spec(cfg, town)
+	var h := float(sp["h"])
+	var zc := (float(sp["z_out"]) + float(sp["z_in"])) / 2.0
+	var depth := float(sp["z_out"]) - float(sp["z_in"])
+	var wood := LOG
+	var n := Node3D.new()
+	n.name = "Adarve"
+	for sg in sp["segs"]:
+		var a := float(sg[0])
+		var b := float(sg[1])
+		n.add_child(Builder.part(Builder.box(Vector3(b - a, 0.14, depth)), PLANK, Vector3((a + b) / 2.0, h - 0.07, zc)))
+		var x := a + 0.3
+		while x <= b:
+			n.add_child(Builder.part(Builder.cyl(0.09, 0.1, h), wood, Vector3(x, h / 2.0, float(sp["z_in"]) + 0.15)))
+			x += 2.4
+	for ld in sp["ladders"]:
+		var lx := float(ld[0])
+		var zt := float(ld[1])
+		var zb := float(ld[2])
+		var steps := 7
+		for k in steps:
+			var f := (k + 0.5) / steps
+			var zz := lerpf(zb, zt, f)
+			n.add_child(Builder.part(Builder.box(Vector3(1.3, 0.1, (zt - zb) / steps + 0.05)), PLANK, Vector3(lx, h * f - 0.05, zz)))
+		for sx in [-0.68, 0.68]:
+			var rail := Builder.part(Builder.box(Vector3(0.1, 0.12, (zt - zb) * 1.08)), wood, Vector3(lx + sx, h / 2.0 + 0.4, (zt + zb) / 2.0))
+			rail.rotation.x = -atan2(h, zt - zb)
+			n.add_child(rail)
+	deco.add_child(Builder.merge(n))

@@ -1,0 +1,328 @@
+{
+ "_doc": "Eventos por fecha real (scripts/world/calendar.gd). Semanales en rotación (semana del año % 3), fin de semana cooperativo, mega horda de los viernes (pueblos alternos) y gran mercado el primer fin de semana de cada mes. Ver docs/eventos.md.",
+ "weekly": [
+  {
+   "id": "horda",
+   "name": "Semana de la horda",
+   "desc": "Las hordas vuelven antes a Valdecruces, los infectados sueltan más objetos y dan un 50 % más de experiencia.",
+   "xp_mult": 1.5,
+   "refill_mult": 0.5,
+   "drop_chance": 0.3,
+   "drops": [
+    [
+     "venda",
+     1,
+     2
+    ],
+    [
+     "chatarra",
+     1,
+     3
+    ],
+    [
+     "componentes",
+     1,
+     1
+    ],
+    [
+     "conserva_carne",
+     1,
+     1
+    ],
+    [
+     "agua_purificada",
+     1,
+     1
+    ],
+    [
+     "flecha",
+     2,
+     5
+    ],
+    [
+     "bala_9mm",
+     2,
+     6
+    ],
+    [
+     "polvora",
+     1,
+     2
+    ],
+    [
+     "tela",
+     1,
+     3
+    ]
+   ]
+  },
+  {
+   "id": "convoy",
+   "name": "Convoy perdido",
+   "desc": "Cada día un camión militar volcado aparece en una zona distinta, con buen botín… y chatarreros que también lo buscan.",
+   "zones": [
+    "arboleda",
+    "pedregal",
+    "bosque",
+    "cantera",
+    "marismas",
+    "puerto",
+    "estacion"
+   ]
+  },
+  {
+   "id": "fiebre",
+   "name": "Fiebre del mineral",
+   "desc": "Un desprendimiento en la Cantera del Tajo ha dejado al descubierto una zona rica en minerales.",
+   "zone": "cantera",
+   "spot": [
+    -26,
+    34
+   ],
+   "veins": [
+    "veta_hierro_rica",
+    "veta_cobre_rica",
+    "veta_hierro_rica",
+    "veta_carbon",
+    "veta_cobre_rica",
+    "veta_azufre",
+    "veta_hierro_rica"
+   ]
+  }
+ ],
+ "coop_weekend": {
+  "name": "Fin de semana cooperativo",
+  "from_hour": 15,
+  "desc": "Del viernes por la tarde al domingo: jugando con un amigo ganáis un 50 % más de experiencia y los regalos llegan dobles.",
+  "xp_mult": 1.5,
+  "gift_mult": 2
+ },
+ "siege": {
+  "towns": [
+   "atalaya",
+   "villamuralla"
+  ],
+  "hour": 20,
+  "live_hours": 4,
+  "time_limit": 480,
+  "leaders": {
+   "atalaya": [
+    "lider",
+    "Elena, la jefa de La Atalaya"
+   ],
+   "villamuralla": [
+    "alcaldesa",
+    "Irene Valdés, la alcaldesa"
+   ]
+  },
+  "defenders": {
+   "atalaya": [
+    "Cabo Ruiz",
+    "Bruno",
+    "Tomás",
+    "Lucas",
+    "Nuria",
+    "Pablo",
+    "Marta",
+    "Sara",
+    "Iván",
+    "Carmen",
+    "Héctor",
+    "Alba"
+   ],
+   "villamuralla": [
+    "Capitán Moreno",
+    "Leo",
+    "Vera",
+    "Dani",
+    "Julián",
+    "Pilar",
+    "Rocío",
+    "Marcos",
+    "Óscar",
+    "Celia",
+    "Gonzalo",
+    "Irene P."
+   ]
+  },
+  "walk_h": {
+   "atalaya": 1.9,
+   "villamuralla": 2.3
+  },
+  "base_damage": {
+   "atalaya": 40,
+   "villamuralla": 45
+  },
+  "climb_damage": 12,
+  "waves": [
+   {
+    "t": 0,
+    "spawn": [
+     [
+      "infectado",
+      10
+     ],
+     [
+      "corredora",
+      2
+     ]
+    ],
+    "msg": "¡La primera oleada llega a las murallas!"
+   },
+   {
+    "t": 45,
+    "spawn": [
+     [
+      "infectado",
+      12
+     ],
+     [
+      "gritona",
+      2
+     ],
+     [
+      "corredora",
+      3
+     ]
+    ]
+   },
+   {
+    "t": 95,
+    "spawn": [
+     [
+      "infectado",
+      14
+     ],
+     [
+      "acorazado",
+      2
+     ],
+     [
+      "corredora",
+      3
+     ]
+    ],
+    "msg": "¡Más infectados por el camino!"
+   },
+   {
+    "t": 150,
+    "spawn": [
+     [
+      "infectado",
+      14
+     ],
+     [
+      "gritona",
+      2
+     ],
+     [
+      "acorazado",
+      3
+     ],
+     [
+      "corredora",
+      4
+     ]
+    ]
+   },
+   {
+    "t": 215,
+    "spawn": [
+     [
+      "infectado",
+      16
+     ],
+     [
+      "acorazado",
+      4
+     ],
+     [
+      "mutante",
+      2
+     ]
+    ],
+    "msg": "¡La última oleada! ¡Aguantad!"
+   }
+  ],
+  "rewards": {
+   "xp": [
+    120,
+    700
+   ],
+   "coins": [
+    12,
+    70
+   ],
+   "trust": [
+    4,
+    20
+   ],
+   "items": [
+    [
+     "botiquin",
+     1,
+     2
+    ],
+    [
+     "bala_9mm",
+     10,
+     30
+    ],
+    [
+     "flecha",
+     10,
+     25
+    ],
+    [
+     "lingote_hierro",
+     3,
+     8
+    ],
+    [
+     "componentes",
+     2,
+     6
+    ],
+    [
+     "conserva_carne",
+     2,
+     4
+    ],
+    [
+     "polvora",
+     3,
+     6
+    ]
+   ],
+   "victory_items": [
+    [
+     "plano_accesorios",
+     1,
+     1
+    ],
+    [
+     "mira",
+     1,
+     1
+    ],
+    [
+     "chaleco",
+     1,
+     1
+    ],
+    [
+     "ballesta",
+     1,
+     1
+    ]
+   ]
+  }
+ },
+ "market": {
+  "towns": [
+   "atalaya",
+   "villamuralla"
+  ],
+  "from_hour": 10
+ }
+}

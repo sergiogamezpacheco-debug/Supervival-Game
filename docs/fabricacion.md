@@ -341,6 +341,28 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Moneda de La Atalaya x2 | Piel 5 | 1 |
 | Ficha de Villamuralla x2 | Chatarra 15 | 1 |
 
+## Puesto de la verbena (La Atalaya)
+| Resultado | Ingredientes | Nivel |
+|---|---|---|
+| Arco compuesto | Moneda de La Atalaya 30 | 1 |
+| Espada artesanal | Moneda de La Atalaya 35 | 1 |
+| Mochila táctica | Moneda de La Atalaya 40 | 1 |
+| Abrigo de invierno | Moneda de La Atalaya 18 | 1 |
+| Miel | Moneda de La Atalaya 3 | 1 |
+| Plano de accesorios | Moneda de La Atalaya 60 | 1 |
+| Sombrero de paja | Moneda de La Atalaya 5 | 1 |
+
+## Puesto de la verbena (Villamuralla)
+| Resultado | Ingredientes | Nivel |
+|---|---|---|
+| Rifle de cerrojo | Ficha de Villamuralla 60 | 1 |
+| Mira telescópica | Ficha de Villamuralla 35 | 1 |
+| Cargador ampliado | Ficha de Villamuralla 40 | 1 |
+| Plano de munición especial | Ficha de Villamuralla 70 | 1 |
+| Traje NBQ | Ficha de Villamuralla 45 | 1 |
+| Vendas avanzadas | Ficha de Villamuralla 6 | 1 |
+| Adrenalina | Ficha de Villamuralla 10 | 1 |
+
 ## Mecánicas
 - **Fuego propio** (cocina de campo y destilería): pestaña *Fuego* para echar troncos (1 min), carbón (3 min) o
   combustible (10 min); lo que fabricas gasta el fuego que dura. La barra *Energía* (llama) es ese fuego (máx. 30 min).

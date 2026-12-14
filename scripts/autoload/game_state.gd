@@ -21,7 +21,10 @@ var time_offset := 0.0         # solo para tests: adelanta el reloj
 var stats: Dictionary = {}      # contadores para los logros (kills, crafted, harvests, fish, horse_m, built…)
 var ach: Dictionary = {}        # medallas conseguidas por logro ({id: 0..3})
 var tutorial: Dictionary = {}   # tutorial guiado: {step, done, seen{consejo: true}, base} (scripts/ui/tutorial.gd)
-var test_tutorial := false      # en pruebas el tutorial va apagado salvo que se pida
+var test_tutorial := false
+var forced_date: Dictionary = {}
+var market: Dictionary = {}        # gran mercado de este mes: {key, town, rented, stall, earn, sold, bought, last} (Market)
+var siege: Dictionary = {}         # mega horda de esta semana: {key, town, stock, warned, done, report, report_seen} (MegaHorde)   # pruebas: fecha y hora fijas para los eventos (Calendar.dt)      # en pruebas el tutorial va apagado salvo que se pida
 var friends := 0                # amigos validados (de Firebase); cada uno da créditos
 var credits := 0                 # créditos: moneda exclusiva (asaltos, misiones entre pueblos); reinician habilidades
 var blueprints: Dictionary = {}   # planos aprendidos ({plano_id: true}): las recetas con "blueprint" los piden
@@ -806,6 +809,8 @@ func reset_stats() -> void:
 	stats = {}
 	ach = {}
 	tutorial = {"step": 0, "done": testing and not test_tutorial, "seen": {}}
+	siege = {}
+	market = {}
 	friends = 0
 	rad = 0.0
 	stamina = max_stamina()
@@ -2102,6 +2107,8 @@ func to_dict() -> Dictionary:
 		"ach": ach,
 		"friends": friends,
 		"tutorial": tutorial,
+		"siege": siege,
+		"market": market,
 		"blueprints": blueprints,
 		"travel_energy": travel_energy_now(),
 		"travel_energy_t": now(),
@@ -2186,6 +2193,8 @@ func from_dict(d: Dictionary) -> void:
 	stats = d.get("stats", {})
 	ach = d.get("ach", {})
 	friends = int(d.get("friends", 0))
+	siege = d.get("siege", {})
+	market = d.get("market", {})
 	if d.has("tutorial"):
 		tutorial = d["tutorial"]
 	else:   # partida de antes del tutorial: no se enseña y las zonas ya pisadas no dan consejo

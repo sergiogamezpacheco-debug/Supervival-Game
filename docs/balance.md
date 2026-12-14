@@ -23,7 +23,7 @@ recoge, fabrica, construye, mata algún infectado, descubre una zona por sesión
 
 | Nivel | Novedades |
 |---|---|
-| 1 | 26: cuerda, hacha_piedra, pico_piedra, lanza, antorcha, venda, carbon_hoguera, carne_asada … |
+| 1 | 30: cuerda, hacha_piedra, pico_piedra, lanza, antorcha, venda, carbon_hoguera, carne_asada … |
 | 2 | 2: clavos, estación cofre |
 | 3 | 5: tablon, tablon_pino, mango, garrote, estación carpinteria |
 | 4 | 8: tela_resistente, camiseta, pantalon_tela, gorra, guantes, baul_madera, sombrero_paja, estación mesa_costura |

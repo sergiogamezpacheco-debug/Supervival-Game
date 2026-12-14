@@ -119,6 +119,10 @@ static func make(kind: String, level: int) -> Node3D:
 		"puesto_vigia": _vigia(root, level)
 		"torreta_casera": _torreta(root, level)
 		"caravana": _caravana(root)
+		"provisiones": _provisiones(root)
+		"mercado_atalaya": _puesto(root, false, Color("d4402e"))
+		"mercado_villamuralla": _puesto(root, true, Color("2e6bd4"))
+		"puesto_jugador": _puesto(root, false, Color("3a8a4a"))
 		_:
 			return null
 	_fase = 0
@@ -275,6 +279,18 @@ static func _compostadora(r: Node3D) -> void:
 # ------------------------------------------------------------ puestos de La Atalaya
 ## Puesto de mercado: mostrador, toldo de rayas y el comerciante detrás. El del armero lleva
 ## un armero de pared con armas; el del mercader, sacos, cestas y latas.
+## Puesto de provisiones de la mega horda: mostrador con cajas de munición, botiquín, sacos y un armero.
+static func _provisiones(r: Node3D) -> void:
+	_puesto(r, true, Color("7a2e22"))
+	_p(r, _box(Vector3(0.5, 0.32, 0.36)), Color("4f5a3a"), Vector3(-0.3, 1.18, 0.05))      # caja de munición
+	_p(r, _box(Vector3(0.52, 0.04, 0.38)), Color("3a4230"), Vector3(-0.3, 1.36, 0.05))
+	_p(r, _box(Vector3(0.36, 0.24, 0.2)), Color("e8e4d8"), Vector3(0.35, 1.13, -0.1))     # botiquín
+	_p(r, _box(Vector3(0.06, 0.16, 0.21)), Color("c43a2e"), Vector3(0.35, 1.13, -0.1))
+	_p(r, _box(Vector3(0.16, 0.06, 0.21)), Color("c43a2e"), Vector3(0.35, 1.13, -0.1))
+	for k in 3:   # sacos de comida en el suelo
+		_p(r, Nature.blob(91 + k, 0.3, 7, 4), Color("b89a62").darkened(0.08 * k), Vector3(-1.6, 0.3, -0.3 + k * 0.5), Vector3.ZERO, Vector3(0.3, 0.32, 0.26))
+
+
 static func _puesto(r: Node3D, armero: bool, cloth := Color(0, 0, 0, 0)) -> void:
 	var cloth_a := cloth if cloth.a > 0.0 else (Color("a8432e") if armero else Color("c9a24a"))
 	var cloth_b := Color("e8e0c8")

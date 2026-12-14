@@ -305,3 +305,9 @@
   regalos `Coop.gift/claim_gifts` (acción «Regalar» en la mochila), ventana `scripts/ui/coop_screen.gd` (`hud.open_coop`, botón
   JUGAR CON AMIGO). Validar invitación jugando juntos 10 min (`Cloud.validate_invite_with`, reglas en docs/firebase.md).
   En tests: `Coop.fake = {}` (base de datos en memoria) y una segunda instancia de coop.gd. `SOLO=test_cooperativo`.
+- Eventos (`docs/eventos.md`): `Calendar` (`scripts/world/calendar.gd`, hora local; tests con `GS.forced_date`), evento semanal
+  (horda/convoy/fiebre), fin de semana cooperativo, mega horda (`MegaHorde`, `world.start_mega/_update_mega/_finish_mega`,
+  `GS.siege`, puesto `provisiones`, adarve `Settlement.walk_spec`, construir en el pueblo con `base.town` + `data/build_masks.json`
+  de `tools/scatter_mask.tscn -- --build`, informe `scripts/ui/siege_report.gd`) y gran mercado (`Market`, `GS.market`,
+  `world._market_setup/market_stall_dialog`, recetas con `"limit"`). Ventana `scripts/ui/events_screen.gd` (`hud.open_events`).
+  Tests `SOLO=test_eventos`, `SOLO=test_mercado`.
