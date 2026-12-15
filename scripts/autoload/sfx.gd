@@ -1,10 +1,27 @@
 extends Node
 ## Sonido: efectos, ambiente (viento, grillos, lluvia) y música. También guarda
 ## todos los ajustes del jugador (sonido, gráficos, cuenta…) en user://settings.json.
+## Música por capas (tools/sonidos/musica.py): piezas de exploración de cada tipo de zona con silencios entre
+## una y otra; encima, la capa de tensión (te han visto) y la de peligro (persecución grande, jefes, asedios),
+## según `threat`, que pone world cada medio segundo. Aviso al pasar a peligro y fanfarria al salir de él.
 
 const PATH := "res://assets/audio/%s.wav"
-const LOOPS := ["viento", "grillos", "lluvia", "olas", "pajaros", "musica", "musica_refugio", "musica_poblado", "musica_peligro", "musica_bunker"]
-const MUSICS := ["musica", "musica_refugio", "musica_poblado", "musica_peligro", "musica_bunker"]
+const PATH_OGG := "res://assets/audio/%s.ogg"
+const LOOPS := ["viento", "grillos", "lluvia", "olas", "pajaros", "musica_tension", "musica_combate"]
+const MUSICS := ["musica", "musica_refugio", "musica_poblado", "musica_peligro", "musica_bunker"]   # tipos de zona
+const PIECES := {"musica": ["musica", "musica_2"], "musica_refugio": ["musica_refugio"], "musica_poblado": ["musica_poblado"],
+	"musica_peligro": ["musica_peligro"], "musica_bunker": ["musica_bunker"]}
+const MUSIC_DB := -16.0          # volumen de la pieza de exploración
+const GAP := [45.0, 120.0]       # silencio entre piezas (s)
+var threat := 0                  # 0 tranquilo, 1 tensión, 2 peligro
+var music_piece := ""            # pieza que suena ("" en silencio)
+var music_gap := 0.0             # silencio que queda antes de la próxima pieza
+var _music: AudioStreamPlayer
+var _music_cat := ""
+var _music_i := 0
+var _threat_was := 0
+var _danger_t := 0.0             # cuánto lleva el peligro (la fanfarria solo si duró)
+var _alert_cd := 0.0
 
 const DEFAULTS := {
 	"master": 1.0, "music": 0.6, "sfx": 0.8, "ambience": 0.7, "mute": false, "vibration": "en silencio",
@@ -45,15 +62,25 @@ func _ready() -> void:
 		var st := _stream(id)
 		if st == null:
 			continue
-		var lp: AudioStreamWAV = st.duplicate()
-		lp.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		lp.loop_end = int(lp.get_length() * lp.mix_rate)
+		var lp: AudioStream = st.duplicate()
+		if lp is AudioStreamWAV:
+			lp.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			lp.loop_end = int(lp.get_length() * lp.mix_rate)
+		elif lp is AudioStreamOggVorbis:
+			lp.loop = true
 		var p := AudioStreamPlayer.new()
 		p.stream = lp
 		p.bus = "Musica" if id.begins_with("musica") else "Ambiente"
 		p.volume_db = -60.0
 		add_child(p)
 		_loops[id] = p
+	_music = AudioStreamPlayer.new()
+	_music.bus = "Musica"
+	_music.volume_db = MUSIC_DB
+	add_child(_music)
+	_music.finished.connect(func():
+		music_piece = ""
+		music_gap = randf_range(GAP[0], GAP[1]))
 	# Todos los botones hacen clic
 	get_tree().node_added.connect(func(n: Node):
 		if n is Button:
@@ -69,7 +96,9 @@ func _ready() -> void:
 
 func _stream(id: String) -> AudioStream:
 	if not _streams.has(id):
-		var path := PATH % id
+		var path := PATH_OGG % id
+		if not ResourceLoader.exists(path):
+			path = PATH % id
 		_streams[id] = load(path) if ResourceLoader.exists(path) else null
 	return _streams[id]
 
@@ -135,9 +164,7 @@ func _process(delta: float) -> void:
 	_t = 0.5
 	var day := GS.daylight()
 	var rain := GS.raining()
-	var mus := music_for(GS.current_map)
-	for m in MUSICS:
-		_fade(m, -16.0 if m == mus else -60.0)
+	_update_music(0.5)
 	var map: Dictionary = DB.maps.get(GS.current_map, {})
 	if map.get("indoor", false):   # búnker: ni viento, ni grillos, ni lluvia
 		_fade("viento", -40.0)
@@ -145,7 +172,8 @@ func _process(delta: float) -> void:
 			_fade(a, -60.0)
 		return
 	_fade("viento", (-22.0 if day > 0.5 else -30.0) + (6.0 if GS.storming() else 0.0))
-	_fade("grillos", -60.0 if day > 0.5 or rain else -20.0)
+	var calm := str(DB.world_map.get(GS.current_map, {}).get("level", "")) in ["verde", "hogar", "segura"] or GS.current_map == "refugio"
+	_fade("grillos", -60.0 if day > 0.5 or rain or not calm else -30.0)   # suaves y solo en sitios tranquilos
 	_fade("lluvia", (-8.0 if GS.storming() else -12.0) if rain else -60.0)
 	_fade("olas", -16.0 if map.has("harbor") or map.has("sea") else -60.0)
 	_fade("pajaros", -24.0 if day > 0.6 and not rain and str(DB.world_map.get(GS.current_map, {}).get("level", "")) in ["verde", "hogar", "segura"] else -60.0)
@@ -169,11 +197,55 @@ func music_for(map_id: String) -> String:
 	return "musica"
 
 
-func _fade(id: String, db: float) -> void:
+## Música: la pieza de la zona (con silencios entre piezas) y las capas de tensión y peligro encima.
+func _update_music(dt: float) -> void:
+	var cat := music_for(GS.current_map)
+	if cat != _music_cat:   # zona de otro tipo: su música enseguida
+		_music_cat = cat
+		_music_i = 0
+		music_gap = 0.0
+		if _music and _music.playing:
+			_music.stop()
+		music_piece = ""
+	_alert_cd = maxf(_alert_cd - dt, 0.0)
+	if threat >= 2:
+		_danger_t += dt
+		if _threat_was < 2 and _alert_cd <= 0.0:
+			play("aviso_peligro", -4.0, 0.0)
+			_alert_cd = 40.0
+	elif _threat_was >= 2:
+		if _danger_t > 12.0:
+			play("victoria", -6.0, 0.0)
+		_danger_t = 0.0
+	_threat_was = threat
+	# capas: el peligro tapa la exploración; la tensión la deja por debajo
+	_fade("musica_tension", -14.0 if threat == 1 else -60.0, 10.0)
+	_fade("musica_combate", -12.0 if threat >= 2 else -60.0, 14.0 if threat >= 2 else 5.0)
+	if _music == null:
+		return
+	var want := MUSIC_DB - (8.0 if threat == 1 else 0.0) - (40.0 if threat >= 2 else 0.0)
+	_music.volume_db = move_toward(_music.volume_db, want, 4.0)
+	if not _music.playing:
+		music_gap = maxf(music_gap - dt, 0.0)
+		if music_gap <= 0.0 and threat < 2:
+			var list: Array = PIECES.get(cat, [cat])
+			var id := str(list[_music_i % list.size()])
+			_music_i += 1
+			var st := _stream(id)
+			if st:
+				_music.stream = st
+				_music.volume_db = want
+				_music.play()
+				music_piece = id
+			else:
+				music_gap = GAP[0]
+
+
+func _fade(id: String, db: float, step := 6.0) -> void:
 	if not _loops.has(id):
 		return
 	var p: AudioStreamPlayer = _loops[id]
-	p.volume_db = move_toward(p.volume_db, db, 6.0)
+	p.volume_db = move_toward(p.volume_db, db, step)
 	if p.volume_db > -55.0 and not p.playing:
 		p.play()
 	elif p.volume_db <= -55.0 and p.playing:

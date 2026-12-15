@@ -2,6 +2,15 @@
  "_doc": "Novedades que ve el jugador (ventana BETA > NOVEDADES). La primera es la más nueva; se abre sola una vez cuando cambia su 'id'. Añadir una entrada con cada tanda de cambios (hay test).",
  "list": [
   {
+   "id": "2026-12-16",
+   "title": "Música nueva y grillos más suaves",
+   "items": [
+    "Música nueva para cada tipo de zona: piezas de unos 2 minutos con guitarra, piano y fondos, y ratos de silencio entre una y otra.",
+    "Cuando un infectado te ve entra un pulso de tensión; si te persiguen muchos, hay un jefe, un asedio, un asalto o la mega horda, suenan tambores. Al salir del peligro, una fanfarria.",
+    "Los grillos ya no pitan toda la noche: cantan de vez en cuando, más bajo y solo en sitios tranquilos."
+   ]
+  },
+  {
    "id": "2026-12-15",
    "title": "Eventos, mega horda y gran mercado",
    "items": [

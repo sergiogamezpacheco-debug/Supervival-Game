@@ -920,6 +920,7 @@ func _process(delta: float) -> void:
 		GS.bunker_tick()
 		_mega_tick()
 		_market_tick()
+		SFX.threat = threat_level()
 		if _convoy and is_instance_valid(_convoy) and _convoy.storage.all(func(x): return x == null):   # convoy vaciado: hasta mañana
 			GS.cleared["convoy|%d" % Calendar.day_index()] = GS.now()
 			_convoy = null
@@ -3145,6 +3146,35 @@ func mega_status() -> String:
 	if _mega["phase"] == "wait":
 		return "Mega horda en %d s" % int(_mega["t"])
 	return "Mega horda: %d infectados · oleada %d" % [_alive_list(_mega["enemies"]).size(), int(_mega["wave"])]
+
+
+# ------------------------------------------------- música según el peligro (SFX.threat)
+
+## 0 tranquilo, 1 tensión (algo te ha visto cerca), 2 peligro: 4 o más persiguiéndote, un jefe que te ha visto,
+## asedio, asalto al refugio o mega horda en marcha.
+func threat_level() -> int:
+	if GS.dead or player == null:
+		return 0
+	if not _mega.is_empty() and _mega.get("phase", "") != "wait":
+		return 2
+	if not _raid.is_empty() and _raid.get("phase", "") != "wait":
+		return 2
+	if not _siege.is_empty() and _siege.get("phase", "") == "run":
+		return 2
+	var near := 0
+	var bosses: Array = DB.achievements.get("bosses", [])
+	var pp := player.global_position
+	for c in get_tree().get_nodes_in_group("creature"):
+		if not c.visible or float(c.get("hp")) <= 0.0 or not bool(c.get("aware")) or not c.has_method("behavior"):
+			continue
+		if c.behavior() == "passive":
+			continue
+		var d := pp.distance_to(c.global_position)
+		if str(c.get("kind")) in bosses and d < 30.0:
+			return 2
+		if d < 22.0:
+			near += 1
+	return 2 if near >= 4 else (1 if near > 0 else 0)
 
 
 # ------------------------------------------------- gran mercado (Calendar.market_*, Market)

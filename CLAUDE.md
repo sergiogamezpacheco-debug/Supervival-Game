@@ -311,3 +311,8 @@
   de `tools/scatter_mask.tscn -- --build`, informe `scripts/ui/siege_report.gd`) y gran mercado (`Market`, `GS.market`,
   `world._market_setup/market_stall_dialog`, recetas con `"limit"`). Ventana `scripts/ui/events_screen.gd` (`hud.open_events`).
   Tests `SOLO=test_eventos`, `SOLO=test_mercado`.
+- Música por capas (`tools/sonidos/musica.py`, OGG estéreo 32 kHz, sin bancos externos): piezas de exploración por tipo de
+  zona (`SFX.PIECES`, `music_for`) con silencios entre piezas (`SFX.GAP`, `music_piece`, `music_gap`); capas en bucle
+  `musica_tension` / `musica_combate` según `SFX.threat` (lo pone `world.threat_level()` cada segundo: 1 = algo te ha visto a
+  <22 m, 2 = 4 o más, jefe a <30 m, asedio, asalto o mega horda); avisos `aviso_peligro` y `victoria`. Grillos también en
+  musica.py (generar.py ya no guarda la música ni los grillos). `SFX._stream` prefiere `.ogg`. Test `SOLO=test_musica`.

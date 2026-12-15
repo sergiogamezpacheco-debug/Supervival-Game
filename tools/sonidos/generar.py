@@ -15,7 +15,11 @@ def lp(x, k):   # paso bajo simple (media móvil exponencial)
         acc += (v - acc) * k; y[i] = acc
     return y
 def hp(x, k): return x - lp(x, k)
+# La música y los grillos salen ahora de musica.py (OGG por capas): aquí se calculan igual para no mover
+# los números al azar de los demás sonidos, pero no se guardan.
+NUEVOS = {'grillos', 'musica', 'musica_refugio', 'musica_poblado', 'musica_peligro', 'musica_bunker'}
 def save(name, x, vol=0.8):
+    if name in NUEVOS: return
     x = x / (np.max(np.abs(x)) + 1e-9) * vol
     with wave.open(f'../../assets/audio/{name}.wav', 'wb') as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)

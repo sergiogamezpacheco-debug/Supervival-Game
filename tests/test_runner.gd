@@ -92,6 +92,7 @@ func _ready() -> void:
 	print("== Eventos semanales y mega horda")
 	await test_eventos()
 	await test_mercado()
+	await test_musica()
 	print("== Jugar con un amigo (cooperativo)")
 	await test_cooperativo()
 	print("== Mina abandonada")
@@ -5647,7 +5648,7 @@ func test_mejoras() -> void:
 	check(SFX.music_for("refugio") == "musica_refugio" and SFX.music_for("atalaya") == "musica_poblado" and SFX.music_for("central") == "musica_peligro"
 		and SFX.music_for("bunker_1") == "musica_bunker" and SFX.music_for("bosque") == "musica", "cada zona tiene su música")
 	for id in SFX.LOOPS:
-		check(ResourceLoader.exists("res://assets/audio/%s.wav" % id), "bucle %s" % id)
+		check(SFX._stream(id) != null, "bucle %s" % id)
 	w.queue_free()
 	await _frames(3)
 
@@ -6482,6 +6483,78 @@ func _siege_thursday(town: String) -> Dictionary:
 		d = Time.get_datetime_dict_from_unix_time(u)
 		d["hour"] = 12
 	return d
+
+
+func test_musica() -> void:
+	print("-- música por capas")
+	for cat in SFX.PIECES:
+		for id in SFX.PIECES[cat]:
+			var st: AudioStream = SFX._stream(id)
+			check(st != null and st.get_length() > 90.0, "pieza larga de exploración: %s (%.0f s)" % [id, st.get_length() if st else 0.0])
+	for id in ["musica_tension", "musica_combate"]:
+		check(SFX._loops.has(id) and (SFX._loops[id].stream as AudioStreamOggVorbis).loop, "capa en bucle: " + id)
+	for id in ["aviso_peligro", "victoria"]:
+		check(SFX._stream(id) != null, "aviso: " + id)
+	var g: AudioStream = SFX._stream("grillos")
+	check(g != null, "los grillos siguen")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	GS.current_map = "bosque"
+	SFX.threat = 0
+	SFX._alert_cd = 0.0   # otros tests pueden haber dejado el aviso recién sonado
+	SFX._threat_was = 0
+	SFX._danger_t = 0.0
+	SFX._music_cat = ""
+	SFX._update_music(0.5)
+	check(SFX.music_piece == "musica", "en el bosque suena la música general (%s)" % SFX.music_piece)
+	SFX._music.stop()
+	SFX._music.finished.emit()
+	check(SFX.music_piece == "" and SFX.music_gap >= SFX.GAP[0] and SFX.music_gap <= SFX.GAP[1], "al acabar la pieza hay silencio (%.0f s)" % SFX.music_gap)
+	SFX.music_gap = 0.4
+	SFX._update_music(0.5)
+	check(SFX.music_piece == "musica_2", "tras el silencio viene la otra pieza")
+	GS.current_map = "refugio"
+	SFX._update_music(0.5)
+	check(SFX.music_piece == "musica_refugio", "al cambiar de tipo de zona suena su música enseguida")
+	SFX.played.clear()
+	SFX.threat = 1
+	for i in 6:
+		SFX._update_music(0.5)
+	check(SFX._loops["musica_tension"].volume_db > -20.0 and SFX._music.volume_db < SFX.MUSIC_DB - 4.0, "tensión: entra el pulso y la música baja")
+	SFX.threat = 2
+	for i in 30:
+		SFX._update_music(0.5)
+	check(SFX.played.has("aviso_peligro"), "aviso al pasar a peligro")
+	check(SFX._loops["musica_combate"].volume_db > -16.0 and SFX._loops["musica_tension"].volume_db < -50.0 and SFX._music.volume_db < -40.0, "peligro: tambores y la exploración se apaga")
+	SFX.threat = 0
+	SFX._update_music(0.5)
+	check(SFX.played.has("victoria"), "fanfarria al salir del peligro")
+	for i in 12:
+		SFX._update_music(0.5)
+	check(SFX._loops["musica_combate"].volume_db < -50.0, "se apagan los tambores")
+	# lo que mide el mundo
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	GS.current_map = "bosque"
+	var w := await _new_world()
+	for c in get_tree().get_nodes_in_group("creature"):
+		c.aware = false
+	check(w.threat_level() == 0, "sin nadie que te vea: tranquilo")
+	var hostile: Array = get_tree().get_nodes_in_group("creature").filter(func(c): return c.visible and c.hp > 0 and c.behavior() != "passive" and not str(c.kind) in DB.achievements.get("bosses", []))
+	check(hostile.size() >= 4, "hay enemigos en el bosque (%d)" % hostile.size())
+	if hostile.size() >= 4:
+		var pp: Vector3 = w.player.global_position
+		hostile[0].global_position = pp + Vector3(8, 0, 0)
+		hostile[0].aware = true
+		check(w.threat_level() == 1, "uno te ha visto: tensión")
+		for k in range(1, 4):
+			hostile[k].global_position = pp + Vector3(-8, 0, 6 * k)
+			hostile[k].aware = true
+		check(w.threat_level() == 2, "cuatro persiguiéndote: peligro")
+	w.queue_free()
+	await get_tree().process_frame
+	SFX.threat = 0
+	GS.new_game()
 
 
 func test_mercado() -> void:
