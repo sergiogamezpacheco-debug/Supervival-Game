@@ -72,6 +72,9 @@ jobs:
       - name: Importar proyecto
         run: godot --headless --import
 
+      - name: Hornear pieles de personajes
+        run: godot --headless res://tools/bake_personajes.tscn
+
       - name: Tests
         run: godot --headless res://tests/test_runner.tscn
 

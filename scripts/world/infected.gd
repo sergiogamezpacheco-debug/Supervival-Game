@@ -265,7 +265,7 @@ static func dress(c: CharacterModel) -> void:
 
 ## Postura y animación: phase/amount del paso, attack 0..1 (golpe),
 ## special 0..1 (grito, salto o pisotón según el tipo).
-static func pose(c: CharacterModel, phase: float, amount: float, attack := 0.0, special := 0.0) -> void:
+static func pose(c: CharacterModel, phase: float, amount: float, attack := 0.0, special := 0.0, seed := 0.0) -> void:
 	if c.j.is_empty():
 		return
 	dress(c)
@@ -340,12 +340,19 @@ static func pose(c: CharacterModel, phase: float, amount: float, attack := 0.0, 
 			j["arm_r"].rotation = Vector3(0.3 + j["arm_r"].rotation.x * 0.4, 0, 0.32)
 			j["elbow_l"].rotation.x = 0.45
 			j["elbow_r"].rotation.x = 0.5
-		_:   # común y minero: encorvado y brazos al frente
-			j["spine"].rotation = Vector3(-0.3, 0, sway)
-			j["head"].rotation = Vector3(0.25, 0.2, 0.3)
-			j["arm_l"].rotation.x = 1.35 + sin(phase) * 0.08
-			j["arm_r"].rotation.x = 1.1 - sin(phase) * 0.08
-			j["elbow_r"].rotation.x = 0.5
+		_:   # común y minero: andar, reposo y zarpazo de zombi de la librería 2, cada uno a su ritmo
+			var tt := Time.get_ticks_msec() / 1000.0 * (0.85 + fmod(seed, 0.3)) + seed
+			c.pose("Zombie_Idle_Loop", fmod(tt, c.clip_length("Zombie_Idle_Loop")), 1.0 - c._move)
+			if c._move > 0.001:
+				var u := fposmod(phase + seed, TAU) / TAU
+				c.pose("Zombie_Walk_Fwd_Loop", u * c.clip_length("Zombie_Walk_Fwd_Loop"), c._move)
+			j["head"].rotation.z += 0.18 * sin(seed)   # cabeza ladeada, cada uno a un lado
+			if fmod(seed, 1.0) < 0.3:   # algunos con un brazo colgando
+				j["arm_l"].rotation = j["arm_l"].rotation.lerp(Vector3(0.1, 0, -0.08), 0.7)
+				j["elbow_l"].rotation.x = 0.15
+			if attack > 0.0:
+				c.pose("Zombie_Scratch", attack * c.clip_length("Zombie_Scratch"), sin(attack * PI) * 0.5 + 0.5 * float(attack > 0.1 and attack < 0.9), CharacterModel.UPPER, false)
+			return
 	if attack > 0.0 and kind != "gritona":
 		var a := sin(attack * PI)
 		j["arm_r"].rotation.x += 0.9 * a

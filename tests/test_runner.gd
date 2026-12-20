@@ -93,6 +93,8 @@ func _ready() -> void:
 	await test_eventos()
 	await test_mercado()
 	await test_musica()
+	await test_cache_personajes()
+	await test_animaciones2()
 	print("== Jugar con un amigo (cooperativo)")
 	await test_cooperativo()
 	print("== Mina abandonada")
@@ -348,7 +350,9 @@ func test_world() -> void:
 	z.hp = 1.0
 	z.interact(player)
 	await _frames(2)
-	check(not z.visible, "el infectado muere")
+	check(z.hp <= 0.0 and z.dying(), "el infectado muere y cae al suelo")
+	await get_tree().create_timer(z.DEATH_FALL + z.DEATH_HOLD + z.DEATH_SINK + 0.4).timeout
+	check(not z.visible, "y luego desaparece")
 	check(get_tree().get_nodes_in_group("bag").size() == bags_before + 1, "deja una bolsa de botín")
 
 	# Morir deja la mochila en el suelo y reapareces sin nada.
@@ -3412,6 +3416,8 @@ func test_night_stealth() -> void:
 	ns.global_position = player.global_position + Vector3(1.0, 0, 0)
 	world._on_creature_killed(ns)
 	await _frames(2)
+	check(is_instance_valid(ns) and ns.dying() and not ns.is_in_group("night_spawn"), "el de la noche cae al morir")
+	await get_tree().create_timer(ns.DEATH_FALL + ns.DEATH_HOLD + ns.DEATH_SINK + 0.4).timeout
 	check(not is_instance_valid(ns), "los infectados de la noche no reaparecen al morir")
 	GS.forced_hour = 12.0
 	world._update_night()
@@ -4003,7 +4009,7 @@ func test_infected() -> void:
 	z1._face(Vector3(-1, 0, 0))
 	await _frames(6)
 	check(z1._model != null and not z1._model.j.is_empty() and z1._model.j["spine"].has_meta("dressed"), "el infectado usa el cuerpo facetado con sus manchas")
-	check(absf(z1._model.j["arm_l"].rotation.x) > 1.0, "anda con los brazos al frente")
+	check(maxf(z1._model.j["arm_l"].rotation.x, z1._model.j["arm_r"].rotation.x) > 0.3, "anda con los brazos algo al frente (%.2f / %.2f)" % [z1._model.j["arm_l"].rotation.x, z1._model.j["arm_r"].rotation.x])
 	check(z1.aware and z2.aware and not far.aware, "da la alarma a los que tiene cerca, no a los lejanos")
 	for z in [z1, z2, far]:
 		z.queue_free()
@@ -6380,6 +6386,7 @@ func test_mina() -> void:
 
 
 func test_cooperativo() -> void:
+	GS.forced_date = _date(2026, 12, 16, 12)   # miércoles: el fin de semana cooperativo dobla los regalos
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
 	GS.new_game()
 	var w := await _new_world()
@@ -6468,6 +6475,8 @@ func test_cooperativo() -> void:
 
 
 ## Fecha fija para los eventos (diccionario de Calendar.dt).
+	GS.forced_date = {}
+
 func _date(y: int, m: int, d: int, h := 12, mi := 0) -> Dictionary:
 	return {"year": y, "month": m, "day": d, "hour": h, "minute": mi, "second": 0}
 
@@ -6483,6 +6492,98 @@ func _siege_thursday(town: String) -> Dictionary:
 		d = Time.get_datetime_dict_from_unix_time(u)
 		d["hour"] = 12
 	return d
+
+
+func test_animaciones2() -> void:
+	print("-- animaciones de la librería 2")
+	for clip in ["Zombie_Walk_Fwd_Loop", "Zombie_Idle_Loop", "Zombie_Scratch", "Hit_Knockback", "Sword_Regular_A", "Sword_Regular_B",
+			"Sword_Regular_C", "Consume", "Chest_Open", "TreeChopping_Loop", "Idle_Loop", "Death01", "Punch_Jab", "Hit_Chest"]:
+		check(CharacterModel.clip_length(clip) > 0.2, "clip " + clip)
+	check(CharacterModel.anims().clips.size() >= 85, "las dos librerías (%d clips)" % CharacterModel.anims().clips.size())
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	GS.current_map = "bosque"
+	var w := await _new_world()
+	var pl: Node3D = w.player
+	GS.hand = null
+	pl._swing("")
+	var c1: String = pl._swing_clip
+	pl._swing("")
+	check(c1 in pl.PUNCHES and pl._swing_clip in pl.PUNCHES and c1 != pl._swing_clip, "sin arma: puñetazos alternos")
+	GS.hand = {"id": "bate", "durability": 50}
+	pl._swing("")
+	var s1: String = pl._swing_clip
+	pl._swing("")
+	check(s1 in pl.SWINGS and pl._swing_clip != s1, "con arma: combo de tajos distintos")
+	GS.hand = null
+	pl.hurt_flash()
+	check(pl._hit_t > 0.0 and pl._visual.scale == Vector3.ONE, "golpe recibido: sacudida sin aplastar el cuerpo")
+	var z = get_tree().get_nodes_in_group("creature").filter(func(c): return c._model != null and c.visible)[0]
+	var layer: int = z.collision_layer
+	z.hp = 0.0
+	z.start_dying(false)
+	check(z.dying() and z.collision_layer == 0 and z.visible, "al morir cae y ya no estorba")
+	await get_tree().create_timer(z.DEATH_FALL + z.DEATH_HOLD + z.DEATH_SINK + 0.4).timeout
+	check(not z.dying() and not z.visible, "luego se hunde y desaparece")
+	z.revive()
+	check(z.visible and z.collision_layer == layer and z.hp > 0.0, "al volver, todo como antes")
+	w.queue_free()
+	await get_tree().process_frame
+	GS.new_game()
+
+
+func test_cache_personajes() -> void:
+	print("-- caché de pieles de personajes")
+	var holder := Node3D.new()
+	add_child(holder)
+	CharacterModel._skin_cache.clear()
+	CharacterModel._skin_order.clear()
+	CharacterModel.use_disk = false
+	var st: Dictionary = CharacterModel.cache_stats
+	var built0 := int(st["montada"])
+	var mem0 := int(st["memoria"])
+	var a := Infected.build("infectado")
+	holder.add_child(a)
+	await get_tree().process_frame
+	var b := Infected.build("infectado")
+	holder.add_child(b)
+	await get_tree().process_frame
+	check(int(st["memoria"]) > mem0, "el segundo infectado igual sale de la memoria")
+	check(a._skin_mi.mesh == b._skin_mi.mesh, "y comparten la misma malla")
+	var c := Infected.build("corredora")
+	holder.add_child(c)
+	await get_tree().process_frame
+	check(c._skin_mi.mesh != a._skin_mi.mesh, "otro tipo, otra malla")
+	var built1 := int(st["montada"])
+	check(built1 - built0 <= 4, "solo se montan las pieles distintas (%d)" % (built1 - built0))
+	var p := CharacterModel.new({"sex": "m"}, {}, {"torso": "camiseta"})
+	holder.add_child(p)
+	await get_tree().process_frame
+	var m1: Mesh = p._skin_mi.mesh
+	p.outfit = {"torso": "chaqueta_piel"}
+	p.rebuild()
+	check(p._skin_mi.mesh != m1, "cambiar de ropa cambia la piel")
+	p.outfit = {"torso": "camiseta"}
+	var before := int(st["memoria"])
+	p.rebuild()
+	check(p._skin_mi.mesh == m1 and int(st["memoria"]) > before, "volver a la ropa de antes no la monta otra vez")
+	# las horneadas del juego valen para el código de ahora (si falla: godot --headless res://tools/bake_personajes.tscn)
+	CharacterModel._skin_cache.clear()
+	CharacterModel._skin_order.clear()
+	CharacterModel.use_disk = true
+	var baked0 := int(st["horneada"])
+	var n := 0
+	for kind in ["infectado", "corredora", "acorazado", "mutante", "coloso"]:
+		var z := Infected.build(kind)
+		holder.add_child(z)
+		n += 1
+	for role in ["mercader", "arquero", "chatarrero"]:
+		holder.add_child(Npc.make_model(role))
+		n += 1
+	await get_tree().process_frame
+	check(int(st["horneada"]) - baked0 >= n, "las pieles horneadas valen (%d de %d)" % [int(st["horneada"]) - baked0, n])
+	holder.queue_free()
+	await get_tree().process_frame
 
 
 func test_musica() -> void:

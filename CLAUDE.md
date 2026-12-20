@@ -316,3 +316,12 @@
   `musica_tension` / `musica_combate` según `SFX.threat` (lo pone `world.threat_level()` cada segundo: 1 = algo te ha visto a
   <22 m, 2 = 4 o más, jefe a <30 m, asedio, asalto o mega horda); avisos `aviso_peligro` y `victoria`. Grillos también en
   musica.py (generar.py ya no guarda la música ni los grillos). `SFX._stream` prefiere `.ogg`. Test `SOLO=test_musica`.
+- Librería de animaciones 2 (Quaternius, CC0, `third_party/ual2/UAL2_Standard.glb`, huesos del maniquí de Unreal): `tools/bake_anims.gd`
+  hornea las dos librerías (`SOURCES`) en `animaciones.res` (88 clips). Infectados comunes: `Zombie_Idle_Loop`/`Zombie_Walk_Fwd_Loop`/
+  `Zombie_Scratch` con desfase propio (`creature._anim_seed`); muerte: `creature.start_dying(free_after)` (clip `Hit_Knockback`, animales de
+  lado; `DEATH_FALL/HOLD/SINK`, sin choque; `revive()` lo deshace); jugador: combos `player.SWINGS`/`PUNCHES` (`animate_swing(t, clip)`),
+  golpe recibido `Hit_Chest`/`Hit_Head` de cintura arriba (`_hit_t`), muerte `Death01`. Test `SOLO=test_animaciones2`.
+- Caché de pieles (`CharacterModel._skin_key/_skin_cached/_skin_store`): montar la piel era el ~89 % de la carga de una zona. Firma md5 de
+  huesos y piezas (4 decimales) → memoria (48), horneadas `assets/baked/personajes/` (`tools/bake_personajes.tscn`, CI las rehace antes de los
+  tests; test `SOLO=test_cache_personajes` avisa si no valen) y `user://cache_personajes/` (80). Si cambias la forma del cuerpo o la ropa,
+  vuelve a hornear (`godot --headless res://tools/bake_personajes.tscn`).

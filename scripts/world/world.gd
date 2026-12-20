@@ -2014,10 +2014,16 @@ func _on_creature_killed(c: Node3D) -> void:
 		_mega["killed"] = int(_mega["killed"]) + 1
 	if str(c.kind) in (DB.achievements.get("bosses", []) as Array):
 		GS.stat_mark("bosses", str(c.kind))
-	c.visible = false
-	c.process_mode = Node.PROCESS_MODE_DISABLED
+	var gone := c.is_in_group("night_spawn") or c.has_meta("horde")   # los de la noche y las hordas no vuelven
+	if c.has_method("start_dying"):
+		c.start_dying(gone)   # cae al suelo, se queda un momento y se hunde
+	else:
+		c.visible = false
+		c.process_mode = Node.PROCESS_MODE_DISABLED
+		if gone:
+			c.queue_free()
 	if c.is_in_group("night_spawn"):
-		c.queue_free()    # los de la noche no vuelven
+		pass
 	elif c.has_meta("respawn_key"):
 		# grupos con "respawn": [mín, máx] s de reloj real (el refugio: casi no vuelven)
 		var r: Array = c.get_meta("respawn_range")
@@ -2034,7 +2040,6 @@ func _on_creature_killed(c: Node3D) -> void:
 		_respawns = _respawns.filter(func(e): return e["c"] != c)
 	if c.has_meta("horde"):
 		_check_town_cleared()
-		c.queue_free()
 	if c.behavior() != "passive":
 		GS.mission_kill(map_id, c.kind)   # misiones de limpiar esta zona o este camino (o de cazar)
 	var xp_kill: int = int(c.data.get("xp", round(float(c.data.get("health", 20)) * DB.xp_value("kill_default_per_hp", 0.25))))

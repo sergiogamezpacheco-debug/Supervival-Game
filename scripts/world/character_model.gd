@@ -441,6 +441,20 @@ var design := true    # los infectados lo desactivan
 var _tag := -1        # capa de la pieza que se está creando (0 piel, 1 pelo, 2 ropa interior)
 static var _design_mat: StandardMaterial3D
 
+## Caché de pieles: montar la piel (el bucle de vértices de _build_skin) es lo que más tarda al cargar una zona
+## (~130 ms por personaje en el PC, 3-4 veces más en el móvil). Los infectados de un tipo y los vecinos de un oficio
+## salen siempre iguales, así que su malla se reutiliza: en memoria, horneada en el juego
+## (assets/baked/personajes/, tools/bake_personajes.gd) o guardada en el móvil la primera vez (user://).
+const BAKED_DIR := "res://assets/baked/personajes/"
+const USER_DIR := "user://cache_personajes/"
+const SKIN_CACHE_MAX := 48
+const USER_CACHE_MAX := 80
+static var _skin_cache := {}            # firma -> {"mesh": ArrayMesh, "proj": bool}
+static var _skin_order: Array = []
+static var cache_stats := {"memoria": 0, "horneada": 0, "movil": 0, "montada": 0}
+static var bake_to := ""                # herramienta de horneado: carpeta donde guardar lo que se monte
+static var use_disk := true             # los tests de la caché lo apagan para medir
+
 var _parts: Array = []      # [nombre de articulación, malla, transform local, color]
 var _skel: Skeleton3D
 var _skin_mi: MeshInstance3D
@@ -505,6 +519,11 @@ func _build_skin() -> void:
 	var bi := {}
 	for b in _bones.size():
 		bi[String(_bones[b].name)] = b
+	var key := _skin_key()
+	var hit := _skin_cached(key)
+	if not hit.is_empty():
+		_apply_skin(hit["mesh"], bool(hit["proj"]))
+		return
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var any_proj := false
@@ -545,6 +564,12 @@ func _build_skin() -> void:
 				st.set_uv(_design_uv(gp[q], front, layer))
 				st.add_vertex(gp[q])
 	var mesh := st.commit()
+	cache_stats["montada"] += 1
+	_skin_store(key, mesh, any_proj)
+	_apply_skin(mesh, any_proj)
+
+
+func _apply_skin(mesh: Mesh, any_proj: bool) -> void:
 	_skin_mi.mesh = mesh
 	_skin_mi.material_override = _design_material() if any_proj else mat(Color.WHITE)
 	var sk := Skin.new()
@@ -553,6 +578,76 @@ func _build_skin() -> void:
 	_skin_mi.skin = sk
 	_skin_mi.skeleton = NodePath("..")
 	_sync_pose()
+
+
+## Firma de la piel: todo lo que decide su forma (huesos en reposo y cada pieza: articulación, nº de vértices,
+## caja, posición, color y capa). Con 4 decimales para que salga igual en el PC y en el móvil.
+func _skin_key() -> String:
+	var out := PackedStringArray(["piel2", str(_proj())])
+	for b in _bones.size():
+		out.append(_fmt_xf(_rest_global(_bones[b])))
+	for part in _parts:
+		var m: Mesh = part[1]
+		var bx := m.get_aabb()
+		var nv: int = (m as ArrayMesh).surface_get_array_len(0) if m is ArrayMesh else 0
+		out.append("%s %s%d %s %s %s %d" % [part[0], m.get_class(), nv, _fmt_v(bx.position) + _fmt_v(bx.size),
+			_fmt_xf(part[2]), (part[3] as Color).to_html(), int(part[4]) if _proj() else -1])
+	return "|".join(out).md5_text()
+
+
+static func _fmt_v(v: Vector3) -> String:
+	return "%.4f,%.4f,%.4f;" % [v.x, v.y, v.z]
+
+
+static func _fmt_xf(t: Transform3D) -> String:
+	return _fmt_v(t.basis.x) + _fmt_v(t.basis.y) + _fmt_v(t.basis.z) + _fmt_v(t.origin)
+
+
+static func _skin_cached(key: String) -> Dictionary:
+	if _skin_cache.has(key):
+		cache_stats["memoria"] += 1
+		_skin_order.erase(key)
+		_skin_order.append(key)
+		return _skin_cache[key]
+	if not use_disk:
+		return {}
+	for dir in [BAKED_DIR, USER_DIR]:
+		var path: String = dir + key + ".res"
+		if ResourceLoader.exists(path):
+			var r: Resource = load(path)
+			if r is ArrayMesh:
+				cache_stats["horneada" if dir == BAKED_DIR else "movil"] += 1
+				var e := {"mesh": r, "proj": bool(r.get_meta("proj", false))}
+				_remember(key, e)
+				return e
+	return {}
+
+
+static func _remember(key: String, e: Dictionary) -> void:
+	_skin_cache[key] = e
+	_skin_order.append(key)
+	while _skin_order.size() > SKIN_CACHE_MAX:
+		_skin_cache.erase(_skin_order.pop_front())
+
+
+static func _skin_store(key: String, mesh: ArrayMesh, proj: bool) -> void:
+	mesh.set_meta("proj", proj)
+	_remember(key, {"mesh": mesh, "proj": proj})
+	if bake_to != "":
+		ResourceSaver.save(mesh, bake_to + key + ".res", ResourceSaver.FLAG_COMPRESS)
+		return
+	if not use_disk:
+		return
+	DirAccess.make_dir_recursive_absolute(USER_DIR)
+	ResourceSaver.save(mesh, USER_DIR + key + ".res", ResourceSaver.FLAG_COMPRESS)
+	var files := DirAccess.get_files_at(USER_DIR)
+	if files.size() > USER_CACHE_MAX:   # se queda con las más nuevas
+		var by_time: Array = []
+		for f in files:
+			by_time.append([FileAccess.get_modified_time(USER_DIR + f), f])
+		by_time.sort()
+		for i in files.size() - USER_CACHE_MAX:
+			DirAccess.remove_absolute(USER_DIR + str(by_time[i][1]))
 
 
 func _proj() -> bool:
@@ -1279,13 +1374,16 @@ func animate_bow(w: float, draw: float, shot: float) -> void:
 		node.quaternion = node.quaternion * Quaternion.from_euler(bow_draw[jn] * d)
 
 
-func animate_swing(t: float) -> void:
+func animate_swing(t: float, clip := "Sword_Attack") -> void:
 	if j.is_empty():
 		return
 	var w := smoothstep(0.0, 0.1, t) * (1.0 - smoothstep(0.8, 1.0, t))
 	# parado, todo el cuerpo (con el paso adelante); andando, de cintura para arriba
-	# tramo del clip con la carga y el golpe (del 15 % al 70 %)
-	pose("Sword_Attack", (0.15 + 0.55 * t) * clip_length("Sword_Attack"), w, UPPER if _move > 0.3 else [], false)
+	if clip == "Sword_Attack" or not anims().clips.has(clip):
+		# tramo del clip con la carga y el golpe (del 15 % al 70 %)
+		pose("Sword_Attack", (0.15 + 0.55 * t) * clip_length("Sword_Attack"), w, UPPER if _move > 0.3 else [], false)
+	else:   # combos (tajos de la librería 2 y puñetazos): el clip entero es el golpe
+		pose(clip, (0.03 + 0.9 * t) * clip_length(clip), w, UPPER if _move > 0.3 else [], false)
 
 
 ## Picar (kind "pickaxe": de arriba abajo, con las dos manos) o talar (kind "axe": golpe

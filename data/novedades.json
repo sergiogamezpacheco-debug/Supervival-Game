@@ -2,6 +2,16 @@
  "_doc": "Novedades que ve el jugador (ventana BETA > NOVEDADES). La primera es la más nueva; se abre sola una vez cuando cambia su 'id'. Añadir una entrada con cada tanda de cambios (hay test).",
  "list": [
   {
+   "id": "2026-12-20",
+   "title": "Animaciones nuevas y zonas que cargan mucho antes",
+   "items": [
+    "Los infectados andan, esperan y atacan con animaciones de zombi de verdad, cada uno a su ritmo y con la cabeza ladeada.",
+    "Al morir, infectados y personas caen al suelo y se quedan un momento antes de desaparecer; los animales caen de lado.",
+    "Golpes en combo: con arma, tres tajos distintos; sin arma, puñetazos alternos. Al recibir un golpe el personaje se sacude (ya no se aplasta) y al morir cae al suelo.",
+    "Las zonas cargan unas 6 veces más rápido: los personajes que siempre son iguales vienen ya preparados en el juego, y los demás se guardan en el móvil la primera vez."
+   ]
+  },
+  {
    "id": "2026-12-16",
    "title": "Música nueva y grillos más suaves",
    "items": [

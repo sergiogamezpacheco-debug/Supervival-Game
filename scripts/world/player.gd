@@ -67,7 +67,11 @@ func _physics_process(delta: float) -> void:
 	GS.mark(GS.STEP_PLAYER)
 	if GS.dead:
 		velocity = Vector3.ZERO
+		_dead_t += delta   # cae al suelo (clip de muerte de la librería) y se queda tumbado
+		_visual.animate_walk(0.0, 0.0)
+		_visual.pose("Death01", minf(_dead_t, 1.4) / 1.4 * CharacterModel.clip_length("Death01") * 0.97, 1.0, [], false)
 		return
+	_dead_t = 0.0
 	var dir := move_input
 	var kb := Vector2(
 		float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)),
@@ -179,7 +183,11 @@ func _physics_process(delta: float) -> void:
 			_visual.animate_chop(_swing_t, _swing_kind)
 			_grip(CharacterModel.chop_grip(_swing_t))
 		else:
-			_visual.animate_swing(_swing_t)
+			_visual.animate_swing(_swing_t, _swing_clip)
+	if _hit_t > 0.0:   # golpe recibido: sacudida de cintura para arriba
+		_hit_t = maxf(_hit_t - delta, 0.0)
+		var hk := 1.0 - _hit_t / HIT_LEN
+		_visual.pose(_hit_clip, hk * CharacterModel.clip_length(_hit_clip) * 0.75, sin(hk * PI), CharacterModel.UPPER, false)
 
 	_action_cd = maxf(_action_cd - delta, 0.0)
 	_no_ammo_msg = maxf(_no_ammo_msg - delta, 0.0)
@@ -284,6 +292,16 @@ func _fire(has_enemy: bool) -> void:
 
 
 ## Escena corta: se queda quieto `seconds` haciendo `clip` (una animación de la librería o "escuchar").
+const HIT_LEN := 0.4
+const SWINGS := ["Sword_Regular_A", "Sword_Regular_B", "Sword_Regular_C"]
+const PUNCHES := ["Punch_Jab", "Punch_Cross"]
+var _hit_t := 0.0
+var _hit_clip := "Hit_Chest"
+var _dead_t := 0.0
+var _combo := 0
+var _swing_clip := "Sword_Attack"
+
+
 func play_scene(clip: String, seconds: float) -> void:
 	scene_clip = clip
 	scene_len = seconds
@@ -475,6 +493,11 @@ func _face(dir: Vector3) -> void:
 func _swing(kind := "") -> void:
 	_swing_t = 0.0
 	_swing_kind = kind
+	if kind == "":   # combo: cada golpe distinto (puños sin arma; con arma, los tres tajos de la librería 2)
+		_combo += 1
+		var armed: bool = GS.hand is Dictionary and str(GS.hand.get("id", "")) != ""
+		var set: Array = SWINGS if armed else PUNCHES
+		_swing_clip = str(set[_combo % set.size()])
 	GS.event("acción: %s" % (kind if kind != "" else "golpe"))
 
 
@@ -538,6 +561,5 @@ func hurt_flash() -> void:
 	shake = 0.25
 	SFX.vibrate(60)
 	SFX.play("dano")
-	var tw := create_tween()
-	_visual.scale = Vector3(1.15, 0.85, 1.15)
-	tw.tween_property(_visual, "scale", Vector3.ONE, 0.2)
+	_hit_t = HIT_LEN   # sacudida (antes se aplastaba el cuerpo)
+	_hit_clip = "Hit_Head" if randf() < 0.35 else "Hit_Chest"

@@ -23,6 +23,13 @@ var _model: CharacterModel = null
 var _walk_phase := 0.0
 var _walk_amount := 0.0
 var _attack_t := 0.0
+const DEATH_FALL := 1.3     # caída al morir (s): personas e infectados con el clip Hit_Knockback, animales de lado
+const DEATH_HOLD := 1.6     # en el suelo antes de hundirse
+const DEATH_SINK := 0.8
+var _dying := -1.0          # >= 0: cayendo muerto (tiempo transcurrido)
+var _free_after_death := false
+var _layer_alive := 1
+var _anim_seed := 0.0       # desfase propio para que una horda no se mueva al compás
 var _lunge := 0.0
 var _lunge_cd := 0.0
 var _called := 0.0               # le ha llamado una gritona: te busca aunque estés lejos
@@ -90,6 +97,8 @@ func _ready() -> void:
 		_visual = Builder.creature_mesh(kind)
 	add_child(_visual)
 	_wander_target = home
+	_layer_alive = collision_layer
+	_anim_seed = float(get_instance_id() % 997) * 0.37
 
 
 func behavior() -> String:
@@ -218,6 +227,8 @@ func _anim_now(dist: float) -> bool:
 func _physics_process(delta: float) -> void:
 	GS.step = GS.STEP_CREATURES
 	if hp <= 0.0:
+		if _dying >= 0.0:
+			_update_dying(delta)
 		return
 	if _player == null or not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player") as Node3D
@@ -362,7 +373,7 @@ func _physics_process(delta: float) -> void:
 		_walk_phase += delta * (3.0 + sp * 2.2)
 		_attack_t = maxf(_attack_t - delta / 0.4, 0.0)
 		if (dist < 32.0 and _anim_now(dist)) or _attack_t > 0.0:   # lejos de la cámara no hace falta animar (y a medias, poco)
-			Infected.pose(_model, _walk_phase, _walk_amount, 1.0 - _attack_t if _attack_t > 0.0 else 0.0, _special_pose())
+			Infected.pose(_model, _walk_phase, _walk_amount, 1.0 - _attack_t if _attack_t > 0.0 else 0.0, _special_pose(), _anim_seed)
 
 
 ## Asalto: ¿se ha topado con una pieza del refugio? La toma como objetivo.
@@ -663,7 +674,53 @@ func roll_loot(rng: RandomNumberGenerator) -> Array:
 	return loot
 
 
+## Al morir: cae al suelo, se queda un momento y se hunde; luego desaparece (y vuelve con revive()).
+func start_dying(free_after := false) -> void:
+	_free_after_death = free_after
+	_dying = 0.0
+	hp = minf(hp, 0.0)
+	if free_after:   # ya no cuenta como de la noche ni de la horda mientras cae
+		for g in ["night_spawn", "horde", "enemy"]:
+			if is_in_group(g):
+				remove_from_group(g)
+	_layer_alive = collision_layer if collision_layer != 0 else _layer_alive
+	collision_layer = 0   # ya no estorba ni se puede golpear
+	if _visual:
+		_visual.position = Vector3.ZERO
+		_visual.rotation = Vector3(0, _visual.rotation.y, 0)
+
+
+func dying() -> bool:
+	return _dying >= 0.0
+
+
+func _update_dying(delta: float) -> void:
+	_dying += delta
+	var t := _dying
+	if _model:
+		_model.animate_walk(0.0, 0.0)
+		_model.pose("Hit_Knockback", minf(t, DEATH_FALL) / DEATH_FALL * _model.clip_length("Hit_Knockback"), 1.0, [], false)
+	elif _visual:   # animales: se caen de lado
+		var f := clampf(t / 0.45, 0.0, 1.0)
+		_visual.rotation.z = lerpf(0.0, PI * 0.5, f * f)
+		_visual.position.y = 0.12 * stat("size", 1.0) * f
+	if t > DEATH_FALL + DEATH_HOLD and _visual:
+		_visual.position.y -= delta * 0.9   # se hunde
+	if t > DEATH_FALL + DEATH_HOLD + DEATH_SINK:
+		_dying = -1.0
+		visible = false
+		if _visual:
+			_visual.position = Vector3.ZERO
+			_visual.rotation = Vector3(0, _visual.rotation.y, 0)
+		if _free_after_death:
+			queue_free()
+		else:
+			process_mode = Node.PROCESS_MODE_DISABLED
+
+
 func revive() -> void:
+	_dying = -1.0
+	collision_layer = _layer_alive
 	hp = stat("health", 10)
 	_special = 0.0
 	_called = 0.0
