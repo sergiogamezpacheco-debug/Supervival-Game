@@ -2,6 +2,17 @@
  "_doc": "Novedades que ve el jugador (ventana BETA > NOVEDADES). La primera es la más nueva; se abre sola una vez cuando cambia su 'id'. Añadir una entrada con cada tanda de cambios (hay test).",
  "list": [
   {
+   "id": "2026-12-20-cuerpo",
+   "title": "Personajes nuevos: tu superviviente y los vecinos",
+   "items": [
+    "Cuerpo nuevo más realista para tu personaje y para la gente de los poblados, hombre y mujer, con cara, ojos y manos de verdad (los dedos se cierran al coger algo).",
+    "Peinados nuevos: rapado, corto, melena, moños y barba. El tono de piel, el color de pelo y el de ojos se siguen eligiendo al crear el personaje.",
+    "La ropa (camisetas, chaquetas, pantalones, botas, guantes, trajes…) se ajusta al cuerpo y se dobla con él. Gorros, cascos y caretas encajan en la cabeza.",
+    "Las animaciones son las mismas: andar, correr, agacharse, apuntar, talar, montar a caballo… ahora con el cuerpo nuevo.",
+    "Los infectados cambian en la próxima versión."
+   ]
+  },
+  {
    "id": "2026-12-20",
    "title": "Animaciones nuevas y zonas que cargan mucho antes",
    "items": [

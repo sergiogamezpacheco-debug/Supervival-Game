@@ -17,11 +17,8 @@ const CATS := [
 	["piel", "Piel", "skin", "body"],
 	["pelo", "Pelo", "hair", "bust"],
 	["color_pelo", "Color de pelo", "hair_color", "bust"],
-	["ojos", "Ojos", "eyes", "face"],
 	["color_ojos", "Color de ojos", "eye_color", "face"],
-	["nariz", "Nariz", "nose", "face"],
-	["boca", "Boca", "mouth", "face"],
-]
+]   # la cara del cuerpo C es una sola (ojos, nariz y boca ya no se eligen)
 
 var look: Dictionary = {}
 var cat := "pelo"
@@ -426,11 +423,11 @@ func _update_thumbs() -> void:
 	var key := _cat_key(cat)
 	var s := 1.0 if str(look["sex"]) == "m" else 0.94
 	var kind := _cat_frame()
-	var eye := Vector3(0.0, 1.68 * s, -0.62)
-	var target := Vector3(0.0, 1.66 * s, 0.0)
+	var eye := Vector3(0.0, 1.71 * s, -0.62)
+	var target := Vector3(0.0, 1.69 * s, 0.0)
 	if kind == "bust":
-		eye = Vector3(0.0, 1.7 * s, -0.85)
-		target = Vector3(0.0, 1.66 * s, 0.0)
+		eye = Vector3(0.0, 1.73 * s, -0.85)
+		target = Vector3(0.0, 1.69 * s, 0.0)
 	elif kind == "body":
 		eye = Vector3(0.0, 1.5 * s, -1.7)
 		target = Vector3(0.0, 1.4 * s, 0.0)
@@ -460,11 +457,11 @@ func _frame(kind: String, instant := false) -> void:
 	var target: Vector3
 	match kind:
 		"face":
-			eye = Vector3(0.0, 1.7 * s, -1.15)
-			target = Vector3(0.0, 1.61 * s, 0.0)
+			eye = Vector3(0.0, 1.76 * s, -1.15)
+			target = Vector3(0.0, 1.68 * s, 0.0)
 		"bust":
-			eye = Vector3(0.0, 1.62 * s, -2.3)
-			target = Vector3(0.0, 1.45 * s, 0.0)
+			eye = Vector3(0.0, 1.66 * s, -2.3)
+			target = Vector3(0.0, 1.5 * s, 0.0)
 		_:
 			eye = Vector3(0.0, 1.05, -4.1)
 			target = Vector3(0.0, 0.9 * s, 0.0)

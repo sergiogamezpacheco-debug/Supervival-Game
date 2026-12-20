@@ -25,7 +25,7 @@ func _ready() -> void:
 	await _wait(25)
 	await _shot("creador_cuerpo")
 	cr.set_sex("f")
-	cr.select_cat("ojos")
+	cr.select_cat("color_ojos")
 	cr.pick(1)
 	await _wait(25)
 	await _shot("creador_cara_f")

@@ -1,0 +1,12 @@
+Universal Base Characters (Standard) — cuerpos Superhero, peinados, barba y cejas.
+-------------------------------------------------------
+License:
+CC0 1.0 Universal (CC0 1.0)
+Public Domain Dedication
+https://creativecommons.org/publicdomain/zero/1.0/
+------------------------------------------------------
+Models by @Quaternius
+https://quaternius.com
+
+Uso en Supervival: tools/cuerpo/ (adelgazar.py, texturas.py, importar.gd) los convierte en
+assets/characters/cuerpo/. Esta carpeta lleva .gdignore: Godot no la importa.

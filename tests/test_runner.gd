@@ -95,6 +95,7 @@ func _ready() -> void:
 	await test_musica()
 	await test_cache_personajes()
 	await test_animaciones2()
+	await test_cuerpo_c()
 	print("== Jugar con un amigo (cooperativo)")
 	await test_cooperativo()
 	print("== Mina abandonada")
@@ -3109,6 +3110,8 @@ func test_character() -> void:
 	check(looks == 10, "se construyen las 5 variantes de cada rasgo en hombre y mujer")
 	var thin := CharacterModel.new({}, {"fuerza": 0.0})
 	var strong := CharacterModel.new({}, {"fuerza": 1.0})
+	thin.design = false    # el físico cambia el cuerpo de piezas (infectados); el cuerpo C es uno
+	strong.design = false
 	check(strong.dims()["arm"] > thin.dims()["arm"] * 1.3, "la fuerza ensancha los brazos")
 	var dressed := CharacterModel.new({"sex": "f"}, {}, {"torso": "chaqueta_piel", "piernas": "pantalon_cargo", "pies": "botas", "cabeza": "gorra", "manos": "guantes", "espalda": "mochila"})
 	add_child(dressed)
@@ -3130,7 +3133,12 @@ func test_character() -> void:
 	bare.animate_walk(1.0, 1.0, 1.0)
 	check(((bare.j["hips"].basis * bare.j["spine"].basis) * Vector3.UP).z < -0.02, "al correr el tronco se inclina hacia delante")
 	var skel: Skeleton3D = bare._skel
-	check(skel != null and skel.get_bone_count() == bare.j.size() and _count_meshes(bare) <= 2, "el cuerpo es una sola malla con esqueleto (sin huecos en las articulaciones)")
+	check(skel != null and skel.get_bone_count() == bare.j.size() and bare.cuerpo != null and bare.cuerpo.skel.get_bone_count() > 60, "cuerpo C con su esqueleto; la ropa de piezas va en otro que copia las articulaciones")
+	var piezas := CharacterModel.new({"sex": "f"})
+	piezas.design = false
+	add_child(piezas)
+	check(piezas.cuerpo == null and piezas._skel.get_bone_count() == piezas.j.size() and _count_meshes(piezas) <= 2, "el cuerpo de piezas es una sola malla con esqueleto (sin huecos en las articulaciones)")
+	piezas.queue_free()
 	# relieve muscular: el anillo de los pectorales sale más por delante que por los lados
 	check(CharacterModel._shape(["pec", 0.2], deg_to_rad(240.0)) > 1.1 and is_equal_approx(CharacterModel._shape(["pec", 0.2], 0.0), 1.0), "los pectorales abultan solo por delante")
 	bare.animate_walk(0.0, 0.0)
@@ -4193,7 +4201,7 @@ func test_creator() -> void:
 	cr.set_sex("f")
 	cr.select_cat("pelo")
 	cr.pick(3)
-	cr.select_cat("nariz")
+	cr.select_cat("color_ojos")
 	cr.pick(2)
 	await _frames(2)
 	check(cr._tiles.get_child_count() >= 5, "se muestran las 5 opciones")
@@ -4212,7 +4220,7 @@ func test_creator() -> void:
 		# fotogramas de proceso: tras uno lento, varios de física pasan antes de leer la entrada
 		for k in 3:
 			await get_tree().process_frame
-	check(GS.created and str(GS.look["sex"]) == "f" and int(GS.look["nose"]) == 2 and GS.player_name == "Lucía", "«Empezar» guarda el personaje")
+	check(GS.created and str(GS.look["sex"]) == "f" and int(GS.look["eye_color"]) == 2 and GS.player_name == "Lucía", "«Empezar» guarda el personaje")
 	check(not get_tree().paused and world.creator == null, "el juego arranca tras crear el personaje")
 	check(str(world.player._visual.look["sex"]) == "f", "el jugador tiene el aspecto elegido")
 	world.queue_free()
@@ -6565,6 +6573,7 @@ func test_cache_personajes() -> void:
 	var built1 := int(st["montada"])
 	check(built1 - built0 <= 4, "solo se montan las pieles distintas (%d)" % (built1 - built0))
 	var p := CharacterModel.new({"sex": "m"}, {}, {"torso": "camiseta"})
+	p.design = false   # la caché es de los cuerpos de piezas (el cuerpo C se carga hecho)
 	holder.add_child(p)
 	await get_tree().process_frame
 	var m1: Mesh = p._skin_mi.mesh
@@ -6585,11 +6594,66 @@ func test_cache_personajes() -> void:
 		var z := Infected.build(kind)
 		holder.add_child(z)
 		n += 1
-	for role in ["mercader", "arquero", "chatarrero"]:
-		holder.add_child(Npc.make_model(role))
-		n += 1
 	await get_tree().process_frame
 	check(int(st["horneada"]) - baked0 >= n, "las pieles horneadas valen (%d de %d)" % [int(st["horneada"]) - baked0, n])
+	holder.queue_free()
+	await get_tree().process_frame
+
+
+func test_cuerpo_c() -> void:
+	print("-- cuerpo C (Universal Base Characters) para el jugador y los vecinos")
+	var holder := Node3D.new()
+	add_child(holder)
+	var m := CharacterModel.new({"sex": "m", "hair": 2, "skin": 3}, {}, {"torso": "camiseta", "piernas": "pantalon_cargo", "pies": "botas", "espalda": "mochila"})
+	holder.add_child(m)
+	var f := CharacterModel.new({"sex": "f", "hair": 4, "skin": 0}, {}, {"cabeza": "gorra", "manos": "guantes"})
+	holder.add_child(f)
+	await get_tree().process_frame
+	check(m.cuerpo != null and f.cuerpo != null and m.cuerpo.skel.find_bone("hand_r") >= 0, "el jugador y los vecinos llevan el cuerpo C")
+	for id in ["Ropa_camiseta", "Ropa_pantalon_cargo", "Ropa_botas", "Pelo_rapado", "Pelo_barba", "Piel", "Ojos", "Cejas"]:
+		check(m.cuerpo.skel.has_node(id), "pieza del cuerpo: " + id)
+	var shirt: MeshInstance3D = m.cuerpo.skel.get_node("Ropa_camiseta")
+	check(shirt.skin == (m.cuerpo.skel.get_node("Piel") as MeshInstance3D).skin and shirt.mesh.get_surface_count() == 1, "la ropa es una copia de la piel: mismos huesos y pesos")
+	check(f.cuerpo.skel.has_node("Pelo_rapado_f") and not f.cuerpo.skel.has_node("Pelo_melena"), "con gorra el pelo queda recogido (no asoma por encima)")
+	check(f.cuerpo.skel.has_node("Ropa_guantes"), "guantes a la medida de las manos")
+	var mp := (m.cuerpo.skel.get_node("Piel") as MeshInstance3D).material_override
+	var fp := (f.cuerpo.skel.get_node("Piel") as MeshInstance3D).material_override
+	check(mp != fp and mp is ShaderMaterial, "cada tono de piel tiñe la textura")
+	check(m._parts.any(func(p): return p[0] == "spine"), "la mochila sigue colgada del tronco (pieza aparte)")
+	# las articulaciones caen donde los huesos del cuerpo (la herramienta y el apuntado van donde se ve la mano)
+	var ok := true
+	var worst := 0.0
+	for k in 8:
+		m.animate_walk(k * TAU / 8.0, 1.0, float(k % 2))
+		m._sync_pose()
+		m.cuerpo.skel.force_update_all_bone_transforms()
+		for pair in [["hand_r", "hand_r"], ["hand_l", "hand_l"], ["foot_r", "foot_r"], ["knee_l", "calf_l"], ["head", "Head"]]:
+			var bp: Vector3 = m.cuerpo.skel.global_transform * m.cuerpo.skel.get_bone_global_pose(m.cuerpo.skel.find_bone(pair[1])).origin
+			var d: float = bp.distance_to((m.j[pair[0]] as Node3D).global_position)
+			worst = maxf(worst, d)
+	check(worst < 0.02, "andando, manos, pies, rodillas y cabeza del cuerpo siguen a las articulaciones (%.3f m)" % worst)
+	m.animate_walk(0.0, 0.0)
+	m._sync_pose()
+	m.cuerpo.skel.force_update_all_bone_transforms()
+	var head_y: float = (m.cuerpo.skel.global_transform * m.cuerpo.skel.get_bone_global_pose(m.cuerpo.skel.find_bone("Head")).origin).y - m.global_position.y
+	var foot_y: float = (m.cuerpo.skel.global_transform * m.cuerpo.skel.get_bone_global_pose(m.cuerpo.skel.find_bone("ball_r")).origin).y - m.global_position.y
+	check(head_y > 1.5 and head_y < 1.7 and absf(foot_y) < 0.05, "de pie: la cabeza a su altura y los pies en el suelo (%.2f, %.2f)" % [head_y, foot_y])
+	var tool := Node3D.new()
+	m.hand.add_child(tool)
+	m._sync_pose()
+	check(m.cuerpo.grip > 0.9, "con algo en la mano la cierra")
+	var zi := Infected.build("infectado")
+	holder.add_child(zi)
+	var npc := Npc.make_model("mercader")
+	holder.add_child(npc)
+	await get_tree().process_frame
+	check(zi.cuerpo == null and not zi.j.is_empty(), "los infectados siguen con el cuerpo de piezas (fase 2)")
+	check(npc.cuerpo != null, "los vecinos también")
+	CuerpoC.enabled = false
+	var old := CharacterModel.new({"sex": "m"})
+	holder.add_child(old)
+	CuerpoC.enabled = true
+	check(old.cuerpo == null, "se puede volver al cuerpo de piezas (herramientas)")
 	holder.queue_free()
 	await get_tree().process_frame
 

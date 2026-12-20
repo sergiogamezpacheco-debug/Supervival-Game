@@ -30,6 +30,7 @@ const SOURCES := [
 
 
 func _init() -> void:
+	CuerpoC.enabled = false   # se hornea sobre las articulaciones del cuerpo de piezas (las de siempre)
 	var model := CharacterModel.new({"sex": "m"})
 	root.add_child(model)
 	await process_frame

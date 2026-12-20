@@ -13,8 +13,8 @@ const SKINS := [Color("efcfb4"), Color("d6a98d"), Color("bf855d"), Color("8a5a3c
 const HAIR_COLORS := [Color("221a15"), Color("46382f"), Color("b8914e"), Color("8e3a1c"), Color("a9a49c")]
 const EYE_COLORS := [Color("3b2516"), Color("33608f"), Color("3f6e3a"), Color("596269"), Color("8f6418")]
 
-const HAIR_NAMES_M := ["Rapado", "Corto", "Tupé", "Melena", "Corto con barba"]
-const HAIR_NAMES_F := ["Pixie", "Coleta", "Melena", "Moño", "Trenzas"]
+const HAIR_NAMES_M := CuerpoC.HAIR_NAMES_M   # peinados del cuerpo C (los infectados usan los de piezas)
+const HAIR_NAMES_F := CuerpoC.HAIR_NAMES_F
 const EYE_NAMES := ["Redondos", "Almendrados", "Grandes", "Rasgados", "Cansados"]
 const NOSE_NAMES := ["Pequeña", "Puntiaguda", "Ancha", "Aguileña", "Chata"]
 const MOUTH_NAMES := ["Neutra", "Sonrisa", "Labios gruesos", "Fina", "Seria"]
@@ -238,8 +238,8 @@ static func slice(rings: Array, y_top: float, y_bottom: float) -> Array:
 # ============================================================== medidas
 
 func dims() -> Dictionary:
-	var f := float(physique.get("fuerza", 0.0))
-	var r := float(physique.get("resistencia", 0.0))
+	var f := 0.0 if _c() else float(physique.get("fuerza", 0.0))
+	var r := 0.0 if _c() else float(physique.get("resistencia", 0.0))
 	var male: bool = look.get("sex", "m") == "m"
 	var s := 1.0 if male else 0.94
 	return {
@@ -364,6 +364,7 @@ func rebuild() -> void:
 	_parts.clear()
 	_skel = null
 	_skin_mi = null
+	cuerpo = null
 	process_priority = 100   # después de las animaciones del frame
 	var d := dims()
 	var skin: Color = SKINS[clampi(int(look["skin"]), 0, 4)]
@@ -414,11 +415,43 @@ func rebuild() -> void:
 		_tag = 2
 	_build_underwear(d)
 	_tag = -1
+	if _c():
+		_strip_body()
 	_build_outfit(d)
+	if _c():
+		cuerpo = CuerpoC.new()
+		cuerpo.fit(self, j, str(look.get("sex", "m")))
 	_rest_q.clear()
 	for jn in j:
 		_rest_q[jn] = (j[jn] as Node3D).quaternion
 	merge_parts()
+	if cuerpo != null:
+		var hc: Color = look.get("hair_rgb", HAIR_COLORS[clampi(int(look.get("hair_color", 1)), 0, 4)])
+		cuerpo.dress(look, skin, hc, EYE_COLORS[clampi(int(look.get("eye_color", 0)), 0, 4)], str(outfit.get("cabeza", "")))
+		for slot in ["torso", "piernas", "pies", "manos"]:
+			var gid := str(outfit.get(slot, ""))
+			if gid != "":
+				cuerpo.wear(gid, _cloth(gid))
+		cuerpo.setup(j)
+
+
+## Cuerpo C: el jugador y los vecinos llevan la malla de tools/cuerpo/ (CuerpoC); los infectados (design = false),
+## el cuerpo hecho por piezas de siempre. `CuerpoC.enabled = false` vuelve al de piezas (herramientas).
+var cuerpo: CuerpoC
+
+
+func _c() -> bool:
+	return design and CuerpoC.enabled
+
+
+## Quita las piezas del cuerpo de piezas (piel, cabeza, manos, ropa interior): solo queda la ropa.
+func _strip_body() -> void:
+	for jn in j:
+		for c in (j[jn] as Node3D).get_children():
+			if c.name == "Hand" or (j.has(String(c.name)) and j[String(c.name)] == c):
+				continue
+			(j[jn] as Node3D).remove_child(c)
+			c.free()
 
 
 ## Piel continua: todas las piezas pasan a UNA malla deformada por un esqueleto
@@ -516,6 +549,10 @@ func _build_skin() -> void:
 		_skel.reset_bone_poses()
 		_skin_mi = MeshInstance3D.new()
 		_skel.add_child(_skin_mi)
+	if _parts.is_empty():   # cuerpo C sin ropa: no hay piezas que unir
+		_skin_mi.mesh = null
+		_sync_pose()
+		return
 	var bi := {}
 	for b in _bones.size():
 		bi[String(_bones[b].name)] = b
@@ -763,6 +800,9 @@ func _process(delta: float) -> void:
 
 ## El esqueleto copia la pose de las articulaciones (que mueven las animaciones).
 func _sync_pose() -> void:
+	if cuerpo != null:
+		cuerpo.grip = 1.0 if hand != null and hand.get_child_count() > 0 else 0.0
+		cuerpo.apply()
 	if _skel == null or not is_instance_valid(_skel):
 		return
 	for b in _bones.size():
@@ -1035,7 +1075,7 @@ func _build_outfit(d: Dictionary) -> void:
 	var lg: float = d["leg"]
 	var spine: Node3D = j["spine"]
 	var t := str(outfit.get("torso", ""))
-	if t != "":
+	if t != "" and not _c():   # cuerpo C: las prendas salen de su propia malla (CuerpoC.shell)
 		var c: Color = _cloth(t)
 		var g := 1.06 if t == "camiseta" else 1.1
 		var shirt := grow(slice(_torso(d), 0.47 * s, -0.05), g, g * 1.04)
@@ -1093,7 +1133,7 @@ func _build_outfit(d: Dictionary) -> void:
 			for side in [-1, 1]:
 				_p(spine, box(Vector3(0.05, 0.04, 0.26)), c.darkened(0.08), Vector3(side * 0.085, 0.43 * s, -0.005))
 	var pz := str(outfit.get("piernas", ""))
-	if pz != "":
+	if pz != "" and not _c():
 		var c2: Color = _cloth(pz)
 		_p(j["hips"], loft(grow(_pelvis(d), 1.06, 1.08), 9), c2)
 		_p(j["hips"], loft([[0.07, 0.14 * ws * 1.08, 0.095 * ws * 1.1], [0.05, 0.14 * ws * 1.08, 0.095 * ws * 1.1]], 9, false), Color("2e2a26"))
@@ -1108,7 +1148,7 @@ func _build_outfit(d: Dictionary) -> void:
 				_p(j["leg_" + tag], box(Vector3(0.025, 0.1, 0.08)), c2.darkened(0.15), Vector3(side * 0.085 * lg, -float(d["thigh"]) * 0.5, 0))
 				_p(j["leg_" + tag], box(Vector3(0.02, 0.025, 0.084)), c2.darkened(0.25), Vector3(side * 0.088 * lg, -float(d["thigh"]) * 0.5 + 0.045, 0))
 	var pies := str(outfit.get("pies", ""))
-	if pies != "":
+	if pies != "" and not _c():
 		var c3: Color = _cloth(pies)
 		for side in [-1, 1]:
 			var tag := "l" if side < 0 else "r"
@@ -1158,7 +1198,7 @@ func _build_outfit(d: Dictionary) -> void:
 			_p(j["head"], loft(grow(hr, 1.1, 1.08), 12), c4, Vector3(0, 0.02, 0))
 			_p(j["head"], loft([[0.0, 0.112, 0.13], [0.008, 0.112, 0.13]], 12), c4.darkened(0.1), Vector3(0, 0.06, 0.005))
 			_p(j["head"], box(Vector3(0.02, 0.012, 0.22)), c4.darkened(0.08), Vector3(0, 0.15, 0.01))
-	if _has("manos"):
+	if _has("manos") and not _c():
 		for side in [-1, 1]:
 			var hh: Node3D = j["hand_" + ("l" if side < 0 else "r")]
 			_p(hh, loft([[0.005, 0.032, 0.022], [-0.035, 0.038, 0.02], [-0.07, 0.037, 0.018]], 6), _cloth("guantes"), Vector3.ZERO, Vector3(0.15, 0, 0))
@@ -1259,6 +1299,8 @@ func animate_ride(bob: float) -> void:
 
 
 func _hip_h() -> float:
+	if cuerpo != null:
+		return cuerpo.hip_y
 	var d := dims()
 	return float(d["thigh"]) + float(d["shin"]) + float(d["ankle"]) + 0.06
 

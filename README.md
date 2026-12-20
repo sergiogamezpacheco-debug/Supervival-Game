@@ -38,6 +38,7 @@ Plan completo por fases (offline primero, online preparado): **[docs/hoja-de-rut
       mejorar y desmontar, cofres, banco de trabajo por niveles, carpintería, cantería, hoguera, horno
       y mesa de costura con fabricación por tiempo real. Animales salvajes (conejo, jabalí, lobo).
 - [x] **Superviviente:** creación de personaje en el primer arranque, ropa con defensa y desgaste
+- [x] **Cuerpo nuevo (fase 1):** jugador y vecinos con el cuerpo C (Universal Base Characters, CC0) y ropa ajustada; fase 2 infectados, fase 3 ropa con volumen y detalles
       (mesa de costura nivel 1, 2 y 3, también en cofres), 8 bolsillos y mochilas de lona, excursión y
       táctica (16/24/32 huecos), iconos propios para todos los objetos, aguante para correr,
       fuerza y resistencia que suben jugando y gimnasio para acelerarlas.
