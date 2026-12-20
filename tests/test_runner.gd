@@ -4009,7 +4009,15 @@ func test_infected() -> void:
 	z1._face(Vector3(-1, 0, 0))
 	await _frames(6)
 	check(z1._model != null and not z1._model.j.is_empty() and z1._model.j["spine"].has_meta("dressed"), "el infectado usa el cuerpo facetado con sus manchas")
-	check(maxf(z1._model.j["arm_l"].rotation.x, z1._model.j["arm_r"].rotation.x) > 0.3, "anda con los brazos algo al frente (%.2f / %.2f)" % [z1._model.j["arm_l"].rotation.x, z1._model.j["arm_r"].rotation.x])
+	var hum := CharacterModel.new({"sex": "m"})
+	add_child(hum)
+	await get_tree().process_frame
+	hum.animate_walk(z1._walk_phase, maxf(z1._walk_amount, 0.5))
+	var dz := 0.0
+	for jn in ["spine", "arm_l", "arm_r", "head"]:
+		dz = maxf(dz, (z1._model.j[jn] as Node3D).quaternion.angle_to((hum.j[jn] as Node3D).quaternion))
+	check(dz > 0.15, "anda como zombi, no como una persona (%.2f rad)" % dz)
+	hum.queue_free()
 	check(z1.aware and z2.aware and not far.aware, "da la alarma a los que tiene cerca, no a los lejanos")
 	for z in [z1, z2, far]:
 		z.queue_free()
