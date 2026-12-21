@@ -53,6 +53,7 @@ static var _shader: Shader
 static var _mats := {}
 
 var sex := "m"
+var build := ""              # "" = jugador y vecinos; infectados: "delgado", "normal" o "musculado" (mallas ligeras)
 var root: Node3D             # contenedor girado (el glTF mira a +Z; nosotros a -Z)
 var skel: Skeleton3D
 var hip_y := 0.95
@@ -75,15 +76,17 @@ var _fingers: Array = []      # [índice de hueso, reposo, lado]
 var grip := 0.0               # 0..1: cierra la mano derecha (lleva algo)
 
 
-static func _scene_path(s: String) -> String:
+static func _scene_path(s: String, b := "") -> String:
+	if b != "":
+		return DIR + "infectados/%s_%s.scn" % [s, b]
 	return DIR + ("hombre.scn" if s == "m" else "mujer.scn")
 
 
-## Medidas del cuerpo en reposo, ya girado hacia -Z (una vez por sexo).
-static func info(s: String) -> Dictionary:
-	if _info.has(s):
-		return _info[s]
-	var ps: PackedScene = load(_scene_path(s))
+## Medidas del cuerpo en reposo, ya girado hacia -Z (una vez por sexo y complexión).
+static func info(s: String, build_ := "") -> Dictionary:
+	if _info.has(s + build_):
+		return _info[s + build_]
+	var ps: PackedScene = load(_scene_path(s, build_))
 	var sc: Node3D = ps.instantiate()
 	var sk: Skeleton3D = sc.find_children("*", "Skeleton3D", true, false)[0]
 	var skx := Transform3D.IDENTITY
@@ -102,7 +105,7 @@ static func info(s: String) -> Dictionary:
 		gq[sk.get_bone_name(b)] = g.basis.get_rotation_quaternion()
 	var d := {"scene": ps, "c0": c0, "pm": pm, "gq": gq, "skel_q": (c0.basis * skx.basis).get_rotation_quaternion()}
 	sc.free()
-	_info[s] = d
+	_info[s + build_] = d
 	return d
 
 
@@ -131,9 +134,10 @@ func joint_positions() -> Dictionary:
 
 ## Lleva las articulaciones a las medidas del cuerpo y estira la ropa a juego. `old` = posiciones
 ## antes del cambio (las de la ropa, hecha con las medidas de siempre).
-func fit(m: Node3D, j: Dictionary, p_sex: String) -> void:
+func fit(m: Node3D, j: Dictionary, p_sex: String, p_build := "") -> void:
 	sex = p_sex
-	_info_s = info(sex)
+	build = p_build
+	_info_s = info(sex, build)
 	var pos := joint_positions()
 	hip_y = (pos["hips"] as Vector3).y
 	var old := {}
@@ -154,7 +158,7 @@ func fit(m: Node3D, j: Dictionary, p_sex: String) -> void:
 	var hs: Vector3 = (j["head"] as Node3D).scale
 	sc["head"] = hs * (1.12 if sex == "m" else 1.14)
 	# la cabeza C tiene los ojos más altos respecto a su hueso que la de piezas: gorros y caretas suben
-	var head_up := Vector3(0.0, 0.07 if sex == "m" else 0.066, 0.004)
+	var head_up := head_lift()
 	(j["head"] as Node3D).scale = Vector3.ONE
 	for jn in j:
 		var node: Node3D = j[jn]
@@ -175,6 +179,11 @@ func fit(m: Node3D, j: Dictionary, p_sex: String) -> void:
 	root.add_child(body)
 	m.add_child(root)
 	skel = body.find_children("*", "Skeleton3D", true, false)[0]
+
+
+## Cuánto suben los gorros y añadidos de la cabeza respecto a los del cuerpo de piezas.
+func head_lift() -> Vector3:
+	return Vector3(0.0, 0.07 if sex == "m" else 0.066, 0.004)
 
 
 static func _ratio(a: Vector3, b: Vector3) -> float:
@@ -514,7 +523,7 @@ func shell(id: String) -> ArrayMesh:
 	if _shells.has(key):
 		return _shells[key]
 	var piel: MeshInstance3D = skel.get_node("Piel")
-	var vi := _vertex_info(sex, piel, skel)
+	var vi := _vertex_info(sex + build, piel, skel)
 	var g: Array = GARMENTS[id]
 	var a: Array = vi["arrays"]
 	var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
@@ -611,3 +620,344 @@ func wear(id: String, c: Color) -> void:
 	mi.material_override = cloth_material(c)
 	skel.add_child(mi)
 	mi.skeleton = NodePath("..")
+
+
+# ------------------------------------------------------------------ infectados
+# Un infectado es UNA malla y un material (en una horda hay decenas): `infect()` funde la piel que se ve, la ropa
+# (con jirones), los ojos, las cejas y el pelo. El color va en los vértices; su alfa dice qué es cada cosa
+# (1 piel con textura, 0,5 ropa, 0 ojos y pelo) y la máscara de tools/cuerpo/infectado.py pone la sangre, las
+# manchas, las ojeras y las heridas. La malla se guarda en la caché de pieles de CharacterModel (y se hornea).
+const INFECTED_VERSION := 1       # súbelo si cambia la forma de fundir (las guardadas en el móvil dejan de valer)
+static var _infected_shader: Shader
+
+
+static func _shader_infected() -> Shader:
+	if _infected_shader == null:
+		_infected_shader = Shader.new()
+		_infected_shader.code = """shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D tex : source_color, filter_linear_mipmap;
+uniform sampler2D nmap : hint_normal, filter_linear_mipmap;
+uniform sampler2D mask : filter_linear_mipmap;
+uniform vec3 tint : source_color = vec3(1.0);
+uniform vec3 blood_c : source_color = vec3(0.35, 0.045, 0.04);
+uniform float blood = 1.0;
+uniform float rot = 1.0;
+uniform float wounds = 0.0;
+uniform float relief = 0.6;
+uniform float wet = 0.0;
+void vertex() {
+	if (!OUTPUT_IS_SRGB) {   // Vulkan (de prueba) trabaja en lineal; OpenGL, no
+		COLOR.rgb = pow(COLOR.rgb, vec3(2.2));
+	}
+}
+void fragment() {
+	float skin = step(0.75, COLOR.a);
+	float body = step(0.25, COLOR.a);
+	vec4 c = texture(tex, UV);
+	vec4 m = texture(mask, UV) * body;
+	vec3 s = mix(c.rgb, mix(c.rgb, vec3(dot(c.rgb, vec3(0.3, 0.59, 0.11))), 0.65) * tint, c.a);
+	s *= mix(vec3(1.0), vec3(0.74, 0.68, 0.62), m.g * rot);
+	s *= mix(vec3(1.0), vec3(0.42, 0.34, 0.4), m.b * rot);
+	s = mix(s, blood_c * 0.8, m.a * wounds);
+	vec3 cloth = COLOR.rgb * mix(vec3(1.0), vec3(0.74, 0.69, 0.6), m.g * body);
+	vec3 a = mix(cloth, s, skin);
+	float bl = m.r * blood;
+	ALBEDO = clamp(mix(a, blood_c * (0.75 + 0.5 * m.g), bl * 0.88), vec3(0.0), vec3(1.0));
+	ROUGHNESS = mix(mix(0.85, 0.52, wet), 0.4, bl);
+	SPECULAR = 0.35;
+	NORMAL_MAP = mix(vec3(0.5, 0.5, 1.0), texture(nmap, UV).rgb, skin);
+	NORMAL_MAP_DEPTH = relief;
+}
+"""
+	return _infected_shader
+
+
+## Material de un infectado: tono de piel y cuánta sangre, podredumbre, heridas y agua lleva.
+static func infected_material(s: String, skin: Color, o: Dictionary) -> ShaderMaterial:
+	var key := "inf%s%s%s" % [s, skin.to_html(), str([o.get("blood", 1.0), o.get("rot", 1.0), o.get("wounds", 0.0), o.get("relief", 0.6), o.get("wet", 0.0)])]
+	if _mats.has(key):
+		return _mats[key]
+	var r: Array = ref()["hombre" if s == "m" else "mujer"]
+	var gray := float(r[0]) * 0.3 + float(r[1]) * 0.59 + float(r[2]) * 0.11   # la textura va casi en gris: 0,65
+	var m := ShaderMaterial.new()
+	m.shader = _shader_infected()
+	m.set_shader_parameter("tex", load(DIR + ("piel_hombre.png" if s == "m" else "piel_mujer.png")))
+	m.set_shader_parameter("nmap", load(DIR + ("normal_hombre.png" if s == "m" else "normal_mujer.png")))
+	m.set_shader_parameter("mask", load(DIR + "infectados/mascara_%s.png" % s))
+	m.set_shader_parameter("tint", Color(skin.r / lerpf(float(r[0]), gray, 0.65), skin.g / lerpf(float(r[1]), gray, 0.65), skin.b / lerpf(float(r[2]), gray, 0.65)))
+	for k in ["blood", "rot", "wounds", "relief", "wet"]:
+		if o.has(k):
+			m.set_shader_parameter(k, float(o[k]))
+	_mats[key] = m
+	return m
+
+
+## Deja el cuerpo en una sola malla de infectado. `clothes` = [[prenda, color], …] de dentro a fuera;
+## `o`: torn (0..1 jirones), belly (m que sale la tripa), eye (color del ojo) y lo de infected_material().
+func infect(look: Dictionary, skin: Color, hair_c: Color, hat: String, clothes: Array, o: Dictionary) -> void:
+	var piel: MeshInstance3D = skel.get_node("Piel")
+	var hair: Array = []
+	if not hat in COVER:
+		hair = (HAIR_M if sex == "m" else HAIR_F)[clampi(int(look.get("hair", 1)), 0, 4)].duplicate()
+	elif sex == "m" and "barba" in HAIR_M[clampi(int(look.get("hair", 1)), 0, 4)]:
+		hair = ["barba"]
+	if o.get("bald", false):
+		hair = []
+	var key := "infectado%d|%s" % [INFECTED_VERSION, str([sex, build, hair, hair_c.to_html(), clothes.map(func(c): return [c[0], (c[1] as Color).to_html()]),
+		o.get("torn", 0.0), o.get("belly", 0.0), (o.get("eye", Color.WHITE) as Color).to_html(), piel.mesh.surface_get_array_len(0)])]
+	key = key.md5_text()
+	var hit := CharacterModel._skin_cached(key)
+	var mesh: ArrayMesh
+	if hit.is_empty():
+		mesh = _fuse(hair, hair_c, clothes, o)
+		CharacterModel.cache_stats["montada"] += 1
+		CharacterModel._skin_store(key, mesh, false)
+	else:
+		mesh = hit["mesh"]
+	var mi := MeshInstance3D.new()
+	mi.name = "Infectado"
+	mi.mesh = mesh
+	mi.skin = piel.skin
+	mi.material_override = infected_material(sex, skin, o)
+	for id in ["Piel", "Ojos", "Cejas"]:
+		var old := skel.get_node(id)
+		skel.remove_child(old)
+		old.free()
+	skel.add_child(mi)
+	mi.skeleton = NodePath("..")
+
+
+func _fuse(hair: Array, hair_c: Color, clothes: Array, o: Dictionary) -> ArrayMesh:
+	var piel: MeshInstance3D = skel.get_node("Piel")
+	var vi := _vertex_info(sex + build, piel, skel)
+	var a: Array = vi["arrays"]
+	var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var ids: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var kind: PackedInt32Array = vi["kind"]
+	var coord: PackedFloat32Array = vi["coord"]
+	var waist: float = vi["waist"]
+	var out := {"v": PackedVector3Array(), "n": PackedVector3Array(), "t": PackedFloat32Array(), "u": PackedVector2Array(),
+		"c": PackedColorArray(), "b": PackedInt32Array(), "w": PackedFloat32Array(), "i": PackedInt32Array()}
+	var torn: float = o.get("torn", 0.0)
+	var noise := FastNoiseLite.new()
+	noise.seed = 7
+	noise.frequency = 9.0
+	var covered := PackedByteArray()      # triángulos de piel que tapa la ropa
+	covered.resize(ids.size() / 3)
+	for cl in clothes:
+		if not GARMENTS.has(cl[0]):
+			continue
+		var g: Array = GARMENTS[cl[0]]
+		var ins := PackedByteArray()
+		ins.resize(vs.size())
+		for v in vs.size():
+			ins[v] = 1 if _inside(g, kind[v], coord[v], vs[v].y, waist) else 0
+		var hard: bool = cl[0] in ["botas", "guantes", "zapatillas", "chaleco"]   # no se rompen
+		var use := PackedInt32Array()
+		var edge := {}
+		for t in range(0, ids.size(), 3):
+			var n_in := ins[ids[t]] + ins[ids[t + 1]] + ins[ids[t + 2]]
+			var rip := false
+			if n_in > 0 and torn > 0.0 and not hard:
+				var p := (vs[ids[t]] + vs[ids[t + 1]] + vs[ids[t + 2]]) / 3.0
+				# jirones: agujeros sueltos y, sobre todo, los bajos (mangas y perneras)
+				var low := 0.0
+				if kind[ids[t]] == 4:
+					low = clampf((coord[ids[t]] - 1.05) / 0.7, 0.0, 1.0)
+				elif kind[ids[t]] == 3:
+					low = clampf(coord[ids[t]] / 0.42, 0.0, 1.0) * 0.6
+				elif kind[ids[t]] == 1 or kind[ids[t]] == 2:
+					low = clampf(1.0 - (p.y - waist + 0.05) / 0.1, 0.0, 1.0) * 0.45 if int(g[1]) == 1 else 0.0
+				rip = noise.get_noise_3dv(p) > 0.62 - torn * (0.22 + 0.6 * low)
+			if n_in < 2 or rip:
+				if n_in > 0 or rip:
+					for q in 3:
+						edge[vs[ids[t + q]].snapped(Vector3.ONE * 0.0001)] = true
+				continue
+			if n_in == 3:
+				covered[t / 3] = 1
+			for q in 3:
+				use.append(ids[t + q])
+		var c: Color = cl[1]
+		var shoe: bool = float(g[4]) >= 1.5
+		var tone := func(p: Vector3) -> Color:
+			var k := 0.62 if edge.has(p.snapped(Vector3.ONE * 0.0001)) else 1.0
+			if shoe and p.y < 0.028:
+				k = 0.42
+			return Color(c.r * k, c.g * k, c.b * k, 0.5)
+		_add(out, a, use, float(g[0]), tone)
+	var bare := PackedInt32Array()
+	for t in range(0, ids.size(), 3):
+		if covered[t / 3] == 0:
+			bare.append_array(ids.slice(t, t + 3))
+	_add(out, a, bare, 0.0, func(_p: Vector3) -> Color: return Color(1, 1, 1, 1))
+	# tripa hinchada: empuja piel y ropa hacia fuera
+	var belly: float = o.get("belly", 0.0)
+	if belly > 0.0:
+		_swell(out, belly, waist)
+	# ojos turbios: blanco sucio, iris y pupila según la distancia al centro
+	var e := ((skel.get_node("Ojos") as MeshInstance3D).mesh as ArrayMesh).surface_get_arrays(0)
+	var ev: PackedVector3Array = e[Mesh.ARRAY_VERTEX]
+	var ctr := [Vector3(0, 0, -9), Vector3(0, 0, -9)]
+	for p in ev:
+		var s := 0 if p.x < 0.0 else 1
+		if p.z > (ctr[s] as Vector3).z:
+			ctr[s] = p
+	var iris: Color = o.get("eye", Color("d8d3b0"))
+	var eye_tone := func(p: Vector3) -> Color:
+		var q: Vector3 = ctr[0 if p.x < 0.0 else 1]
+		var d := Vector2(p.x - q.x, p.y - q.y).length()
+		var k: Color = iris.darkened(0.75) if d < 0.0025 else (iris if d < 0.0075 else Color("a88f80"))
+		return Color(k.r, k.g, k.b, 0.0)
+	_add(out, e, e[Mesh.ARRAY_INDEX], 0.0, eye_tone)
+	# cejas y pelo, con mechones más claros y más oscuros
+	var strand := func(p: Vector3) -> Color:
+		var k := 0.92 + 0.45 * noise.get_noise_3d(p.x * 5.0, p.y * 1.2, p.z * 5.0)
+		return Color(hair_c.r * k, hair_c.g * k, hair_c.b * k, 0.0)
+	if not o.get("bald", false):
+		var br := ((skel.get_node("Cejas") as MeshInstance3D).mesh as ArrayMesh).surface_get_arrays(0)
+		_add(out, br, br[Mesh.ARRAY_INDEX], 0.0, strand)
+	var binds := {}
+	for k in piel.skin.get_bind_count():
+		binds[piel.skin.get_bind_name(k)] = k
+	for id in hair:
+		var light: String = DIR + "pelo/%s_ligero.res" % id
+		var h := (load(light if ResourceLoader.exists(light) else DIR + "pelo/%s.res" % id) as ArrayMesh).surface_get_arrays(0)
+		var hs: Skin = load(DIR + "pelo/%s_skin.res" % id)
+		# los huesos del peinado, por nombre, a los de la piel (y a su sitio en el cuerpo)
+		var hb: PackedInt32Array = h[Mesh.ARRAY_BONES]
+		var hv: PackedVector3Array = h[Mesh.ARRAY_VERTEX]
+		var per := hb.size() / hv.size()
+		for v in hv.size():
+			var b0 := hb[v * per]
+			var k0: int = binds[hs.get_bind_name(b0)]
+			hv[v] = piel.skin.get_bind_pose(k0).affine_inverse() * (hs.get_bind_pose(b0) * hv[v])
+		for k in hb.size():
+			hb[k] = binds[hs.get_bind_name(hb[k])]
+		h[Mesh.ARRAY_BONES] = hb
+		h[Mesh.ARRAY_VERTEX] = hv
+		_add(out, h, h[Mesh.ARRAY_INDEX], 0.0, strand)
+	var arr: Array = []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = out["v"]
+	arr[Mesh.ARRAY_NORMAL] = out["n"]
+	arr[Mesh.ARRAY_TANGENT] = out["t"]
+	arr[Mesh.ARRAY_TEX_UV] = out["u"]
+	arr[Mesh.ARRAY_COLOR] = out["c"]
+	arr[Mesh.ARRAY_BONES] = out["b"]
+	arr[Mesh.ARRAY_WEIGHTS] = out["w"]
+	arr[Mesh.ARRAY_INDEX] = out["i"]
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m
+
+
+## Añade a `out` los triángulos `ids` de una malla, separados `off` por la normal y con el color que diga `tone`.
+static func _add(out: Dictionary, a: Array, ids: PackedInt32Array, off: float, tone: Callable) -> void:
+	var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var ns: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var ts: PackedFloat32Array = a[Mesh.ARRAY_TANGENT]
+	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+	var bo: PackedInt32Array = a[Mesh.ARRAY_BONES]
+	var we: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+	var per := bo.size() / vs.size()
+	var remap := PackedInt32Array()
+	remap.resize(vs.size())
+	remap.fill(-1)
+	var base: int = (out["v"] as PackedVector3Array).size()
+	# copias locales: un PackedArray dentro de un Dictionary se copiaría entero en cada append
+	var ov: PackedVector3Array = out["v"]
+	var on: PackedVector3Array = out["n"]
+	var ot: PackedFloat32Array = out["t"]
+	var ou: PackedVector2Array = out["u"]
+	var oc: PackedColorArray = out["c"]
+	var ob: PackedInt32Array = out["b"]
+	var ow: PackedFloat32Array = out["w"]
+	var oi: PackedInt32Array = out["i"]
+	for v in ids:
+		if remap[v] < 0:
+			remap[v] = base
+			base += 1
+			ov.append(vs[v] + ns[v] * off)
+			on.append(ns[v])
+			for k in 4:
+				ot.append(ts[v * 4 + k])
+			ou.append(uv[v])
+			oc.append(tone.call(vs[v]))
+			for k in 4:
+				ob.append(bo[v * per + k] if k < per else 0)
+				ow.append(we[v * per + k] if k < per else 0.0)
+		oi.append(remap[v])
+	out["v"] = ov
+	out["n"] = on
+	out["t"] = ot
+	out["u"] = ou
+	out["c"] = oc
+	out["b"] = ob
+	out["w"] = ow
+	out["i"] = oi
+
+
+## Hincha la tripa: empuja hacia fuera los vértices del tronco y rehace las normales de lo que se ha movido.
+static func _swell(out: Dictionary, amount: float, waist: float) -> void:
+	var vs: PackedVector3Array = out["v"]
+	var ns: PackedVector3Array = out["n"]
+	var ids: PackedInt32Array = out["i"]
+	var moved := PackedByteArray()
+	moved.resize(vs.size())
+	for v in vs.size():
+		var p := vs[v]
+		if absf(p.x) > 0.26:
+			continue
+		var y := (p.y - waist - 0.1) / 0.135
+		var k := exp(-y * y)
+		if k < 0.02:
+			continue
+		var dir := Vector3(p.x, 0.0, p.z + 0.02)
+		if dir.length() < 0.001:
+			continue
+		dir = dir.normalized()
+		k *= 0.1 + 0.9 * smoothstep(-0.35, 0.75, dir.z)
+		vs[v] = p + (dir + Vector3(0.0, -0.18, 0.0)) * amount * k
+		moved[v] = 1
+	var acc := {}
+	for t in range(0, ids.size(), 3):
+		if moved[ids[t]] + moved[ids[t + 1]] + moved[ids[t + 2]] == 0:
+			continue
+		var fn := (vs[ids[t + 2]] - vs[ids[t]]).cross(vs[ids[t + 1]] - vs[ids[t]])
+		for q in 3:
+			var key := vs[ids[t + q]].snapped(Vector3.ONE * 0.0002)
+			acc[key] = (acc.get(key, Vector3.ZERO) as Vector3) + fn
+	for v in vs.size():
+		if moved[v] == 1:
+			var n: Vector3 = acc.get(vs[v].snapped(Vector3.ONE * 0.0002), Vector3.ZERO)
+			if n.length() > 1e-9:
+				ns[v] = n.normalized() if n.dot(ns[v]) >= 0.0 else -n.normalized()
+	out["v"] = vs
+	out["n"] = ns
+
+
+## Punto de la superficie del infectado (en su articulación del tronco o la cabeza, en reposo) delante o detrás de
+## `x`, `y`: ahí se apoyan placas, llagas y pústulas. `jp` = posición de la articulación respecto al modelo.
+func surface(jp: Vector3, x: float, y: float, front := true) -> Vector3:
+	var key := "%s|%s|%.3f|%.3f|%s" % [skel.get_node("Infectado").mesh.get_rid().get_id(), str(jp), x, y, front]
+	if _surf.has(key):
+		return _surf[key]
+	var c0: Transform3D = _info_s["c0"]
+	var vs: PackedVector3Array = ((skel.get_node("Infectado") as MeshInstance3D).mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var want := c0.affine_inverse() * (jp + Vector3(x, y, 0.0))
+	var sg := 1.0 if front else -1.0      # la malla mira a +Z
+	var best := -INF
+	for p in vs:
+		var dx := absf(p.x - want.x)
+		var dy := absf(p.y - want.y)
+		if dx < 0.035 and dy < 0.035:
+			best = maxf(best, p.z * sg - (dx + dy) * 0.25)
+	var z := (c0 * Vector3(want.x, want.y, best * sg)).z - jp.z if best > -INF else (-0.12 if front else 0.12)
+	var r := Vector3(x, y, z)
+	_surf[key] = r
+	return r
+
+
+static var _surf := {}

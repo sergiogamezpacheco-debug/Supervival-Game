@@ -1,5 +1,6 @@
 # Adelgaza un cuerpo glTF con piel: acerca cada vértice al eje de sus huesos (sin cambiar el esqueleto).
-#   python3 tools/cuerpo/adelgazar.py entrada.gltf salida.gltf adelgazado|delgado
+#   python3 tools/cuerpo/adelgazar.py entrada.gltf salida.gltf adelgazado|delgado|musculado
+#   (adelgazado = jugador y vecinos; delgado = infectados comunes; musculado = el cuerpo original, infectados grandes)
 import json, struct, sys, numpy as np, os
 src, dst, perfil = sys.argv[1], sys.argv[2], sys.argv[3]
 PERF = {
@@ -10,6 +11,7 @@ PERF = {
  'delgado': {'clavicle': (.74,.74), 'upperarm': (.66,.66), 'lowerarm': (.74,.74), 'neck_01': (.76,.76),
             'spine_03': (.78,.8), 'spine_02': (.8,.84), 'spine_01': (.86,.88), 'pelvis': (.92,.92),
             'thigh': (.76,.76), 'calf': (.8,.8)},
+ 'musculado': {},
 }[perfil]
 g = json.load(open(src))
 binp = os.path.join(os.path.dirname(src), g['buffers'][0]['uri'])

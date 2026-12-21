@@ -6,6 +6,11 @@ cd "$(dirname "$0")/../.."
 T=$(mktemp -d)
 python3 tools/cuerpo/adelgazar.py third_party/ubc/Superhero_Male_FullBody.gltf "$T/hombre.gltf" adelgazado
 python3 tools/cuerpo/adelgazar.py third_party/ubc/Superhero_Female_FullBody.gltf "$T/mujer.gltf" adelgazado
+# infectados: delgado (comunes), normal y musculado (grandes); importar.gd les quita triángulos
+python3 tools/cuerpo/adelgazar.py third_party/ubc/Superhero_Male_FullBody.gltf "$T/inf_m_delgado.gltf" delgado
+python3 tools/cuerpo/adelgazar.py third_party/ubc/Superhero_Male_FullBody.gltf "$T/inf_m_normal.gltf" adelgazado
+python3 tools/cuerpo/adelgazar.py third_party/ubc/Superhero_Male_FullBody.gltf "$T/inf_m_musculado.gltf" musculado
+python3 tools/cuerpo/adelgazar.py third_party/ubc/Superhero_Female_FullBody.gltf "$T/inf_f_delgado.gltf" delgado
 cp third_party/ubc/Hair_* "$T/"
 # sin texturas (el juego pone las suyas): así Godot no busca imágenes que no están
 python3 - "$T" <<'PY'
@@ -22,4 +27,5 @@ for f in glob.glob(sys.argv[1] + '/*.gltf'):
 PY
 godot --headless -s res://tools/cuerpo/importar.gd -- "$T"
 if [ -n "$1" ]; then python3 tools/cuerpo/texturas.py "$1"; fi
+python3 tools/cuerpo/infectado.py   # máscara de sangre, manchas, venas y heridas de los infectados
 rm -rf "$T"

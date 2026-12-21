@@ -420,24 +420,31 @@ func rebuild() -> void:
 	_build_outfit(d)
 	if _c():
 		cuerpo = CuerpoC.new()
-		cuerpo.fit(self, j, str(look.get("sex", "m")))
+		cuerpo.fit(self, j, str(look.get("sex", "m")), str(infected.get("build", "")))
 	_rest_q.clear()
 	for jn in j:
 		_rest_q[jn] = (j[jn] as Node3D).quaternion
 	merge_parts()
 	if cuerpo != null:
 		var hc: Color = look.get("hair_rgb", HAIR_COLORS[clampi(int(look.get("hair_color", 1)), 0, 4)])
-		cuerpo.dress(look, skin, hc, EYE_COLORS[clampi(int(look.get("eye_color", 0)), 0, 4)], str(outfit.get("cabeza", "")))
+		var worn: Array = []
 		for slot in ["torso", "piernas", "pies", "manos"]:
 			var gid := str(outfit.get(slot, ""))
 			if gid != "":
-				cuerpo.wear(gid, _cloth(gid))
+				worn.append([gid, _cloth(gid)])
+		if infected.is_empty():
+			cuerpo.dress(look, skin, hc, EYE_COLORS[clampi(int(look.get("eye_color", 0)), 0, 4)], str(outfit.get("cabeza", "")))
+			for w in worn:
+				cuerpo.wear(w[0], w[1])
+		else:
+			cuerpo.infect(look, skin, hc, str(outfit.get("cabeza", "")), worn, infected)
 		cuerpo.setup(j)
 
 
-## Cuerpo C: el jugador y los vecinos llevan la malla de tools/cuerpo/ (CuerpoC); los infectados (design = false),
-## el cuerpo hecho por piezas de siempre. `CuerpoC.enabled = false` vuelve al de piezas (herramientas).
+## Cuerpo C: el jugador, los vecinos, los Chatarreros y los infectados llevan la malla de tools/cuerpo/ (CuerpoC).
+## `design = false` o `CuerpoC.enabled = false` vuelven al cuerpo de piezas de siempre (herramientas y tests).
 var cuerpo: CuerpoC
+var infected := {}    # infectados: complexión, sangre, jirones… (Infected.KINDS > "body"); vacío = persona sana
 
 
 func _c() -> bool:
@@ -470,7 +477,7 @@ const DESIGN_FRONT := [130.0, 30.0, 2.0]          # columna, fila, escala
 const DESIGN_SIDE := [680.0, 30.0, 1.5, 540.0]
 const DESIGN_PX := 0.003017                      # metros por píxel del dibujo
 const DESIGN_CX := [266.47, -0.003, 765.69, -0.0038]   # centro del dibujo / del modelo (frente, perfil)
-var design := true    # los infectados lo desactivan
+var design := true
 var _tag := -1        # capa de la pieza que se está creando (0 piel, 1 pelo, 2 ropa interior)
 static var _design_mat: StandardMaterial3D
 

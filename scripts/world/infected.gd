@@ -1,6 +1,6 @@
 class_name Infected
-## Infectados hechos con el mismo cuerpo que el superviviente: piel, ropa
-## (teñida), tamaño, postura y añadidos (sangre, pústulas, placas, púas).
+## Infectados hechos con el mismo cuerpo que el superviviente (CuerpoC): los comunes con la complexión delgada y
+## los grandes con la musculada; ropa teñida y con jirones, sangre, tamaño, postura y añadidos (placas, púas, llagas).
 
 const BLOOD := Color("5e1410")
 const PUS := Color("d9b43a")
@@ -8,55 +8,72 @@ const PUS2 := Color("d0662e")
 const BONE := Color("e6dcc2")
 const METAL := Color("6c737a")
 
-# look, físico, ropa, tinte de la ropa, escala y altura (para la barra de vida)
+# cuerpo (complexión y lo que piden CuerpoC.infect() e infected_material()), look, físico, ropa, tinte de la ropa,
+# escala y altura (para la barra de vida)
 const KINDS := {
-	"infectado": {"look": {"sex": "m", "hair": 1, "hair_color": 0, "eyes": 4, "mouth": 4, "skin_color": Color("8a9a78")}, "phys": {"fuerza": 0.15}, "outfit": {"torso": "camiseta", "piernas": "pantalon_tela"}},
-	"acorazado": {"look": {"sex": "m", "hair": 0, "eyes": 2, "mouth": 2, "skin_color": Color("8b97a0")}, "phys": {"fuerza": 1.0}, "outfit": {"piernas": "pantalon_cargo"}, "scale": Vector3(1.18, 1.1, 1.25), "top": 2.2},
-	"corredora": {"look": {"sex": "f", "hair": 2, "hair_color": 0, "eyes": 3, "mouth": 3, "skin_color": Color("a9ad9a")}, "phys": {}, "outfit": {"torso": "camiseta", "piernas": "pantalon_tela", "pies": "zapatillas"}, "top": 1.75},
+	"infectado": {"body": {"build": "delgado", "torn": 0.5},
+		"look": {"sex": "m", "hair": 1, "hair_color": 0, "eyes": 4, "mouth": 4, "skin_color": Color("8a9a78")}, "phys": {"fuerza": 0.15}, "outfit": {"torso": "camiseta", "piernas": "pantalon_tela"}},
+	"acorazado": {"body": {"build": "musculado", "torn": 0.45, "wounds": 1.0, "relief": 0.9, "bald": true},
+		"look": {"sex": "m", "hair": 0, "eyes": 2, "mouth": 2, "skin_color": Color("8b97a0")}, "phys": {"fuerza": 1.0}, "outfit": {"piernas": "pantalon_cargo"}, "scale": Vector3(1.18, 1.1, 1.25), "top": 2.2},
+	"corredora": {"body": {"build": "delgado", "torn": 0.65},
+		"look": {"sex": "f", "hair": 2, "hair_color": 0, "eyes": 3, "mouth": 3, "skin_color": Color("a9ad9a")}, "phys": {}, "outfit": {"torso": "camiseta", "piernas": "pantalon_tela", "pies": "zapatillas"}, "top": 1.75},
 	# Capataz infectado: jefe de la mina; corpulento, casco blanco, chaleco naranja y botas altas
-	"capataz": {"look": {"sex": "m", "hair": 0, "hair_color": 0, "eyes": 2, "mouth": 4, "skin_color": Color("8a8c70")}, "phys": {"fuerza": 1.0},
+	"capataz": {"body": {"build": "musculado", "torn": 0.25},
+		"look": {"sex": "m", "hair": 0, "hair_color": 0, "eyes": 2, "mouth": 4, "skin_color": Color("8a8c70")}, "phys": {"fuerza": 1.0},
 		"outfit": {"cabeza": "casco_obra", "torso": "chaleco", "piernas": "pantalon_cargo", "pies": "botas", "manos": "guantes"},
 		"tint": {"casco_obra": Color("e8e4d8"), "chaleco": Color("d96a1e"), "pantalon_cargo": Color("3c4250"), "botas": Color("2a241e"), "guantes": Color("5a3e26")},
 		"scale": Vector3(1.28, 1.2, 1.28), "top": 2.4},
-	"minero": {"look": {"sex": "m", "hair": 4, "hair_color": 0, "eyes": 4, "mouth": 4, "skin_color": Color("93957a")}, "phys": {"fuerza": 0.4}, "outfit": {"cabeza": "casco_obra", "torso": "chaleco", "piernas": "pantalon_cargo", "pies": "botas"}},
+	"minero": {"body": {"build": "delgado", "torn": 0.35},
+		"look": {"sex": "m", "hair": 4, "hair_color": 0, "eyes": 4, "mouth": 4, "skin_color": Color("93957a")}, "phys": {"fuerza": 0.4}, "outfit": {"cabeza": "casco_obra", "torso": "chaleco", "piernas": "pantalon_cargo", "pies": "botas"}},
 	# Gritona: melena canosa, camiseta verde, vaqueros claros y zapatillas rosas
-	"gritona": {"look": {"sex": "f", "hair": 2, "hair_color": 4, "eyes": 2, "mouth": 2, "skin_color": Color("c9c1c6")}, "phys": {}, "outfit": {"torso": "camiseta", "piernas": "pantalon_tela", "pies": "zapatillas"},
+	"gritona": {"body": {"build": "delgado", "torn": 0.4, "eye": Color("efeadb")},
+		"look": {"sex": "f", "hair": 2, "hair_color": 4, "eyes": 2, "mouth": 2, "skin_color": Color("c9c1c6")}, "phys": {}, "outfit": {"torso": "camiseta", "piernas": "pantalon_tela", "pies": "zapatillas"},
 		"tint": {"camiseta": Color("5f8a3a"), "pantalon_tela": Color("c4b48e"), "zapatillas": Color("d9a3ad")}, "top": 1.8},
 	# Acechador: piel parda, flaco, púas de hueso en el lomo y garras
-	"acechador": {"look": {"sex": "m", "hair": 0, "hair_color": 0, "eyes": 3, "mouth": 3, "skin_color": Color("6b4a3a")}, "phys": {}, "outfit": {"piernas": "pantalon_tela"},
+	"acechador": {"body": {"build": "delgado", "torn": 0.95, "wounds": 0.8, "relief": 0.9, "bald": true, "eye": Color("e8c34a")},
+		"look": {"sex": "m", "hair": 0, "hair_color": 0, "eyes": 3, "mouth": 3, "skin_color": Color("6b4a3a")}, "phys": {}, "outfit": {"piernas": "pantalon_tela"},
 		"tint": {"pantalon_tela": Color("4e3527")}, "top": 1.3},
 	# Purulento: vigilante obeso con uniforme beige, insignia y pústulas en la tripa
-	"purulento": {"look": {"sex": "m", "hair": 1, "hair_color": 1, "eyes": 4, "mouth": 2, "skin_color": Color("9fae6c")}, "phys": {"fuerza": 0.5}, "outfit": {"torso": "camiseta", "piernas": "pantalon_tela", "pies": "botas"},
+	"purulento": {"body": {"build": "normal", "torn": 0.3, "belly": 0.17},
+		"look": {"sex": "m", "hair": 1, "hair_color": 1, "eyes": 4, "mouth": 2, "skin_color": Color("9fae6c")}, "phys": {"fuerza": 0.5}, "outfit": {"torso": "camiseta", "piernas": "pantalon_tela", "pies": "botas"},
 		"tint": {"camiseta": Color("cfc39c"), "pantalon_tela": Color("5c4834"), "botas": Color("3a2e24")}, "scale": Vector3(1.12, 1.0, 1.12), "top": 2.05},
 	# Blindado: casco amarillo, ropa gris y placas de chatarra atadas con correas
-	"blindado": {"look": {"sex": "m", "hair": 1, "hair_color": 0, "eyes": 4, "mouth": 4, "skin_color": Color("85988a")}, "phys": {"fuerza": 0.6}, "outfit": {"cabeza": "casco_obra", "torso": "chaqueta_piel", "piernas": "pantalon_cargo", "pies": "botas", "manos": "guantes"},
+	"blindado": {"body": {"build": "normal", "torn": 0.2},
+		"look": {"sex": "m", "hair": 1, "hair_color": 0, "eyes": 4, "mouth": 4, "skin_color": Color("85988a")}, "phys": {"fuerza": 0.6}, "outfit": {"cabeza": "casco_obra", "torso": "chaqueta_piel", "piernas": "pantalon_cargo", "pies": "botas", "manos": "guantes"},
 		"tint": {"chaqueta_piel": Color("5f666e"), "pantalon_cargo": Color("575d64"), "botas": Color("33302c"), "guantes": Color("3a3d40")}},
 	# Soldado infectado: uniforme de camuflaje oliva, casco y chaleco militar
-	"soldado": {"look": {"sex": "m", "hair": 0, "hair_color": 0, "eyes": 4, "mouth": 4, "skin_color": Color("8e9a7e")}, "phys": {"fuerza": 0.5},
+	"soldado": {"body": {"build": "delgado", "torn": 0.25},
+		"look": {"sex": "m", "hair": 0, "hair_color": 0, "eyes": 4, "mouth": 4, "skin_color": Color("8e9a7e")}, "phys": {"fuerza": 0.5},
 		"outfit": {"cabeza": "casco_obra", "torso": "chaleco", "piernas": "pantalon_cargo", "pies": "botas", "manos": "guantes"},
 		"tint": {"casco_obra": Color("4b5a3a"), "chaleco": Color("5a6545"), "pantalon_cargo": Color("4f5a3c"), "botas": Color("2e2a24"), "guantes": Color("2e2a24")}},
 	# Sargento infectado: el jefe de la base, grande, con uniforme negro, casco y blindaje de antidisturbios
-	"sargento": {"look": {"sex": "m", "hair": 0, "hair_color": 0, "eyes": 2, "mouth": 4, "skin_color": Color("7f8c73")}, "phys": {"fuerza": 1.0},
+	"sargento": {"body": {"build": "musculado", "torn": 0.15},
+		"look": {"sex": "m", "hair": 0, "hair_color": 0, "eyes": 2, "mouth": 4, "skin_color": Color("7f8c73")}, "phys": {"fuerza": 1.0},
 		"outfit": {"cabeza": "casco_obra", "torso": "chaleco", "piernas": "pantalon_cargo", "pies": "botas", "manos": "guantes"},
 		"tint": {"casco_obra": Color("2b2f2a"), "chaleco": Color("33382f"), "pantalon_cargo": Color("3a3f33"), "botas": Color("1f1c18"), "guantes": Color("1f1c18")},
 		"scale": Vector3(1.32, 1.24, 1.32), "top": 2.45},
 	# Ahogado: hinchado, piel verdosa y empapada, ropa de faena rota y oscura
-	"ahogado": {"look": {"sex": "m", "hair": 1, "hair_color": 0, "eyes": 4, "mouth": 2, "skin_color": Color("6f8a74")}, "phys": {"fuerza": 0.3},
+	"ahogado": {"body": {"build": "normal", "torn": 0.5, "belly": 0.06, "blood": 0.35, "wet": 1.0},
+		"look": {"sex": "m", "hair": 1, "hair_color": 0, "eyes": 4, "mouth": 2, "skin_color": Color("6f8a74")}, "phys": {"fuerza": 0.3},
 		"outfit": {"torso": "camiseta", "piernas": "pantalon_tela", "pies": "botas"},
 		"tint": {"camiseta": Color("3d4a44"), "pantalon_tela": Color("394450"), "botas": Color("2a2a24")}, "scale": Vector3(1.15, 1.0, 1.15), "top": 2.0},
 	# Capitán ahogado: el del barco del Puerto; enorme, con gorra y chaquetón de capitán empapados
-	"capitan_ahogado": {"look": {"sex": "m", "hair": 1, "hair_color": 3, "eyes": 4, "mouth": 4, "skin_color": Color("63806c")}, "phys": {"fuerza": 1.0},
+	"capitan_ahogado": {"body": {"build": "musculado", "torn": 0.2, "belly": 0.05, "blood": 0.4, "wet": 1.0},
+		"look": {"sex": "m", "hair": 1, "hair_color": 3, "eyes": 4, "mouth": 4, "skin_color": Color("63806c")}, "phys": {"fuerza": 1.0},
 		"outfit": {"cabeza": "gorra", "torso": "chaqueta_piel", "piernas": "pantalon_tela", "pies": "botas"},
 		"tint": {"gorra": Color("1f2a3a"), "chaqueta_piel": Color("24324a"), "pantalon_tela": Color("2a3038"), "botas": Color("1d1a16")},
 		"scale": Vector3(1.4, 1.3, 1.4), "top": 2.55},
 	# Mutante de la Central: flaco, calvo, piel verde amarillenta con llagas que brillan y pantalón hecho jirones
-	"mutante": {"look": {"sex": "m", "hair": 0, "hair_color": 0, "eyes": 3, "mouth": 3, "skin_color": Color("93a37e")}, "phys": {"fuerza": 0.3},
+	"mutante": {"body": {"build": "delgado", "torn": 0.85, "blood": 0.5, "wounds": 1.0, "relief": 0.9, "bald": true, "eye": Color("b8f07a")},
+		"look": {"sex": "m", "hair": 0, "hair_color": 0, "eyes": 3, "mouth": 3, "skin_color": Color("93a37e")}, "phys": {"fuerza": 0.3},
 		"outfit": {"piernas": "pantalon_tela"}, "tint": {"pantalon_tela": Color("4e4a3a")}, "scale": Vector3(1.0, 1.06, 1.0), "top": 2.0},
 	# Mutante alfa: enorme, encorvado, con placas de hueso en los hombros y el lomo lleno de llagas
-	"mutante_alfa": {"look": {"sex": "m", "hair": 0, "hair_color": 0, "eyes": 2, "mouth": 4, "skin_color": Color("7f8a6a")}, "phys": {"fuerza": 1.0},
+	"mutante_alfa": {"body": {"build": "musculado", "torn": 0.8, "blood": 0.6, "wounds": 1.0, "relief": 1.0, "bald": true, "eye": Color("b8f07a")},
+		"look": {"sex": "m", "hair": 0, "hair_color": 0, "eyes": 2, "mouth": 4, "skin_color": Color("7f8a6a")}, "phys": {"fuerza": 1.0},
 		"outfit": {"piernas": "pantalon_cargo"}, "tint": {"pantalon_cargo": Color("3a3a2e")}, "scale": Vector3(1.65, 1.5, 1.65), "top": 3.0},
 	# Coloso: gigante azulado sin camisa, hombreras de chapa y cicatrices
-	"coloso": {"look": {"sex": "m", "hair": 0, "hair_color": 1, "eyes": 2, "mouth": 4, "skin_color": Color("7e8fa8")}, "phys": {"fuerza": 1.0}, "outfit": {"piernas": "pantalon_cargo", "pies": "botas"},
+	"coloso": {"body": {"build": "musculado", "torn": 0.5, "wounds": 1.0, "relief": 1.0, "bald": true},
+		"look": {"sex": "m", "hair": 0, "hair_color": 1, "eyes": 2, "mouth": 4, "skin_color": Color("7e8fa8")}, "phys": {"fuerza": 1.0}, "outfit": {"piernas": "pantalon_cargo", "pies": "botas"},
 		"tint": {"pantalon_cargo": Color("9a8a5e"), "botas": Color("4a3a2c")}, "scale": Vector3(1.95, 1.62, 1.95), "top": 3.2},
 }
 
@@ -72,7 +89,7 @@ static func top(kind: String) -> float:
 static func build(kind: String) -> CharacterModel:
 	var k: Dictionary = KINDS[kind]
 	var c := CharacterModel.new(k["look"], k.get("phys", {}), k.get("outfit", {}))
-	c.design = false   # la textura del superviviente no es para los infectados
+	c.infected = k["body"]
 	c.tint = k.get("tint", {})
 	c.scale = k.get("scale", Vector3.ONE)
 	c.set_meta("kind", kind)
@@ -91,10 +108,10 @@ static func _glow(parent: Node3D, pos: Vector3, r: float) -> void:
 		_glow_mat.emission = Color("6fe04a")
 		_glow_mat.emission_energy_multiplier = 1.4
 	var w := MeshInstance3D.new()
-	w.mesh = Nature.blob(31, 0.3, 6, 3, false)
+	w.mesh = Nature.blob(31, 0.2, 8, 5, false)
 	w.material_override = _glow_mat
 	w.position = pos
-	w.scale = Vector3(r, r, r * 0.6)
+	w.scale = Vector3(r, r * 0.8, r * 0.5)
 	parent.add_child(w)
 
 
@@ -131,135 +148,106 @@ static func _spike(parent: Node3D, color: Color, pos: Vector3, length: float, ra
 	parent.add_child(w)
 
 
-## Hombrera de chapa: losa curvada sobre el hombro.
+## Hombrera de chapa: casquete abollado sobre el hombro, con una lama debajo.
 static func _pauldron(arm: Node3D, side: float, color: Color, size: float) -> void:
-	_plate(arm, color, Vector3(side * 0.03, 0.015, 0.0), Vector3(0.15, 0.06, 0.17) * size, Vector3(0, 0, side * -0.35))
-	_plate(arm, color.darkened(0.12), Vector3(side * 0.075, -0.05, 0.0), Vector3(0.05, 0.12, 0.16) * size, Vector3(0, 0, side * -0.1))
-	_plate(arm, color.lightened(0.1), Vector3(side * 0.0, 0.05, 0.0), Vector3(0.1, 0.02, 0.12) * size, Vector3(0, 0, side * -0.4))
+	for d in [[[[-0.045, 0.086, 0.088], [0.0, 0.082, 0.084], [0.04, 0.06, 0.062], [0.06, 0.0, 0.0]], 0.0, color],
+			[[[-0.07, 0.074, 0.078], [-0.02, 0.078, 0.082]], -0.045, color.darkened(0.18)]]:
+		var w := MeshInstance3D.new()
+		w.mesh = CharacterModel.loft(d[0], 7)
+		w.material_override = CharacterModel.mat(d[2])
+		w.position = Vector3(side * 0.012, 0.0 + float(d[1]), 0.0)
+		w.rotation.z = side * -0.35
+		w.scale = Vector3.ONE * size
+		arm.add_child(w)
 
 
-## Añadidos de cada tipo. Se llama una vez, con el modelo ya en el árbol.
+## Añadidos de cada tipo. Se llama una vez, con el modelo ya en el árbol. La sangre, las heridas y los jirones van
+## en la propia malla (CuerpoC.infect); aquí solo lo que tiene bulto, apoyado en la superficie del cuerpo.
 static func dress(c: CharacterModel) -> void:
 	if c.j.is_empty() or c.j["spine"].has_meta("dressed"):
 		return
 	c.j["spine"].set_meta("dressed", true)
+	if c.cuerpo == null:   # cuerpo de piezas (herramientas): sin añadidos
+		return
 	var kind := str(c.get_meta("kind", "infectado"))
 	var sp: Node3D = c.j["spine"]
 	var hd: Node3D = c.j["head"]
-	var zf := -0.158 if kind in ["acorazado", "coloso"] else -0.118   # frente del pecho
+	var spo := c._rest_global(sp).origin
+	var hdo := c._rest_global(hd).origin
+	var chest := func(x: float, y: float, out := 0.0) -> Vector3: return c.cuerpo.surface(spo, x, y) + Vector3(0, 0, -out)
+	var back := func(x: float, y: float, out := 0.0) -> Vector3: return c.cuerpo.surface(spo, x, y, false) + Vector3(0, 0, out)
+	var face := func(x: float, y: float, out := 0.0) -> Vector3: return c.cuerpo.surface(hdo, x, y) + Vector3(0, 0, -out)
 	match kind:
 		"mutante", "mutante_alfa":
 			# llagas verdes que brillan por la espalda, el pecho, los brazos y la cabeza
 			var big := kind == "mutante_alfa"
-			var spots := [[sp, Vector3(0.06, 0.3, 0.12)], [sp, Vector3(-0.07, 0.15, 0.115)], [sp, Vector3(0.0, 0.42, 0.11)],
-				[sp, Vector3(0.08, 0.22, zf)], [sp, Vector3(-0.05, 0.36, zf)], [hd, Vector3(0.05, 0.06, -0.06)],
-				[c.j["arm_l"], Vector3(-0.03, -0.1, 0.03)], [c.j["arm_r"], Vector3(0.035, -0.16, -0.02)]]
+			var spots := [[sp, back.call(0.06, 0.3)], [sp, back.call(-0.07, 0.15)], [sp, back.call(0.0, 0.42)],
+				[sp, chest.call(0.08, 0.22)], [sp, chest.call(-0.05, 0.36)], [hd, face.call(0.045, 0.15)],
+				[c.j["arm_l"], Vector3(-0.045, -0.1, 0.02)], [c.j["arm_r"], Vector3(0.045, -0.16, -0.01)]]
 			var k := 0
 			for sp_ in spots:
-				_glow(sp_[0], sp_[1], (0.034 + 0.012 * (k % 3)) * (1.0 if not big else 0.8))
+				_glow(sp_[0], sp_[1], (0.022 + 0.008 * (k % 3)) * (1.0 if not big else 0.8))
 				k += 1
-			_blob(hd, 77, Color("2a1a08"), Vector3(0.005, -0.08, -0.1), Vector3(0.03, 0.02, 0.012))
 			if big:
 				for side in [-1.0, 1.0]:
 					var arm: Node3D = c.j["arm_l" if side < 0.0 else "arm_r"]
-					_spike(arm, BONE, Vector3(side * 0.03, 0.04, 0.0), 0.12, 0.03, Vector3(0.2, 0, side * -1.2))
-					_spike(arm, BONE, Vector3(side * 0.05, -0.02, 0.03), 0.09, 0.024, Vector3(0.5, 0, side * -1.0))
+					_spike(arm, BONE, Vector3(side * 0.05, 0.04, 0.0), 0.13, 0.03, Vector3(0.2, 0, side * -1.2))
+					_spike(arm, BONE, Vector3(side * 0.07, -0.02, 0.03), 0.1, 0.024, Vector3(0.5, 0, side * -1.0))
 				for i in 4:
-					_spike(sp, BONE, Vector3(0.0, 0.12 + i * 0.09, 0.12), 0.08 + 0.02 * (i % 2), 0.024, Vector3(1.2, 0, 0))
+					_spike(sp, BONE, back.call(0.0, 0.12 + i * 0.09, -0.02), 0.1 + 0.02 * (i % 2), 0.024, Vector3(1.2, 0, 0))
 		"gritona":
-			# Boca abierta de par en par y sangre por la barbilla
-			_blob(hd, 6, Color("2a0806"), Vector3(0.0, -0.078, -0.106), Vector3(0.034, 0.05, 0.014))
-			_plate(hd, Color("e9e1d0"), Vector3(0.0, -0.048, -0.116), Vector3(0.036, 0.008, 0.006))   # dientes
-			_blob(sp, 7, BLOOD, Vector3(0.03, 0.4, zf), Vector3(0.02, 0.04, 0.01))
-			_plate(sp, Color("5f8a3a").darkened(0.2), Vector3(0.05, 0.12, zf - 0.004), Vector3(0.05, 0.03, 0.01), Vector3(0, 0, 0.4))   # rasgón
+			# Boca abierta de par en par, con los dientes de arriba
+			_blob(hd, 6, Color("2a0806"), face.call(0.0, 0.022, -0.012), Vector3(0.021, 0.032, 0.016))
+			_plate(hd, Color("e9e1d0"), face.call(0.0, 0.022, 0.0) + Vector3(0, 0.02, 0), Vector3(0.026, 0.006, 0.006))
 		"acechador":
-			_blob(hd, 77, Color("2a0806"), Vector3(0.005, -0.08, -0.1), Vector3(0.026, 0.016, 0.012))
 			# Púas de hueso por el lomo, los hombros y la cabeza
 			for i in 6:
-				_spike(sp, BONE, Vector3(0.0, 0.06 + i * 0.075, 0.12 - i * 0.004), 0.1 + 0.035 * (i % 3), 0.026, Vector3(1.1 + i * 0.05, 0, 0))
+				_spike(sp, BONE, back.call(0.0, 0.04 + i * 0.08, -0.015), 0.1 + 0.035 * (i % 3), 0.024, Vector3(1.1 + i * 0.05, 0, 0))
 			for side in [-1.0, 1.0]:
 				var arm: Node3D = c.j["arm_l" if side < 0.0 else "arm_r"]
-				_spike(arm, BONE, Vector3(side * 0.04, 0.02, 0.03), 0.13, 0.025, Vector3(0.6, 0, side * -0.9))
-				_spike(arm, BONE, Vector3(side * 0.05, -0.06, 0.04), 0.08, 0.018, Vector3(0.9, 0, side * -1.2))
+				_spike(arm, BONE, Vector3(side * 0.02, 0.02, 0.03), 0.13, 0.022, Vector3(0.6, 0, side * -0.9))
+				_spike(arm, BONE, Vector3(side * 0.03, -0.06, 0.03), 0.08, 0.016, Vector3(0.9, 0, side * -1.2))
 				var hand: Node3D = c.j["hand_l" if side < 0.0 else "hand_r"]
-				for k in 3:   # garras
-					_spike(hand, BONE, Vector3((k - 1) * 0.016, -0.075, -0.02), 0.06, 0.008, Vector3(PI + 0.25, 0, 0))
-			_spike(hd, BONE, Vector3(0.0, 0.09, 0.05), 0.07, 0.02, Vector3(1.2, 0, 0))
+				for k in 4:   # garras
+					_spike(hand, BONE, Vector3(0.0, -0.13, (k - 1.5) * 0.02), 0.07, 0.007, Vector3(PI + 0.25, 0, 0))
+			_spike(hd, BONE, c.cuerpo.surface(hdo, 0.0, 0.17, false) + Vector3(0, 0, -0.015), 0.07, 0.018, Vector3(1.2, 0, 0))
 		"purulento":
-			_blob(hd, 77, Color("4e100c"), Vector3(0.005, -0.08, -0.1), Vector3(0.03, 0.022, 0.012))
+			# La tripa va en la malla ("belly"); encima, pústulas, botones, bolsillos e insignia del uniforme
 			var shirt: Color = c.tint["camiseta"]
-			# Tripa enorme bajo la camisa del uniforme: elipsoide que sobresale por delante
-			var belly := [[-0.04, 0.15, 0.13, 0.0, -0.02], [0.03, 0.19, 0.19, 0.0, -0.06], [0.12, 0.215, 0.22, 0.0, -0.085], [0.22, 0.205, 0.2, 0.0, -0.075], [0.31, 0.18, 0.15, 0.0, -0.045], [0.4, 0.155, 0.115, 0.0, -0.015]]
-			var bm := MeshInstance3D.new()
-			bm.mesh = CharacterModel.loft(belly, 10)
-			bm.material_override = CharacterModel.mat(shirt)
-			sp.add_child(bm)
-			var surf := func(y: float, ang: float, out := 0.004) -> Vector3:
-				# punto de la superficie de la tripa a la altura y, ang = 0 delante
-				var rx := 0.215
-				var rz := 0.22
-				var cz := -0.085
-				for k in belly.size() - 1:
-					if y >= float(belly[k][0]) and y <= float(belly[k + 1][0]):
-						var t := (y - float(belly[k][0])) / (float(belly[k + 1][0]) - float(belly[k][0]))
-						rx = lerpf(float(belly[k][1]), float(belly[k + 1][1]), t)
-						rz = lerpf(float(belly[k][2]), float(belly[k + 1][2]), t)
-						cz = lerpf(float(belly[k][4]), float(belly[k + 1][4]), t)
-				return Vector3(sin(ang) * (rx + out), y, cz - cos(ang) * (rz + out))
-			# Cinturón y hebilla bajo la tripa
-			var belt := MeshInstance3D.new()
-			belt.mesh = CharacterModel.loft([[-0.05, 0.158, 0.138, 0.0, -0.022], [-0.01, 0.17, 0.16, 0.0, -0.035]], 10)
-			belt.material_override = CharacterModel.mat(Color("3e2f22"))
-			sp.add_child(belt)
-			_plate(sp, Color("c9a640"), Vector3(0.0, -0.03, -0.198), Vector3(0.05, 0.035, 0.01))
-			# Botones de la camisa por el centro de la tripa
-			for y in [0.06, 0.15, 0.24, 0.33]:
-				_blob(sp, 15, shirt.darkened(0.35), surf.call(y, 0.0, 0.002), Vector3.ONE * 0.008)
-			# Charreteras, insignia y bolsillos del pecho
+			for y in [0.04, 0.13, 0.22, 0.31]:
+				_blob(sp, 15, shirt.darkened(0.45), chest.call(0.0, y), Vector3.ONE * 0.009)
 			for side in [-1.0, 1.0]:
-				_plate(c.j["arm_l" if side < 0.0 else "arm_r"], shirt.darkened(0.25), Vector3(side * 0.01, 0.03, 0.0), Vector3(0.1, 0.02, 0.07))
-				_plate(sp, shirt.darkened(0.1), Vector3(side * 0.08, 0.4, -0.13), Vector3(0.06, 0.05, 0.01))
-			_blob(sp, 13, Color("c9a640"), Vector3(-0.08, 0.45, -0.137), Vector3(0.018, 0.022, 0.006))
-			# Camisa rota y pústulas sobre la tripa
-			var rip := _blob(sp, 14, c.look["skin_color"], surf.call(0.12, 0.45, -0.012), Vector3(0.07, 0.06, 0.014))
-			rip.rotation.y = -0.45
-			var spots := [[0.12, 0.38, 0.032], [0.07, 0.6, 0.024], [0.16, 0.62, 0.02], [0.09, 0.25, 0.018], [0.2, 0.3, 0.017], [0.04, 0.42, 0.015], [0.26, -0.45, 0.02], [0.18, -0.2, 0.014]]
+				_plate(sp, shirt.darkened(0.12), chest.call(side * 0.075, 0.36, 0.002), Vector3(0.06, 0.05, 0.012), Vector3(0.15, side * -0.2, 0))
+			_blob(sp, 13, Color("c9a640"), chest.call(-0.08, 0.42, 0.002), Vector3(0.018, 0.022, 0.008))
+			var spots := [[0.08, 0.12, 0.034], [0.12, 0.07, 0.024], [0.13, 0.17, 0.021], [0.05, 0.08, 0.019], [0.07, 0.2, 0.018], [0.1, 0.02, 0.016], [-0.09, 0.24, 0.021], [-0.05, 0.16, 0.015]]
 			for i in spots.size():
-				_blob(sp, 20 + i, PUS if i % 3 != 1 else PUS2, surf.call(float(spots[i][0]), float(spots[i][1]), 0.0), Vector3.ONE * float(spots[i][2]))
-			_blob(hd, 30, PUS, Vector3(0.06, -0.05, -0.08), Vector3.ONE * 0.016)
-			_blob(hd, 31, PUS2, Vector3(-0.05, 0.02, -0.09), Vector3.ONE * 0.012)
-			_blob(hd, 32, Color("c9d050"), Vector3(0.0, -0.11, -0.1), Vector3(0.018, 0.03, 0.01))   # babas
+				_blob(sp, 20 + i, PUS if i % 3 != 1 else PUS2, chest.call(float(spots[i][0]), float(spots[i][1])), Vector3.ONE * float(spots[i][2]))
+			_blob(hd, 30, PUS, face.call(0.05, 0.03), Vector3.ONE * 0.016)
+			_blob(hd, 31, PUS2, face.call(-0.035, 0.13), Vector3.ONE * 0.012)
+			_blob(hd, 32, Color("c9d050"), face.call(0.0, -0.025), Vector3(0.014, 0.026, 0.008))   # babas
 		"blindado", "sargento":
-			_blob(hd, 77, Color("4e100c"), Vector3(0.005, -0.08, -0.1), Vector3(0.026, 0.018, 0.012))
 			# Peto y espaldar de chapa con correas cruzadas
-			_plate(sp, METAL, Vector3(0, 0.27, -0.145), Vector3(0.3, 0.3, 0.025), Vector3(0.06, 0, 0))
-			_plate(sp, METAL.darkened(0.15), Vector3(0, 0.27, 0.135), Vector3(0.3, 0.32, 0.025))
+			var f := Vector3.ZERO
+			var b := Vector3.ZERO
+			for q in [[0.06, 0.36], [0.1, 0.32], [0.05, 0.2], [0.11, 0.4]]:   # lo que más sobresale del pecho y la espalda
+				f.z = minf(f.z, chest.call(q[0], q[1], 0.01).z)
+				b.z = maxf(b.z, back.call(q[0], q[1], 0.01).z)
+			_plate(sp, METAL, Vector3(0, 0.27, f.z), Vector3(0.3, 0.3, 0.025), Vector3(0.06, 0, 0))
+			_plate(sp, METAL.darkened(0.15), Vector3(0, 0.27, b.z), Vector3(0.3, 0.32, 0.025))
+			var wide := 1.25 if kind == "sargento" else 1.0
 			for side in [-1.0, 1.0]:
-				_plate(sp, Color("6a4a2a"), Vector3(side * 0.06, 0.28, -0.162), Vector3(0.025, 0.42, 0.012), Vector3(0, 0, side * 0.45))
+				_plate(sp, Color("6a4a2a"), Vector3(side * 0.06, 0.28, f.z - 0.017), Vector3(0.025, 0.42, 0.012), Vector3(0, 0, side * 0.45))
 				var tag := "l" if side < 0.0 else "r"
-				_pauldron(c.j["arm_" + tag], side, METAL.lightened(0.05), 1.0)
-				_plate(c.j["elbow_" + tag], METAL, Vector3(0, -0.11, -0.02), Vector3(0.1, 0.14, 0.09))          # brazal
-				_plate(c.j["knee_" + tag], METAL.darkened(0.08), Vector3(0, -0.12, -0.07), Vector3(0.11, 0.16, 0.03))  # espinillera
-				_plate(c.j["knee_" + tag], METAL.lightened(0.08), Vector3(0, 0.0, -0.075), Vector3(0.09, 0.07, 0.03))  # rodillera
-			_plate(sp, Color("6a4a2a"), Vector3(0, 0.12, -0.16), Vector3(0.3, 0.03, 0.012))
-			_blob(sp, 44, BLOOD, Vector3(-0.08, 0.36, -0.162), Vector3(0.025, 0.03, 0.006))
+				_pauldron(c.j["arm_" + tag], side, METAL.lightened(0.05), wide)
+				_plate(c.j["elbow_" + tag], METAL, Vector3(side * 0.012, -0.12, -0.01), Vector3(0.085, 0.14, 0.09) * wide)     # brazal
+				_plate(c.j["knee_" + tag], METAL.darkened(0.08), Vector3(0, -0.16, -0.062 * wide), Vector3(0.1, 0.2, 0.025))     # espinillera
+				_plate(c.j["knee_" + tag], METAL.lightened(0.08), Vector3(0, 0.0, -0.07 * wide), Vector3(0.09, 0.08, 0.03))      # rodillera
+			_plate(sp, Color("6a4a2a"), Vector3(0, 0.12, f.z - 0.016), Vector3(0.3, 0.03, 0.012))
+			_blob(sp, 44, BLOOD, Vector3(-0.08, 0.36, f.z - 0.016), Vector3(0.03, 0.045, 0.006))
+			_blob(sp, 45, BLOOD, Vector3(0.05, 0.22, f.z - 0.012), Vector3(0.022, 0.03, 0.006))
 		"coloso":
-			_blob(hd, 6, Color("2a0806"), Vector3(0.0, -0.08, -0.102), Vector3(0.03, 0.02, 0.012))
-			for k in 4:   # dientes
-				_plate(hd, Color("e9e1d0"), Vector3(-0.018 + k * 0.012, -0.072, -0.11), Vector3(0.008, 0.01, 0.004))
 			for side in [-1.0, 1.0]:
-				_pauldron(c.j["arm_l" if side < 0.0 else "arm_r"], side, Color("70777e"), 1.25)
-			# Pecho y cuello más anchos: músculo
-			_blob(sp, 60, c.look["skin_color"], Vector3(0.0, 0.34, -0.04), Vector3(0.2, 0.12, 0.13))
-			_blob(sp, 61, c.look["skin_color"].darkened(0.04), Vector3(0.0, 0.55, 0.0), Vector3(0.1, 0.06, 0.09))
-			# Cicatrices y heridas
-			for d in [[Vector3(-0.08, 0.34, zf), 0.4], [Vector3(-0.03, 0.27, zf + 0.006), -0.3], [Vector3(0.07, 0.31, zf), 0.5], [Vector3(0.1, 0.17, zf + 0.01), -0.2]]:
-				_plate(sp, BLOOD, d[0], Vector3(0.012, 0.075, 0.008), Vector3(0, 0, float(d[1])))
-		_:   # común, hinchado, corredora y minero: sangre en el pecho
-			_blob(hd, 77, Color("4e100c"), Vector3(0.005, -0.082, -0.1), Vector3(0.028, 0.02, 0.012))
-			var s := 1.3 if kind == "acorazado" else 1.0
-			for d in [[Vector3(0.06, 0.3, zf), Vector3(0.05, 0.07, 0.012)], [Vector3(0.02, 0.2, zf - 0.004), Vector3(0.03, 0.05, 0.012)], [Vector3(-0.09, 0.14, zf + 0.003), Vector3(0.035, 0.03, 0.012)]]:
-				_blob(sp, 40 + int(d[0].y * 100.0), BLOOD, d[0], d[1] * s)
+				_pauldron(c.j["arm_l" if side < 0.0 else "arm_r"], side, Color("70777e"), 1.35)
 	c.merge_parts()   # unir también los añadidos de cada tipo
 
 

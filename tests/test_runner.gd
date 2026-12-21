@@ -96,6 +96,7 @@ func _ready() -> void:
 	await test_cache_personajes()
 	await test_animaciones2()
 	await test_cuerpo_c()
+	await test_infectados_cuerpo()
 	print("== Jugar con un amigo (cooperativo)")
 	await test_cooperativo()
 	print("== Mina abandonada")
@@ -3110,7 +3111,7 @@ func test_character() -> void:
 	check(looks == 10, "se construyen las 5 variantes de cada rasgo en hombre y mujer")
 	var thin := CharacterModel.new({}, {"fuerza": 0.0})
 	var strong := CharacterModel.new({}, {"fuerza": 1.0})
-	thin.design = false    # el físico cambia el cuerpo de piezas (infectados); el cuerpo C es uno
+	thin.design = false    # el físico cambia el cuerpo de piezas; el cuerpo C es uno
 	strong.design = false
 	check(strong.dims()["arm"] > thin.dims()["arm"] * 1.3, "la fuerza ensancha los brazos")
 	var dressed := CharacterModel.new({"sex": "f"}, {}, {"torso": "chaqueta_piel", "piernas": "pantalon_cargo", "pies": "botas", "cabeza": "gorra", "manos": "guantes", "espalda": "mochila"})
@@ -4016,7 +4017,7 @@ func test_infected() -> void:
 	z2._face(Vector3(1, 0, 0))    # de espaldas: no te ve
 	z1._face(Vector3(-1, 0, 0))
 	await _frames(6)
-	check(z1._model != null and not z1._model.j.is_empty() and z1._model.j["spine"].has_meta("dressed"), "el infectado usa el cuerpo facetado con sus manchas")
+	check(z1._model != null and not z1._model.j.is_empty() and z1._model.j["spine"].has_meta("dressed"), "el infectado usa el cuerpo del superviviente")
 	var hum := CharacterModel.new({"sex": "m"})
 	add_child(hum)
 	await get_tree().process_frame
@@ -6565,11 +6566,11 @@ func test_cache_personajes() -> void:
 	holder.add_child(b)
 	await get_tree().process_frame
 	check(int(st["memoria"]) > mem0, "el segundo infectado igual sale de la memoria")
-	check(a._skin_mi.mesh == b._skin_mi.mesh, "y comparten la misma malla")
+	check(a.cuerpo.skel.get_node("Infectado").mesh == b.cuerpo.skel.get_node("Infectado").mesh, "y comparten la misma malla")
 	var c := Infected.build("corredora")
 	holder.add_child(c)
 	await get_tree().process_frame
-	check(c._skin_mi.mesh != a._skin_mi.mesh, "otro tipo, otra malla")
+	check(c.cuerpo.skel.get_node("Infectado").mesh != a.cuerpo.skel.get_node("Infectado").mesh, "otro tipo, otra malla")
 	var built1 := int(st["montada"])
 	check(built1 - built0 <= 4, "solo se montan las pieles distintas (%d)" % (built1 - built0))
 	var p := CharacterModel.new({"sex": "m"}, {}, {"torso": "camiseta"})
@@ -6647,13 +6648,50 @@ func test_cuerpo_c() -> void:
 	var npc := Npc.make_model("mercader")
 	holder.add_child(npc)
 	await get_tree().process_frame
-	check(zi.cuerpo == null and not zi.j.is_empty(), "los infectados siguen con el cuerpo de piezas (fase 2)")
+	check(zi.cuerpo != null and zi.cuerpo.build == "delgado", "los infectados comunes llevan el cuerpo C delgado")
 	check(npc.cuerpo != null, "los vecinos también")
 	CuerpoC.enabled = false
 	var old := CharacterModel.new({"sex": "m"})
 	holder.add_child(old)
 	CuerpoC.enabled = true
 	check(old.cuerpo == null, "se puede volver al cuerpo de piezas (herramientas)")
+	holder.queue_free()
+	await get_tree().process_frame
+
+
+## Fase 2: infectados con el cuerpo C (delgado los comunes, musculado los grandes), en una sola malla ligera.
+func test_infectados_cuerpo() -> void:
+	print("-- infectados con el cuerpo C")
+	var holder := Node3D.new()
+	add_child(holder)
+	var width := {}
+	for kind in Infected.KINDS:
+		var z := Infected.build(kind)
+		holder.add_child(z)
+		Infected.pose(z, 0.9, 0.6, 0.0, 0.0, 0.4)
+		z._sync_pose()
+		var mis := z.cuerpo.skel.find_children("*", "MeshInstance3D", false, false)
+		var m: ArrayMesh = (mis[0] as MeshInstance3D).mesh
+		var tris := m.surface_get_array_index_len(0) / 3
+		check(mis.size() == 1 and m.get_surface_count() == 1 and tris > 3000 and tris < 8000, "%s: una sola malla ligera (%d triángulos)" % [kind, tris])
+		check(z.cuerpo.build == ("musculado" if kind in ["acorazado", "capataz", "sargento", "capitan_ahogado", "mutante_alfa", "coloso"] else z.cuerpo.build)
+			and z.cuerpo.build != "", "%s: complexión %s" % [kind, z.cuerpo.build])
+		# ancho del pecho en reposo: los grandes, más corpulentos
+		var w := 0.0
+		for p in (m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+			if p.y > 1.25 and p.y < 1.35 and absf(p.x) < 0.3:
+				w = maxf(w, absf(p.x))
+		width[kind] = w
+		# los pies, en el suelo (el acechador va agazapado)
+		z.cuerpo.skel.force_update_all_bone_transforms()
+		var low := INF
+		for b in ["ball_l", "ball_r"]:
+			low = minf(low, (z.cuerpo.skel.global_transform * z.cuerpo.skel.get_bone_global_pose(z.cuerpo.skel.find_bone(b)).origin).y)
+		check(low > -0.09 and low < 0.14, "%s: pisa el suelo (%.2f m)" % [kind, low])
+	check(float(width["coloso"]) > float(width["infectado"]) * 1.12, "el coloso es más ancho que el infectado común (%.2f y %.2f)" % [width["coloso"], width["infectado"]])
+	var ch: Node3D = Npc.make_model(str(DB.creatures["chatarrero"]["human"]["role"]))
+	holder.add_child(ch)
+	check(ch.cuerpo != null and ch.cuerpo.build == "" and ch.infected.is_empty(), "los Chatarreros llevan el cuerpo de los vecinos")
 	holder.queue_free()
 	await get_tree().process_frame
 

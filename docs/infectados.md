@@ -1,5 +1,8 @@
 # Infectados
 
+Cuerpo: los comunes llevan el cuerpo nuevo delgado; hinchado, capataz, sargento, capitán ahogado, mutante alfa y coloso, el musculado;
+purulento, blindado y ahogado, el normal (`"body"` en `infected.gd`).
+
 Datos en `data/creatures.json`; modelos, ropa teñida y posturas en `scripts/world/infected.gd`;
 habilidades en `scripts/world/creature.gd` (`_special_ai`) y efectos en `scripts/world/hazard.gd`.
 

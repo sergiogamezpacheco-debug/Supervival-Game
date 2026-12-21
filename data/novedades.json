@@ -2,6 +2,17 @@
  "_doc": "Novedades que ve el jugador (ventana BETA > NOVEDADES). La primera es la más nueva; se abre sola una vez cuando cambia su 'id'. Añadir una entrada con cada tanda de cambios (hay test).",
  "list": [
   {
+   "id": "2026-12-21-infectados",
+   "title": "Infectados nuevos",
+   "items": [
+    "Todos los infectados llevan ya el cuerpo nuevo: los comunes son delgados y los grandes (hinchado, capataz, sargento, capitán ahogado, mutante alfa y coloso) son musculosos.",
+    "Cara de infectado de verdad: ojeras, ojos turbios, venas, piel podrida y sangre en la boca, el pecho y las manos. Los más peligrosos llevan heridas abiertas.",
+    "Ropa sucia y hecha jirones. Los ahogados van empapados y el purulento tiene la tripa hinchada bajo la camisa.",
+    "Los Chatarreros ya tenían el cuerpo nuevo desde la versión anterior.",
+    "Lo siguiente: ropa con volumen, cuellos y bolsillos."
+   ]
+  },
+  {
    "id": "2026-12-20-cuerpo",
    "title": "Personajes nuevos: tu superviviente y los vecinos",
    "items": [

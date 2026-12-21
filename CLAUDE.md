@@ -60,7 +60,7 @@
   Capturas de revisión: `tools/character_sheet.tscn -- <dir> ref` (y `clips <nombre...>` para ver animaciones).
   Medidas del hombre sacadas de `docs/diseno_personaje.jpg` (frente/perfil); su piel, pelo y bóxer llevan la
   textura `assets/characters/superviviente.png` (`tools/iconos/personaje.py`: sombras y cara del dibujo como
-  factor sobre el color elegido). Los infectados no la usan (`design = false`).
+  factor sobre el color elegido).
 - Animaciones: captura de la Universal Animation Library (Quaternius, CC0, `third_party/ual/`) pasada a nuestras
   articulaciones con `godot --headless -s res://tools/bake_anims.gd` -> `assets/characters/animaciones.res`
   (46 clips). `CharacterModel.pose(clip, t, peso, solo_estas)`; andar/correr/agacharse/golpe/reposo las mezclan.
@@ -326,8 +326,8 @@
   tests; test `SOLO=test_cache_personajes` avisa si no valen) y `user://cache_personajes/` (80). Si cambias la forma del cuerpo o la ropa,
   vuelve a hornear (`godot --headless res://tools/bake_personajes.tscn`).
 - Cuerpo C (`scripts/world/cuerpo_c.gd`, `CuerpoC`): jugador, vecinos, compañero y vistas previas (`design = true`) llevan la malla
-  Superhero de Universal Base Characters (Quaternius, CC0, `third_party/ubc/`, con `.gdignore`) adelgazada; los infectados
-  (`design = false`) siguen con el cuerpo de piezas. Recursos en `assets/characters/cuerpo/` (`sh tools/cuerpo/preparar.sh
+  Superhero de Universal Base Characters (Quaternius, CC0, `third_party/ubc/`, con `.gdignore`) adelgazada; los infectados, ver abajo
+  (`design = false` = cuerpo de piezas de siempre, solo herramientas y tests). Recursos en `assets/characters/cuerpo/` (`sh tools/cuerpo/preparar.sh
   [texturas 2048]`: `adelgazar.py` + `importar.gd` + `texturas.py`). Las animaciones mueven nuestras 15 articulaciones y
   `CuerpoC.apply()` copia su giro (respecto al reposo, con alineación de la pose T) a los huesos de Unreal; `fit()` pone las
   articulaciones en las medidas del cuerpo (la mano del arma cae en `hand_r`). Ropa = copia de la piel por zonas
@@ -335,3 +335,11 @@
   (`COVER` rapa el pelo bajo gorra/casco/gorro). Piel/ojos con shader de tinte (`tint : source_color`), pelo con
   `albedo_color`. Peinados `CuerpoC.HAIR_M/HAIR_F`. `CuerpoC.enabled = false` vuelve al de piezas (`bake_anims.gd` lo usa).
   Test `SOLO=test_cuerpo_c`; capturas con `tools/character_sheet.tscn` y `tools/survivor_shots.tscn`.
+- Infectados con el cuerpo C (fase 2): `"body"` en `Infected.KINDS` → `CharacterModel.infected` → `CuerpoC.infect()` funde piel visible, ropa con
+  jirones, ojos, cejas y pelo en UNA malla (`Infectado`, ~5000 triángulos) con un material (`infected_material`). Claves: `build` (delgado |
+  normal | musculado), `torn`, `belly`, `bald`, `eye` (malla) y `blood`, `rot`, `wounds`, `relief`, `wet` (material). El color va en los vértices
+  (alfa 1 = piel, 0,5 = ropa, 0 = ojos y pelo). Mallas ligeras en `assets/characters/cuerpo/infectados/` (`preparar.sh`) y máscara
+  `mascara_<m|f>.png` (`tools/cuerpo/infectado.py`: R sangre, G manchas, B venas y ojeras, A heridas; su .import lleva `fix_alpha_border=false`).
+  La malla usa la caché de pieles: si cambias cómo se funde, sube `CuerpoC.INFECTED_VERSION` y vuelve a hornear. Lo que tiene bulto (placas, púas,
+  llagas) se pone en `Infected.dress` apoyado con `cuerpo.surface()`. En OpenGL los colores van en sRGB y en Vulkan en lineal: en shaders
+  propios usar `source_color` u `OUTPUT_IS_SRGB`. Fotos: `tools/infectados_shots.tscn -- <dir> [tipo… | mundo]`. Test `SOLO=test_infectados_cuerpo`.
