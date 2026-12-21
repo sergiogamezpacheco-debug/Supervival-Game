@@ -12,6 +12,7 @@ var tier := 0
 var key := ""           # casilla "i,j" o borde "i,j,d"
 var hp := 0.0
 var is_open := false
+var flip := 0          # puertas: bit 1 = bisagra a la derecha, bit 2 = abre hacia el otro lado (botón Girar)
 var _visual: Node3D
 var _shape: CollisionShape3D
 var _bar: Node3D            # barra de vida: sale al recibir un golpe
@@ -70,11 +71,12 @@ func damaged() -> bool:
 func _rebuild() -> void:
 	if _visual:
 		_visual.queue_free()
-	_visual = Builder.merge(Builder.structure_mesh(kind, Color(str(tier_data().get("color", "888888")))))
+	_visual = Builder.merge(Builder.structure_mesh(kind, Color(str(tier_data().get("color", "888888"))), flip & 1 == 1))
 	if str(tier_data().get("style", "")) == "ladrillo":   # hormigón armado: gris cemento con ladrillos
 		for mi in _visual.find_children("*", "MeshInstance3D", true, false):
 			if not (mi as Node).get_parent().has_meta("no_merge"):
 				(mi as MeshInstance3D).material_override = Builder.brick_mat()
+	_visual.rotation_degrees.y = 180.0 if flip & 2 else 0.0
 	add_child(_visual)
 	hp = max_hp()
 	_apply_door()
@@ -226,7 +228,7 @@ func _apply_door(animate := false) -> void:
 	if kind != "door":
 		return
 	var hinge := _visual.get_node_or_null("Hinge") as Node3D
-	var to := 95.0 if is_open else 0.0
+	var to := (95.0 if is_open else 0.0) * (-1.0 if flip & 1 else 1.0)
 	if hinge:
 		if _door_tw and _door_tw.is_valid():
 			_door_tw.kill()
@@ -242,6 +244,8 @@ func _apply_door(animate := false) -> void:
 
 func to_dict() -> Dictionary:
 	var d := {"id": id, "key": key, "tier": tier, "open": is_open}
+	if flip != 0:
+		d["flip"] = flip
 	if damaged():
 		d["hp"] = snappedf(hp, 0.1)
 	return d

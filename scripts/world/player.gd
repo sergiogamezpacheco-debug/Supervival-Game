@@ -218,7 +218,8 @@ func _physics_process(delta: float) -> void:
 		if target.is_in_group("resource") or target.is_in_group("creature"):
 			GS.exercise("fuerza", float(DB.bal("fitness_hit_gain", 0.0006)))
 			make_noise(float(DB.bal("noise_hit", 9.0)) * (0.6 if crouching else 1.0))
-		_swing(kind)
+		if not (target.is_in_group("structure") and target.get("kind") == "door"):
+			_swing(kind)   # abrir una puerta no lleva gesto de golpe
 		_action_cd = float(DB.bal("action_interval", 0.6))
 		if target.is_in_group("creature"):   # armas lentas (hacha de guerra) o rápidas (cuchillo)
 			_action_cd *= float(GS.hand_data().get("speed", 1.0)) if GS.hand != null else 1.0

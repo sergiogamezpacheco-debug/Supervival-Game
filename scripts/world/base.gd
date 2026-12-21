@@ -251,7 +251,7 @@ func place(id: String, c: Vector2i, side: int, rot: int, player_pos: Vector3) ->
 		return null
 	var n: Node3D
 	if is_edge_piece(id):
-		n = _spawn_structure(id, 0, ekey(edge_of(c, side)))
+		n = _spawn_structure(id, 0, ekey(edge_of(c, side)), rot if str(DB.structures[id]["kind"]) == "door" else 0)
 	elif DB.structures.has(id):
 		n = _spawn_structure(id, 0, ckey(c))
 	else:
@@ -269,8 +269,9 @@ func place(id: String, c: Vector2i, side: int, rot: int, player_pos: Vector3) ->
 	return n
 
 
-func _spawn_structure(id: String, tier: int, key: String) -> Node3D:
+func _spawn_structure(id: String, tier: int, key: String, flip := 0) -> Node3D:
 	var s := StructureScript.new()
+	s.flip = posmod(flip, 4)
 	s.setup(id, tier, key)
 	var k := parse_key(key)
 	if k.size() == 3:
@@ -629,7 +630,7 @@ func load_list(list: Array) -> void:
 					s.storage[i] = it
 		elif DB.structures.has(id):
 			var tiers: Array = DB.structures[id]["tiers"]
-			var n := _spawn_structure(id, clampi(int(e.get("tier", 0)), 0, tiers.size() - 1), key)
+			var n := _spawn_structure(id, clampi(int(e.get("tier", 0)), 0, tiers.size() - 1), key, int(e.get("flip", 0)))
 			if e.has("hp"):
 				n.hp = clampf(float(e["hp"]), 1.0, n.max_hp())
 			if bool(e.get("open", false)):

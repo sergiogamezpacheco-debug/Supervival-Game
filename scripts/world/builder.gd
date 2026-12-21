@@ -1188,7 +1188,8 @@ static func brick_mat() -> StandardMaterial3D:
 	return m
 
 
-static func structure_mesh(kind: String, color: Color) -> Node3D:
+## mirror = bisagra a la derecha (pomo a la izquierda).
+static func structure_mesh(kind: String, color: Color, mirror := false) -> Node3D:
 	var root := Node3D.new()
 	match kind:
 		"foundation":
@@ -1206,9 +1207,11 @@ static func structure_mesh(kind: String, color: Color) -> Node3D:
 			var hinge := Node3D.new()
 			hinge.name = "Hinge"
 			hinge.set_meta("no_merge", true)   # si se fundía con el marco, la hoja no giraba al abrir
-			hinge.position = Vector3(-0.7, 0, 0)
-			hinge.add_child(part(box(Vector3(1.4, 2.2, 0.12)), color, Vector3(0.7, 1.1, 0)))
-			hinge.add_child(part(sphere(0.06), Color("d4b45a"), Vector3(1.2, 1.1, -0.1)))
+			var sd := -1.0 if mirror else 1.0
+			hinge.position = Vector3(-0.7 * sd, 0, 0)
+			hinge.add_child(part(box(Vector3(1.4, 2.2, 0.12)), color, Vector3(0.7 * sd, 1.1, 0)))
+			for z in [-0.1, 0.1]:   # pomo por los dos lados
+				hinge.add_child(part(sphere(0.06), Color("d4b45a"), Vector3(1.2 * sd, 1.1, z)))
 			root.add_child(hinge)
 		"spikes":
 			# caballo de frisa: un travesaño con estacas afiladas cruzadas en X hacia los dos lados

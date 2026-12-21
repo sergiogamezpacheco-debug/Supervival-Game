@@ -2,6 +2,15 @@
  "_doc": "Novedades que ve el jugador (ventana BETA > NOVEDADES). La primera es la más nueva; se abre sola una vez cuando cambia su 'id'. Añadir una entrada con cada tanda de cambios (hay test).",
  "list": [
   {
+   "id": "2026-12-21-arreglos",
+   "title": "Arreglos",
+   "items": [
+    "Abrir una puerta ya solo suena a puerta (sin pitido ni gesto de puñetazo).",
+    "Marcar sitios en el mapa funciona en el móvil (antes la marca se ponía y se quitaba con el mismo toque).",
+    "Al construir una puerta, «Girar» cambia el lado del pomo y hacia dónde abre. Ahora lleva pomo por los dos lados."
+   ]
+  },
+  {
    "id": "2026-12-21-ropa",
    "title": "Ropa nueva con volumen",
    "items": [

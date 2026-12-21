@@ -1554,12 +1554,16 @@ func exit_build() -> void:
 	hud.set_build_info(false, "", "", false)
 
 
+func _is_door(id: String) -> bool:
+	return DB.structures.has(id) and str(DB.structures[id]["kind"]) == "door"
+
+
 ## Casilla y lado apuntados: 1,6 m delante del jugador.
 func build_target() -> Array:
 	var front: Vector3 = player.global_position + player.facing() * 1.6
 	var c: Vector2i = base.cell_of(front)
 	var side: int = base.nearest_side(c, front)
-	if build_mode == "place" and base.is_edge_piece(build_id):
+	if build_mode == "place" and base.is_edge_piece(build_id) and not _is_door(build_id):
 		side = posmod(side + build_rot, 4)
 	return [c, side]
 
@@ -1586,12 +1590,12 @@ func _update_build() -> void:
 			if base.is_edge_piece(build_id):
 				var e: Vector3i = base.edge_of(_build_cell, _build_side)
 				pos = base.edge_center(e) + Vector3(0, 0.12, 0)
-				rot_y = 0.0 if e.z == 0 else 90.0
+				rot_y = (0.0 if e.z == 0 else 90.0) + (180.0 if _is_door(build_id) and build_rot & 2 else 0.0)
 			else:
 				pos = base.cell_center(_build_cell)
 				pos.y = base.floor_height(pos) if DB.stations.has(build_id) else 0.0
 				rot_y = build_rot * 90.0 if DB.stations.has(build_id) else 0.0
-			mesh_key = "%s|%s|%s" % [build_id, _build_ok, rot_y]
+			mesh_key = "%s|%s|%s|%d" % [build_id, _build_ok, rot_y, build_rot]
 		"upgrade_all":
 			var list: Array = base.upgrade_all_list()
 			var why: String = base.upgrade_all_check(list)
@@ -1680,7 +1684,7 @@ func _update_ghost(mesh_key: String, pos: Vector3, rot_y: float) -> void:
 			_ghost = _upgrade_all_marks(base.damaged_list(), Color(0.35, 0.95, 0.45, 0.35))
 		elif build_mode == "place" or build_mode == "moving":
 			if DB.structures.has(build_id):
-				_ghost = Builder.structure_mesh(str(DB.structures[build_id]["kind"]), Color.WHITE)
+				_ghost = Builder.structure_mesh(str(DB.structures[build_id]["kind"]), Color.WHITE, _is_door(build_id) and build_rot & 1 == 1)
 			else:
 				_ghost = Builder.station_mesh(build_id, 1)
 			Builder.tint(_ghost, Builder.ghost_mat(_build_ok))

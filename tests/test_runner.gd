@@ -1473,6 +1473,12 @@ func test_base() -> void:
 	check(base.can_demolish(f) != "", "no deja quitar un cimiento que sujeta paredes")
 	var tab := GS.count("tablon")
 	check(base.demolish(door) and GS.count("tablon") == tab + 3, "desmontar devuelve la mitad")
+	# «Girar» en una puerta: bisagra al otro lado (pomo con ella) y abre hacia el otro lado; se guarda
+	var d2: Node3D = base.place("puerta", c, 1, 3, pp)
+	var lf: Node3D = d2.find_child("Hinge", true, false)
+	check(d2.flip == 3 and lf.position.x > 0.0 and is_equal_approx(d2._visual.rotation_degrees.y, 180.0) and d2.to_dict().get("flip") == 3,
+		"girar la puerta cambia el lado del pomo y hacia dónde abre")
+	check(base.demolish(d2), "se desmonta la puerta girada")
 
 	# Construir desde el modo construir (como lo hace el jugador)
 	player.global_position = Vector3(-3, 0, -3)
@@ -2824,6 +2830,10 @@ func test_levels_weight() -> void:
 	# Minimapa
 	var mm: Control = world.hud.minimap
 	check(mm != null and mm.world == world, "hay minimapa en el HUD")
+	# el minimapa se refresca cada pocos fotogramas (según la calidad): que lo haga antes de mirar
+	mm.update_every = 1
+	world.player.reset_physics_interpolation()
+	await _pframes(2)
 	var c0: Variant = mm.to_map(world.player.global_position)
 	check(c0 != null and (c0 as Vector2).distance_to(mm.center()) < 3.0, "el jugador va en el centro del minimapa")
 	GS.forced_hour = 15.0
@@ -5587,6 +5597,18 @@ func test_mejoras() -> void:
 	var pos := Vector2(300, 300)
 	hud.place_map_mark(pos)
 	check(GS.map_marks.size() == 1, "tocar el mapa pone una marca")
+	var tch := InputEventScreenTouch.new()
+	tch.pressed = true
+	tch.position = Vector2(560, 180)
+	var ms := InputEventMouseButton.new()
+	ms.pressed = true
+	ms.button_index = MOUSE_BUTTON_LEFT
+	ms.position = tch.position
+	var n0 := GS.map_marks.size()
+	hud._on_pins_input(tch)
+	hud._on_pins_input(ms)   # en Android el mismo toque llega también como ratón
+	check(GS.map_marks.size() == n0 + 1, "un toque en el móvil pone la marca (el ratón emulado no la quita)")
+	hud.place_map_mark(tch.position)
 	var paper: Vector2 = hud.map_to_paper(pos)
 	check(hud.paper_to_map(paper).distance_to(pos) < 0.5, "la marca se guarda en coordenadas del papel")
 	hud.place_map_mark(pos + Vector2(3, 3))

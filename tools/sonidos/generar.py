@@ -182,8 +182,8 @@ for c, f0, n_ in ((0.6, 3200, 4), (2.3, 2700, 3), (3.9, 3600, 5), (5.8, 3000, 3)
         b[seg] += np.sin(2 * np.pi * (f0 + 900 * xs / 0.09) * xs) * np.sin(np.pi * xs / 0.09) * 0.5
 save('pajaros', loopable(b, 0.3), 0.3)
 
-# Puerta de madera: crujido de bisagra y golpe suave al final
+# Puerta de madera: roce de la hoja y golpe suave al final (sin chirrido: sonaba como un pitido aparte)
 x = t(0.55)
 squeak = np.sin(2 * np.pi * (520 + 260 * np.sin(2 * np.pi * 3.2 * x)) * x) * np.exp(-((x - 0.18) * 7) ** 2) * 0.25
 thud = lp(noise(len(x)), 0.05) * np.exp(-np.maximum(x - 0.42, 0) * 30) * (x > 0.42) * 2.5
-save('puerta', squeak + lp(noise(len(x)), 0.15) * 0.08 * np.exp(-x * 4) + thud, 0.5)
+save('puerta', lp(noise(len(x)), 0.15) * 0.08 * np.exp(-x * 4) + thud, 0.5)

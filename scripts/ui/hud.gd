@@ -1830,6 +1830,10 @@ func paper_to_map(p: Vector2) -> Vector2:
 	return (p - v.position) / v.size * MAP_SIZE
 
 
+var _last_pin_ms := -1000
+var _last_pin_pos := Vector2.INF
+
+
 func _on_pins_input(ev: InputEvent) -> void:
 	var pos := Vector2.INF
 	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
@@ -1838,6 +1842,13 @@ func _on_pins_input(ev: InputEvent) -> void:
 		pos = ev.position
 	if pos == Vector2.INF:
 		return
+	_map_pins.accept_event()
+	# en el móvil cada toque llega dos veces (el dedo y el ratón que Android emula): la segunda quitaba la marca
+	var now := Time.get_ticks_msec()
+	if now - _last_pin_ms < 350 and pos.distance_to(_last_pin_pos) < 40.0:
+		return
+	_last_pin_ms = now
+	_last_pin_pos = pos
 	place_map_mark(pos)
 	_map_pins.accept_event()
 
