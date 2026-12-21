@@ -96,6 +96,7 @@ func _ready() -> void:
 	await test_cache_personajes()
 	await test_animaciones2()
 	await test_cuerpo_c()
+	await test_ropa()
 	await test_infectados_cuerpo()
 	print("== Jugar con un amigo (cooperativo)")
 	await test_cooperativo()
@@ -6614,7 +6615,7 @@ func test_cuerpo_c() -> void:
 	for id in ["Ropa_camiseta", "Ropa_pantalon_cargo", "Ropa_botas", "Pelo_rapado", "Pelo_barba", "Piel", "Ojos", "Cejas"]:
 		check(m.cuerpo.skel.has_node(id), "pieza del cuerpo: " + id)
 	var shirt: MeshInstance3D = m.cuerpo.skel.get_node("Ropa_camiseta")
-	check(shirt.skin == (m.cuerpo.skel.get_node("Piel") as MeshInstance3D).skin and shirt.mesh.get_surface_count() == 1, "la ropa es una copia de la piel: mismos huesos y pesos")
+	check(shirt.skin == (m.cuerpo.skel.get_node("Piel") as MeshInstance3D).skin and shirt.mesh.get_surface_count() == 1, "la ropa usa los mismos huesos que la piel")
 	check(f.cuerpo.skel.has_node("Pelo_rapado_f") and not f.cuerpo.skel.has_node("Pelo_melena"), "con gorra el pelo queda recogido (no asoma por encima)")
 	check(f.cuerpo.skel.has_node("Ropa_guantes"), "guantes a la medida de las manos")
 	var mp := (m.cuerpo.skel.get_node("Piel") as MeshInstance3D).material_override
@@ -6659,6 +6660,48 @@ func test_cuerpo_c() -> void:
 	await get_tree().process_frame
 
 
+## Fase 3: prendas cortadas a la medida (tools/cuerpo/ropa.py), una por objeto de ropa y por cuerpo.
+func test_ropa() -> void:
+	print("-- ropa con volumen")
+	var holder := Node3D.new()
+	add_child(holder)
+	for id in DB.items:
+		var it: Dictionary = DB.items[id]
+		if it.get("type", "") != "wear" or it.get("slot", "") == "espalda" or it.get("model", "") == "sombrero_paja":
+			continue
+		var model := str(it["model"])
+		for s in ["m", "f"]:
+			var m: ArrayMesh = load(CuerpoC.DIR + "ropa/%s_%s.res" % [s, model])
+			check(m != null and m.get_surface_count() == 1 and m.surface_get_array_index_len(0) / 3 < 9000, "%s tiene su prenda (%s, %d triángulos)" % [model, s, m.surface_get_array_index_len(0) / 3])
+	for kind in Infected.KINDS:
+		var k: Dictionary = Infected.KINDS[kind]
+		for slot in k["outfit"]:
+			check(ResourceLoader.exists(CuerpoC.DIR + "ropa/%s_%s_%s.res" % [k["look"].get("sex", "m"), k["body"]["build"], k["outfit"][slot]]), "%s: prenda %s en su complexión" % [kind, k["outfit"][slot]])
+	# la piel sabe qué prendas la tapan y se encoge debajo; la cara, nunca
+	for s in ["m", "f"]:
+		var c := CharacterModel.new({"sex": s, "hair": 1}, {}, {"torso": "chaqueta_piel", "piernas": "pantalon_tela", "pies": "botas", "cabeza": "casco_obra", "espalda": "mochila"})
+		holder.add_child(c)
+		var piel: MeshInstance3D = c.cuerpo.skel.get_node("Piel")
+		var worn: int = (piel.material_override as ShaderMaterial).get_shader_parameter("worn")
+		check(worn == CuerpoC.worn_bits(["chaqueta_piel", "pantalon_tela", "botas"]) and worn & (1 << CuerpoC.HIDE.find("pantalon_tela_bota")) != 0, "la piel tapada se encoge (%s)" % s)
+		var a := piel.mesh.surface_get_arrays(0)
+		var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var hide: PackedVector2Array = a[Mesh.ARRAY_TEX_UV2]
+		var face := 0
+		var under := 0
+		var head_y := c.cuerpo.skel.get_bone_global_rest(c.cuerpo.skel.find_bone("Head")).origin.y
+		for v in vs.size():
+			if int(hide[v].x + 0.5) & worn != 0:
+				under += 1
+				if vs[v].y > head_y + 0.02:
+					face += 1
+		check(under > vs.size() / 3 and face == 0, "tapa el cuerpo y no la cara (%d de %d)" % [under, vs.size()])
+		check((c.cuerpo.skel.get_node("Ropa_pantalon_tela") as MeshInstance3D).mesh == load(CuerpoC.DIR + "ropa/%s_pantalon_tela_bota.res" % s), "con botas, el pantalón va por dentro")
+		check(c.cuerpo.skel.has_node("Ropa_casco_obra") and c.cuerpo.skel.has_node("Ropa_correas"), "casco a la medida y correas de la mochila")
+	holder.queue_free()
+	await get_tree().process_frame
+
+
 ## Fase 2: infectados con el cuerpo C (delgado los comunes, musculado los grandes), en una sola malla ligera.
 func test_infectados_cuerpo() -> void:
 	print("-- infectados con el cuerpo C")
@@ -6688,7 +6731,7 @@ func test_infectados_cuerpo() -> void:
 		for b in ["ball_l", "ball_r"]:
 			low = minf(low, (z.cuerpo.skel.global_transform * z.cuerpo.skel.get_bone_global_pose(z.cuerpo.skel.find_bone(b)).origin).y)
 		check(low > -0.09 and low < 0.14, "%s: pisa el suelo (%.2f m)" % [kind, low])
-	check(float(width["coloso"]) > float(width["infectado"]) * 1.12, "el coloso es más ancho que el infectado común (%.2f y %.2f)" % [width["coloso"], width["infectado"]])
+	check(float(width["coloso"]) > float(width["acechador"]) * 1.12, "el coloso es más ancho que un infectado delgado sin camisa (%.2f y %.2f)" % [width["coloso"], width["acechador"]])
 	var ch: Node3D = Npc.make_model(str(DB.creatures["chatarrero"]["human"]["role"]))
 	holder.add_child(ch)
 	check(ch.cuerpo != null and ch.cuerpo.build == "" and ch.infected.is_empty(), "los Chatarreros llevan el cuerpo de los vecinos")

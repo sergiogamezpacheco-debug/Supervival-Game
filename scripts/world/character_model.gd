@@ -428,14 +428,17 @@ func rebuild() -> void:
 	if cuerpo != null:
 		var hc: Color = look.get("hair_rgb", HAIR_COLORS[clampi(int(look.get("hair_color", 1)), 0, 4)])
 		var worn: Array = []
-		for slot in ["torso", "piernas", "pies", "manos"]:
+		for slot in ["piernas", "torso", "pies", "manos", "cabeza"]:
 			var gid := str(outfit.get(slot, ""))
 			if gid != "":
 				worn.append([gid, _cloth(gid)])
 		if infected.is_empty():
-			cuerpo.dress(look, skin, hc, EYE_COLORS[clampi(int(look.get("eye_color", 0)), 0, 4)], str(outfit.get("cabeza", "")))
+			cuerpo.dress(look, skin, hc, EYE_COLORS[clampi(int(look.get("eye_color", 0)), 0, 4)], str(outfit.get("cabeza", "")),
+				CuerpoC.worn_bits(worn.map(func(w): return w[0])))
 			for w in worn:
-				cuerpo.wear(w[0], w[1])
+				cuerpo.wear(w[0], w[1], str(outfit.get("pies", "")) == "botas")
+			if _has("espalda"):
+				cuerpo.wear("correas", (CLOTH.get(str(outfit["espalda"]), CLOTH["mochila"]) as Color).darkened(0.3))
 		else:
 			cuerpo.infect(look, skin, hc, str(outfit.get("cabeza", "")), worn, infected)
 		cuerpo.setup(j)
@@ -1169,7 +1172,7 @@ func _build_outfit(d: Dictionary) -> void:
 				_p(j["knee_" + tag], loft([[-sh2 * 0.62, 0.05, 0.052], [-sh2 - 0.01, 0.042, 0.046]], 8), c3)
 				_p(j["knee_" + tag], loft([[-sh2 * 0.6, 0.053, 0.055], [-sh2 * 0.65, 0.053, 0.055]], 8, false), c3.darkened(0.25))
 	var cab := str(outfit.get("cabeza", ""))
-	if cab != "":
+	if cab != "" and not (_c() and CuerpoC.has_garment(cab)):
 		var c4: Color = _cloth(cab)
 		var hr := grow(slice(_head_rings(), 0.2, 0.045), 1.12, 1.1)
 		if cab == "mascara_gas":   # careta de goma con dos visores redondos, el filtro delante y las correas
@@ -1195,9 +1198,9 @@ func _build_outfit(d: Dictionary) -> void:
 			pom.rings = 4
 			_p(j["head"], pom, Color("efe6d6"), Vector3(0, 0.165, 0.01))
 		elif cab == "sombrero_paja":   # copa baja y ala ancha con cinta
-			_p(j["head"], loft([[0.0, 0.1, 0.11], [0.07, 0.085, 0.095], [0.075, 0.0, 0.0]], 10), c4, Vector3(0, 0.12, 0.0))
-			_p(j["head"], loft([[0.0, 0.2, 0.21], [0.008, 0.2, 0.21]], 14), c4.darkened(0.06), Vector3(0, 0.12, 0.0))
-			_p(j["head"], loft([[0.0, 0.102, 0.112], [0.02, 0.1, 0.11]], 10, false), Color("6a3a2a"), Vector3(0, 0.13, 0.0))
+			_p(j["head"], loft([[0.0, 0.1, 0.11], [0.07, 0.085, 0.095], [0.075, 0.0, 0.0]], 10), c4, Vector3(0, 0.095, 0.0))
+			_p(j["head"], loft([[0.0, 0.2, 0.21], [0.008, 0.2, 0.21]], 14), c4.darkened(0.06), Vector3(0, 0.095, 0.0))
+			_p(j["head"], loft([[0.0, 0.102, 0.112], [0.02, 0.1, 0.11]], 10, false), Color("6a3a2a"), Vector3(0, 0.105, 0.0))
 		elif cab == "gorra":
 			_p(j["head"], loft(hr, 12), c4, Vector3(0, 0.012, 0))
 			_p(j["head"], loft([[0.0, 0.07, 0.06, 0.0, -0.03], [0.006, 0.07, 0.06, 0.0, -0.03]], 8, true, 0.5, PI), c4.darkened(0.15), Vector3(0, 0.055, -0.06))
@@ -1216,7 +1219,7 @@ func _build_outfit(d: Dictionary) -> void:
 		_p(spine, box(Vector3(0.18, 0.1, 0.04)), c6.darkened(0.15), Vector3(0, 0.16 * s, back + 0.07))
 		# saco de dormir enrollado encima
 		_p(spine, loft([[-0.2, 0.05, 0.05], [0.2, 0.05, 0.05]], 8), Color("8f8460"), Vector3(0, 0.5 * s, back - 0.01), Vector3(0, 0, PI / 2.0))
-		for side in [-1, 1]:
+		for side in ([] if _c() else [-1, 1]):   # en el cuerpo C las correas van a la medida (CuerpoC.wear "correas")
 			_p(spine, box(Vector3(0.035, 0.36 * s, 0.012)), c6.darkened(0.3), Vector3(side * 0.085, 0.27 * s, -0.12 * ch - 0.012))
 
 

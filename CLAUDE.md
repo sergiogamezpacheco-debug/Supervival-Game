@@ -330,8 +330,7 @@
   (`design = false` = cuerpo de piezas de siempre, solo herramientas y tests). Recursos en `assets/characters/cuerpo/` (`sh tools/cuerpo/preparar.sh
   [texturas 2048]`: `adelgazar.py` + `importar.gd` + `texturas.py`). Las animaciones mueven nuestras 15 articulaciones y
   `CuerpoC.apply()` copia su giro (respecto al reposo, con alineación de la pose T) a los huesos de Unreal; `fit()` pone las
-  articulaciones en las medidas del cuerpo (la mano del arma cae en `hand_r`). Ropa = copia de la piel por zonas
-  (`CuerpoC.GARMENTS`, `shell()`, mismos huesos y pesos); gorros y mochilas siguen siendo piezas en las articulaciones
+  articulaciones en las medidas del cuerpo (la mano del arma cae en `hand_r`). Ropa: ver abajo; mochilas y sombrero de paja siguen siendo piezas en las articulaciones
   (`COVER` rapa el pelo bajo gorra/casco/gorro). Piel/ojos con shader de tinte (`tint : source_color`), pelo con
   `albedo_color`. Peinados `CuerpoC.HAIR_M/HAIR_F`. `CuerpoC.enabled = false` vuelve al de piezas (`bake_anims.gd` lo usa).
   Test `SOLO=test_cuerpo_c`; capturas con `tools/character_sheet.tscn` y `tools/survivor_shots.tscn`.
@@ -343,3 +342,10 @@
   La malla usa la caché de pieles: si cambias cómo se funde, sube `CuerpoC.INFECTED_VERSION` y vuelve a hornear. Lo que tiene bulto (placas, púas,
   llagas) se pone en `Infected.dress` apoyado con `cuerpo.surface()`. En OpenGL los colores van en sRGB y en Vulkan en lineal: en shaders
   propios usar `source_color` u `OUTPUT_IS_SRGB`. Fotos: `tools/infectados_shots.tscn -- <dir> [tipo… | mundo]`. Test `SOLO=test_infectados_cuerpo`.
+- Ropa del cuerpo C (fase 3): `tools/cuerpo/ropa.py` corta cada prenda sobre la piel de cada cuerpo (pose T: cada corte es un plano; `torso`,
+  `pantalon`, `pie`, `pieza` = bolsillo o tapeta en relieve, `banda` = puño o bajo, `cuello`, `ala`) y `exportar_ropa.gd` la pasa a
+  `assets/characters/cuerpo/ropa/<sexo>[_<complexión>]_<prenda>.res`; con botas se usa `<prenda>_bota` (pernera por dentro). Todo dentro de
+  `preparar.sh`. `CuerpoC.wear/garment`, `cloth_material` (alfa del vértice 1 = se tiñe con el color de la prenda, 0 = color fijo). La piel lleva en
+  UV2 qué prendas la tapan (`CuerpoC.HIDE`, un bit cada una; NO reordenar sin volver a montar) y el shader la encoge debajo (`worn`). Prenda nueva: función
+  en `prendas()`, su id en `HIDE` (y en `INFECTADOS` si la llevan ellos), rehacer y hornear. En los cortes usar `entre(g, a)`, no `abs`: con el valor
+  absoluto se pierden triángulos. Fotos: `tools/ropa_shots.tscn -- <dir> [cerca <n>…]`. Test `SOLO=test_ropa`.

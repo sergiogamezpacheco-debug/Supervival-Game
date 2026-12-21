@@ -26,6 +26,11 @@ for f in glob.glob(sys.argv[1] + '/*.gltf'):
     json.dump(g, open(f, 'w'))
 PY
 godot --headless -s res://tools/cuerpo/importar.gd -- "$T"
+# ropa a la medida de cada cuerpo (y qué piel tapa cada prenda, en el UV2 de la piel)
+godot --headless -s res://tools/cuerpo/exportar_ropa.gd -- "$T"
+python3 tools/cuerpo/ropa.py "$T"
+rm -rf assets/characters/cuerpo/ropa
+godot --headless -s res://tools/cuerpo/exportar_ropa.gd -- "$T" montar
 if [ -n "$1" ]; then python3 tools/cuerpo/texturas.py "$1"; fi
 python3 tools/cuerpo/infectado.py   # máscara de sangre, manchas, venas y heridas de los infectados
 rm -rf "$T"

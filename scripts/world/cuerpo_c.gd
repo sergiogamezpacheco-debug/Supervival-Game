@@ -316,6 +316,12 @@ uniform float gray_mode = 0.0;
 uniform float use_normal = 1.0;
 uniform float normal_depth = 0.5;
 uniform float rough = 0.62;
+uniform int worn = 0;   // prendas puestas (bits de HIDE): la piel que tapan se encoge y no asoma al doblarse
+void vertex() {
+	if ((int(UV2.x + 0.5) & worn) != 0) {
+		VERTEX -= NORMAL * 0.014;
+	}
+}
 void fragment() {
 	vec4 c = texture(tex, UV);
 	vec3 g = vec3(dot(c.rgb, vec3(0.3, 0.59, 0.11)));
@@ -331,8 +337,13 @@ void fragment() {
 	return _shader
 
 
-static func skin_material(s: String, skin: Color) -> ShaderMaterial:
-	var key := "piel%s%s" % [s, skin.to_html()]
+## Prendas que tapan piel, en el orden de los bits del UV2 (lo escribe tools/cuerpo/exportar_ropa.gd).
+const HIDE := ["camiseta", "chaqueta_piel", "abrigo_invierno", "chaleco", "traje_buzo", "traje_nbq", "pantalon_tela", "pantalon_cargo",
+	"pantalon_tela_bota", "pantalon_cargo_bota", "botas", "zapatillas", "guantes", "traje_nbq_bota"]
+
+
+static func skin_material(s: String, skin: Color, worn := 0) -> ShaderMaterial:
+	var key := "piel%s%s%d" % [s, skin.to_html(), worn]
 	if _mats.has(key):
 		return _mats[key]
 	var r: Array = ref()["hombre" if s == "m" else "mujer"]
@@ -342,6 +353,7 @@ static func skin_material(s: String, skin: Color) -> ShaderMaterial:
 	m.set_shader_parameter("nmap", load(DIR + ("normal_hombre.png" if s == "m" else "normal_mujer.png")))
 	# tinte como color (source_color): el renderer lo pasa a lineal igual que la textura
 	m.set_shader_parameter("tint", Color(skin.r / float(r[0]), skin.g / float(r[1]), skin.b / float(r[2])))
+	m.set_shader_parameter("worn", worn)
 	m.set_shader_parameter("normal_depth", 0.5 if s == "m" else 0.4)
 	_mats[key] = m
 	return m
@@ -386,11 +398,11 @@ const COVER := ["gorra", "casco_obra", "gorro_lana"]
 
 
 ## Piel, ojos, cejas y peinado según el aspecto (look de CharacterModel). `hat` = prenda de la cabeza.
-func dress(look: Dictionary, skin: Color, hair_c: Color, eye_c: Color, hat := "") -> void:
+func dress(look: Dictionary, skin: Color, hair_c: Color, eye_c: Color, hat := "", worn := 0) -> void:
 	for mi in skel.find_children("*", "MeshInstance3D", false, false):
 		match String(mi.name):
 			"Piel":
-				(mi as MeshInstance3D).material_override = skin_material(sex, skin)
+				(mi as MeshInstance3D).material_override = skin_material(sex, skin, worn)
 			"Ojos":
 				(mi as MeshInstance3D).material_override = eye_material(eye_c)
 			"Cejas":
@@ -411,207 +423,69 @@ func dress(look: Dictionary, skin: Color, hair_c: Color, eye_c: Color, hat := ""
 
 
 # ------------------------------------------------------------------ ropa
-# Cada prenda es una copia de la piel del cuerpo (los triángulos de su zona) separada unos milímetros
-# por la normal: lleva los mismos huesos y pesos, así que se dobla igual que el cuerpo y no se cruza.
-# Zonas por hueso: brazo 0..1 brazo, 1..2 antebrazo, 2..3 mano; pierna 0..1 muslo, 1..2 gemelo, 2..3 pie, 3 dedos.
-## id -> [grosor (m), tronco (0 no, 1 sí), bajo del tronco respecto a la cintura (m, -1 = hasta la ingle),
-##        hasta dónde baja la manga, desde dónde (pierna) y hasta dónde (pierna), cuello (0..1), tono de los bordes]
-const GARMENTS := {
-	"camiseta": [0.011, 1, -0.05, 0.42, -1.0, -1.0, 0.0],
-	"chaqueta_piel": [0.02, 1, -0.1, 1.86, -1.0, -1.0, 0.3],
-	"abrigo_invierno": [0.028, 1, -1.0, 1.9, 0.0, 0.5, 0.45],
-	"chaleco": [0.018, 1, -0.08, 0.0, -1.0, -1.0, 0.0],
-	"traje_buzo": [0.006, 1, -1.0, 1.95, 0.0, 2.05, 0.75],
-	"traje_nbq": [0.02, 1, -1.0, 1.98, 0.0, 1.98, 1.0],
-	"pantalon_tela": [0.01, 0, 0.03, -1.0, 0.0, 1.92, 0.0],
-	"pantalon_cargo": [0.015, 0, 0.03, -1.0, 0.0, 1.94, 0.0],
-	"botas": [0.011, 0, -1.0, -1.0, 1.6, 9.0, 0.0],
-	"zapatillas": [0.008, 0, -1.0, -1.0, 1.9, 9.0, 0.0],
-	"guantes": [0.004, 0, -1.0, -1.0, -1.0, -1.0, 0.0],
-}
-const TORSO := ["spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r"]
-const ARM := {"upperarm": 0.0, "lowerarm": 1.0, "hand": 2.0}
-const LEG := {"thigh": 0.0, "calf": 1.0, "foot": 2.0, "ball": 3.0}
-static var _shells := {}
-static var _vinfo := {}
+# Las prendas vienen cortadas y cosidas de fábrica para cada cuerpo (tools/cuerpo/ropa.py): tela con caída, cuellos,
+# bolsillos, suelas y gorros, con los mismos huesos y pesos que la piel de debajo, así que se doblan con el cuerpo.
+
+## Prenda ya cortada a la medida de este cuerpo (tools/cuerpo/ropa.py). Con botas, el pantalón va metido por dentro.
+func garment(id: String, boots := false) -> ArrayMesh:
+	var base := DIR + "ropa/%s%s_%s" % [sex, "" if build == "" else "_" + build, id]
+	if boots and ResourceLoader.exists(base + "_bota.res"):
+		return load(base + "_bota.res")
+	return load(base + ".res") if ResourceLoader.exists(base + ".res") else null
 
 
-## Datos de cada vértice de la piel en reposo: hueso dominante, coordenada de brazo/pierna y altura.
-static func _vertex_info(s: String, mi: MeshInstance3D, sk: Skeleton3D) -> Dictionary:
-	if _vinfo.has(s):
-		return _vinfo[s]
-	var a := (mi.mesh as ArrayMesh).surface_get_arrays(0)
-	var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	var bo: PackedInt32Array = a[Mesh.ARRAY_BONES]
-	var we: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
-	var per := bo.size() / vs.size()
-	var sknames: Array = []
-	for i in mi.skin.get_bind_count():
-		sknames.append(String(mi.skin.get_bind_name(i)))
-	var heads := {}
-	for b in sk.get_bone_count():
-		heads[sk.get_bone_name(b)] = sk.get_bone_global_rest(b).origin
-	var nxt := {"upperarm": "lowerarm", "lowerarm": "hand", "hand": "middle_01", "thigh": "calf", "calf": "foot", "foot": "ball", "neck_01": "Head"}
-	var kind := PackedInt32Array()   # 0 otro, 1 tronco, 2 pelvis, 3 brazo, 4 pierna, 5 cuello, 6 cabeza
-	var coord := PackedFloat32Array()
-	kind.resize(vs.size())
-	coord.resize(vs.size())
-	for v in vs.size():
-		var bw := -1.0
-		var bn := ""
-		for k in per:
-			if we[v * per + k] > bw:
-				bw = we[v * per + k]
-				bn = sknames[bo[v * per + k]]
-		var base := bn.trim_suffix("_l").trim_suffix("_r")
-		var side := bn.substr(bn.length() - 2) if bn.ends_with("_l") or bn.ends_with("_r") else ""
-		var k2 := 0
-		var c := 0.0
-		if bn in TORSO:
-			k2 = 1
-		elif bn == "pelvis":
-			k2 = 2
-		elif bn == "neck_01":
-			k2 = 5
-			c = _seg_t(vs[v], heads["neck_01"], heads["Head"])
-		elif bn == "Head":
-			k2 = 6
-		elif ARM.has(base):
-			k2 = 3
-			c = float(ARM[base]) + (_seg_t(vs[v], heads[bn], heads[nxt[base] + side]) if base != "hand" else 0.5)
-		elif LEG.has(base):
-			k2 = 4
-			c = float(LEG[base]) + (_seg_t(vs[v], heads[bn], heads[nxt[base] + side]) if base != "ball" else 0.5)
-		elif side != "":   # dedos
-			k2 = 3
-			c = 2.9
-		kind[v] = k2
-		coord[v] = c
-	var d := {"kind": kind, "coord": coord, "arrays": a, "per": per, "waist": float((heads["spine_01"] as Vector3).y)}
-	_vinfo[s] = d
-	return d
+## Bits de HIDE de lo que lleva puesto.
+static func worn_bits(ids: Array) -> int:
+	var b := 0
+	for id in ids:
+		var k := HIDE.find(str(id) + "_bota") if "botas" in ids else -1
+		k = k if k >= 0 else HIDE.find(str(id))
+		if k >= 0:
+			b |= 1 << k
+	return b
 
 
-static func _seg_t(p: Vector3, h: Vector3, t: Vector3) -> float:
-	var sg := t - h
-	return clampf((p - h).dot(sg) / maxf(sg.length_squared(), 1e-6), 0.0, 1.0)
+static func has_garment(id: String) -> bool:
+	return ResourceLoader.exists(DIR + "ropa/m_%s.res" % id)
 
 
-static func _inside(g: Array, k: int, c: float, y: float, waist: float) -> bool:
-	var low: float = g[2]
-	match k:
-		1:
-			return int(g[1]) == 1
-		2:
-			if int(g[1]) == 1 and (low < -0.5 or y > waist + low):
-				return true
-			return float(g[4]) >= 0.0 and float(g[4]) < 0.01 and y < waist + maxf(low, 0.0)
-		3:
-			if float(g[3]) >= 0.0:
-				return c < float(g[3])
-			return float(g[3]) < 0.0 and float(g[4]) < 0.0 and float(g[0]) < 0.005 and c >= 1.9   # guantes
-		4:
-			return float(g[4]) >= 0.0 and c >= float(g[4]) and c < float(g[5])
-		5:
-			return c < float(g[6])
-	return false
-
-
-## Malla de una prenda para este cuerpo (se monta una vez por sexo y prenda).
-func shell(id: String) -> ArrayMesh:
-	var key := sex + id
-	if _shells.has(key):
-		return _shells[key]
-	var piel: MeshInstance3D = skel.get_node("Piel")
-	var vi := _vertex_info(sex + build, piel, skel)
-	var g: Array = GARMENTS[id]
-	var a: Array = vi["arrays"]
-	var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	var ns: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-	var ids: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-	var kind: PackedInt32Array = vi["kind"]
-	var coord: PackedFloat32Array = vi["coord"]
-	var waist: float = vi["waist"]
-	var inside := PackedByteArray()
-	inside.resize(vs.size())
-	for v in vs.size():
-		inside[v] = 1 if _inside(g, kind[v], coord[v], vs[v].y, waist) else 0
-	var remap := PackedInt32Array()
-	remap.resize(vs.size())
-	remap.fill(-1)
-	var out_i := PackedInt32Array()
-	var used: Array = []
-	# bordes (vértices con algún triángulo fuera de la prenda): costura más oscura
-	var pos_edge := {}
-	for t in range(0, ids.size(), 3):
-		var n_in := inside[ids[t]] + inside[ids[t + 1]] + inside[ids[t + 2]]
-		if n_in < 2:
-			for q in 3:
-				pos_edge[vs[ids[t + q]].snapped(Vector3.ONE * 0.0001)] = true
-	for t in range(0, ids.size(), 3):
-		if inside[ids[t]] + inside[ids[t + 1]] + inside[ids[t + 2]] < 2:
-			continue
-		for q in 3:
-			var v := ids[t + q]
-			if remap[v] < 0:
-				remap[v] = used.size()
-				used.append(v)
-			out_i.append(remap[v])
-	var per: int = vi["per"]
-	var bo: PackedInt32Array = a[Mesh.ARRAY_BONES]
-	var we: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
-	var nv := PackedVector3Array()
-	var nn := PackedVector3Array()
-	var nb := PackedInt32Array()
-	var nw := PackedFloat32Array()
-	var nc := PackedColorArray()
-	var off: float = g[0]
-	var shoe: bool = float(g[4]) >= 1.5
-	for v in used:
-		nv.append(vs[v] + ns[v] * off)
-		nn.append(ns[v])
-		var tone := 1.0
-		if pos_edge.has(vs[v].snapped(Vector3.ONE * 0.0001)):
-			tone = 0.72
-		if shoe and vs[v].y < 0.028:
-			tone = 0.42   # suela
-		nc.append(Color(tone, tone, tone))
-		for k in per:
-			nb.append(bo[v * per + k])
-			nw.append(we[v * per + k])
-	var arr: Array = []
-	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = nv
-	arr[Mesh.ARRAY_NORMAL] = nn
-	arr[Mesh.ARRAY_COLOR] = nc
-	arr[Mesh.ARRAY_BONES] = nb
-	arr[Mesh.ARRAY_WEIGHTS] = nw
-	arr[Mesh.ARRAY_INDEX] = out_i
-	var m := ArrayMesh.new()
-	if out_i.size() > 0:
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	_shells[key] = m
-	return m
-
-
-static func cloth_material(c: Color) -> StandardMaterial3D:
+## Tela: el color del vértice multiplica al de la prenda (alfa 1) o es fijo (alfa 0: cremalleras, suelas, hebillas).
+static func cloth_material(c: Color) -> ShaderMaterial:
 	var key := "ropa" + c.to_html()
 	if _mats.has(key):
 		return _mats[key]
-	var m := StandardMaterial3D.new()
-	m.albedo_color = c
-	m.vertex_color_use_as_albedo = true
-	m.roughness = 0.92
+	if _cloth_shader == null:
+		_cloth_shader = Shader.new()
+		_cloth_shader.code = """shader_type spatial;
+render_mode cull_disabled;
+uniform vec3 tint : source_color = vec3(1.0);
+void vertex() {
+	if (!OUTPUT_IS_SRGB) {
+		COLOR.rgb = pow(COLOR.rgb, vec3(2.2));
+	}
+}
+void fragment() {
+	ALBEDO = COLOR.rgb * mix(vec3(1.0), tint, COLOR.a);
+	ROUGHNESS = 0.92;
+	SPECULAR = 0.3;
+}
+"""
+	var m := ShaderMaterial.new()
+	m.shader = _cloth_shader
+	m.set_shader_parameter("tint", c)
 	_mats[key] = m
 	return m
 
 
-## Pone una prenda (camiseta, pantalón, botas…) hecha a la medida del cuerpo.
-func wear(id: String, c: Color) -> void:
-	if not GARMENTS.has(id) or skel == null:
+static var _cloth_shader: Shader
+
+
+## Pone una prenda (camiseta, pantalón, botas, gorra…) hecha a la medida del cuerpo.
+func wear(id: String, c: Color, boots := false) -> void:
+	if skel == null:
 		return
-	var m := shell(id)
-	if m.get_surface_count() == 0:
+	var m := garment(id, boots)
+	if m == null:
 		return
 	var mi := MeshInstance3D.new()
 	mi.name = "Ropa_" + id
@@ -627,7 +501,7 @@ func wear(id: String, c: Color) -> void:
 # (con jirones), los ojos, las cejas y el pelo. El color va en los vértices; su alfa dice qué es cada cosa
 # (1 piel con textura, 0,5 ropa, 0 ojos y pelo) y la máscara de tools/cuerpo/infectado.py pone la sangre, las
 # manchas, las ojeras y las heridas. La malla se guarda en la caché de pieles de CharacterModel (y se hornea).
-const INFECTED_VERSION := 1       # súbelo si cambia la forma de fundir (las guardadas en el móvil dejan de valer)
+const INFECTED_VERSION := 3       # súbelo si cambia la forma de fundir (las guardadas en el móvil dejan de valer)
 static var _infected_shader: Shader
 
 
@@ -730,68 +604,78 @@ func infect(look: Dictionary, skin: Color, hair_c: Color, hat: String, clothes: 
 
 func _fuse(hair: Array, hair_c: Color, clothes: Array, o: Dictionary) -> ArrayMesh:
 	var piel: MeshInstance3D = skel.get_node("Piel")
-	var vi := _vertex_info(sex + build, piel, skel)
-	var a: Array = vi["arrays"]
+	var a := (piel.mesh as ArrayMesh).surface_get_arrays(0)
 	var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var ids: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-	var kind: PackedInt32Array = vi["kind"]
-	var coord: PackedFloat32Array = vi["coord"]
-	var waist: float = vi["waist"]
+	var hide: PackedVector2Array = a[Mesh.ARRAY_TEX_UV2]
+	var waist := skel.get_bone_global_rest(skel.find_bone("spine_01")).origin.y
+	var shoulder := absf(skel.get_bone_global_rest(skel.find_bone("upperarm_l")).origin.x)
 	var out := {"v": PackedVector3Array(), "n": PackedVector3Array(), "t": PackedFloat32Array(), "u": PackedVector2Array(),
 		"c": PackedColorArray(), "b": PackedInt32Array(), "w": PackedFloat32Array(), "i": PackedInt32Array()}
 	var torn: float = o.get("torn", 0.0)
 	var noise := FastNoiseLite.new()
 	noise.seed = 7
 	noise.frequency = 9.0
-	var covered := PackedByteArray()      # triángulos de piel que tapa la ropa
-	covered.resize(ids.size() / 3)
+	# jirones: agujeros sueltos y, sobre todo, los bajos (perneras, mangas y faldón). > 0 = roto; el cuerpo está en pose T
+	var rip := func(p: Vector3) -> float:
+		if torn <= 0.0:
+			return -1.0
+		var low := 0.0
+		if p.y < 0.6:
+			low = clampf((0.5 - p.y) / 0.3, 0.0, 1.0)
+		elif absf(p.x) > shoulder and p.y > waist + 0.15:
+			low = clampf((absf(p.x) - shoulder) / 0.11, 0.0, 1.0) * 0.6
+		else:
+			low = clampf(1.0 - absf(p.y - waist + 0.09) / 0.07, 0.0, 1.0) * 0.4
+		return noise.get_noise_3dv(p) - 0.62 + torn * (0.22 + 0.6 * low)
+	var worn := clothes.map(func(cl): return cl[0])
+	var soft := 0          # bits de las prendas que se rompen
+	var hard := 0
 	for cl in clothes:
-		if not GARMENTS.has(cl[0]):
+		var m := garment(cl[0], "botas" in worn)
+		if m == null:
 			continue
-		var g: Array = GARMENTS[cl[0]]
-		var ins := PackedByteArray()
-		ins.resize(vs.size())
-		for v in vs.size():
-			ins[v] = 1 if _inside(g, kind[v], coord[v], vs[v].y, waist) else 0
-		var hard: bool = cl[0] in ["botas", "guantes", "zapatillas", "chaleco"]   # no se rompen
-		var use := PackedInt32Array()
-		var edge := {}
-		for t in range(0, ids.size(), 3):
-			var n_in := ins[ids[t]] + ins[ids[t + 1]] + ins[ids[t + 2]]
-			var rip := false
-			if n_in > 0 and torn > 0.0 and not hard:
-				var p := (vs[ids[t]] + vs[ids[t + 1]] + vs[ids[t + 2]]) / 3.0
-				# jirones: agujeros sueltos y, sobre todo, los bajos (mangas y perneras)
-				var low := 0.0
-				if kind[ids[t]] == 4:
-					low = clampf((coord[ids[t]] - 1.05) / 0.7, 0.0, 1.0)
-				elif kind[ids[t]] == 3:
-					low = clampf(coord[ids[t]] / 0.42, 0.0, 1.0) * 0.6
-				elif kind[ids[t]] == 1 or kind[ids[t]] == 2:
-					low = clampf(1.0 - (p.y - waist + 0.05) / 0.1, 0.0, 1.0) * 0.45 if int(g[1]) == 1 else 0.0
-				rip = noise.get_noise_3dv(p) > 0.62 - torn * (0.22 + 0.6 * low)
-			if n_in < 2 or rip:
-				if n_in > 0 or rip:
-					for q in 3:
-						edge[vs[ids[t + q]].snapped(Vector3.ONE * 0.0001)] = true
-				continue
-			if n_in == 3:
-				covered[t / 3] = 1
-			for q in 3:
-				use.append(ids[t + q])
+		var tears: bool = cl[0] in ["camiseta", "chaqueta_piel", "pantalon_tela", "pantalon_cargo"]
+		var bit := worn_bits([cl[0], "botas"] if "botas" in worn and cl[0] != "botas" else [cl[0]]) & ~(0 if cl[0] == "botas" else 1 << HIDE.find("botas"))
+		if tears:
+			soft |= bit
+		else:
+			hard |= bit
+		var g := m.surface_get_arrays(0)
+		var gv: PackedVector3Array = g[Mesh.ARRAY_VERTEX]
+		var gi: PackedInt32Array = g[Mesh.ARRAY_INDEX]
+		var gu: PackedVector2Array = g[Mesh.ARRAY_TEX_UV]
+		var gc: PackedColorArray = g[Mesh.ARRAY_COLOR]
 		var c: Color = cl[1]
-		var shoe: bool = float(g[4]) >= 1.5
-		var tone := func(p: Vector3) -> Color:
-			var k := 0.62 if edge.has(p.snapped(Vector3.ONE * 0.0001)) else 1.0
-			if shoe and p.y < 0.028:
-				k = 0.42
-			return Color(c.r * k, c.g * k, c.b * k, 0.5)
-		_add(out, a, use, float(g[0]), tone)
+		var near := PackedFloat32Array()
+		near.resize(gv.size())
+		for v in gv.size():
+			near[v] = float(rip.call(gv[v])) if tears else -1.0
+			var k := gc[v]
+			var dark := 0.62 if near[v] > -0.05 else 1.0      # borde del jirón
+			var t: Color = c if k.a > 0.5 else Color.WHITE
+			gc[v] = Color(k.r * t.r * dark, k.g * t.g * dark, k.b * t.b * dark, 0.5 if gu[v].x >= 0.0 else 0.0)
+			if gu[v].x < 0.0:       # suelas, viseras…: sin máscara
+				gu[v] = Vector2.ZERO
+		g[Mesh.ARRAY_TEX_UV] = gu
+		var use := PackedInt32Array()
+		for t in range(0, gi.size(), 3):
+			if tears and near[gi[t]] + near[gi[t + 1]] + near[gi[t + 2]] > 0.0:
+				continue
+			use.append_array(gi.slice(t, t + 3))
+		_add(out, g, use, gc)
 	var bare := PackedInt32Array()
 	for t in range(0, ids.size(), 3):
-		if covered[t / 3] == 0:
+		var under := true
+		for q in 3:
+			var v := ids[t + q]
+			var bits := int(hide[v].x + 0.5)
+			if bits & hard == 0 and (bits & soft == 0 or float(rip.call(vs[v])) > -0.12):
+				under = false
+				break
+		if not under:
 			bare.append_array(ids.slice(t, t + 3))
-	_add(out, a, bare, 0.0, func(_p: Vector3) -> Color: return Color(1, 1, 1, 1))
+	_add(out, a, bare, Color(1, 1, 1, 1))
 	# tripa hinchada: empuja piel y ropa hacia fuera
 	var belly: float = o.get("belly", 0.0)
 	if belly > 0.0:
@@ -810,14 +694,14 @@ func _fuse(hair: Array, hair_c: Color, clothes: Array, o: Dictionary) -> ArrayMe
 		var d := Vector2(p.x - q.x, p.y - q.y).length()
 		var k: Color = iris.darkened(0.75) if d < 0.0025 else (iris if d < 0.0075 else Color("a88f80"))
 		return Color(k.r, k.g, k.b, 0.0)
-	_add(out, e, e[Mesh.ARRAY_INDEX], 0.0, eye_tone)
+	_add(out, e, e[Mesh.ARRAY_INDEX], eye_tone)
 	# cejas y pelo, con mechones más claros y más oscuros
 	var strand := func(p: Vector3) -> Color:
 		var k := 0.92 + 0.45 * noise.get_noise_3d(p.x * 5.0, p.y * 1.2, p.z * 5.0)
 		return Color(hair_c.r * k, hair_c.g * k, hair_c.b * k, 0.0)
 	if not o.get("bald", false):
 		var br := ((skel.get_node("Cejas") as MeshInstance3D).mesh as ArrayMesh).surface_get_arrays(0)
-		_add(out, br, br[Mesh.ARRAY_INDEX], 0.0, strand)
+		_add(out, br, br[Mesh.ARRAY_INDEX], strand)
 	var binds := {}
 	for k in piel.skin.get_bind_count():
 		binds[piel.skin.get_bind_name(k)] = k
@@ -837,7 +721,7 @@ func _fuse(hair: Array, hair_c: Color, clothes: Array, o: Dictionary) -> ArrayMe
 			hb[k] = binds[hs.get_bind_name(hb[k])]
 		h[Mesh.ARRAY_BONES] = hb
 		h[Mesh.ARRAY_VERTEX] = hv
-		_add(out, h, h[Mesh.ARRAY_INDEX], 0.0, strand)
+		_add(out, h, h[Mesh.ARRAY_INDEX], strand)
 	var arr: Array = []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = out["v"]
@@ -853,11 +737,11 @@ func _fuse(hair: Array, hair_c: Color, clothes: Array, o: Dictionary) -> ArrayMe
 	return m
 
 
-## Añade a `out` los triángulos `ids` de una malla, separados `off` por la normal y con el color que diga `tone`.
-static func _add(out: Dictionary, a: Array, ids: PackedInt32Array, off: float, tone: Callable) -> void:
+## Añade a `out` los triángulos `ids` de una malla con el color `tone`: uno fijo, uno por vértice o una función de la posición.
+static func _add(out: Dictionary, a: Array, ids: PackedInt32Array, tone: Variant) -> void:
 	var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var ns: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-	var ts: PackedFloat32Array = a[Mesh.ARRAY_TANGENT]
+	var ts: PackedFloat32Array = a[Mesh.ARRAY_TANGENT] if a[Mesh.ARRAY_TANGENT] != null else PackedFloat32Array()
 	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
 	var bo: PackedInt32Array = a[Mesh.ARRAY_BONES]
 	var we: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
@@ -879,12 +763,12 @@ static func _add(out: Dictionary, a: Array, ids: PackedInt32Array, off: float, t
 		if remap[v] < 0:
 			remap[v] = base
 			base += 1
-			ov.append(vs[v] + ns[v] * off)
+			ov.append(vs[v])
 			on.append(ns[v])
 			for k in 4:
-				ot.append(ts[v * 4 + k])
+				ot.append(ts[v * 4 + k] if not ts.is_empty() else float(k == 0 or k == 3))
 			ou.append(uv[v])
-			oc.append(tone.call(vs[v]))
+			oc.append(tone if tone is Color else (tone[v] if tone is PackedColorArray else (tone as Callable).call(vs[v])))
 			for k in 4:
 				ob.append(bo[v * per + k] if k < per else 0)
 				ow.append(we[v * per + k] if k < per else 0.0)

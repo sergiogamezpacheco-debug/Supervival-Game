@@ -42,6 +42,11 @@ func _ready() -> void:
 	vp.add_child(cam)
 	stage = Node3D.new()
 	vp.add_child(stage)
+	await _sheet(args)
+	get_tree().quit()
+
+
+func _sheet(args: PackedStringArray) -> void:
 	if args.size() > 1:
 		for k in args.slice(1):
 			_clear()
@@ -63,7 +68,6 @@ func _ready() -> void:
 					await _add(rows[r][i], ((n - 1) / 2.0 - i) * gap, 0.3 if view == 0 else PI + 0.5)
 				var wide := n * gap
 				await _shot("fila%d_%s" % [r + 1, ["frente", "espalda"][view]], Vector2i(1500, 720 if r != 2 else 620), Vector3(0, 1.5, -wide * 1.12 - 1.0), Vector3(0, 0.95 if r != 2 else 1.35, 0), 24.0 if r != 2 else 26.0)
-	get_tree().quit()
 
 
 func _tall(k: String) -> float:
