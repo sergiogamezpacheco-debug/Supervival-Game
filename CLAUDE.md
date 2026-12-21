@@ -339,7 +339,7 @@
   jirones, ojos, cejas y pelo en UNA malla (`Infectado`, ~5000 triángulos) con un material (`infected_material`). Claves: `build` (delgado |
   normal | musculado), `torn`, `belly`, `bald`, `eye` (malla) y `blood`, `rot`, `wounds`, `relief`, `wet` (material). El color va en los vértices
   (alfa 1 = piel, 0,5 = ropa, 0 = ojos y pelo). Mallas ligeras en `assets/characters/cuerpo/infectados/` (`preparar.sh`) y máscara
-  `mascara_<m|f>.png` (`tools/cuerpo/infectado.py`: R sangre, G manchas, B venas y ojeras, A heridas; su .import lleva `fix_alpha_border=false`).
+  `mascara_<m|f>.png` (`tools/cuerpo/infectado.py`: R sangre, G manchas, B venas y ojeras, A heridas; su .import lleva `fix_alpha_border=false` y va con `git add -f`: .gitignore tapa los .import).
   La malla usa la caché de pieles: si cambias cómo se funde, sube `CuerpoC.INFECTED_VERSION` y vuelve a hornear. Lo que tiene bulto (placas, púas,
   llagas) se pone en `Infected.dress` apoyado con `cuerpo.surface()`. En OpenGL los colores van en sRGB y en Vulkan en lineal: en shaders
   propios usar `source_color` u `OUTPUT_IS_SRGB`. Fotos: `tools/infectados_shots.tscn -- <dir> [tipo… | mundo]`. Test `SOLO=test_infectados_cuerpo`.
