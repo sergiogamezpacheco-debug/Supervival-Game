@@ -241,14 +241,14 @@ def pie(cu, bota):
     for sg, l in ((1, 'l'), (-1, 'r')):
         f = cu.X[(cu.X[:, 0] * sg > 0) & (cu.X[:, 1] < 0.095)]; q = f[:, [0, 2]]; tal = q[q[:, 1] < q[:, 1].min() + 0.03].mean(0); pun = q[q[:, 1] > q[:, 1].max() - 0.03].mean(0)
         ax = (pun - tal) / np.linalg.norm(pun - tal); lat = np.array([ax[1], -ax[0]]) * sg; lat = lat if lat[0] * sg > 0 else -lat
-        a = (q - tal) @ ax; b = (q - tal) @ lat; a0, a1 = a.min() - 0.012, a.max() + 0.014; L = a1 - a0; ns, n = (8, 10) if '_' in cu.id else (11, 14)
+        a = (q - tal) @ ax; b = (q - tal) @ lat; a0, a1 = a.min() - 0.012, a.max() + 0.014; L = a1 - a0; ns, n = (10, 10) if '_' in cu.id else (15, 14)
         g = 0.013 if bota else 0.01; suelo = cu.X[:, 1].min() - 0.004; al = 0.026 if bota else 0.022; R = []; Rs = []; We = []
-        t = (1 - np.cos(np.linspace(0.18, np.pi - 0.16, ns))) / 2; ab = (h['ball_' + l][[0, 2]] - tal) @ ax
+        t = (1 - np.cos(np.linspace(0.07, np.pi - 0.06, ns))) / 2; ab = (h['ball_' + l][[0, 2]] - tal) @ ax
         for k in t:
             s_ = a0 + L * k; near = np.abs(a - np.clip(s_, a.min() + 0.012, a.max() - 0.016)) < 0.024; lo, hi = b[near].min(), b[near].max(); alto = f[near][:, 1].max()
-            fin = np.sqrt(np.clip(1 - np.abs(2 * k - 1) ** 5, 0, 1)); fin = max(fin, 0.45)
+            fin = np.sqrt(np.clip(1 - np.abs(2 * k - 1) ** 4, 0, 1)); fin = max(fin, 0.2)   # puntera y talón redondos (antes cortados en plano)
             wd = ((hi - lo) / 2 + g) * fin; ce = (lo + hi) / 2
-            alto = min(alto, 0.092) + g * 1.1; alto = max(alto * (0.72 + 0.28 * fin), 0.058 if bota else 0.05)
+            alto = min(alto, 0.092) + g * 1.1; alto = max(alto * (0.62 + 0.38 * fin), (0.058 if bota else 0.05) * (0.78 + 0.22 * fin))
             an = np.linspace(0, np.pi, n); cx = np.sign(np.cos(an)) * np.abs(np.cos(an)) ** 0.75 * wd + ce; yy = al + suelo + np.abs(np.sin(an)) ** 0.8 * (alto - al - suelo)
             c2 = tal + ax * s_; R.append(np.stack([c2[0] + lat[0] * cx, yy, c2[1] + lat[1] * cx], 1))
             for_s = [(-1.0), (1.0)]; Rs.append([[c2[0] + lat[0] * (ce + z * (wd + 0.005)), 0, c2[1] + lat[1] * (ce + z * (wd + 0.005))] for z in for_s])
