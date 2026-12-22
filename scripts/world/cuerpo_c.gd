@@ -10,7 +10,7 @@ extends RefCounted
 const DIR := "res://assets/characters/cuerpo/"
 ## Peinados por sexo (índice = look["hair"]): piezas de assets/characters/cuerpo/pelo/.
 const HAIR_M := [["rapado"], ["raya"], ["rapado", "barba"], ["melena"], ["raya", "barba"]]
-const HAIR_F := [["rapado_f"], ["raya"], ["melena"], ["monos"], ["melena", "monos"]]
+const HAIR_F := [["rapado_f"], ["media"], ["melena"], ["monos"], ["melena", "monos"]]
 const HAIR_NAMES_M := ["Rapado", "Corto", "Rapado con barba", "Melena", "Corto con barba"]
 const HAIR_NAMES_F := ["Rapado", "Corto", "Melena", "Moños", "Melena con moños"]
 
@@ -416,7 +416,7 @@ func dress(look: Dictionary, skin: Color, hair_c: Color, eye_c: Color, hat := ""
 		mi.name = "Pelo_" + String(id)
 		mi.mesh = load(DIR + "pelo/%s.res" % id)
 		mi.skin = load(DIR + "pelo/%s_skin.res" % id)
-		var female_tex: bool = id in ["melena", "monos", "rapado_f"]
+		var female_tex: bool = id in ["melena", "monos", "rapado_f", "media"]
 		mi.material_override = hair_material(hair_c, 2 if female_tex else 1)
 		skel.add_child(mi)
 		mi.skeleton = NodePath("..")

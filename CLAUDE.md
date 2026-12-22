@@ -349,3 +349,7 @@
   UV2 qué prendas la tapan (`CuerpoC.HIDE`, un bit cada una; NO reordenar sin volver a montar) y el shader la encoge debajo (`worn`). Prenda nueva: función
   en `prendas()`, su id en `HIDE` (y en `INFECTADOS` si la llevan ellos), rehacer y hornear. En los cortes usar `entre(g, a)`, no `abs`: con el valor
   absoluto se pierden triángulos. Fotos: `tools/ropa_shots.tscn -- <dir> [cerca <n>…]`. Test `SOLO=test_ropa`.
+- Iconos 3D con acabado pintado: `tools/item_render.tscn` (shader `PAINTED`: grano, vetas, tonos de lámina; la ropa con prenda de verdad se
+  renderiza del personaje con solo esa prenda, `_garment`) y luego `python3 tools/iconos/recortar.py --pintar <dir>/*.png` (oclusión, luz de arriba,
+  contorno). Sonido de toque: ajuste `tap_sound` (`SFX.TAP_SOUNDS`; `SFX.play("clic")` elige `clic_madera`/`clic_suave`/`clic`). Peinado `media`
+  (corto de mujer) = `Hair_Long` cortado por `importar.gd._bob`.

@@ -18,6 +18,7 @@ const PANEL_BG := Color(0.1, 0.09, 0.07, 0.8)
 
 const QUALITY := ["auto", "bajo", "medio", "alto"]
 const VIBRATION := ["no", "en silencio", "siempre"]
+const TAP := ["madera", "suave", "clásico", "ninguno"]
 const RENDERERS := ["opengl", "vulkan"]
 const OVERRIDE := "user://override.cfg"   # project_settings_override: lo lee Godot al arrancar
 const TABS := ["general", "graficos", "audio", "dev"]
@@ -668,6 +669,7 @@ func _fill_list() -> void:
 			_slider_row("Volumen música", "music")
 			_slider_row("Volumen efectos", "sfx")
 			_slider_row("Volumen ambiente", "ambience")
+			_option_row("Sonido al tocar", "tap_sound", TAP)
 		"dev":
 			# Para probar el juego: desbloqueos, nivel y detección de fallos
 			_toggle_row("Construir y fabricar sin materiales", "dev_free_build")
@@ -967,7 +969,10 @@ func _option_row(title: String, key: String, values: Array) -> void:
 	var h := _hrow(title)
 	var o := _dropdown(values.map(func(x): return str(x) if typeof(x) != TYPE_STRING else x))
 	o.select(maxi(values.find(SFX.settings[key]), 0) if typeof(values[0]) == TYPE_STRING else maxi(values.find(int(SFX.settings[key])), 0))
-	o.item_selected.connect(func(i: int): _change(key, values[i]))
+	o.item_selected.connect(func(i: int):
+		_change(key, values[i])
+		if key == "tap_sound":
+			SFX.play("clic"))   # se oye al elegirlo
 	h.add_child(o)
 	controls[key] = o
 

@@ -9,12 +9,13 @@ extends SceneTree
 const OUT := "res://assets/characters/cuerpo/"
 const BODIES := {"hombre": "hombre.gltf", "mujer": "mujer.gltf"}
 const HAIRS := {"rapado": "Hair_Buzzed", "raya": "Hair_SimpleParted", "barba": "Hair_Beard",
-	"rapado_f": "Hair_BuzzedFemale", "melena": "Hair_Long", "monos": "Hair_Buns"}
+	"rapado_f": "Hair_BuzzedFemale", "melena": "Hair_Long", "monos": "Hair_Buns",
+	"media": "Hair_Long"}   # media = melena cortada a la altura de la mandíbula (corto de mujer)
 
 const INFECTED := ["m_delgado", "m_normal", "m_musculado", "f_delgado"]
 ## Parte de los triángulos que se queda cada malla de los infectados.
 const KEEP := {"Piel": 0.36, "Ojos": 0.2, "Cejas": 0.3}
-const HAIR_KEEP := {"raya": 0.4, "barba": 0.4, "melena": 0.45, "rapado": 0.35}   # los que llevan
+const HAIR_KEEP := {"raya": 0.4, "barba": 0.4, "melena": 0.45, "rapado": 0.35, "media": 0.45}   # los que llevan
 
 
 func _init() -> void:
@@ -54,6 +55,8 @@ func _init() -> void:
 		for s in m.get_surface_count():
 			m.surface_set_material(s, null)
 		_name_binds(mi.skin, sk)
+		if id == "media":
+			m = _bob(m, sk.get_bone_global_rest(sk.find_bone("Head")).origin.y + BOB_CUT)
 		ResourceSaver.save(m, OUT + "pelo/" + id + ".res", ResourceSaver.FLAG_COMPRESS)
 		if HAIR_KEEP.has(id):
 			ResourceSaver.save(_light(m, HAIR_KEEP[id]), OUT + "pelo/" + id + "_ligero.res", ResourceSaver.FLAG_COMPRESS)
@@ -126,4 +129,24 @@ func _light(m: ArrayMesh, keep: float) -> ArrayMesh:
 	arr[Mesh.ARRAY_INDEX] = out_i
 	var r := ArrayMesh.new()
 	r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, 0 if per == 4 else Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+	return r
+
+
+const BOB_CUT := 0.045   # altura del corte respecto al hueso de la cabeza (m): a media oreja, por detrás algo más
+
+
+## Melena cortada: fuera los triángulos que cuelgan por debajo de `cut` (por detrás algo más arriba, como una media melena).
+func _bob(m: ArrayMesh, cut: float) -> ArrayMesh:
+	var a := m.surface_get_arrays(0)
+	var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var ids: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var keep := PackedInt32Array()
+	for t in range(0, ids.size(), 3):
+		var c := (vs[ids[t]] + vs[ids[t + 1]] + vs[ids[t + 2]]) / 3.0
+		var lim := cut + clampf(-c.z * 0.4, 0.0, 0.03)
+		if c.y >= lim:
+			keep.append_array(ids.slice(t, t + 3))
+	a[Mesh.ARRAY_INDEX] = keep
+	var r := ArrayMesh.new()
+	r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	return r

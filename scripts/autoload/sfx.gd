@@ -24,7 +24,7 @@ var _danger_t := 0.0             # cuánto lleva el peligro (la fanfarria solo s
 var _alert_cd := 0.0
 
 const DEFAULTS := {
-	"master": 1.0, "music": 0.6, "sfx": 0.8, "ambience": 0.7, "mute": false, "vibration": "en silencio",
+	"master": 1.0, "music": 0.6, "sfx": 0.8, "ambience": 0.7, "mute": false, "vibration": "en silencio", "tap_sound": "madera",
 	"language": "es", "notifications": true,
 	"quality": "auto", "auto_level": "medio", "shadows": true, "fps": 60, "render_scale": 1.0, "brightness": 1.0,
 	"damage_numbers": true, "show_fps": false, "minimap": true, "zoom": 0.85,
@@ -104,7 +104,16 @@ func _stream(id: String) -> AudioStream:
 
 
 ## Reproduce un efecto. pitch_var: variación aleatoria del tono.
+## Sonidos del ajuste «Sonido al tocar».
+const TAP_SOUNDS := {"madera": "clic_madera", "suave": "clic_suave", "clásico": "clic"}
+
+
 func play(id: String, db := 0.0, pitch_var := 0.08) -> void:
+	if id == "clic":      # toque de pantalla: el que se haya elegido en Ajustes > Audio
+		var k := str(settings.get("tap_sound", "madera"))
+		if k == "ninguno":
+			return
+		id = TAP_SOUNDS.get(k, "clic_madera")
 	played.append(id)
 	if played.size() > 40:
 		played.pop_front()

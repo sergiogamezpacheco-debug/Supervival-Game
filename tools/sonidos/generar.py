@@ -43,6 +43,10 @@ x = t(0.7); save('reventar', lp(noise(len(x)), 0.2) * env(len(x), a=0.004, decay
 x = t(0.9); save('pisoton', lp(noise(len(x)), 0.06) * env(len(x), a=0.003, decay=5) + np.sin(2 * np.pi * (55 - 25 * x) * x) * env(len(x), decay=4.5), 0.95)
 x = t(0.4); save('lanzar', lp(noise(len(x)), 0.3) * np.sin(np.pi * x / 0.4) ** 2, 0.6)
 # Interfaz
+# Toques en la pantalla (ajuste «Sonido al tocar»): madera = golpecito seco y cálido; suave = burbuja grave
+x = t(0.09); save('clic_madera', (lp(noise(len(x)), 0.35) * env(len(x), a=0.001, decay=90) * 0.5
+    + np.sin(2 * np.pi * 620 * x) * env(len(x), a=0.001, decay=55) * 0.8 + np.sin(2 * np.pi * 1310 * x) * env(len(x), a=0.001, decay=80) * 0.35), 0.45)
+x = t(0.11); save('clic_suave', np.sin(2 * np.pi * (520 - 1800 * x) * x) * np.sin(np.pi * np.minimum(x / 0.11, 1)) ** 0.6 * env(len(x), a=0.004, decay=28), 0.4)
 x = t(0.06); save('clic', np.sin(2 * np.pi * 900 * x) * env(len(x), decay=60), 0.4)
 x = t(0.5); save('fabricar', sum(np.sin(2 * np.pi * f * x) * env(len(x), decay=7) * (x > d) for f, d in [(523, 0), (659, 0.09), (784, 0.18)]), 0.5)
 x = t(0.3); save('error', np.sign(np.sin(2 * np.pi * 150 * x)) * env(len(x), decay=9) * 0.5, 0.3)

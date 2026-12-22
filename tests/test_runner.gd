@@ -3746,7 +3746,7 @@ func test_dodge_audio() -> void:
 	check(SFX.played.has("talar"), "talar suena")
 	hud.settings_btn.pressed.emit()
 	await _frames(2)
-	check(SFX.played.has("clic") and hud._settings_panel.visible, "los botones hacen clic y se abren los ajustes")
+	check(SFX.played.has("clic_madera") and hud._settings_panel.visible, "los botones hacen clic y se abren los ajustes")
 	# Ajustes
 	hud.settings_controls["music"].value = 0.0
 	hud.settings_controls["sfx"].value = 0.5

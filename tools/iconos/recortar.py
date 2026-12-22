@@ -102,7 +102,34 @@ def variantes(outdir):
         sv(a, n)
 
 
+def pintar(rgba):
+    """Renders en 3D -> acabado de lámina: sombra de oclusión hacia el borde, luz de arriba, algo de contraste y
+    contorno fino oscuro (los recortes de los diseños del usuario llevan lo mismo)."""
+    a0 = np.array(rgba); lab, n = ndimage.label(a0[..., 3] > 20)      # fuera motas sueltas
+    if n > 1:
+        sz = ndimage.sum(np.ones_like(lab), lab, range(1, n + 1)); keep = np.isin(lab, 1 + np.where(sz > sz.max() * 0.04)[0]); a0[~keep] = 0
+    rgba = Image.fromarray(a0); bb = rgba.getbbox(); rgba = rgba.crop(bb)
+    side = int(max(rgba.size) * 1.12)
+    sq = Image.new("RGBA", (side, side), (0, 0, 0, 0)); sq.paste(rgba, ((side - rgba.size[0]) // 2, (side - rgba.size[1]) // 2), rgba)
+    sq = sq.resize((256, 256), Image.LANCZOS); a = np.asarray(sq).astype(float); al = a[..., 3] / 255.0
+    inner = ndimage.gaussian_filter(al, 6)            # cerca del borde, más oscuro (oclusión)
+    ao = 0.72 + 0.28 * np.clip((inner - 0.35) / 0.5, 0, 1)
+    yy = np.linspace(1.06, 0.92, 256)[:, None]        # luz de arriba
+    c = a[..., :3] * ao[..., None] * yy[..., None]
+    m = c.mean(axis=(0, 1), keepdims=True); c = (c - 128) * 1.08 + 128
+    a[..., :3] = np.clip(c, 0, 255)
+    sq = Image.fromarray(a.astype(np.uint8)).resize((128, 128), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.2, 60, 2))
+    al = np.asarray(sq)[..., 3]
+    ring = ndimage.binary_dilation(al > 60, iterations=2) & ~(al > 200)
+    out = np.zeros((128, 128, 4), np.uint8); out[ring] = (38, 30, 24, 235)
+    o = Image.fromarray(out); o.alpha_composite(sq); return o
+
+
 if __name__ == "__main__":
+    if sys.argv[1] == "--pintar":     # iconos renderizados con el acabado pintado (tools/item_render.tscn)
+        for f in sys.argv[2:]:
+            pintar(Image.open(f).convert("RGBA")).save(f)
+        sys.exit()
     if sys.argv[1] == "--contorno":   # iconos renderizados en 3D (tools/item_render.tscn)
         for f in sys.argv[2:]:
             finish(Image.open(f).convert("RGBA")).save(f)

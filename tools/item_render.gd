@@ -2,7 +2,9 @@ extends Node
 ## Iconos de objetos sin lámina propia: se modelan en 3D imitando los diseños del usuario
 ## (low poly facetado, luz suave, vista 3/4) y se renderizan con fondo transparente.
 ##   xvfb-run ... res://tools/item_render.tscn -- <dir> [id ...]
-## Después: python3 tools/iconos/recortar.py --contorno <dir>/*.png  (recorta y pone el contorno)
+## Después: python3 tools/iconos/recortar.py --contorno <dir>/*.png  (recorta, pinta y pone el contorno)
+## Acabado «pintado» (como las láminas del usuario): cada material pasa por PAINT (grano, vetas, tonos terrosos y luz
+## escalonada) y la ropa sale de las prendas de verdad del personaje (CuerpoC), no de cajas.
 
 const M := preload("res://scripts/world/station_models.gd")
 const IDS := ["hacha_hierro", "pico_hierro", "machete", "casco_obra", "chaqueta_piel", "chaleco",
@@ -31,9 +33,14 @@ var stage: Node3D
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	var out: String = args[0] if args.size() > 0 else "/tmp"
-	var ids: Array = args.slice(1) if args.size() > 1 else IDS
+	var ids: Array = args.slice(1) if args.size() > 1 else IDS.duplicate()
+	if args.size() <= 1:      # también la ropa que tiene prenda de verdad
+		for k in DB.items:
+			if _wear_model(k) != "" and not k in ids:
+				ids.append(k)
 	vp = SubViewport.new()
-	vp.size = Vector2i(384, 384)
+	GS.testing = true
+	vp.size = Vector2i(1024, 1024)
 	vp.transparent_bg = true
 	vp.msaa_3d = Viewport.MSAA_4X
 	vp.own_world_3d = true
@@ -43,7 +50,7 @@ func _ready() -> void:
 	env.environment.background_mode = Environment.BG_CLEAR_COLOR
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.environment.ambient_light_color = Color(0.62, 0.66, 0.75)
-	env.environment.ambient_light_energy = 0.8
+	env.environment.ambient_light_energy = 0.55
 	env.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	vp.add_child(env)
 	var sun := DirectionalLight3D.new()
@@ -56,6 +63,10 @@ func _ready() -> void:
 	fill.light_energy = 0.35
 	fill.light_color = Color(0.75, 0.82, 1.0)
 	vp.add_child(fill)
+	var rim := DirectionalLight3D.new()   # contraluz: separa el borde del fondo
+	rim.rotation_degrees = Vector3(-15, 200, 0)
+	rim.light_energy = 0.5
+	vp.add_child(rim)
 	cam = Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	vp.add_child(cam)
@@ -66,21 +77,116 @@ func _ready() -> void:
 			c.queue_free()
 		await get_tree().process_frame
 		var size := 0.0
-		if WeaponModels.has(id):
+		_front = false
+		if _wear_model(id) != "":
+			size = await _garment(id)
+		elif WeaponModels.has(id):
 			size = _weapon(id)
 		elif has_method("_" + id):
 			size = call("_" + id) as float
 		else:
 			continue
+		_paint(stage)
 		cam.size = size
-		cam.position = Vector3(1.6, 1.7, 1.9) * 3.0
+		cam.position = (Vector3(0.9, 0.55, 2.2) if _front else Vector3(1.6, 1.7, 1.9)) * 3.0
 		cam.look_at(Vector3.ZERO, Vector3.UP)
-		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		for i in 4:
 			await RenderingServer.frame_post_draw
 		vp.get_texture().get_image().save_png("%s/%s.png" % [out, id])
+		vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		print("icono ", id)
 	get_tree().quit()
+
+
+# ------------------------------------------------------------------ acabado pintado
+
+const PAINTED := """shader_type spatial;
+render_mode diffuse_lambert_wrap, specular_disabled, cull_disabled;
+uniform vec3 base : source_color = vec3(0.5);
+uniform float grain = 0.75;
+varying vec3 wp;
+float h(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+float n3(vec3 p) {
+	vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y),
+		mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z);
+}
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	// tonos de lámina: algo menos saturado y sin blancos quemados
+	float l = dot(base, vec3(0.3, 0.59, 0.11));
+	vec3 c = mix(vec3(l), base, 0.8) * 0.9 + vec3(0.015, 0.01, 0.0);
+	c = min(c, vec3(0.78));
+	// grano fino + manchas grandes + vetas a lo largo (madera, tela, metal gastado)
+	float g = n3(wp * 60.0) * 0.5 + n3(wp * 22.0) * 0.3 + n3(vec3(wp.x * 4.0, wp.y * 40.0, wp.z * 4.0)) * 0.2;
+	c *= mix(1.0, 0.82 + 0.36 * g, grain);
+	ALBEDO = c;
+	ROUGHNESS = 0.85;
+}
+"""
+static var _paint_shader: Shader
+
+
+## Cambia cada material por el pintado conservando su color (los que brillan o son transparentes, no).
+func _paint(n: Node) -> void:
+	if _paint_shader == null:
+		_paint_shader = Shader.new()
+		_paint_shader.code = PAINTED
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m: Material = mi.material_override if mi.material_override else (mi.mesh.surface_get_material(0) if mi.mesh and mi.mesh.get_surface_count() > 0 else null)
+		if m is StandardMaterial3D:
+			var sm := m as StandardMaterial3D
+			if sm.emission_enabled or sm.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+				continue
+			var pm := ShaderMaterial.new()
+			pm.shader = _paint_shader
+			pm.set_shader_parameter("base", Color(sm.albedo_color.r, sm.albedo_color.g, sm.albedo_color.b))
+			var bright := sm.albedo_color.v > 0.75
+			pm.set_shader_parameter("grain", 0.4 if sm.metallic > 0.3 else (0.15 if bright else 0.75))
+			mi.material_override = pm
+
+
+var _front := false
+
+
+func _wear_model(id: String) -> String:
+	var it: Dictionary = DB.items.get(id, {})
+	if it.get("type", "") != "wear":
+		return ""
+	var m := str(it.get("model", ""))
+	return m if CuerpoC.has_garment(m) and m != "guantes" else ""   # los guantes, con su modelo (en el cuerpo van separados)
+
+
+## Prenda de verdad: el personaje con solo esa prenda (sin piel, pelo ni ojos), de pie y mirando a la cámara.
+func _garment(id: String) -> float:
+	var it: Dictionary = DB.items[id]
+	var c := CharacterModel.new({"sex": "m", "hair": 0}, {}, {str(it["slot"]): str(it["model"])})
+	stage.add_child(c)
+	await get_tree().process_frame
+	if str(it["slot"]) != "pies":   # el calzado, con las piernas rectas: el par va junto
+		c.animate_walk(0.0, 0.0)
+		c.animate_idle(0.4, 1.0)
+	c._sync_pose()
+	c.rotation_degrees.y = {"pies": -105.0, "cabeza": -115.0}.get(str(it["slot"]), -160.0)
+	_front = true
+	for mi in c.find_children("*", "MeshInstance3D", true, false):
+		if not str(mi.name).begins_with("Ropa_"):
+			mi.visible = false
+	# centro y tamaño por la parte del cuerpo (luego recortar.py recorta al contenido)
+	var at: Dictionary = {"torso": ["spine_02", 1.0], "piernas": ["calf_l", 1.25], "pies": ["foot_l", 0.6], "cabeza": ["Head", 0.5], "manos": ["spine_01", 1.3]}
+	var slot := str(it["slot"])
+	var sk: Skeleton3D = c.cuerpo.skel
+	sk.force_update_all_bone_transforms()
+	var b := sk.find_bone(str(at[slot][0]))
+	var p := sk.global_transform * sk.get_bone_global_pose(b).origin
+	if slot == "piernas":
+		p.y = (p.y + (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("pelvis")).origin).y) / 2.0
+	if slot == "pies" or slot == "manos":
+		p.x = 0.0
+		p.z = c.global_position.z
+	c.position -= p
+	return float(at[slot][1])
 
 
 # ------------------------------------------------------------------ piezas
