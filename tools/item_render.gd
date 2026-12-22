@@ -223,42 +223,6 @@ const STEEL_D := Color("6f777c")
 
 # ------------------------------------------------------------ herramientas
 
-func _hacha_hierro() -> float:
-	var g := _group(Vector3.ZERO, Vector3(0, 0, -35))
-	_p(_cyl(0.07, 0.085, 1.9, 7), WOOD, Vector3(0, -0.1, 0), Vector3.ZERO, Vector3.ONE, g)
-	_p(_cyl(0.095, 0.095, 0.3, 7), WOOD_D, Vector3(0, -0.85, 0), Vector3.ZERO, Vector3.ONE, g)
-	# cabeza de acero: cuerpo, cuña y filo claro
-	_p(_box(Vector3(0.24, 0.3, 0.16)), STEEL_D, Vector3(0, 0.66, 0), Vector3.ZERO, Vector3.ONE, g)
-	_p(_box(Vector3(0.52, 0.36, 0.1)), STEEL, Vector3(-0.34, 0.66, 0), Vector3.ZERO, Vector3.ONE, g)
-	_p(_box(Vector3(0.1, 0.58, 0.07)), Color("e3e8ea"), Vector3(-0.62, 0.66, 0), Vector3.ZERO, Vector3.ONE, g)
-	_p(_box(Vector3(0.16, 0.2, 0.12)), STEEL_D, Vector3(0.19, 0.66, 0), Vector3.ZERO, Vector3.ONE, g)
-	return 2.4
-
-
-func _pico_hierro() -> float:
-	var g := _group(Vector3.ZERO, Vector3(0, 0, -35))
-	_p(_cyl(0.07, 0.085, 1.9, 7), WOOD, Vector3(0, -0.1, 0), Vector3.ZERO, Vector3.ONE, g)
-	_p(_cyl(0.095, 0.095, 0.3, 7), WOOD_D, Vector3(0, -0.85, 0), Vector3.ZERO, Vector3.ONE, g)
-	_p(_box(Vector3(0.22, 0.24, 0.18)), STEEL_D, Vector3(0, 0.78, 0), Vector3.ZERO, Vector3.ONE, g)
-	for side in [-1.0, 1.0]:
-		# brazos del pico, curvados y en punta
-		_p(_cyl(0.07, 0.11, 0.42, 5), STEEL, Vector3(side * 0.3, 0.74, 0), Vector3(0, 0, side * -78), Vector3.ONE, g)
-		_p(_cyl(0.0, 0.07, 0.36, 5), Color("dfe5e8"), Vector3(side * 0.66, 0.62, 0), Vector3(0, 0, side * -112), Vector3.ONE, g)
-	return 2.3
-
-
-func _machete() -> float:
-	var g := _group(Vector3.ZERO, Vector3(0, 0, -40))
-	_p(_box(Vector3(0.16, 0.5, 0.12)), Color("2e2a26"), Vector3(0, -0.75, 0), Vector3.ZERO, Vector3.ONE, g)
-	for i in 4:
-		_p(_box(Vector3(0.17, 0.03, 0.13)), Color("5a4a3a"), Vector3(0, -0.92 + i * 0.12, 0), Vector3.ZERO, Vector3.ONE, g)
-	_p(_box(Vector3(0.3, 0.07, 0.15)), STEEL_D, Vector3(0, -0.47, 0), Vector3.ZERO, Vector3.ONE, g)
-	_p(_box(Vector3(0.24, 1.25, 0.03)), STEEL, Vector3(0.02, 0.18, 0), Vector3.ZERO, Vector3.ONE, g)
-	_p(_box(Vector3(0.05, 1.25, 0.032)), Color("e7ecee"), Vector3(-0.1, 0.18, 0), Vector3.ZERO, Vector3.ONE, g)
-	_p(_cyl(0.0, 0.17, 0.32, 4), STEEL, Vector3(0.02, 0.95, 0), Vector3(0, 45, 0), Vector3(1, 1, 0.12), g)
-	return 2.4
-
-
 # ---------------------------------------------------------------- ropa
 
 func _casco_obra() -> float:
@@ -332,19 +296,37 @@ func _botas() -> float:
 	return 1.8
 
 
-func _glove(pos: Vector3, yaw: float) -> void:
+func _glove(pos: Vector3, yaw: float, flip := 1.0) -> void:
 	var c := Color("6b4a32")
-	var g := _group(pos, Vector3(-60, yaw, 0))
-	_p(_box(Vector3(0.36, 0.42, 0.13)), c, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, g)
-	_p(_box(Vector3(0.4, 0.14, 0.15)), c.darkened(0.3), Vector3(0, -0.27, 0), Vector3.ZERO, Vector3.ONE, g)
+	var g := _group(pos, Vector3(-55, yaw, 0))
+	var palm := SphereMesh.new()
+	palm.radius = 0.2
+	palm.height = 0.4
+	palm.radial_segments = 12
+	palm.rings = 8
+	_p(palm, c, Vector3(0, 0.02, 0), Vector3.ZERO, Vector3(1.0, 1.15, 0.42), g)
+	# puño acolchado con costura clara
+	_p(_cyl(0.19, 0.17, 0.16, 12), c.darkened(0.3), Vector3(0, -0.25, 0), Vector3.ZERO, Vector3(1, 1, 0.5), g)
+	_p(_cyl(0.195, 0.195, 0.02, 12), Color("c9b48a"), Vector3(0, -0.18, 0), Vector3.ZERO, Vector3(1, 1, 0.52), g)
 	for i in 4:
-		_p(_box(Vector3(0.075, 0.3, 0.1)), c.lightened(0.05), Vector3(-0.13 + i * 0.087, 0.34, 0), Vector3.ZERO, Vector3.ONE, g)
-	_p(_box(Vector3(0.08, 0.24, 0.1)), c.lightened(0.05), Vector3(0.24, 0.02, 0), Vector3(0, 0, -40), Vector3.ONE, g)
+		var f := CapsuleMesh.new()
+		f.radius = 0.042
+		f.height = 0.3 - absf(i - 1.5) * 0.04
+		f.radial_segments = 8
+		f.rings = 3
+		_p(f, c.lightened(0.04), Vector3((-0.12 + i * 0.08) * flip, 0.3 - absf(i - 1.5) * 0.02, 0), Vector3(0, 0, (i - 1.5) * -4 * flip), Vector3(1, 1, 0.9), g)
+	var th := CapsuleMesh.new()
+	th.radius = 0.045
+	th.height = 0.24
+	th.radial_segments = 8
+	_p(th, c.lightened(0.04), Vector3(0.2 * flip, 0.0, 0.02), Vector3(0, 0, -48 * flip), Vector3.ONE, g)
+	# refuerzo de los nudillos
+	_p(_box(Vector3(0.3, 0.07, 0.06)), c.darkened(0.15), Vector3(0, 0.16, 0.07), Vector3.ZERO, Vector3.ONE, g)
 
 
 func _guantes() -> float:
-	_glove(Vector3(-0.25, 0, 0), 10)
-	_glove(Vector3(0.25, 0.05, -0.1), -14)
+	_glove(Vector3(-0.24, 0, 0), 12, -1.0)
+	_glove(Vector3(0.24, 0.05, -0.1), -14)
 	return 1.6
 
 
@@ -1015,7 +997,9 @@ func _weapon(id: String) -> float:
 		var long_gun := aabb.size.z > 0.5
 		m.rotation_degrees = Vector3(28 if long_gun else 12, -50, 0) if not id.begins_with("arco") else Vector3(0, -50, -20)
 	else:
-		m.rotation_degrees = Vector3(0, -90, -40) if id == "hacha_guerra" else Vector3(0, 0, -40)
+		# la hoja de perfil (plano YZ) de cara a la cámara y el mango en diagonal
+		_front = true
+		m.rotation_degrees = Vector3(0, -90, -40) if id != "hacha_guerra" else Vector3(0, 90, 40)
 	m.position = -(m.basis * aabb.get_center())
 	var big := maxf(aabb.size.x, maxf(aabb.size.y, aabb.size.z))
 	return big * (0.92 if WeaponModels.is_ranged(id) and aabb.size.z > 0.5 else 1.1)

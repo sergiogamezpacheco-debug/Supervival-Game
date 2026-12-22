@@ -97,6 +97,7 @@ func _ready() -> void:
 	await test_animaciones2()
 	await test_cuerpo_c()
 	await test_ropa()
+	test_modelos_herramientas()
 	await test_infectados_cuerpo()
 	print("== Jugar con un amigo (cooperativo)")
 	await test_cooperativo()
@@ -6683,6 +6684,21 @@ func test_cuerpo_c() -> void:
 
 
 ## Fase 3: prendas cortadas a la medida (tools/cuerpo/ropa.py), una por objeto de ropa y por cuerpo.
+func test_modelos_herramientas() -> void:
+	print("-- herramientas y armas con cabeza de verdad")
+	for id in ["hacha_piedra", "pico_piedra", "hacha_hierro", "pico_hierro", "machete", "lanza", "cuchillo_combate", "hacha_guerra", "espada"]:
+		var t := Builder.tool_mesh(id)
+		var n := 0
+		var tip := 0.0
+		for mi in t.find_children("*", "MeshInstance3D", true, false):
+			n += 1
+			var b: AABB = (mi as MeshInstance3D).mesh.get_aabb()
+			check(b.size.length() > 0.0, "%s: pieza con malla" % id)
+			tip = maxf(tip, mi.position.y + b.end.y)
+		check(n >= 4 and tip > 0.3, "%s tiene mango y cabeza (%d piezas)" % [id, n])
+		t.free()
+
+
 func test_ropa() -> void:
 	print("-- ropa con volumen")
 	var holder := Node3D.new()

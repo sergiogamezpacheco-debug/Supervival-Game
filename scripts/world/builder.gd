@@ -346,12 +346,6 @@ static func tool_mesh(item_id: String, mods: Dictionary = {}) -> Node3D:
 		return root
 	root.add_child(part(cyl(0.04, 0.04, 0.9), Color("8b5a2b"), Vector3(0, 0, -0.2)))
 	match item_id:
-		"hacha_piedra":
-			root.add_child(part(box(Vector3(0.08, 0.25, 0.22)), Color("8a8c8f"), Vector3(0, 0.35, -0.3)))
-		"pico_piedra":
-			root.add_child(part(box(Vector3(0.08, 0.1, 0.5)), Color("8a8c8f"), Vector3(0, 0.4, -0.2)))
-		"lanza":
-			root.add_child(part(cyl(0.0, 0.06, 0.25), Color("cfc29a"), Vector3(0, 0.55, -0.2)))
 		"antorcha":
 			# trapo atado y llama que alumbra
 			root.add_child(part(cyl(0.065, 0.06, 0.14), Color("b49a6a"), Vector3(0, 0.42, -0.2)))

@@ -353,3 +353,6 @@
   renderiza del personaje con solo esa prenda, `_garment`) y luego `python3 tools/iconos/recortar.py --pintar <dir>/*.png` (oclusión, luz de arriba,
   contorno). Sonido de toque: ajuste `tap_sound` (`SFX.TAP_SOUNDS`; `SFX.play("clic")` elige `clic_madera`/`clic_suave`/`clic`). Peinado `media`
   (corto de mujer) = `Hair_Long` cortado por `importar.gd._bob`.
+- Hojas y cabezas con perfil: `WeaponModels._slab(raíz, contorno, medio_grosor, color)` (contorno 2D, x = hacia delante = -Z,
+  más fino en el filo con `_halves`/`_taper`; `_crescent` para picos). Las herramientas (`WeaponModels.TOOLS`: hachas, picos,
+  machete, lanza) salen de ahí en la mano (`Builder.tool_mesh`) y en los iconos (`item_render`, de frente). Test `SOLO=test_modelos_herramientas`.
