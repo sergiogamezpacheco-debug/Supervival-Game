@@ -16,7 +16,7 @@ class_name Bunker
 ## el mundo tiene que poner: contenedores y criaturas.
 
 const ENEMIES := {"z": "infectado", "s": "soldado", "b": "blindado", "p": "purulento", "r": "corredora", "S": "sargento",
-	"a": "ahogado", "C": "capitan_ahogado", "m": "mutante", "A": "mutante_alfa", "n": "minero", "F": "capataz"}
+	"a": "ahogado", "C": "capitan_ahogado", "m": "mutante", "A": "mutante_alfa", "G": "guardian_reactor", "n": "minero", "F": "capataz"}
 const BOXES := {"c": "caja_militar", "t": "taquilla_militar", "X": "caja_fuerte"}
 const WALL_H := 1.6   # más altas tapan al personaje con la cámara desde arriba
 
@@ -71,7 +71,7 @@ static func build(root: Node3D, cfg: Dictionary, map_id: String) -> Dictionary:
 	var c := cell_size(cfg)
 	var floor_col := Color(str(cfg.get("floor_col", "5a5d57")))
 	var wall_col := Color(str(cfg.get("wall", "7b7e76")))
-	var out := {"containers": [], "enemies": [], "resources": [], "caveins": []}
+	var out := {"containers": [], "enemies": [], "resources": [], "caveins": [], "rods": []}
 	# suelo: una losa por fila (pocas mallas, pocas luces por malla)
 	var slabs := Node3D.new()
 	for i in g.size():
@@ -141,6 +141,8 @@ static func build(root: Node3D, cfg: Dictionary, map_id: String) -> Dictionary:
 			elif ch == "v" or ch == "V":
 				var vs: Array = cfg.get("veins", ["veta_hierro"]) if ch == "v" else cfg.get("rich", ["veta_hierro_rica"])
 				out["resources"].append([str(vs[(i * 7 + j * 3) % vs.size()]), p])
+			elif ch == "Y":   # barra de combustible del reactor (la pone world: ReactorRod)
+				out["rods"].append(p)
 			elif ch == "w":
 				out["caveins"].append(p)
 				_rubble(root, p, c, i * 31 + j)

@@ -71,6 +71,14 @@ const KINDS := {
 	"mutante_alfa": {"body": {"build": "musculado", "torn": 0.8, "blood": 0.6, "wounds": 1.0, "relief": 1.0, "bald": true, "eye": Color("b8f07a")},
 		"look": {"sex": "m", "hair": 0, "hair_color": 0, "eyes": 2, "mouth": 4, "skin_color": Color("7f8a6a")}, "phys": {"fuerza": 1.0},
 		"outfit": {"piernas": "pantalon_cargo"}, "tint": {"pantalon_cargo": Color("3a3a2e")}, "scale": Vector3(1.65, 1.5, 1.65), "top": 3.0},
+	# Trepador: muy flaco y alto, calvo, brazos largos, harapos; piel grisácea
+	"trepador": {"body": {"build": "delgado", "torn": 0.95, "blood": 0.45, "rot": 0.6, "wounds": 0.7, "bald": true, "eye": Color("e8e0a0")},
+		"look": {"sex": "m", "hair": 0, "hair_color": 0, "eyes": 3, "mouth": 3, "skin_color": Color("9a9a8c")}, "phys": {"fuerza": 0.0},
+		"outfit": {"piernas": "pantalon_tela"}, "tint": {"pantalon_tela": Color("3e3a34")}, "scale": Vector3(0.92, 1.12, 0.92), "top": 2.15},
+	# Guardián del reactor: mole con la piel encendida por la radiación, placas de hueso y llagas por todo el cuerpo
+	"guardian_reactor": {"body": {"build": "musculado", "torn": 1.0, "blood": 0.3, "wounds": 1.0, "relief": 1.0, "bald": true, "eye": Color("d8ff9a")},
+		"look": {"sex": "m", "hair": 0, "hair_color": 0, "eyes": 2, "mouth": 4, "skin_color": Color("9fc48a")}, "phys": {"fuerza": 1.0},
+		"outfit": {"piernas": "pantalon_cargo"}, "tint": {"pantalon_cargo": Color("2e3a2a")}, "scale": Vector3(1.85, 1.62, 1.85), "top": 3.3},
 	# Coloso: gigante azulado sin camisa, hombreras de chapa y cicatrices
 	"coloso": {"body": {"build": "musculado", "torn": 0.5, "wounds": 1.0, "relief": 1.0, "bald": true},
 		"look": {"sex": "m", "hair": 0, "hair_color": 1, "eyes": 2, "mouth": 4, "skin_color": Color("7e8fa8")}, "phys": {"fuerza": 1.0}, "outfit": {"piernas": "pantalon_cargo", "pies": "botas"},
@@ -178,9 +186,9 @@ static func dress(c: CharacterModel) -> void:
 	var back := func(x: float, y: float, out := 0.0) -> Vector3: return c.cuerpo.surface(spo, x, y, false) + Vector3(0, 0, out)
 	var face := func(x: float, y: float, out := 0.0) -> Vector3: return c.cuerpo.surface(hdo, x, y) + Vector3(0, 0, -out)
 	match kind:
-		"mutante", "mutante_alfa":
+		"mutante", "mutante_alfa", "guardian_reactor":
 			# llagas verdes que brillan por la espalda, el pecho, los brazos y la cabeza
-			var big := kind == "mutante_alfa"
+			var big := kind != "mutante"
 			var spots := [[sp, back.call(0.06, 0.3)], [sp, back.call(-0.07, 0.15)], [sp, back.call(0.0, 0.42)],
 				[sp, chest.call(0.08, 0.22)], [sp, chest.call(-0.05, 0.36)], [hd, face.call(0.045, 0.15)],
 				[c.j["arm_l"], Vector3(-0.045, -0.1, 0.02)], [c.j["arm_r"], Vector3(0.045, -0.16, -0.01)]]
@@ -195,6 +203,19 @@ static func dress(c: CharacterModel) -> void:
 					_spike(arm, BONE, Vector3(side * 0.07, -0.02, 0.03), 0.1, 0.024, Vector3(0.5, 0, side * -1.0))
 				for i in 4:
 					_spike(sp, BONE, back.call(0.0, 0.12 + i * 0.09, -0.02), 0.1 + 0.02 * (i % 2), 0.024, Vector3(1.2, 0, 0))
+			if kind == "guardian_reactor":   # brilla entero: más llagas y una luz verde que le sigue
+				for i in 10:
+					var fx := (float(i % 5) - 2.0) * 0.04
+					_glow(sp, (chest if i < 5 else back).call(fx, 0.1 + 0.08 * float(i / 5) + 0.04 * float(i % 2)), 0.026)
+				for leg in ["leg_l", "leg_r", "arm_l", "arm_r"]:
+					if c.j.has(leg):
+						_glow(c.j[leg], Vector3(0.0, -0.14, 0.04), 0.03)
+				var l := OmniLight3D.new()
+				l.light_color = Color("9cff6a")
+				l.omni_range = 4.5
+				l.light_energy = 1.2
+				l.position = Vector3(0, 1.4, 0)
+				c.add_child(l)
 		"gritona":
 			# Boca abierta de par en par, con los dientes de arriba
 			_blob(hd, 6, Color("2a0806"), face.call(0.0, 0.022, -0.012), Vector3(0.021, 0.032, 0.016))

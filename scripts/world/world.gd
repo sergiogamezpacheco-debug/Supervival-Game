@@ -596,6 +596,18 @@ func _spawn_prefabs() -> void:
 			node.position = rs[1]
 			node.rotation.y = rng.randf_range(0, TAU)
 			add_child(node)
+		var bd: Variant = GS.cleared.get("barras|" + map_id)
+		var broken: Array = bd["list"] if bd is Dictionary and GS.now() - float(bd.get("t", 0.0)) < float(DB.bal("rods_reset_seconds", 86400)) else []
+		var ri := 0
+		for rp in bk.get("rods", []):   # sótano del reactor: barras que curan al guardián (rotas, se quedan rotas un día)
+			var rod := ReactorRod.new()
+			rod.name = "Barra%d" % ri
+			if ri in broken:
+				rod.hp = 0.0
+			rod.position = rp
+			add_child(rod)
+			_keepout.append([rod.position, 1.5])
+			ri += 1
 		_caveins.clear()
 		for cv in bk.get("caveins", []):
 			_caveins.append({"p": cv, "t": rng.randf_range(4.0, 12.0), "warn": -1.0})
@@ -2212,6 +2224,19 @@ func _cost_line(cost: Dictionary) -> String:
 
 
 ## Hablar con Teodoro, el maquinista: qué falta para arreglar el tren o, ya arreglado, el viaje.
+## Una barra del reactor rota: se recuerda (hasta que el guardián reaparezca) para que no vuelva a curarle.
+func rod_broken(rod: Node3D) -> void:
+	var key := "barras|" + map_id
+	var bd: Variant = GS.cleared.get(key)
+	var fresh: bool = bd is Dictionary and GS.now() - float(bd.get("t", 0.0)) < float(DB.bal("rods_reset_seconds", 86400))
+	var list: Array = bd["list"] if fresh else []
+	var idx := int(str(rod.name).trim_prefix("Barra"))
+	if not idx in list:
+		list.append(idx)
+	GS.cleared[key] = {"t": bd["t"] if fresh else GS.now(), "list": list}
+	_dirty = maxf(_dirty, 0.0)
+
+
 ## Haz del faro arreglado: gira despacio y se ve de noche.
 func _lighthouse_beam(p: Array) -> void:
 	var pivot := Node3D.new()

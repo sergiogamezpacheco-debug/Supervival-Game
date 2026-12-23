@@ -56,6 +56,12 @@ var _los := true                  # ¿ve a su objetivo sin una pared por medio?
 var _t := 0.0
 var breaker := false              # asalto al refugio: si una pared le corta el paso, la golpea hasta romperla
 var _wall: Node3D = null          # pared (o puerta, o valla) que está rompiendo
+var _climb := -1.0                # trepador: progreso del salto por encima de una pared (0..1; -1 = no)
+var _climb_from := Vector3.ZERO
+var _climb_to := Vector3.ZERO
+var _climb_mask := 0
+var _rod_t := 0.0                 # guardián del reactor: cada medio segundo mira las barras de combustible
+var _rod_beams: Array = []
 var _wall_cd := 0.0
 
 static var _flash_mat: StandardMaterial3D
@@ -247,6 +253,11 @@ func _physics_process(delta: float) -> void:
 			_lod_acc = 0.0
 		else:
 			_lod_acc = 0.0
+	if _climb >= 0.0:   # trepador saltando una pared: arco por encima, sin choque, y sigue
+		_update_climb(delta)
+		return
+	if data.has("rods"):
+		_update_rods(delta)
 	if data.has("regen"):
 		_since_hit += delta
 		if _since_hit > stat("regen_delay", 3.0) and hp < stat("health", 50):
@@ -367,7 +378,9 @@ func _physics_process(delta: float) -> void:
 		velocity = move
 		move_and_slide()
 		position.y = 0.0
-		if breaker and _wall == null and move.length() > 0.1:
+		if data.get("climb", false) and move.length() > 0.1:
+			_try_climb(move)
+		elif breaker and _wall == null and move.length() > 0.1:
 			_find_wall()
 	_t += delta
 	_aim_w = move_toward(_aim_w, 1.0 if (data.has("shoot") and aware and dist < stat_shoot("range", 12.0) * 1.2) else 0.0, delta * 4.0)
@@ -394,6 +407,87 @@ func _physics_process(delta: float) -> void:
 		_attack_t = maxf(_attack_t - delta / 0.4, 0.0)
 		if (dist < 32.0 and _anim_now(dist)) or _attack_t > 0.0:   # lejos de la cámara no hace falta animar (y a medias, poco)
 			Infected.pose(_model, _walk_phase, _walk_amount, 1.0 - _attack_t if _attack_t > 0.0 else 0.0, _special_pose(), _anim_seed)
+
+
+## Trepador: si una pared, puerta o valla del refugio le corta el paso, salta por encima en vez de romperla.
+func _try_climb(move: Vector3) -> void:
+	for i in get_slide_collision_count():
+		var col := get_slide_collision(i).get_collider() as Node
+		if col and col.is_in_group("structure") and str(col.get("kind")) != "foundation":
+			var dir := move.normalized()
+			_climb_from = global_position
+			_climb_to = global_position + dir * float(DB.bal("climb_distance", 2.6))
+			_climb_to.y = 0.0
+			_climb = 0.0
+			_climb_mask = collision_mask
+			collision_mask = 0
+			_face(dir)
+			SFX.play("grunido", -6.0, 0.3)
+			var w := get_tree().get_first_node_in_group("world")
+			if w and w.get("hud") and w.hud.tutorial:
+				w.hud.tutorial.tip("sistema:trepador")
+			return
+
+
+func _update_climb(delta: float) -> void:
+	_climb = minf(_climb + delta / stat("climb_time", 1.1), 1.0)
+	var t := _climb
+	var p := _climb_from.lerp(_climb_to, smoothstep(0.0, 1.0, t))
+	p.y = sin(t * PI) * float(DB.bal("climb_height", 2.4))
+	global_position = p
+	if _model:
+		Infected.pose(_model, _t * 6.0, 1.0, 0.6, 1.0, _anim_seed)   # brazos arriba, agarrándose
+	_t += delta
+	if _climb >= 1.0:
+		_climb = -1.0
+		global_position.y = 0.0
+		collision_mask = _climb_mask
+		reset_physics_interpolation()
+
+
+func climbing() -> bool:
+	return _climb >= 0.0
+
+
+## Guardián del reactor: las barras de combustible que siguen enteras a menos de `rods` m le curan (y se ve el chorro de luz).
+func _update_rods(delta: float) -> void:
+	_rod_t -= delta
+	if _rod_t > 0.0:
+		return
+	_rod_t = 0.5
+	var near: Array = []
+	for r in get_tree().get_nodes_in_group("reactor_rod"):
+		if r.alive() and r.global_position.distance_to(global_position) < stat("rods", 18.0):
+			near.append(r)
+	if not near.is_empty() and hp < stat("health", 1000):
+		hp = minf(hp + stat("health", 1000) * stat("rod_heal", 0.02) * near.size() * 0.5, stat("health", 1000))
+		_bar_time = maxf(_bar_time, 1.0)
+	while _rod_beams.size() < near.size():
+		var b := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.06
+		cm.bottom_radius = 0.06
+		cm.height = 1.0
+		cm.radial_segments = 6
+		b.mesh = cm
+		var mt := StandardMaterial3D.new()
+		mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mt.albedo_color = Color(0.6, 1.0, 0.55, 0.55)
+		mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		b.material_override = mt
+		b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		b.top_level = true
+		add_child(b)
+		_rod_beams.append(b)
+	for k in _rod_beams.size():
+		var b: MeshInstance3D = _rod_beams[k]
+		b.visible = k < near.size()
+		if b.visible:
+			var a: Vector3 = (near[k] as Node3D).global_position + Vector3(0, 1.6, 0)
+			var c: Vector3 = global_position + Vector3(0, 2.0, 0)
+			var up := (c - a).normalized()
+			var side := up.cross(Vector3.FORWARD if absf(up.dot(Vector3.FORWARD)) < 0.9 else Vector3.RIGHT).normalized()
+			b.global_transform = Transform3D(Basis(side, up * a.distance_to(c), side.cross(up)), (a + c) / 2.0)
 
 
 ## Asalto: ¿se ha topado con una pieza del refugio? La toma como objetivo.

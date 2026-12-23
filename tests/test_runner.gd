@@ -100,6 +100,7 @@ func _ready() -> void:
 	test_modelos_herramientas()
 	await test_ausencia()
 	await test_misiones_nuevas()
+	await test_trepador()
 	await test_infectados_cuerpo()
 	print("== Jugar con un amigo (cooperativo)")
 	await test_cooperativo()
@@ -5485,10 +5486,37 @@ func test_central() -> void:
 			hatch = n
 	check(hatch != null and hatch.dest == "central_reactor" and hatch.action_label() == "Bajar al reactor", "la esclusa baja al sótano del reactor")
 	var g: Array = DB.maps["central_reactor"]["bunker"]["grid"]
-	check(g.all(func(r): return str(r).length() == str(g[0]).length()) and _bunker_reach(g, "U", "X", false) and _bunker_reach(g, "U", "A", false), "reactor: se llega al alfa y al contenedor de plomo")
+	check(g.all(func(r): return str(r).length() == str(g[0]).length()) and _bunker_reach(g, "U", "X", false) and _bunker_reach(g, "U", "A", false) and _bunker_reach(g, "U", "G", false), "reactor: se llega al alfa, al guardián y al contenedor de plomo")
 	w = await _reload_zone(w, "central_reactor")
 	check(w.here_id() == "central", "el sótano está debajo de la Central")
 	check(get_tree().get_nodes_in_group("creature").any(func(c): return c.kind == "mutante_alfa"), "en el reactor espera el mutante alfa")
+	# Guardián del reactor: se cura con las barras de combustible hasta que las rompes
+	var guard: Node3D = null
+	for c in get_tree().get_nodes_in_group("creature"):
+		if c.kind == "guardian_reactor":
+			guard = c
+	var rods := get_tree().get_nodes_in_group("reactor_rod")
+	if guard:   # los ayudantes de los tests mandan a las criaturas lejos: vuelve a su sala, cerca de las barras
+		guard.home = Vector3(11.25, 0, 6.25)
+		guard.global_position = guard.home
+		guard.reset_physics_interpolation()
+		w.player.global_position = Vector3(6.0, 0, 4.0)
+		w.player.reset_physics_interpolation()
+		await _frames(6)
+	check(guard != null and rods.size() == 4 and guard._model.find_children("*", "OmniLight3D", true, false).size() > 0, "el guardián brilla y tiene 4 barras de combustible")
+	if guard:
+		guard.hp = 300.0
+		guard._rod_t = 0.0
+		await _pframes(40)
+		check(guard.hp > 300.0, "con las barras enteras se cura (%.0f)" % guard.hp)
+		for r in rods:
+			while r.alive():
+				r.take_hit(60.0)
+		check(not rods.any(func(r): return r.alive()) and GS.cleared.get("barras|central_reactor", {}).get("list", []).size() == 4, "las barras se rompen y se recuerda")
+		guard.hp = 300.0
+		await _pframes(40)
+		check(guard.hp <= 300.0, "sin barras ya no se cura")
+	GS.cleared.erase("barras|central_reactor")
 	check(_container_with("contenedor_plomo") != null and _container_with("consola_reactor") != null, "consolas y el contenedor de plomo")
 	check(w.rad_at(Vector3.ZERO) >= 0.3, "dentro del reactor la radiación es mayor")
 	w = await _reload_zone(w, "puerto")
@@ -5532,7 +5560,8 @@ func test_valdecruces() -> void:
 			c.take_damage(99999.0)
 	await _frames(2)
 	var until := float(GS.cleared.get(w.town_key("valdecruces"), 0.0))
-	check(w.town_empty() and until - GS.now() >= 14000.0 and until - GS.now() <= 28900.0, "limpio entero: queda vacío entre 4 y 8 horas")
+	var rmul := float(Calendar.weekly().get("refill_mult", 0.5)) if Calendar.is_weekly("horda") else 1.0   # la semana de la horda vuelven antes
+	check(w.town_empty() and until - GS.now() >= 14000.0 * rmul and until - GS.now() <= 28900.0 * rmul, "limpio entero: queda vacío entre 4 y 8 horas (la mitad en la semana de la horda)")
 	check(GS.xp != xp0 or GS.level != lvl0, "y da experiencia")
 	GS.level = lvl_keep
 	check(w._respawns.all(func(e): return not e["c"].has_meta("horde")), "los de las hordas no reaparecen")
@@ -6020,6 +6049,47 @@ func test_misiones_nuevas() -> void:
 	GS.missions = {}
 	GS.repairs = {}
 	GS.visited = {}
+
+
+func test_trepador() -> void:
+	print("-- trepador: salta las paredes en vez de romperlas")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	var w := await _new_world()
+	for c in get_tree().get_nodes_in_group("creature"):
+		c.process_mode = Node.PROCESS_MODE_DISABLED
+	var wall := StaticBody3D.new()
+	wall.add_to_group("structure")
+	var cs := CollisionShape3D.new()
+	var bx := BoxShape3D.new()
+	bx.size = Vector3(0.4, 2.0, 8.0)
+	cs.shape = bx
+	cs.position.y = 1.0
+	wall.add_child(cs)
+	w.add_child(wall)
+	wall.global_position = Vector3(23, 0, 20)
+	w.player.global_position = Vector3(28, 0, 20)
+	w.player.reset_physics_interpolation()
+	var res := {}
+	for kind in ["infectado", "trepador"]:
+		var z: Node3D = w.CreatureScript.new()
+		z.setup(kind)
+		z.home = Vector3(19, 0, 20)
+		z.position = z.home
+		w.add_child(z)
+		z.aware = true
+		z.provoked = 5.0
+		await _pframes(150)
+		res[kind] = z.global_position.x
+		check(z.global_position.y < 0.05, "%s acaba en el suelo" % kind)
+		z.queue_free()
+		await _frames(2)
+	check(res["infectado"] < 23.0, "un infectado normal se queda al otro lado de la pared (x %.1f)" % res["infectado"])
+	check(res["trepador"] > 23.4, "el trepador la salta y sigue (x %.1f)" % res["trepador"])
+	check(DB.maps["refugio"]["raid"]["night"][1]["spawn"].any(func(e): return e[0] == "trepador"), "salen trepadores en los asaltos de noche")
+	wall.queue_free()
+	w.queue_free()
+	await _frames(3)
 
 
 func test_ausencia() -> void:

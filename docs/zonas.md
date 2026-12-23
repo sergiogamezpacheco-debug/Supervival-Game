@@ -309,3 +309,7 @@ cuadrícula de `Bunker.build` y `"timber": true` (marcos de madera en los pasill
 - Vetas ricas `veta_hierro_rica` / `veta_cobre_rica` (3-5 de mineral, tardan 15 min en volver). Los guardianes vuelven a las 12-18 h.
 - Llegar al pozo profundo es un secreto del valle; el capataz cuenta para Matagigantes.
 - Test `SOLO=test_mina`; fotos `tools/zone_shots.tscn -- <dir> mina_1` (y `cantera 30,-24` para la entrada).
+
+### Guardián del reactor (diciembre 2026)
+Jefe del sótano de la Central (`G`). Cuatro barras de combustible (`Y`) le curan un 2 % de vida por barra cada segundo si están a
+menos de 18 m. Se rompen a golpes y siguen rotas un día (lo mismo que tarda en reaparecer).

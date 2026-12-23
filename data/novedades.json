@@ -2,6 +2,14 @@
  "_doc": "Novedades que ve el jugador (ventana BETA > NOVEDADES). La primera es la más nueva; se abre sola una vez cuando cambia su 'id'. Añadir una entrada con cada tanda de cambios (hay test).",
  "list": [
   {
+   "id": "2026-12-23-trepador",
+   "title": "Trepador y Guardián del reactor",
+   "items": [
+    "Trepador: infectado flaco y de brazos largos que salta paredes, puertas y vallas del refugio en vez de romperlas. Sale en los asaltos de noche, en el Pinar de noche y en Valdecruces.",
+    "Guardián del reactor: nuevo jefe en el sótano de la Central. Brilla por la radiación y se cura con las cuatro barras de combustible verdes de su sala. Rómpelas antes de pelear (acércate y usa la acción «Romper barra»); siguen rotas un día."
+   ]
+  },
+  {
    "id": "2026-12-23-misiones",
    "title": "Misiones nuevas, sigilo y cadenas",
    "items": [

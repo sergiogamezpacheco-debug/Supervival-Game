@@ -252,6 +252,31 @@
     },
     "ability": "De noche es invisible hasta que lo tienes a 6 m. Salta desde 5,5 m con daño doble: esquiva el salto."
   },
+  "trepador": {
+    "name": "Trepador",
+    "behavior": "aggressive",
+    "health": 70,
+    "xp": 30,
+    "speed": 3.2,
+    "aggro_range": 10.0,
+    "attack_range": 1.3,
+    "attack_damage": 11,
+    "attack_interval": 1.0,
+    "climb": true,
+    "climb_time": 1.1,
+    "respawn": 120,
+    "loot": {
+      "tela": [
+        0,
+        2
+      ],
+      "piel": [
+        0,
+        1
+      ]
+    },
+    "ability": "Flaco y de brazos largos: salta vallas y paredes del refugio en vez de romperlas. Encerrarse no basta: pon pinchos o vigías."
+  },
   "purulento": {
     "name": "Purulento",
     "behavior": "aggressive",
@@ -795,6 +820,41 @@
     },
     "ability": "El que manda en el reactor: enorme, se regenera y su golpe te lanza y te llena de radiación."
   },
+  "guardian_reactor": {
+    "name": "Guardián del reactor",
+    "behavior": "aggressive",
+    "health": 1600,
+    "xp": 700,
+    "speed": 1.9,
+    "aggro_range": 14.0,
+    "attack_range": 2.2,
+    "attack_damage": 38,
+    "attack_interval": 1.8,
+    "rad_hit": 12,
+    "knockback": 8.0,
+    "rods": 18.0,
+    "rod_heal": 0.02,
+    "respawn": 86400,
+    "loot": {
+      "circuito_avanzado": [
+        2,
+        3
+      ],
+      "pastillas_yodo": [
+        3,
+        5
+      ],
+      "vacuna_experimental": [
+        0,
+        1
+      ],
+      "pieza_mecanica": [
+        2,
+        4
+      ]
+    },
+    "ability": "El corazón del sótano: brilla por la radiación y se cura con las barras de combustible que tiene cerca. Rompe las barras (cuatro) y deja de curarse."
+  },
   "perro_salvaje": {
     "name": "Perro asilvestrado",
     "behavior": "aggressive",
@@ -834,5 +894,33 @@
     "loot": {},
     "ability": "Pequeñas y en grupo; su mordisco envenena."
   },
-  "capataz": {"name": "Capataz infectado", "behavior": "aggressive", "health": 900, "xp": 260, "speed": 2.3, "aggro_range": 12.0, "attack_range": 1.7, "attack_damage": 26, "attack_interval": 1.6, "front_armor": 0.3, "respawn": 86400, "boss": true, "loot": {"lingote_hierro": [2, 4], "componentes": [1, 3], "carbon": [3, 6]}, "ability": "Jefe de la mina: golpea con el pico y llama a su cuadrilla."}
+  "capataz": {
+    "name": "Capataz infectado",
+    "behavior": "aggressive",
+    "health": 900,
+    "xp": 260,
+    "speed": 2.3,
+    "aggro_range": 12.0,
+    "attack_range": 1.7,
+    "attack_damage": 26,
+    "attack_interval": 1.6,
+    "front_armor": 0.3,
+    "respawn": 86400,
+    "boss": true,
+    "loot": {
+      "lingote_hierro": [
+        2,
+        4
+      ],
+      "componentes": [
+        1,
+        3
+      ],
+      "carbon": [
+        3,
+        6
+      ]
+    },
+    "ability": "Jefe de la mina: golpea con el pico y llama a su cuadrilla."
+  }
 }

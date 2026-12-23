@@ -367,3 +367,7 @@
   `hud.open_choice`); `time_limit` (`GS.mission_time_left`, fracasa en `solo_tick`); `needs` {visited, dog}; recompensas `perro_*`
   (`GS.dog_learn/dog_has`: olfato, piel_dura). Ofertas que rotan por puesto: `GS.caravan_offers(día, estación)` (`"rotate"`).
   Test `SOLO=test_misiones_nuevas`.
+- Trepador (`"climb"` en creatures.json): `creature._try_climb/_update_climb` salta la pieza del refugio que le corta el paso (sin choque,
+  arco de `climb_height`) en vez de romperla. Guardián del reactor (`"rods"`, `"rod_heal"`): `G` en la cuadrícula de `central_reactor`,
+  barras `Y` → `ReactorRod` (`scripts/world/reactor_rod.gd`, «Romper barra»), `creature._update_rods` le cura y dibuja el chorro;
+  rotas en `GS.cleared["barras|<mapa>"]` ({t, list}, `rods_reset_seconds`). Tests `SOLO=test_trepador`, `SOLO=test_central`.
