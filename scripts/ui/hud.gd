@@ -26,7 +26,8 @@ const InventoryScript := preload("res://scripts/ui/inventory_screen.gd")
 
 var _open_seen := ""   # ventana abierta (para el registro del vigilante)
 var joystick: Control
-var reload_chip: Control   # icono del arma a distancia con sus balas: tocarlo recarga
+var reload_chip: Control   # botón de recargar (arma a distancia): el cargador en el borde
+var grab_button: Control   # botón de la mano: con un arma equipada, coger o abrir lo que tienes cerca
 var action_button: Control
 var _bars: Dictionary = {}
 var level_badge: Button
@@ -580,16 +581,35 @@ func _build_controls() -> void:
 	reload_chip.anchor_right = 1.0
 	reload_chip.anchor_top = 1.0
 	reload_chip.anchor_bottom = 1.0
-	reload_chip.offset_left = -216
-	reload_chip.offset_right = -110
-	reload_chip.offset_top = -352
-	reload_chip.offset_bottom = -246
-	reload_chip.badge_size = 16
+	reload_chip.offset_left = -360
+	reload_chip.offset_right = -250
+	reload_chip.offset_top = -262
+	reload_chip.offset_bottom = -152
+	reload_chip.base_color = Color(0.5, 0.42, 0.3)
+	reload_chip.set_text("Recargar")
+	reload_chip.set_icon(DB.ui_icon("recargar"))
 	reload_chip.visible = false
 	reload_chip.pressed_changed.connect(func(on: bool):
 		if on:
 			reload_pressed())
 	_root.add_child(reload_chip)
+
+	# La mano: con un arma en la mano el botón grande dispara; este coge, abre o habla con lo de al lado
+	grab_button = TouchButtonScript.new()
+	grab_button.name = "Mano"
+	grab_button.anchor_left = 1.0
+	grab_button.anchor_right = 1.0
+	grab_button.anchor_top = 1.0
+	grab_button.anchor_bottom = 1.0
+	grab_button.offset_left = -206
+	grab_button.offset_right = -96
+	grab_button.offset_top = -340
+	grab_button.offset_bottom = -230
+	grab_button.base_color = Color(0.45, 0.5, 0.4)
+	grab_button.set_text("Coger")
+	grab_button.set_icon(DB.ui_icon("mano"))
+	grab_button.visible = false
+	_root.add_child(grab_button)
 
 	# Agacharse: más lento y silencioso; golpe por sorpresa x3
 	crouch_button = TouchButtonScript.new()
@@ -675,14 +695,16 @@ func _build_controls() -> void:
 
 	# misiones en curso: a la izquierda, bajo las barras (en el centro tapaban los avisos)
 	mission_label = Label.new()
-	mission_label.position = Vector2(24, 226)
-	mission_label.size = Vector2(430, 90)
+	mission_label.custom_minimum_size = Vector2(430, 0)
 	mission_label.autowrap_mode = TextServer.AUTOWRAP_WORD
 	mission_label.add_theme_font_size_override("font_size", 17)
 	mission_label.add_theme_color_override("font_color", Color("f3c33a"))
 	mission_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	mission_label.add_theme_constant_override("outline_size", 5)
 	mission_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# ya no se ve: repetía lo mismo que OBJETIVOS y se montaba encima del estado (texto verde). Se sigue
+	# rellenando porque otras partes (y los tests) leen su texto.
+	mission_label.visible = false
 	_root.add_child(mission_label)
 	refresh_missions()
 
@@ -775,15 +797,30 @@ func set_action(label: String, info: Dictionary = {}) -> void:
 func _refresh_reload_chip() -> void:
 	if reload_chip == null:
 		return
-	var show := false   # ya no hay icono aparte: las balas van en el botón de acción
+	var p := get_tree().get_first_node_in_group("player")
+	# las balas van en el botón de acción; este es solo para recargar (si cabe algo en el cargador)
+	var show: bool = GS.hand_ranged() and not any_panel_open() and GS.mag_size() > 0 and (GS.mag() < GS.mag_size() or (p != null and p.reload_progress() >= 0.0))
 	reload_chip.visible = show
 	if not show:
 		return
-	reload_chip.set_icon(DB.item_icon(str(GS.hand["id"])))
-	reload_chip.set_badge(ammo_text())
-	var p := get_tree().get_first_node_in_group("player")
 	var prog: float = p.reload_progress() if p else -1.0
 	reload_chip.set_ring(prog if prog >= 0.0 else (float(GS.mag()) / maxf(float(GS.mag_size()), 1.0)))
+
+
+## Botón de la mano: solo con un arma equipada y algo que coger o abrir al alcance.
+func refresh_grab(w: Node3D) -> void:
+	if grab_button == null:
+		return
+	var t: Node3D = w.hand_target if w else null
+	var show: bool = GS.hand != null and t != null and is_instance_valid(t) and t != w.player.target and not any_panel_open()
+	grab_button.visible = show
+	if show and tutorial:
+		tutorial.tip("sistema:mano_armado")
+	if show:
+		grab_button.set_text(t.action_label() if t.has_method("action_label") else "Coger")
+		grab_button.set_icon(DB.ui_icon(t.action_icon() if t.has_method("action_icon") else "mano"))
+	elif grab_button.held:
+		grab_button._set_held(false)
 
 
 ## Tocar el arma: recarga el cargador (si cabe y hay munición).
@@ -872,8 +909,10 @@ func _process(delta: float) -> void:
 	crouch_button.visible = not inv_open
 	if inv_open and reload_chip:
 		reload_chip.visible = false
+	if inv_open and grab_button:
+		grab_button.visible = false
 	# Con una ventana abierta solo se ve el mundo detrás (sin barras ni minimapa encima)
-	for n in [_stats_box, _side_box, settings_btn, location_label, mission_label, beta_badge, coop_badge, events_badge]:
+	for n in [_stats_box, _side_box, settings_btn, location_label, beta_badge, coop_badge, events_badge]:
 		if n:
 			n.visible = not inv_open
 	_beta_t -= delta

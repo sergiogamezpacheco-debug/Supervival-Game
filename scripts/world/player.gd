@@ -37,6 +37,7 @@ var _reload_len := 0.0
 var _shot_t := -1.0                # 0..1 del retroceso del último disparo
 var scene_t := 0.0                 # escena corta: el personaje se queda quieto haciendo scene_clip (no se mueve)
 var scene_clip := ""
+var grab_held := false            # botón de la mano (con arma): coger o abrir sin soltar el arma
 var gesture_t := 0.0               # gesto corto de cintura arriba (comer, abrir, fabricar): no te para
 var gesture_len := 0.0
 var gesture_clip := ""
@@ -200,8 +201,13 @@ func _physics_process(delta: float) -> void:
 	_action_cd = maxf(_action_cd - delta, 0.0)
 	_no_ammo_msg = maxf(_no_ammo_msg - delta, 0.0)
 	var acting := action_held or Input.is_key_pressed(KEY_SPACE)
-	_update_ranged(delta, acting)
-	if GS.hand_ranged() and (reload_t > 0.0 or (target != null and is_instance_valid(target) and target.is_in_group("creature"))):
+	var wg := get_tree().get_first_node_in_group("world") if grab_held else null
+	if grab_held and wg and wg.hand_target != null and is_instance_valid(wg.hand_target):
+		target = wg.hand_target   # la mano: lo que hay cerca, aunque lleves la pistola
+		acting = true
+	else:
+		_update_ranged(delta, acting)
+	if not grab_held and GS.hand_ranged() and (reload_t > 0.0 or (target != null and is_instance_valid(target) and target.is_in_group("creature"))):
 		pass   # el arma a distancia va aparte (_update_ranged)
 	elif acting and target != null and is_instance_valid(target) and _action_cd <= 0.0:
 		_face(target.global_position - global_position)

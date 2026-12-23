@@ -2,6 +2,15 @@
  "_doc": "Novedades que ve el jugador (ventana BETA > NOVEDADES). La primera es la más nueva; se abre sola una vez cuando cambia su 'id'. Añadir una entrada con cada tanda de cambios (hay test).",
  "list": [
   {
+   "id": "2026-12-24-mano",
+   "title": "Mano, recargar y textos",
+   "items": [
+    "Con la pistola (o cualquier arma) en la mano sale un botón de la mano encima del de disparar cuando tienes algo cerca: coger, abrir, hablar… sin soltar el arma.",
+    "Botón de recargar junto al de disparar cuando al cargador le faltan balas (el borde se llena mientras recargas).",
+    "Bajo las barras ya no se montan los textos: el estado (frío, calor…) y la lista de OBJETIVOS van uno debajo del otro, sin repetir las misiones."
+   ]
+  },
+  {
    "id": "2026-12-23-escenas",
    "title": "Escenas y gestos",
    "items": [

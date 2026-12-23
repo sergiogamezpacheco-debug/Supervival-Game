@@ -964,13 +964,32 @@ func test_apuntar() -> void:
 	p._update_ranged(0.016, true)
 	check(GS.mag() == 2, "con el botón de acción y sin objetivo también dispara (%d)" % GS.mag())
 	await _pframes(2)
-	check(not w.hud.reload_chip.visible and w.hud.action_button.badge == w.hud.ammo_text() and w.hud.action_icon == "pistola",
-		"no hay icono aparte de recargar: el botón de acción enseña el arma con sus balas")
+	check(w.hud.reload_chip.visible and w.hud.action_button.badge == w.hud.ammo_text() and w.hud.action_icon == "pistola",
+		"con el cargador a medias sale el botón de recargar; el de acción enseña el arma con sus balas")
 	w.hud.reload_pressed()
-	check(p.reload_t > 0.0, "tocar el icono del arma recarga el cargador")
+	check(p.reload_t > 0.0, "el botón de recargar recarga el cargador")
 	p.reload_t = 0.01
 	await _pframes(3)
 	check(GS.mag() == 12, "cargador lleno (%d)" % GS.mag())
+	w.hud._refresh_reload_chip()
+	check(not w.hud.reload_chip.visible, "con el cargador lleno no hace falta el botón de recargar")
+	# la mano: con la pistola en la mano se puede abrir lo que hay al lado
+	var box: Node3D = load("res://scripts/world/container.gd").new()
+	box.setup("caja_herramientas", RandomNumberGenerator.new())
+	w.add_child(box)
+	box.global_position = p.global_position + Vector3(2.6, 0, 0)   # fuera del alcance «con arma», dentro del normal
+	for c in get_tree().get_nodes_in_group("creature"):
+		c.process_mode = Node.PROCESS_MODE_DISABLED
+	await _pframes(3)
+	check(w.hand_target == box and w.hud.grab_button.visible, "con la pistola, junto a una caja sale el botón de la mano")
+	p._action_cd = 0.0
+	w.hud.grab_button._set_held(true)
+	await _pframes(3)
+	w.hud.grab_button._set_held(false)
+	await _frames(2)
+	check(w.hud.any_panel_open(), "y con él se abre la caja sin soltar la pistola")
+	w.hud.close_panels()
+	box.queue_free()
 	var said := []
 	var cb := func(t: String): said.append(t)
 	GS.message.connect(cb)

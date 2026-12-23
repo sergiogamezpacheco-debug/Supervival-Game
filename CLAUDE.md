@@ -377,3 +377,6 @@
   (tocar = saltar). Jefes: `world.boss_seen/boss_died` (`jefe_<tipo>`, `muerte_<tipo>` o `muerte_jefe`). Ajuste `scenes` (todas/solo jefes/ninguna).
   En tests solo con `GS.test_scenes`. Gestos de cintura arriba que no paran: `player.gesture(clip, s)` (comer, cofres, fabricar, nivel).
   Consecuencias de misiones: `"sets"` (claves de `GS.cleared`, p. ej. el aguador detenido). Test `SOLO=test_escenas`.
+- Con arma en la mano: `world.hand_target` (lo que se coge o abre al alcance normal) y botón de la mano `hud.grab_button`
+  (`refresh_grab`, `player.grab_held`); botón de recargar `hud.reload_chip` (icono `ui/recargar.svg`, sale si al cargador le faltan balas).
+  `hud.mission_label` ya no se ve (repetía OBJETIVOS y pisaba el estado verde); se sigue rellenando.

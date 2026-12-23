@@ -1118,6 +1118,7 @@ func _process(delta: float) -> void:
 	else:
 		player.move_input = hud.joystick.value
 		player.action_held = hud.action_button.held and not hud.any_panel_open()
+		player.grab_held = hud.grab_button != null and hud.grab_button.held and hud.grab_button.visible and not hud.any_panel_open()
 		hud.action_button.set_charge(player.draw_progress())   # arco tensándose: línea roja en el borde
 		player.position.x = clampf(player.position.x, -_half, _half)
 		player.position.z = clampf(player.position.z, -_half, _half)
@@ -1144,6 +1145,7 @@ func _process(delta: float) -> void:
 		GS.mark(GS.STEP_TARGET)
 		var t := find_target()
 		player.target = t
+		hud.refresh_grab(self)
 		var label: String = "" if t == null else t.action_label()
 		if GS.hand_ranged() and (t == null or t.is_in_group("creature")):
 			if player.reload_t > 0.0:
@@ -1308,7 +1310,12 @@ func health_line() -> String:
 		Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), get_tree().get_nodes_in_group("creature").size()]
 
 
+var hand_target: Node3D = null   # con un arma en la mano: lo que se puede coger o abrir (botón de la mano)
+
+
 func find_target() -> Node3D:
+	hand_target = null
+	var hand_d := INF
 	var reach := float(DB.bal("interact_range", 2.2))
 	var weapon_reach := float(GS.hand_data().get("reach", 0.0)) if GS.hand != null else 0.0   # lanza de acero: llega más lejos
 	var best: Node3D = null
@@ -1335,6 +1342,9 @@ func find_target() -> Node3D:
 		if node.is_in_group("enemy"):
 			extra += weapon_reach
 		elif GS.hand != null:
+			if d <= reach + extra and d < hand_d and not node.is_in_group("creature"):
+				hand_d = d   # el botón de la mano llega igual que sin arma
+				hand_target = node
 			# con un arma en la mano el botón enseña el arma; la mano solo sale pegado a lo que se abre o se recoge
 			extra -= reach - float(DB.bal("interact_range_armed", 1.4))
 		if d > reach + extra:
