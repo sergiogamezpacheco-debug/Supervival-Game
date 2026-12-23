@@ -2,6 +2,18 @@
  "_doc": "Novedades que ve el jugador (ventana BETA > NOVEDADES). La primera es la más nueva; se abre sola una vez cuando cambia su 'id'. Añadir una entrada con cada tanda de cambios (hay test).",
  "list": [
   {
+   "id": "2026-12-23-misiones",
+   "title": "Misiones nuevas, sigilo y cadenas",
+   "items": [
+    "Misiones nuevas: la cura de Lucía en Villamuralla (5 partes), el faro y el barco del puerto, los mineros atrapados (con 15 minutos), la radio de la Base Centinela (3 alijos), el entrenamiento del perro y la traición en La Atalaya (tendrás que elegir al culpable).",
+    "Puerto: arregla el faro con Marina y vuelve el mercader del muelle, que trae piezas de barco distintas cada día. Con ellas Andrés arregla su barco y te lleva a las Marismas sin gastar energía.",
+    "Sigilo sin indicadores: si un enemigo deja de verte y de oírte, va a donde te vio por última vez, busca un rato y lo deja.",
+    "Cadenas de producción: Aserradero (de 3 troncos salen 4 tablones, y vigas) y Fundición (acero al doble, varillas y piezas mecánicas para el generador, la torreta y las armas de fuego).",
+    "Al volver al juego, «Mientras no estabas» te cuenta qué han terminado las estaciones, lo que han puesto las gallinas, el agua recogida y lo que está listo para cosechar.",
+    "Títulos y marcos: cada logro en oro da un título y las medallas dan marcos para tu retrato. Tu amigo los ve en el modo cooperativo (Logros > TÍTULO Y MARCO)."
+   ]
+  },
+  {
    "id": "2026-12-22-herramientas",
    "title": "Hachas, picos y armas nuevos",
    "items": [

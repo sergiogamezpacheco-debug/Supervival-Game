@@ -83,6 +83,16 @@ const LOOKS := {
 		"outfit": {"cabeza": "gorra", "torso": "chaqueta_piel", "piernas": "pantalon_tela", "pies": "botas"},
 		"tint": {"chaqueta_piel": "8a4a2a", "gorra": "3d5a6a", "pantalon_tela": "4a4038"}},
 	# Teodoro, el maquinista de la Estación: mono azul de faena, gorra de ferroviario y pelo canoso
+	# Puerto de la Caleta: la farera, el patrón del barco y un minero (rescate de la mina)
+	"farera": {"look": {"sex": "f", "skin": 1, "hair": 2, "hair_color": 4, "mouth": 1},
+		"outfit": {"torso": "abrigo_invierno", "piernas": "pantalon_tela", "pies": "botas", "cabeza": "gorro_lana"},
+		"tint": {"abrigo_invierno": "2f4a6a", "gorro_lana": "b8322a"}},
+	"patron": {"look": {"sex": "m", "skin": 2, "hair": 1, "hair_color": 1, "mouth": 2},
+		"outfit": {"torso": "chaqueta_piel", "piernas": "pantalon_cargo", "pies": "botas", "cabeza": "gorra"},
+		"tint": {"chaqueta_piel": "24384f", "gorra": "e8e2d0", "pantalon_cargo": "3a3a3a"}},
+	"minero": {"look": {"sex": "m", "skin": 1, "hair": 0, "hair_color": 0, "mouth": 3},
+		"outfit": {"torso": "chaqueta_piel", "piernas": "pantalon_cargo", "pies": "botas", "cabeza": "casco_obra"},
+		"tint": {"chaqueta_piel": "4a3a2a", "casco_obra": "e0b030"}},
 	"maquinista": {"look": {"sex": "m", "skin": 1, "hair": 1, "hair_color": 4, "mouth": 1},
 		"outfit": {"cabeza": "gorra", "torso": "chaqueta_piel", "piernas": "pantalon_cargo", "pies": "botas", "manos": "guantes"},
 		"tint": {"chaqueta_piel": "2f4a6a", "gorra": "1f2f45", "pantalon_cargo": "2f4a6a", "guantes": "6a5a3a"}},

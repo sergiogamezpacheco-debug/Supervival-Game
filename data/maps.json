@@ -589,7 +589,10 @@
     ],
     "ground": "8a6248",
     "terrain": "prop_cantera",
-    "bunker_hatch": [30, -30.6],
+    "bunker_hatch": [
+      30,
+      -30.6
+    ],
     "bunker_to": "mina_1",
     "hatch_style": "mina",
     "fog": 0.014,
@@ -758,7 +761,8 @@
     "terrain": "prop_atalaya",
     "defense_half": 44,
     "fog": 0.01,
-    "settlement": {"walk": true, 
+    "settlement": {
+      "walk": true,
       "name": "LA ATALAYA",
       "rect": [
         -22,
@@ -1659,7 +1663,8 @@
     "terrain": "prop_villamuralla",
     "defense_half": 54,
     "fog": 0.012,
-    "settlement": {"walk": true, 
+    "settlement": {
+      "walk": true,
       "name": "VILLAMURALLA",
       "style": "hormigon",
       "rect": [
@@ -2843,7 +2848,113 @@
       "count": 4
     },
     "unlock": 18,
-    "piece": 3
+    "piece": 3,
+    "repairs": {
+      "faro": {
+        "name": "El faro",
+        "npc": {
+          "role": "farera",
+          "name": "Marina, la farera",
+          "pos": [
+            44.5,
+            11.5
+          ]
+        },
+        "stages": [
+          {
+            "name": "Cristales",
+            "cost": {
+              "tarro_cristal": 4,
+              "tornillos": 8
+            },
+            "xp": 50,
+            "say": "La linterna del faro tiene los cristales rotos. Con tarros fundidos y tornillos los apaño."
+          },
+          {
+            "name": "Mecanismo",
+            "cost": {
+              "pieza_mecanica": 3,
+              "cable_cobre": 4
+            },
+            "xp": 60,
+            "say": "Ahora el mecanismo que la hace girar: piezas mecánicas de la fundición y cable de cobre."
+          },
+          {
+            "name": "Lámpara",
+            "cost": {
+              "bateria": 1,
+              "combustible": 4,
+              "componentes": 3
+            },
+            "xp": 70,
+            "say": "Último paso: la lámpara. Una batería para el arranque y combustible para el generador de abajo."
+          }
+        ],
+        "hello": "Soy Marina. Llevo meses mirando el mar sin luz. Si el faro vuelve a girar, los barcos volverán a parar aquí.",
+        "done_say": "¡Mira cómo gira! Esta noche ya habrá barcos mirando hacia aquí. El mercader del muelle no tardará en volver."
+      },
+      "barco": {
+        "name": "El barco",
+        "needs": "faro",
+        "npc": {
+          "role": "patron",
+          "name": "Andrés, el patrón",
+          "pos": [
+            -16.5,
+            38.0
+          ]
+        },
+        "stages": [
+          {
+            "name": "Casco",
+            "cost": {
+              "plancha_casco": 4,
+              "viga": 4,
+              "clavos": 20
+            },
+            "xp": 70,
+            "say": "El casco hace agua por tres sitios. Planchas del mercader, vigas y clavos."
+          },
+          {
+            "name": "Motor y hélice",
+            "cost": {
+              "helice_barco": 1,
+              "motor_pequeno": 1,
+              "pieza_mecanica": 4
+            },
+            "xp": 80,
+            "say": "El motor está gripado y la hélice partida. El mercader trae hélices algunos días."
+          },
+          {
+            "name": "Puente de mando",
+            "cost": {
+              "brujula_nautica": 1,
+              "cable_cobre": 4,
+              "componentes": 4,
+              "bateria": 1
+            },
+            "xp": 90,
+            "say": "Para navegar de noche me hace falta la brújula y que vuelvan las luces del puente."
+          }
+        ],
+        "hello": "Andrés, patrón de este cascarón. Con el faro apagado no salía nadie. Ahora… si me echas una mano, aún navega.",
+        "done_say": "¡Arranca! Cuando quieras te llevo por la costa hasta las Marismas. Sin gastar energía de viaje.",
+        "dests": [
+          "marismas"
+        ]
+      }
+    },
+    "stations": [
+      {
+        "id": "puesto_muelle",
+        "pos": [
+          19.5,
+          18.5
+        ],
+        "rot": 1,
+        "needs_repair": "faro"
+      }
+    ]
   },
   "barco_bodega": {
     "name": "Barco abandonado · bodega",

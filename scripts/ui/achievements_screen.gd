@@ -17,6 +17,10 @@ var _friend_ok: Button
 var _friend_line: Label
 var _alist: VBoxContainer
 var _ascroll: ScrollContainer
+var _look: Panel = null            # ventana de título y marco
+var _title_lbl: Label
+var _frame_lbl: Label
+var _look_preview: Label
 
 
 func _ready() -> void:
@@ -40,6 +44,9 @@ func _ready() -> void:
 	back.pressed.connect(func():
 		visible = false
 		get_tree().call_group("hud", "open_skills"))
+	var tm := _btn("TÍTULO Y MARCO", Rect2(760, 16, 220, 54), false, 22)
+	tm.name = "TituloMarco"
+	tm.pressed.connect(open_look)
 	_close = _btn("X", Rect2(1186, 14, 64, 58), false, 34)
 	_close.pressed.connect(func(): visible = false)
 	# izquierda: resumen y amigos
@@ -119,6 +126,85 @@ func _ready() -> void:
 	for id in DB.achievements.get("list", {}):
 		_row(str(id))
 	visible = false
+
+
+## Ventana para elegir el título (logros con oro) y el marco del retrato (por medallas). Lo ve tu amigo en cooperativo.
+func open_look() -> void:
+	if _look == null:
+		_look = Panel.new()
+		_look.name = "VentanaTitulo"
+		_look.position = Vector2(300, 150)
+		_look.size = Vector2(680, 420)
+		_look.add_theme_stylebox_override("panel", _box(Color(0.07, 0.065, 0.05, 0.98), ORANGE.darkened(0.2), 20, 3))
+		_content.add_child(_look)
+		_lbl("TÍTULO Y MARCO", 30, PAPER, Vector2(28, 18), _look)
+		_lbl("Se ven sobre tu cabeza cuando juegas con un amigo.", 17, DESC, Vector2(28, 58), _look)
+		for row in [["TÍTULO", 110, "title"], ["MARCO", 210, "frame"]]:
+			_lbl(row[0], 20, DESC, Vector2(28, row[1]), _look)
+			var prev := _btn("<", Rect2(28, row[1] + 30, 60, 54), false, 28)
+			var next := _btn(">", Rect2(592, row[1] + 30, 60, 54), false, 28)
+			prev.name = "Ant_" + row[2]
+			next.name = "Sig_" + row[2]
+			_look.add_child(prev)
+			_look.add_child(next)
+			var l := _lbl("", 26, PAPER, Vector2(96, row[1] + 38), _look)
+			l.size = Vector2(488, 40)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			if row[2] == "title":
+				_title_lbl = l
+				prev.pressed.connect(func(): _cycle_title(-1))
+				next.pressed.connect(func(): _cycle_title(1))
+			else:
+				_frame_lbl = l
+				prev.pressed.connect(func(): _cycle_frame(-1))
+				next.pressed.connect(func(): _cycle_frame(1))
+		_look_preview = _lbl("", 22, PAPER, Vector2(28, 300), _look)
+		_look_preview.size = Vector2(624, 30)
+		_look_preview.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var ok := _btn("LISTO", Rect2(240, 344, 200, 56), true, 24)
+		ok.name = "Listo"
+		_look.add_child(ok)
+		ok.pressed.connect(func():
+			_look.visible = false
+			get_tree().call_group("hud", "refresh_level_badge"))
+	_look.visible = true
+	_refresh_look()
+
+
+func _cycle_title(d: int) -> void:
+	var ids: Array = [""]
+	for t in GS.titles_unlocked():
+		ids.append(t["id"])
+	GS.title_id = ids[(maxi(ids.find(GS.title_id), 0) + d + ids.size()) % ids.size()]
+	SFX.play("clic")
+	_refresh_look()
+
+
+func _cycle_frame(d: int) -> void:
+	var ids: Array = []
+	for f in GS.frames_unlocked():
+		ids.append(str(f["id"]))
+	if ids.is_empty():
+		return
+	GS.frame_id = ids[(maxi(ids.find(GS.frame_id), 0) + d + ids.size()) % ids.size()]
+	SFX.play("clic")
+	_refresh_look()
+
+
+func _refresh_look() -> void:
+	var tn := GS.title_name()
+	var n := GS.titles_unlocked().size()
+	_title_lbl.text = ("«%s»" % tn) if tn != "" else ("Sin título" if n > 0 else "Sin título (consigue un oro)")
+	var fname := "Marco de madera"
+	var next := ""
+	for f in DB.achievements.get("frames", []):
+		if str(f["id"]) == GS.frame_id:
+			fname = str(f["name"])
+		if next == "" and GS.medal_count() < int(f.get("medals", 0)):
+			next = "%s con %d medallas" % [str(f["name"]), int(f["medals"])]
+	_frame_lbl.text = fname
+	_frame_lbl.add_theme_color_override("font_color", GS.frame_color())
+	_look_preview.text = "Tienes %d medallas%s" % [GS.medal_count(), (" · siguiente: " + next) if next != "" else " · todos los marcos"]
 
 
 func _scroll_box() -> ScrollContainer:

@@ -104,14 +104,14 @@
     "id": "viga",
     "result": "viga",
     "qty": 1,
-    "station": "carpinteria",
+    "station": "aserradero",
     "level": 1,
     "time": 20,
     "cost": {
       "madera_pino": 3,
-      "chatarra": 1
+      "clavos": 4
     },
-    "unlock": 8,
+    "unlock": 10,
     "cat": "Recursos"
   },
   {
@@ -214,6 +214,70 @@
       "carbon": 2
     },
     "unlock": 12
+  },
+  {
+    "id": "tablon_aserradero",
+    "result": "tablon",
+    "qty": 4,
+    "station": "aserradero",
+    "level": 1,
+    "time": 6,
+    "cost": {
+      "madera": 3
+    },
+    "unlock": 10
+  },
+  {
+    "id": "tablon_pino_aserradero",
+    "result": "tablon",
+    "qty": 3,
+    "station": "aserradero",
+    "level": 1,
+    "time": 5,
+    "cost": {
+      "madera_pino": 2
+    },
+    "unlock": 10
+  },
+  {
+    "id": "acero_fundicion",
+    "result": "acero",
+    "qty": 2,
+    "station": "fundicion",
+    "level": 1,
+    "time": 25,
+    "cost": {
+      "lingote_hierro": 2,
+      "carbon": 1
+    },
+    "unlock": 18
+  },
+  {
+    "id": "varilla_fundicion",
+    "result": "varilla_hierro",
+    "qty": 4,
+    "station": "fundicion",
+    "level": 1,
+    "time": 15,
+    "cost": {
+      "acero": 1
+    },
+    "unlock": 18,
+    "cat": "Recursos"
+  },
+  {
+    "id": "pieza_mecanica",
+    "result": "pieza_mecanica",
+    "qty": 2,
+    "station": "fundicion",
+    "level": 1,
+    "time": 30,
+    "cost": {
+      "acero": 1,
+      "tornillos": 4
+    },
+    "unlock": 18,
+    "cat": "Recursos"
   },
   {
     "id": "clavos",
@@ -1801,9 +1865,10 @@
     "level": 3,
     "time": 60,
     "cost": {
-      "acero": 4,
+      "acero": 3,
       "placa_metal": 2,
-      "tornillos": 6
+      "tornillos": 6,
+      "pieza_mecanica": 1
     },
     "unlock": 22,
     "cat": "De fuego"
@@ -1846,9 +1911,10 @@
     "level": 3,
     "time": 70,
     "cost": {
-      "acero": 5,
+      "acero": 4,
       "tablon": 1,
-      "tornillos": 6
+      "tornillos": 6,
+      "pieza_mecanica": 1
     },
     "unlock": 24,
     "cat": "De fuego"
@@ -1861,9 +1927,10 @@
     "level": 3,
     "time": 60,
     "cost": {
-      "acero": 4,
+      "acero": 3,
       "tablon": 2,
-      "tornillos": 4
+      "tornillos": 4,
+      "pieza_mecanica": 1
     },
     "unlock": 25,
     "cat": "De fuego"
@@ -1906,10 +1973,11 @@
     "level": 3,
     "time": 80,
     "cost": {
-      "acero": 6,
+      "acero": 4,
       "tablon": 2,
       "tornillos": 8,
-      "placa_metal": 2
+      "placa_metal": 2,
+      "pieza_mecanica": 2
     },
     "unlock": 27,
     "cat": "De fuego"
@@ -1922,10 +1990,11 @@
     "level": 3,
     "time": 100,
     "cost": {
-      "acero": 7,
+      "acero": 5,
       "placa_metal": 4,
       "tornillos": 10,
-      "componentes": 2
+      "componentes": 2,
+      "pieza_mecanica": 2
     },
     "unlock": 30,
     "cat": "De fuego",
@@ -1939,10 +2008,11 @@
     "level": 3,
     "time": 120,
     "cost": {
-      "acero": 9,
+      "acero": 6,
       "placa_metal": 5,
       "tornillos": 12,
-      "componentes": 3
+      "componentes": 3,
+      "pieza_mecanica": 3
     },
     "unlock": 34,
     "cat": "De fuego",
@@ -1986,10 +2056,11 @@
     "level": 3,
     "time": 120,
     "cost": {
-      "acero": 8,
+      "acero": 6,
       "tablon": 3,
       "tornillos": 8,
-      "tarro_cristal": 1
+      "tarro_cristal": 1,
+      "pieza_mecanica": 2
     },
     "unlock": 38,
     "cat": "De fuego"
@@ -2107,19 +2178,6 @@
     "cost": {
       "piedra": 4,
       "carbon": 1
-    },
-    "unlock": 18,
-    "cat": "Recursos"
-  },
-  {
-    "id": "varilla_hierro",
-    "result": "varilla_hierro",
-    "qty": 2,
-    "station": "banco_trabajo",
-    "level": 2,
-    "time": 15,
-    "cost": {
-      "lingote_hierro": 1
     },
     "unlock": 18,
     "cat": "Recursos"
@@ -3355,18 +3413,320 @@
     "trust": 10,
     "trust_gain": 1
   },
-  {"id": "verbena_atalaya_arco_compuesto", "result": "arco_compuesto", "qty": 1, "station": "mercado_atalaya", "level": 1, "time": 0, "cost": {"vale_atalaya": 30}, "unlock": 1, "cat": "Exclusivo", "trust_gain": 1, "limit": 2},
-  {"id": "verbena_atalaya_espada", "result": "espada", "qty": 1, "station": "mercado_atalaya", "level": 1, "time": 0, "cost": {"vale_atalaya": 35}, "unlock": 1, "cat": "Exclusivo", "trust_gain": 1, "limit": 1},
-  {"id": "verbena_atalaya_mochila_tactica", "result": "mochila_tactica", "qty": 1, "station": "mercado_atalaya", "level": 1, "time": 0, "cost": {"vale_atalaya": 40}, "unlock": 1, "cat": "Exclusivo", "trust_gain": 1, "limit": 1},
-  {"id": "verbena_atalaya_abrigo_invierno", "result": "abrigo_invierno", "qty": 1, "station": "mercado_atalaya", "level": 1, "time": 0, "cost": {"vale_atalaya": 18}, "unlock": 1, "cat": "Exclusivo", "trust_gain": 1, "limit": 2},
-  {"id": "verbena_atalaya_miel", "result": "miel", "qty": 1, "station": "mercado_atalaya", "level": 1, "time": 0, "cost": {"vale_atalaya": 3}, "unlock": 1, "cat": "Exclusivo", "trust_gain": 1, "limit": 8},
-  {"id": "verbena_atalaya_plano_accesorios", "result": "plano_accesorios", "qty": 1, "station": "mercado_atalaya", "level": 1, "time": 0, "cost": {"vale_atalaya": 60}, "unlock": 1, "cat": "Exclusivo", "trust_gain": 1, "limit": 1},
-  {"id": "verbena_atalaya_sombrero_paja", "result": "sombrero_paja", "qty": 1, "station": "mercado_atalaya", "level": 1, "time": 0, "cost": {"vale_atalaya": 5}, "unlock": 1, "cat": "Exclusivo", "trust_gain": 1, "limit": 3},
-  {"id": "verbena_villamuralla_rifle_cerrojo", "result": "rifle_cerrojo", "qty": 1, "station": "mercado_villamuralla", "level": 1, "time": 0, "cost": {"ficha_villamuralla": 60}, "unlock": 1, "cat": "Exclusivo", "trust_gain": 1, "limit": 1},
-  {"id": "verbena_villamuralla_mira", "result": "mira", "qty": 1, "station": "mercado_villamuralla", "level": 1, "time": 0, "cost": {"ficha_villamuralla": 35}, "unlock": 1, "cat": "Exclusivo", "trust_gain": 1, "limit": 1},
-  {"id": "verbena_villamuralla_cargador_ampliado", "result": "cargador_ampliado", "qty": 1, "station": "mercado_villamuralla", "level": 1, "time": 0, "cost": {"ficha_villamuralla": 40}, "unlock": 1, "cat": "Exclusivo", "trust_gain": 1, "limit": 1},
-  {"id": "verbena_villamuralla_plano_municion_especial", "result": "plano_municion_especial", "qty": 1, "station": "mercado_villamuralla", "level": 1, "time": 0, "cost": {"ficha_villamuralla": 70}, "unlock": 1, "cat": "Exclusivo", "trust_gain": 1, "limit": 1},
-  {"id": "verbena_villamuralla_traje_nbq", "result": "traje_nbq", "qty": 1, "station": "mercado_villamuralla", "level": 1, "time": 0, "cost": {"ficha_villamuralla": 45}, "unlock": 1, "cat": "Exclusivo", "trust_gain": 1, "limit": 1},
-  {"id": "verbena_villamuralla_vendas_avanzadas", "result": "vendas_avanzadas", "qty": 1, "station": "mercado_villamuralla", "level": 1, "time": 0, "cost": {"ficha_villamuralla": 6}, "unlock": 1, "cat": "Exclusivo", "trust_gain": 1, "limit": 6},
-  {"id": "verbena_villamuralla_estimulante", "result": "estimulante", "qty": 1, "station": "mercado_villamuralla", "level": 1, "time": 0, "cost": {"ficha_villamuralla": 10}, "unlock": 1, "cat": "Exclusivo", "trust_gain": 1, "limit": 3}
+  {
+    "id": "verbena_atalaya_arco_compuesto",
+    "result": "arco_compuesto",
+    "qty": 1,
+    "station": "mercado_atalaya",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "vale_atalaya": 30
+    },
+    "unlock": 1,
+    "cat": "Exclusivo",
+    "trust_gain": 1,
+    "limit": 2
+  },
+  {
+    "id": "verbena_atalaya_espada",
+    "result": "espada",
+    "qty": 1,
+    "station": "mercado_atalaya",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "vale_atalaya": 35
+    },
+    "unlock": 1,
+    "cat": "Exclusivo",
+    "trust_gain": 1,
+    "limit": 1
+  },
+  {
+    "id": "verbena_atalaya_mochila_tactica",
+    "result": "mochila_tactica",
+    "qty": 1,
+    "station": "mercado_atalaya",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "vale_atalaya": 40
+    },
+    "unlock": 1,
+    "cat": "Exclusivo",
+    "trust_gain": 1,
+    "limit": 1
+  },
+  {
+    "id": "verbena_atalaya_abrigo_invierno",
+    "result": "abrigo_invierno",
+    "qty": 1,
+    "station": "mercado_atalaya",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "vale_atalaya": 18
+    },
+    "unlock": 1,
+    "cat": "Exclusivo",
+    "trust_gain": 1,
+    "limit": 2
+  },
+  {
+    "id": "verbena_atalaya_miel",
+    "result": "miel",
+    "qty": 1,
+    "station": "mercado_atalaya",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "vale_atalaya": 3
+    },
+    "unlock": 1,
+    "cat": "Exclusivo",
+    "trust_gain": 1,
+    "limit": 8
+  },
+  {
+    "id": "verbena_atalaya_plano_accesorios",
+    "result": "plano_accesorios",
+    "qty": 1,
+    "station": "mercado_atalaya",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "vale_atalaya": 60
+    },
+    "unlock": 1,
+    "cat": "Exclusivo",
+    "trust_gain": 1,
+    "limit": 1
+  },
+  {
+    "id": "verbena_atalaya_sombrero_paja",
+    "result": "sombrero_paja",
+    "qty": 1,
+    "station": "mercado_atalaya",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "vale_atalaya": 5
+    },
+    "unlock": 1,
+    "cat": "Exclusivo",
+    "trust_gain": 1,
+    "limit": 3
+  },
+  {
+    "id": "verbena_villamuralla_rifle_cerrojo",
+    "result": "rifle_cerrojo",
+    "qty": 1,
+    "station": "mercado_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 60
+    },
+    "unlock": 1,
+    "cat": "Exclusivo",
+    "trust_gain": 1,
+    "limit": 1
+  },
+  {
+    "id": "verbena_villamuralla_mira",
+    "result": "mira",
+    "qty": 1,
+    "station": "mercado_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 35
+    },
+    "unlock": 1,
+    "cat": "Exclusivo",
+    "trust_gain": 1,
+    "limit": 1
+  },
+  {
+    "id": "verbena_villamuralla_cargador_ampliado",
+    "result": "cargador_ampliado",
+    "qty": 1,
+    "station": "mercado_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 40
+    },
+    "unlock": 1,
+    "cat": "Exclusivo",
+    "trust_gain": 1,
+    "limit": 1
+  },
+  {
+    "id": "verbena_villamuralla_plano_municion_especial",
+    "result": "plano_municion_especial",
+    "qty": 1,
+    "station": "mercado_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 70
+    },
+    "unlock": 1,
+    "cat": "Exclusivo",
+    "trust_gain": 1,
+    "limit": 1
+  },
+  {
+    "id": "verbena_villamuralla_traje_nbq",
+    "result": "traje_nbq",
+    "qty": 1,
+    "station": "mercado_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 45
+    },
+    "unlock": 1,
+    "cat": "Exclusivo",
+    "trust_gain": 1,
+    "limit": 1
+  },
+  {
+    "id": "verbena_villamuralla_vendas_avanzadas",
+    "result": "vendas_avanzadas",
+    "qty": 1,
+    "station": "mercado_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 6
+    },
+    "unlock": 1,
+    "cat": "Exclusivo",
+    "trust_gain": 1,
+    "limit": 6
+  },
+  {
+    "id": "verbena_villamuralla_estimulante",
+    "result": "estimulante",
+    "qty": 1,
+    "station": "mercado_villamuralla",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_villamuralla": 10
+    },
+    "unlock": 1,
+    "cat": "Exclusivo",
+    "trust_gain": 1,
+    "limit": 3
+  },
+  {
+    "id": "muelle_plancha",
+    "result": "plancha_casco",
+    "qty": 2,
+    "station": "puesto_muelle",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "pescado": 6,
+      "vale_atalaya": 4
+    },
+    "unlock": 1,
+    "cat": "Piezas de barco",
+    "offer": "plancha",
+    "trust_gain": 0
+  },
+  {
+    "id": "muelle_helice",
+    "result": "helice_barco",
+    "qty": 1,
+    "station": "puesto_muelle",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "pescado_grande": 3,
+      "vale_atalaya": 15
+    },
+    "unlock": 1,
+    "cat": "Piezas de barco",
+    "offer": "helice",
+    "trust_gain": 0
+  },
+  {
+    "id": "muelle_brujula",
+    "result": "brujula_nautica",
+    "qty": 1,
+    "station": "puesto_muelle",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "pescado_grande": 2,
+      "vale_atalaya": 12
+    },
+    "unlock": 1,
+    "cat": "Piezas de barco",
+    "offer": "brujula",
+    "trust_gain": 0
+  },
+  {
+    "id": "muelle_plancha_f",
+    "result": "plancha_casco",
+    "qty": 2,
+    "station": "puesto_muelle",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "pescado": 6,
+      "ficha_villamuralla": 5
+    },
+    "unlock": 1,
+    "cat": "Piezas de barco",
+    "offer": "plancha",
+    "trust_gain": 0
+  },
+  {
+    "id": "muelle_vender_pescado",
+    "result": "vale_atalaya",
+    "qty": 3,
+    "station": "puesto_muelle",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "pescado": 5
+    },
+    "unlock": 1,
+    "cat": "Pescado",
+    "trust_gain": 0
+  },
+  {
+    "id": "muelle_vender_grande",
+    "result": "vale_atalaya",
+    "qty": 4,
+    "station": "puesto_muelle",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "pescado_grande": 1
+    },
+    "unlock": 1,
+    "cat": "Pescado",
+    "trust_gain": 0
+  },
+  {
+    "id": "muelle_cana",
+    "result": "cana_pescar",
+    "qty": 1,
+    "station": "puesto_muelle",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "vale_atalaya": 8
+    },
+    "unlock": 1,
+    "cat": "Pescado",
+    "trust_gain": 0
+  }
 ]

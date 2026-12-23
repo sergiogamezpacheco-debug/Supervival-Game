@@ -25,7 +25,8 @@
         "name": "Cimiento de hormigón armado",
         "cost": {
           "cemento": 4,
-          "varilla_hierro": 2
+          "varilla_hierro": 2,
+          "viga": 1
         },
         "hp": 1600,
         "color": "a9a7a0",

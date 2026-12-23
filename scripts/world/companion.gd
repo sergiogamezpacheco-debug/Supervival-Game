@@ -72,7 +72,9 @@ func apply(st: Dictionary) -> void:
 	_speed = float(st.get("m", 0.0))
 	if int(st.get("a", 0)) == 1 and _swing < 0.0:
 		_swing = 0.0
-	_name.text = "%s · nv %d" % [str(st.get("n", "Amigo")), int(st.get("lv", 1))]
+	var tt := str(st.get("tt", ""))
+	_name.text = "%s · nv %d" % [str(st.get("n", "Amigo")), int(st.get("lv", 1))] + ("\n«%s»" % tt if tt != "" else "")
+	_name.outline_modulate = GS.frame_color(str(st.get("fr", "madera"))).darkened(0.35)
 	var h := str(st.get("h", ""))
 	if h != _hand:
 		_hand = h

@@ -7,7 +7,10 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 
 **Reglas** (las comprueba `python3 tools/simular_progresion.py`, sección «Reglas de fabricación» de `docs/balance.md`):
 1. **Cadena por bancos**: cada objeto se fabrica en un solo banco (alternativas más baratas en el mismo banco; la
-   recicladora y la hoguera son la excepción porque sacan lo mismo de otra materia).
+   recicladora y la hoguera son la excepción porque sacan lo mismo de otra materia). El banco **mejorado** de una cadena
+   puede repetir lo del básico rindiendo más: aserradero > carpintería (tablones) y fundición > horno (acero).
+   **Cadenas**: madera → tablón (carpintería o aserradero); pino → viga (aserradero); mineral → lingote (horno) → acero
+   (fundición) → varilla y pieza mecánica (fundición) → hormigón armado, generador, torreta y armas de fuego.
 2. **Tiempo según materiales**: ~5 s + 3 s por material (entre ¼ y 4 veces eso); procesar (horno, cocina, huerto…) va aparte.
 3. **Costes por familia**: herramientas de piedra = madera + piedra; de hierro = mango + lingotes + cuerda; armas de fuego =
    acero + tornillos (+ placas y componentes las automáticas).
@@ -32,8 +35,14 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Tablón | Troncos 2 | 3 |
 | Tablón x2 | Troncos de pino 2 | 3 |
 | Mango de herramienta | Troncos 2 | 3 |
-| Viga reforzada | Troncos de pino 3, Chatarra 1 | 8 |
 | Trampa de pinchos | Tablón 4, Clavos 10, Cuerda 2 | 8 |
+
+## Aserradero
+| Resultado | Ingredientes | Nivel |
+|---|---|---|
+| Viga reforzada | Troncos de pino 3, Clavos 4 | 10 |
+| Tablón x4 | Troncos 3 | 10 |
+| Tablón x3 | Troncos de pino 2 | 10 |
 
 ## Hoguera · arde con leña, carbón o combustible
 | Resultado | Ingredientes | Nivel |
@@ -56,6 +65,13 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Plomo x2 | Chatarra 3 | 20 |
 | Cemento x2 | Piedra bruta 4, Carbón 1 | 18 |
 
+## Fundición
+| Resultado | Ingredientes | Nivel |
+|---|---|---|
+| Acero forjado x2 | Lingote de hierro 2, Carbón 1 | 18 |
+| Varilla de hierro x4 | Acero forjado 1 | 18 |
+| Pieza mecánica x2 | Acero forjado 1, Tornillos 4 | 18 |
+
 ## Banco de trabajo
 | Resultado | Ingredientes | Nivel |
 |---|---|---|
@@ -75,7 +91,6 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Armario de madera | Tablón 12, Clavos 8, Cuerda 4 | 8 |
 | Armario de metal (estación nv 2) | Lingote de hierro 15, Placas de metal 8, Tornillos 10 | 18 |
 | Armario reforzado (estación nv 2) | Tablón 20, Lingote de hierro 12, Cuero curtido 6 | 20 |
-| Varilla de hierro x2 (estación nv 2) | Lingote de hierro 1 | 18 |
 | Caña de pescar | Troncos 2, Cuerda 3, Clavos 1 | 5 |
 | Antorcha x2 | Troncos 2, Cera 1 | 19 |
 
@@ -94,19 +109,19 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Ballesta (estación nv 2) | Acero forjado 3, Tablón 3, Cuerda 2, Tornillos 6 | 18 |
 | Virote x5 (estación nv 2) | Troncos 2, Clavos 3 | 18 |
 | Arco compuesto (estación nv 2) | Acero forjado 2, Tablón 2, Cuerda 4, Tornillos 4 | 20 |
-| Pistola 9 mm (estación nv 3) | Acero forjado 4, Placas de metal 2, Tornillos 6 | 22 |
+| Pistola 9 mm (estación nv 3) | Acero forjado 3, Placas de metal 2, Tornillos 6, Pieza mecánica 1 | 22 |
 | Balas 9 mm x10 (estación nv 3) | Lingote de cobre 1, Plomo 1, Pólvora 2 | 22 |
 | Balas 9 mm x10 (estación nv 3) | Casquillos de 9 mm 10, Plomo 1, Pólvora 2 | 22 |
-| Revólver (estación nv 3) | Acero forjado 5, Tablón 1, Tornillos 6 | 24 |
-| Escopeta recortada (estación nv 3) | Acero forjado 4, Tablón 2, Tornillos 4 | 25 |
+| Revólver (estación nv 3) | Acero forjado 4, Tablón 1, Tornillos 6, Pieza mecánica 1 | 24 |
+| Escopeta recortada (estación nv 3) | Acero forjado 3, Tablón 2, Tornillos 4, Pieza mecánica 1 | 25 |
 | Cartuchos de escopeta x6 (estación nv 3) | Lingote de cobre 1, Plomo 2, Pólvora 2 | 25 |
 | Cartuchos de escopeta x6 (estación nv 3) | Cartuchos vacíos 6, Plomo 2, Pólvora 2 | 25 |
-| Escopeta de corredera (estación nv 3) | Acero forjado 6, Tablón 2, Tornillos 8, Placas de metal 2 | 27 |
-| Subfusil (estación nv 3) | Acero forjado 7, Placas de metal 4, Tornillos 10, Componentes 2 | 30 |
-| Fusil de asalto (estación nv 3) | Acero forjado 9, Placas de metal 5, Tornillos 12, Componentes 3 | 34 |
+| Escopeta de corredera (estación nv 3) | Acero forjado 4, Tablón 2, Tornillos 8, Placas de metal 2, Pieza mecánica 2 | 27 |
+| Subfusil (estación nv 3) | Acero forjado 5, Placas de metal 4, Tornillos 10, Componentes 2, Pieza mecánica 2 | 30 |
+| Fusil de asalto (estación nv 3) | Acero forjado 6, Placas de metal 5, Tornillos 12, Componentes 3, Pieza mecánica 3 | 34 |
 | Balas de fusil x10 (estación nv 3) | Lingote de cobre 2, Plomo 1, Pólvora 3 | 34 |
 | Balas de fusil x10 (estación nv 3) | Casquillos de fusil 10, Plomo 1, Pólvora 3 | 34 |
-| Rifle de cerrojo (estación nv 3) | Acero forjado 8, Tablón 3, Tornillos 8, Tarro de cristal 1 | 38 |
+| Rifle de cerrojo (estación nv 3) | Acero forjado 6, Tablón 3, Tornillos 8, Tarro de cristal 1, Pieza mecánica 2 | 38 |
 | Balas de rifle x5 (estación nv 3) | Lingote de cobre 1, Plomo 1, Pólvora 3 | 38 |
 | Balas de rifle x5 (estación nv 3) | Casquillos de fusil 5, Plomo 1, Pólvora 3 | 38 |
 | Flecha x10 (estación nv 2) | Troncos 2, Pluma 4, Clavos 2 | 15 |
@@ -362,6 +377,17 @@ Datos: `data/recipes.json` (`station` vacío = a mano) y `"tier"` en `data/items
 | Traje NBQ | Ficha de Villamuralla 45 | 1 |
 | Vendas avanzadas | Ficha de Villamuralla 6 | 1 |
 | Adrenalina | Ficha de Villamuralla 10 | 1 |
+
+## Mercader del muelle
+| Resultado | Ingredientes | Nivel |
+|---|---|---|
+| Plancha de casco x2 | Pescado 6, Moneda de La Atalaya 4 | 1 |
+| Hélice de barco | Lubina 3, Moneda de La Atalaya 15 | 1 |
+| Brújula náutica | Lubina 2, Moneda de La Atalaya 12 | 1 |
+| Plancha de casco x2 | Pescado 6, Ficha de Villamuralla 5 | 1 |
+| Moneda de La Atalaya x3 | Pescado 5 | 1 |
+| Moneda de La Atalaya x4 | Lubina 1 | 1 |
+| Caña de pescar | Moneda de La Atalaya 8 | 1 |
 
 ## Mecánicas
 - **Fuego propio** (cocina de campo y destilería): pestaña *Fuego* para echar troncos (1 min), carbón (3 min) o

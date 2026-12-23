@@ -774,6 +774,138 @@ func _tornillos() -> float:
 	return 1.8
 
 
+func _pieza_mecanica() -> float:
+	# engranaje grande de acero con su eje y otro pequeño engranado al lado
+	for spec in [[Vector3(-0.15, 0, 0.05), 0.42, 14, STEEL], [Vector3(0.5, 0.06, -0.22), 0.24, 9, STEEL_D]]:
+		var g := _group(spec[0], Vector3(62, 18, 0))
+		var r: float = spec[1]
+		var n: int = spec[2]
+		_p(_cyl(r, r, 0.12, 20), spec[3], Vector3.ZERO, Vector3.ZERO, Vector3.ONE, g)
+		for i in n:
+			var a := TAU * float(i) / float(n)
+			_p(_box(Vector3(0.1, 0.12, r * 0.32)), spec[3], Vector3(cos(a) * (r + 0.04), 0, sin(a) * (r + 0.04)), Vector3(0, -rad_to_deg(a) + 90, 0), Vector3.ONE, g)
+		_p(_cyl(r * 0.55, r * 0.55, 0.13, 16), Color(spec[3]).darkened(0.25), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, g)
+		_p(_cyl(0.07, 0.07, 0.5, 8), Color("2b2f33"), Vector3(0, 0.12, 0), Vector3.ZERO, Vector3.ONE, g)
+	return 1.9
+
+
+func _muestras_hospital() -> float:
+	# nevera portátil blanca con asa y tubos de sangre asomando
+	var g := _group(Vector3.ZERO, Vector3(18, -30, 0))
+	_p(_box(Vector3(1.1, 0.7, 0.7)), Color("e8e6df"), Vector3(0, 0, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(1.14, 0.12, 0.74)), Color("3d7ab8"), Vector3(0, 0.38, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.7, 0.06, 0.1)), Color("2f3336"), Vector3(0, 0.55, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.3, 0.3, 0.02)), Color("c8322a"), Vector3(0, 0.02, 0.36), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.1, 0.3, 0.025)), Color("f4f4f4"), Vector3(0, 0.02, 0.37), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.3, 0.1, 0.025)), Color("f4f4f4"), Vector3(0, 0.02, 0.37), Vector3.ZERO, Vector3.ONE, g)
+	for k in 3:
+		_p(_cyl(0.045, 0.045, 0.45, 8), Color("8a1a1a"), Vector3(-0.25 + k * 0.12, 0.6, -0.1), Vector3(0, 0, 8 - k * 8), Vector3.ONE, g)
+	return 1.9
+
+
+func _carta_interceptada() -> float:
+	# carta doblada, con manchas y un sello de cera rojo
+	var g := _group(Vector3.ZERO, Vector3(60, 0, -12))
+	_p(_box(Vector3(1.2, 0.03, 0.85)), Color("e6d8b4"), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(1.15, 0.035, 0.42)), Color("dccb9f"), Vector3(0, 0.02, -0.2), Vector3(6, 0, 0), Vector3.ONE, g)
+	for k in 5:
+		_p(_box(Vector3(0.8 - (k % 2) * 0.2, 0.04, 0.025)), Color("4a3a2a"), Vector3(-0.1, 0.03, 0.08 + k * 0.06), Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.14, 0.14, 0.05, 12), Color("9a1f1a"), Vector3(0.38, 0.05, -0.18), Vector3.ZERO, Vector3.ONE, g)
+	return 1.7
+
+
+func _alijo() -> float:
+	# caja del ejército verde oliva con cierres y letras estarcidas
+	var g := _group(Vector3.ZERO, Vector3(16, -35, 0))
+	_p(_box(Vector3(1.3, 0.6, 0.7)), Color("56603a"), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(1.34, 0.12, 0.74)), Color("454e2e"), Vector3(0, 0.3, 0), Vector3.ZERO, Vector3.ONE, g)
+	for x in [-0.42, 0.42]:
+		_p(_box(Vector3(0.12, 0.2, 0.06)), Color("2f3336"), Vector3(x, 0.15, 0.37), Vector3.ZERO, Vector3.ONE, g)
+	for k in 4:
+		_p(_box(Vector3(0.1, 0.16, 0.02)), Color("e8e2c8"), Vector3(-0.2 + k * 0.13, -0.05, 0.36), Vector3.ZERO, Vector3.ONE, g)
+	return 2.0
+
+
+func _alijo_radio_1() -> float:
+	return _alijo()
+
+
+func _alijo_radio_2() -> float:
+	return _alijo()
+
+
+func _alijo_radio_3() -> float:
+	return _alijo()
+
+
+func _vacuna_experimental() -> float:
+	# jeringuilla con líquido verde y un vial al lado
+	var g := _group(Vector3(-0.1, 0, 0), Vector3(0, 0, -50))
+	_p(_cyl(0.1, 0.1, 0.9, 12), Color(0.85, 0.9, 0.92), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.08, 0.08, 0.6, 12), Color("5fd46a"), Vector3(0, -0.1, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.02, 0.02, 0.35, 6), Color("c9ced2"), Vector3(0, -0.62, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.16, 0.16, 0.04, 12), Color("e8e8e8"), Vector3(0, 0.45, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.03, 0.03, 0.3, 6), Color("e8e8e8"), Vector3(0, 0.6, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.12, 0.12, 0.04, 12), Color("e8e8e8"), Vector3(0, 0.77, 0), Vector3.ZERO, Vector3.ONE, g)
+	var v := _group(Vector3(0.55, -0.2, 0.1), Vector3.ZERO)
+	_p(_cyl(0.13, 0.13, 0.35, 12), Color("5fd46a"), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, v)
+	_p(_cyl(0.1, 0.1, 0.1, 12), Color("2f3336"), Vector3(0, 0.22, 0), Vector3.ZERO, Vector3.ONE, v)
+	return 1.8
+
+
+func _plancha_casco() -> float:
+	# dos planchas de chapa curvadas con remaches
+	for k in 2:
+		var g := _group(Vector3(0.1 * k, 0.12 * k, -0.1 * k), Vector3(40, -15 + k * 10, -20))
+		for i in 5:
+			var a := deg_to_rad(-30 + i * 15)
+			_p(_box(Vector3(0.28, 0.05, 0.9)), Color("6f7a82").darkened(0.12 * k), Vector3(sin(a) * 0.6, (1.0 - cos(a)) * 0.6, 0), Vector3(0, 0, rad_to_deg(a)), Vector3.ONE, g)
+		for i in 3:
+			_p(_cyl(0.035, 0.035, 0.06, 6), Color("3d4246"), Vector3(-0.3 + i * 0.3, 0.06 + absf(i - 1) * 0.05, 0.38), Vector3.ZERO, Vector3.ONE, g)
+	return 2.2
+
+
+func _helice_barco() -> float:
+	# hélice de bronce de tres palas con su cubo
+	var g := _group(Vector3.ZERO, Vector3(60, 0, 20))
+	_p(_cyl(0.16, 0.16, 0.35, 12), Color("b8863a"), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, g)
+	for k in 3:
+		var a := TAU * float(k) / 3.0
+		_p(Builder.sphere(0.32), Color("c9963f"), Vector3(cos(a) * 0.45, 0, sin(a) * 0.45), Vector3(0, -rad_to_deg(a), 25), Vector3(1.4, 0.18, 0.7), g)
+	return 1.9
+
+
+func _brujula_nautica() -> float:
+	# brújula de bitácora: caja de madera, aro de latón, rosa de los vientos
+	var g := _group(Vector3.ZERO, Vector3(48, 0, 0))
+	_p(_cyl(0.55, 0.6, 0.3, 16), Color("7a5230"), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.48, 0.48, 0.06, 20), Color("c9a24a"), Vector3(0, 0.17, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_cyl(0.42, 0.42, 0.06, 20), Color("efe6cf"), Vector3(0, 0.19, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.08, 0.04, 0.7)), Color("b8322a"), Vector3(0, 0.23, 0), Vector3(0, 20, 0), Vector3.ONE, g)
+	_p(_box(Vector3(0.6, 0.035, 0.06)), Color("2f3336"), Vector3(0, 0.225, 0), Vector3(0, 20, 0), Vector3.ONE, g)
+	return 1.6
+
+
+func _perro_olfato() -> float:
+	# hueso grande: el premio del entrenamiento
+	var g := _group(Vector3.ZERO, Vector3(30, 20, -30))
+	_p(_cyl(0.11, 0.11, 1.0, 10), Color("ece4cf"), Vector3.ZERO, Vector3(0, 0, 90), Vector3.ONE, g)
+	for x in [-0.5, 0.5]:
+		for z in [-0.1, 0.1]:
+			_p(Builder.sphere(0.15), Color("ece4cf"), Vector3(x, 0, z), Vector3.ZERO, Vector3.ONE, g)
+	return 1.5
+
+
+func _perro_piel_dura() -> float:
+	# chaleco de cuero para perro con chapa y hebillas
+	var g := _group(Vector3.ZERO, Vector3(25, -30, 0))
+	_p(Builder.sphere(0.5), Color("6b4428"), Vector3.ZERO, Vector3.ZERO, Vector3(1.4, 0.5, 0.9), g)
+	_p(_box(Vector3(0.5, 0.06, 0.4)), Color("8f989e"), Vector3(0, 0.25, 0), Vector3.ZERO, Vector3.ONE, g)
+	for x in [-0.45, 0.45]:
+		_p(_box(Vector3(0.08, 0.5, 0.12)), Color("4a2e1a"), Vector3(x, -0.1, 0.35), Vector3.ZERO, Vector3.ONE, g)
+	return 1.7
+
+
 func _tela_resistente() -> float:
 	# lona doblada en capas, color caqui, con costura
 	for k in 3:

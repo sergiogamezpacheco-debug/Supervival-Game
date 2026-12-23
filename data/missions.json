@@ -1,5 +1,5 @@
 {
-  "_doc": "Misiones de los poblados. type fetch: recoger 'item' en 'place' (route+poi+offset o map+pos) y traerlo; type bring: entregar 'items' de la mochila; type clear: abatir 'kill' infectados en 'place' (map o route); type rescue: salvar a alguien en 'place' (lo pone world.gd según 'rescue'; con 'bring_home' hay que llevarle a 'home'; con 'reward_free' se le puede dejar ir); type defend: asedio en 'place.map' ('siege': delay, waves con spawn/from/cars); type explore: llegar al sitio y salir de la emboscada ('ambush'); type escort: llegar a 'place.map' con el escolta 'vip' vivo (si muere, fracasa). kill_kind: solo cuentan esos. auto: se entrega sola al cumplirse. piece: hace falta ese trozo de mapa. reward: objetos (monedas incluidas); trust: confianza ganada; min_trust: la que hace falta; after: misiones que hay que haber cumplido antes; hidden: no la ofrece nadie (sale de un encuentro, data/events.json); guards: escoltas del poblado que van contigo (si muere uno ganas menos confianza: lose_per_guard, 0,35 por defecto); repeat: segundos hasta poder repetirla (0 = una vez). map_pos: dónde se marca en el mapa en papel (0-1 del mapa entero, como world_map.json).",
+  "_doc": "Misiones de los poblados. type fetch: recoger 'item' en 'place' (route+poi+offset o map+pos) y traerlo; type bring: entregar 'items' de la mochila; type clear: abatir 'kill' infectados en 'place' (map o route); type rescue: salvar a alguien en 'place' (lo pone world.gd según 'rescue'; con 'bring_home' hay que llevarle a 'home'; con 'reward_free' se le puede dejar ir); type defend: asedio en 'place.map' ('siege': delay, waves con spawn/from/cars); type explore: llegar al sitio y salir de la emboscada ('ambush'); type escort: llegar a 'place.map' con el escolta 'vip' vivo (si muere, fracasa). kill_kind: solo cuentan esos. auto: se entrega sola al cumplirse. piece: hace falta ese trozo de mapa. reward: objetos (monedas incluidas); trust: confianza ganada; min_trust: la que hace falta; after: misiones que hay que haber cumplido antes; hidden: no la ofrece nadie (sale de un encuentro, data/events.json); guards: escoltas del poblado que van contigo (si muere uno ganas menos confianza: lose_per_guard, 0,35 por defecto); repeat: segundos hasta poder repetirla (0 = una vez). map_pos: dónde se marca en el mapa en papel (0-1 del mapa entero, como world_map.json). type repair: arreglar algo por fases ('repair' = clave de 'repairs' en maps.json; en solitario). type choice: elegir entre 'options' [{label, right, say}] al hablar; si fallas pierdes 'wrong_trust' y se puede volver a intentar. time_limit: segundos desde que se acepta (si se pasan, fracasa). needs: {visited: zona, dog: true}. Recompensas perro_olfato / perro_piel_dura: habilidades del perro.",
   "medicinas_gasolinera": {
     "giver": "ines",
     "town": "atalaya",
@@ -1780,5 +1780,397 @@
       0.12,
       0.47
     ]
+  },
+  "medico_1_laboratorio": {
+    "giver": "boticaria",
+    "town": "villamuralla",
+    "type": "bring",
+    "title": "La cura de Lucía (1/5)",
+    "text": "Antes de todo esto era farmacéutica. He visto algo raro en la sangre de los infectados y quiero montar un laboratorio en la trastienda. Para empezar: tarros limpios y alcohol para desinfectar.",
+    "items": {
+      "tarro_cristal": 3,
+      "alcohol": 2
+    },
+    "reward": {
+      "ficha_villamuralla": 15
+    },
+    "trust": 5,
+    "min_trust": 10,
+    "after": [
+      "farmacia_playa"
+    ],
+    "repeat": 0
+  },
+  "medico_2_muestras": {
+    "giver": "boticaria",
+    "town": "villamuralla",
+    "type": "fetch",
+    "title": "La cura de Lucía (2/5)",
+    "text": "En la farmacia de Valdecruces había una nevera con muestras del hospital comarcal, de los primeros días. Si siguen enteras, me ahorran meses. Tráemelas.",
+    "item": "muestras_hospital",
+    "place": {
+      "map": "valdecruces",
+      "pos": [
+        4,
+        50
+      ]
+    },
+    "where": "Valdecruces",
+    "reward": {
+      "ficha_villamuralla": 20,
+      "vendas_avanzadas": 2
+    },
+    "trust": 6,
+    "after": [
+      "medico_1_laboratorio"
+    ],
+    "repeat": 0,
+    "map_pos": [
+      0.36,
+      0.735
+    ]
+  },
+  "medico_3_tejido": {
+    "giver": "boticaria",
+    "town": "villamuralla",
+    "type": "clear",
+    "title": "La cura de Lucía (3/5)",
+    "text": "Las muestras viejas no bastan: necesito tejido de los mutantes de la Central. Abate ocho cosas de allí y yo me encargo de la parte asquerosa. Lleva protección contra la radiación.",
+    "kill": 8,
+    "place": {
+      "map": "central"
+    },
+    "where": "Central Nuclear",
+    "reward": {
+      "ficha_villamuralla": 25,
+      "pastillas_yodo": 2
+    },
+    "trust": 7,
+    "after": [
+      "medico_2_muestras"
+    ],
+    "repeat": 0,
+    "map_pos": [
+      0.7,
+      0.815
+    ]
+  },
+  "medico_4_equipo": {
+    "giver": "boticaria",
+    "town": "villamuralla",
+    "type": "bring",
+    "title": "La cura de Lucía (4/5)",
+    "text": "Para separar la sangre necesito una centrifugadora. Julián la monta si le llevo piezas mecánicas, cable y componentes. Las piezas salen de la fundición.",
+    "items": {
+      "pieza_mecanica": 2,
+      "cable_cobre": 3,
+      "componentes": 4
+    },
+    "reward": {
+      "ficha_villamuralla": 25,
+      "estimulante": 1
+    },
+    "trust": 7,
+    "after": [
+      "medico_3_tejido"
+    ],
+    "repeat": 0
+  },
+  "medico_5_vacuna": {
+    "giver": "boticaria",
+    "town": "villamuralla",
+    "type": "clear",
+    "title": "La cura de Lucía (5/5)",
+    "text": "Último paso: la sangre de un acorazado. Su cuerpo aguanta lo que mata a los demás; ahí está la respuesta. Abate uno, donde sea, y trae lo que puedas.",
+    "kill": 1,
+    "kill_kind": "acorazado",
+    "where": "Cualquier zona con acorazados",
+    "reward": {
+      "vacuna_experimental": 3,
+      "ficha_villamuralla": 40,
+      "creditos": 3
+    },
+    "trust": 12,
+    "after": [
+      "medico_4_equipo"
+    ],
+    "repeat": 0
+  },
+  "solo_faro": {
+    "solo": true,
+    "town": "",
+    "type": "repair",
+    "repair": "faro",
+    "needs": {
+      "visited": "puerto"
+    },
+    "title": "El faro del puerto",
+    "text": "Marina, la farera, sigue en el Puerto de la Caleta. Si vuelve a encender el faro, los barcos de comerciantes volverán a parar en el muelle.",
+    "where": "Puerto de la Caleta",
+    "reward": {
+      "vale_atalaya": 20,
+      "pescado_grande": 3
+    },
+    "trust": 0,
+    "repeat": 0,
+    "map_pos": [
+      0.185,
+      0.835
+    ]
+  },
+  "solo_barco": {
+    "solo": true,
+    "town": "",
+    "type": "repair",
+    "repair": "barco",
+    "after": [
+      "solo_faro"
+    ],
+    "title": "El barco del muelle",
+    "text": "Con el faro encendido ha vuelto el mercader del muelle, y trae piezas de barco. Andrés, el patrón, dice que su barco aún puede navegar si le arreglas el casco, el motor y el puente.",
+    "where": "Puerto de la Caleta",
+    "reward": {
+      "creditos": 3,
+      "combustible": 6
+    },
+    "trust": 0,
+    "repeat": 0,
+    "map_pos": [
+      0.185,
+      0.835
+    ]
+  },
+  "mineros_atrapados": {
+    "giver": "tomas",
+    "town": "atalaya",
+    "type": "rescue",
+    "title": "Perdidos en la mina",
+    "text": "Paco, el que me traía el carbón, bajó a la segunda galería de la mina de la Cantera y hubo un derrumbe. Dice por la radio que le queda aire para poco. ¡Corre! Tienes quince minutos.",
+    "place": {
+      "map": "mina_2",
+      "pos": [
+        18.75,
+        11.25
+      ]
+    },
+    "where": "Mina de la Cantera · segunda galería",
+    "rescue": {
+      "id": "paco",
+      "name": "Paco, el minero",
+      "role": "minero",
+      "hp": 80,
+      "say": "¡Aquí abajo! ¡Me queda poco aire!",
+      "siege": [
+        [
+          "minero",
+          3
+        ]
+      ]
+    },
+    "time_limit": 900,
+    "reward": {
+      "vale_atalaya": 25,
+      "carbon": 10,
+      "lingote_hierro": 4
+    },
+    "trust": 10,
+    "min_trust": 15,
+    "repeat": 0,
+    "map_pos": [
+      0.465,
+      0.29
+    ]
+  },
+  "radio_1": {
+    "giver": "capitana",
+    "town": "centinela",
+    "type": "fetch",
+    "title": "La radio de la base (1/3)",
+    "text": "La radio del puesto de mando repite unas coordenadas cada noche, en clave militar. La primera señal apunta al Pedregal: había un alijo del ejército escondido entre las rocas.",
+    "item": "alijo_radio_1",
+    "place": {
+      "map": "pedregal",
+      "pos": [
+        -24,
+        6
+      ]
+    },
+    "where": "El Pedregal",
+    "reward": {
+      "bala_9mm": 20,
+      "componentes": 3
+    },
+    "trust": 6,
+    "after": [
+      "municion_centinela"
+    ],
+    "repeat": 0,
+    "map_pos": [
+      0.665,
+      0.515
+    ]
+  },
+  "radio_2": {
+    "giver": "capitana",
+    "town": "centinela",
+    "type": "fetch",
+    "title": "La radio de la base (2/3)",
+    "text": "La segunda frecuencia habla de una barca hundida en las Marismas. Mira cerca de la orilla, donde se para la caravana del agua.",
+    "item": "alijo_radio_2",
+    "place": {
+      "map": "marismas",
+      "pos": [
+        3,
+        -44
+      ]
+    },
+    "where": "Marismas del Guadal",
+    "reward": {
+      "bala_9mm": 30,
+      "componentes": 4
+    },
+    "trust": 8,
+    "after": [
+      "radio_1"
+    ],
+    "repeat": 0,
+    "map_pos": [
+      0.85,
+      0.5
+    ]
+  },
+  "radio_3": {
+    "giver": "capitana",
+    "town": "centinela",
+    "type": "fetch",
+    "title": "La radio de la base (3/3)",
+    "text": "La última señal es la más fuerte: viene de Valdecruces. Quien escondió esto quería que alguien lo encontrara.",
+    "item": "alijo_radio_3",
+    "place": {
+      "map": "valdecruces",
+      "pos": [
+        -6,
+        48
+      ]
+    },
+    "where": "Valdecruces",
+    "reward": {
+      "bala_9mm": 40,
+      "componentes": 5,
+      "creditos": 2,
+      "silenciador": 1
+    },
+    "trust": 10,
+    "after": [
+      "radio_2"
+    ],
+    "repeat": 0,
+    "map_pos": [
+      0.36,
+      0.735
+    ]
+  },
+  "perro_olfato": {
+    "giver": "granjero1",
+    "town": "atalaya",
+    "type": "bring",
+    "title": "Buen olfato",
+    "needs": {
+      "dog": true
+    },
+    "text": "Ese perro tuyo tiene buena nariz, pero no sabe usarla. Tráeme carne para premiarle y un trozo de cuero para el rastro, y en una tarde te lo enseño a rastrear el doble.",
+    "items": {
+      "carne_cruda": 6,
+      "cuero": 1
+    },
+    "reward": {
+      "perro_olfato": 1
+    },
+    "trust": 4,
+    "repeat": 0
+  },
+  "perro_piel_dura": {
+    "giver": "granjero1",
+    "town": "atalaya",
+    "type": "bring",
+    "title": "Un chaleco para el perro",
+    "needs": {
+      "dog": true
+    },
+    "after": [
+      "perro_olfato"
+    ],
+    "text": "Si va a pelear a tu lado necesita protección. Con cuero y una chapa le hago un chaleco: le morderán, pero le dolerá menos.",
+    "items": {
+      "cuero": 3,
+      "placa_metal": 1
+    },
+    "reward": {
+      "perro_piel_dura": 1
+    },
+    "trust": 4,
+    "repeat": 0
+  },
+  "traicion_carta": {
+    "giver": "lider",
+    "town": "atalaya",
+    "type": "fetch",
+    "title": "La traición (1/2)",
+    "after": [
+      "infiltracion_desguace"
+    ],
+    "text": "Los Chatarreros siempre saben cuándo salen nuestras patrullas. Alguien de aquí se lo cuenta. En el Desguace tiene que haber cartas: busca en la zona del jefe.",
+    "item": "carta_interceptada",
+    "place": {
+      "map": "desguace",
+      "pos": [
+        6,
+        52
+      ]
+    },
+    "where": "El Desguace",
+    "reward": {
+      "vale_atalaya": 20
+    },
+    "trust": 6,
+    "repeat": 0,
+    "map_pos": [
+      0.075,
+      0.47
+    ]
+  },
+  "traicion_acusar": {
+    "giver": "lider",
+    "town": "atalaya",
+    "type": "choice",
+    "title": "La traición (2/2)",
+    "after": [
+      "traicion_carta"
+    ],
+    "text": "La carta dice: «El que sale cada semana con el carro hacia las marismas os dirá cuándo hay pocos en la empalizada. Pagadle en sal». ¿Quién es?",
+    "options": [
+      {
+        "label": "Bruno, el leñador",
+        "right": false,
+        "say": "¿Bruno? Lleva aquí desde el primer día… No: él no sale nunca del pueblo."
+      },
+      {
+        "label": "Pablo, el aguador",
+        "right": true,
+        "say": "Pablo… Él lleva el agua a las marismas cada semana y siempre vuelve con sal. Me encargo yo. Gracias."
+      },
+      {
+        "label": "Lucas, el granjero",
+        "right": false,
+        "say": "¿Lucas? No sale de su huerto. Piensa mejor en lo que dice la carta."
+      }
+    ],
+    "wrong_trust": -5,
+    "reward": {
+      "vale_atalaya": 40,
+      "creditos": 2
+    },
+    "trust": 15,
+    "repeat": 0
   }
 }

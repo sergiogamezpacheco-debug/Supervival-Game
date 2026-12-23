@@ -87,6 +87,8 @@ static func make(kind: String, level: int) -> Node3D:
 	match kind:
 		"carpinteria": _carpinteria(root)
 		"horno": _horno(root)
+		"aserradero": _aserradero(root)
+		"fundicion": _fundicion(root)
 		"hoguera": _hoguera(root)
 		"banco_armas": _banco_armas(root)
 		"recolector_agua": _recolector(root)
@@ -123,6 +125,7 @@ static func make(kind: String, level: int) -> Node3D:
 		"mercado_atalaya": _puesto(root, false, Color("d4402e"))
 		"mercado_villamuralla": _puesto(root, true, Color("2e6bd4"))
 		"puesto_jugador": _puesto(root, false, Color("3a8a4a"))
+		"puesto_muelle": _puesto(root, false, Color("2e6b9e"))
 		_:
 			return null
 	_fase = 0
@@ -172,6 +175,67 @@ static func _horno(r: Node3D) -> void:
 	_glow(r, _cyl(0.0, 0.18, 0.32, 6), FIRE, Vector3(0, 0.34, -0.6), 3.0)
 	_glow(r, _cyl(0.0, 0.1, 0.22, 6), Color(1.0, 0.85, 0.3), Vector3(0.08, 0.3, -0.62), 3.0)
 	_light(r, Vector3(0, 0.5, -0.9), 4.0, 1.0)
+
+
+# ---------------------------------------------------------------- aserradero
+## Bancada larga con un tronco a medio cortar (fase 0) y la sierra de disco con su manivela (fase 1).
+static func _aserradero(r: Node3D) -> void:
+	for x in [-0.7, 0.7]:
+		for z in [-0.28, 0.28]:
+			_p(r, _box(Vector3(0.1, 0.62, 0.1)), WOOD_D, Vector3(x, 0.31, z))
+	_p(r, _box(Vector3(1.6, 0.08, 0.7)), PLANK, Vector3(0, 0.66, 0))
+	for x in [-0.7, 0.7]:
+		_p(r, _box(Vector3(0.08, 0.06, 0.62)), WOOD, Vector3(x, 0.2, 0))
+	# tronco en la mesa, ya con un corte, y tablones apilados al lado
+	_p(r, _cyl(0.17, 0.17, 1.1, 9), WOOD, Vector3(-0.2, 0.86, 0.05), Vector3(0, 0, 90))
+	_p(r, _cyl(0.15, 0.15, 0.02, 9), WOOD_L, Vector3(0.36, 0.86, 0.05), Vector3(0, 0, 90))
+	for k in 4:
+		_p(r, _box(Vector3(1.0, 0.05, 0.22)), PLANK.darkened(0.05 * (k % 2)), Vector3(0.1, 0.05 + k * 0.055, -0.62), Vector3(0, k * 3.0 - 4.0, 0))
+	_fase = 1
+	# sierra de disco con su protector y la manivela que la mueve
+	_p(r, _cyl(0.3, 0.3, 0.025, 20), METAL, Vector3(0.48, 0.86, 0.05), Vector3(90, 0, 0))
+	for i in 12:
+		var a := TAU * float(i) / 12.0
+		_p(r, _box(Vector3(0.05, 0.05, 0.028)), METAL_D, Vector3(0.48 + cos(a) * 0.31, 0.86 + sin(a) * 0.31, 0.05), Vector3(0, 0, rad_to_deg(a) + 45))
+	_p(r, _cyl(0.06, 0.06, 0.08, 8), METAL_D, Vector3(0.48, 0.86, 0.05), Vector3(90, 0, 0))
+	_p(r, _box(Vector3(0.7, 0.05, 0.12)), Color("b84a2c"), Vector3(0.48, 1.18, 0.05))
+	_p(r, _box(Vector3(0.06, 0.5, 0.06)), METAL_D, Vector3(0.48, 0.42, 0.34))
+	_p(r, _cyl(0.04, 0.04, 0.3, 6), METAL_D, Vector3(0.48, 0.86, 0.22), Vector3(90, 0, 0))
+	_p(r, _box(Vector3(0.05, 0.28, 0.05)), METAL_D, Vector3(0.48, 0.74, 0.38))
+	_p(r, _cyl(0.035, 0.035, 0.18, 6), WOOD_D, Vector3(0.48, 0.6, 0.46), Vector3(90, 0, 0))
+
+
+# ---------------------------------------------------------------- fundición
+## Base de piedra (fase 0), crisol con el metal al rojo y chimenea (fase 1) y fuelles de cuero (fase 2).
+static func _fundicion(r: Node3D) -> void:
+	for i in 10:
+		var a := TAU * float(i) / 10.0
+		_rock(r, 90 + i, Vector3(cos(a) * 0.75, 0.12, sin(a) * 0.7), Vector3(0.26, 0.24, 0.24), STONE_D)
+	_p(r, _box(Vector3(1.3, 0.5, 1.2)), STONE, Vector3(0, 0.3, 0.05))
+	for k in 2:
+		for i in 4:
+			_p(r, _box(Vector3(0.3, 0.12, 0.05)), STONE.lightened(0.06 * ((i + k) % 2)), Vector3(-0.47 + i * 0.31, 0.2 + k * 0.17, -0.57))
+	_fase = 1
+	# horno alto de ladrillo con la boca al rojo
+	_p(r, _cyl(0.38, 0.5, 0.9, 8), Color("9a5a40"), Vector3(0, 1.0, 0.15))
+	_p(r, _cyl(0.2, 0.26, 0.55, 8), Color("7a4632"), Vector3(0, 1.72, 0.15))
+	_p(r, _cyl(0.17, 0.17, 0.05, 8), Color("1d1a18"), Vector3(0, 2.0, 0.15))
+	_p(r, _box(Vector3(0.36, 0.3, 0.12)), Color("2a2220"), Vector3(0, 0.82, -0.32))
+	_glow(r, _box(Vector3(0.28, 0.2, 0.04)), FIRE, Vector3(0, 0.8, -0.38), 3.5)
+	# crisol con caño y lingotera
+	_p(r, _cyl(0.16, 0.12, 0.2, 8), METAL_D, Vector3(0.42, 0.66, -0.42))
+	_glow(r, _cyl(0.13, 0.13, 0.02, 8), Color(1.0, 0.6, 0.15), Vector3(0.42, 0.765, -0.42), 4.0)
+	_p(r, _box(Vector3(0.4, 0.05, 0.14)), METAL_D, Vector3(-0.38, 0.57, -0.5))
+	for i in 3:
+		_p(r, _box(Vector3(0.1, 0.04, 0.08)), Color("c7a35a"), Vector3(-0.5 + i * 0.12, 0.61, -0.5))
+	_light(r, Vector3(0, 0.9, -0.7), 4.0, 1.0)
+	_fase = 2
+	# fuelles de cuero con mango de madera
+	_p(r, _box(Vector3(0.5, 0.06, 0.32)), WOOD, Vector3(-0.62, 0.62, 0.55), Vector3(0, 0, 8))
+	_p(r, _box(Vector3(0.46, 0.14, 0.3)), Color("6b4428"), Vector3(-0.62, 0.72, 0.55), Vector3(0, 0, 8))
+	_p(r, _box(Vector3(0.5, 0.06, 0.32)), WOOD, Vector3(-0.62, 0.82, 0.55), Vector3(0, 0, 14))
+	_p(r, _cyl(0.04, 0.04, 0.5, 6), METAL_D, Vector3(-0.3, 0.72, 0.38), Vector3(0, 0, 80))
+	_p(r, _cyl(0.025, 0.025, 0.35, 6), WOOD_D, Vector3(-0.95, 0.86, 0.55), Vector3(0, 0, 70))
 
 
 # ---------------------------------------------------------------- hoguera

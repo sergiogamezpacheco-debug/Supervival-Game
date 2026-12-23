@@ -356,3 +356,14 @@
 - Hojas y cabezas con perfil: `WeaponModels._slab(raíz, contorno, medio_grosor, color)` (contorno 2D, x = hacia delante = -Z,
   más fino en el filo con `_halves`/`_taper`; `_crescent` para picos). Las herramientas (`WeaponModels.TOOLS`: hachas, picos,
   machete, lanza) salen de ahí en la mano (`Builder.tool_mesh`) y en los iconos (`item_render`, de frente). Test `SOLO=test_modelos_herramientas`.
+- Sigilo sin indicadores: `creature` solo sabe de ti si te ve (de frente, `has_line_to` cada 0,3 s) o te oye (`noise_radius`); si te pierde
+  va a `_last_known`, busca `search_time` s y lo deja. Resumen al volver: `GS.away/away_from` ("seen" en la partida), `station.away_lines`,
+  `world.away_lines/_away_report`, `hud.open_away` (más de `away_min` s; en tests solo con `GS.test_away`). `SOLO=test_ausencia`.
+- Cadenas de producción: aserradero (tablones x2, vigas) y fundición (acero x2, varillas, `pieza_mecanica`); el simulador permite repetir
+  en el banco mejorado (`MEJORA` en `tools/simular_progresion.py`). Títulos y marcos: `title`/`frames` en achievements.json,
+  `GS.title_id/frame_id/titles_unlocked/frames_unlocked`, `Coop.my_state` lleva `tt`/`fr`, `achievements_screen.open_look`.
+- Misiones nuevas (`docs/misiones.md`): tipos `repair` (por fases: `"repairs"` en maps.json, `GS.repairs/repair_do/repair_done`,
+  `RepairSpot` = quien lo pide, `world.repair_dialog/sail_to`; estaciones con `"needs_repair"`) y `choice` (`options`, `GS.mission_choose`,
+  `hud.open_choice`); `time_limit` (`GS.mission_time_left`, fracasa en `solo_tick`); `needs` {visited, dog}; recompensas `perro_*`
+  (`GS.dog_learn/dog_has`: olfato, piel_dura). Ofertas que rotan por puesto: `GS.caravan_offers(día, estación)` (`"rotate"`).
+  Test `SOLO=test_misiones_nuevas`.

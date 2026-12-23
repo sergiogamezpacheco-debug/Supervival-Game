@@ -75,6 +75,29 @@ const FireScript := preload("res://scripts/world/fire.gd")
 const TrapScript := preload("res://scripts/world/trap.gd")
 
 
+## Al abrir el juego tras un rato (más de `away_min` s): resumen de lo que han hecho las estaciones del refugio.
+func away_lines(since: float) -> Array:
+	var out: Array = []
+	for s in get_tree().get_nodes_in_group("station"):
+		if s.has_method("away_lines") and is_ancestor_of(s):
+			out.append_array(s.away_lines(since))
+	var cv := GS.caravan_today()
+	if cv != "" and DB.routes.has(cv):
+		out.append("La caravana de Ruperto ha acampado hoy en %s" % str(DB.routes[cv].get("name", cv)))
+	return out
+
+
+func _away_report() -> void:
+	if GS.testing and not GS.test_away:
+		return
+	if map_id != "refugio" or GS.away < float(DB.bal("away_min", 600.0)) or hud == null:
+		return
+	var lines := away_lines(GS.away_from)
+	hud.open_away(GS.away, lines)
+	GS.trace("resumen al volver: %s fuera, %d líneas" % [GS.span_text(GS.away), lines.size()])
+	GS.away = 0.0
+
+
 func _ready() -> void:
 	add_to_group("world")
 	# Movimiento suave aunque la pantalla vaya a más (o menos) de 60 fps: el jugador y las
@@ -173,6 +196,7 @@ func _ready() -> void:
 	GS.trace("zona %s lista en %d ms" % [map_id, Time.get_ticks_msec() - t0])
 	GS.trace(load("res://scripts/ui/settings_screen.gd").graphics_line())
 	GS.loaded()
+	_away_report.call_deferred()
 	if not Coop.friend_said.is_connected(_on_friend_said):
 		Coop.friend_said.connect(_on_friend_said)
 	if hud and hud.tutorial:   # consejo de primera vez de la zona (si es un camino, no)
@@ -580,7 +604,14 @@ func _spawn_prefabs() -> void:
 			crs.append({"type": e[0], "at": [e[1].x, e[1].z], "exact": true, "respawn": map.get("respawn", [86400, 108000])})
 		map["creatures"] = crs
 	if map.has("harbor"):   # Puerto de la Caleta: muelles, barco, faro, barcas y sitios de pesca
-		_keepout.append_array(Harbor.build(self, map["harbor"]))
+		var hcfg: Dictionary = (map["harbor"] as Dictionary).duplicate()
+		if map.get("repairs", {}).has("faro"):
+			hcfg["lit"] = GS.repair_done("faro")
+		if map.get("repairs", {}).has("barco"):
+			hcfg["ship_fixed"] = GS.repair_done("barco")
+		_keepout.append_array(Harbor.build(self, hcfg))
+		if hcfg.get("lit", false) and map.get("repairs", {}).has("faro"):
+			_lighthouse_beam(hcfg.get("lighthouse", [0, 0]))
 		for f in map["harbor"].get("fish", []):
 			var spot := FishSpot.new()
 			spot.position = Vector3(float(f[0]), 0, float(f[1]))
@@ -640,8 +671,20 @@ func _spawn_prefabs() -> void:
 			mk += 1
 			m.queue_free()
 		_houses_n += 1
+	# quien te pide arreglar algo (Marina, la farera; Andrés, el patrón)
+	var reps: Dictionary = map.get("repairs", {})
+	for rk in reps:
+		var rc: Dictionary = reps[rk]
+		var rp: Array = rc.get("npc", {}).get("pos", [0, 0])
+		var spot := RepairSpot.new()
+		spot.setup(str(rk), rc)
+		spot.position = Vector3(float(rp[0]), 0, float(rp[1]))
+		add_child(spot)
+		_keepout.append([spot.position, 2.5])
 	# puestos de los comerciantes (estaciones de cambio, fuera de la construcción)
 	for st in map.get("stations", []):
+		if st.has("needs_repair") and not GS.repair_done(str(st["needs_repair"])):
+			continue   # el mercader del muelle no vuelve hasta que se enciende el faro
 		var sp: Array = st.get("pos", [0, 0])
 		var node := StationScript.new()
 		node.stage = DB.station_phases(str(st["id"])).size()
@@ -2169,6 +2212,91 @@ func _cost_line(cost: Dictionary) -> String:
 
 
 ## Hablar con Teodoro, el maquinista: qué falta para arreglar el tren o, ya arreglado, el viaje.
+## Haz del faro arreglado: gira despacio y se ve de noche.
+func _lighthouse_beam(p: Array) -> void:
+	var pivot := Node3D.new()
+	pivot.name = "HazFaro"
+	pivot.position = Vector3(float(p[0]), 9.5, float(p[1]))
+	add_child(pivot)
+	var beam := Builder.part(Builder.cyl(0.4, 2.2, 14.0), Color(1.0, 0.93, 0.65, 0.18), Vector3(0, 0, -7.5), 1.5)
+	beam.rotation_degrees.x = 90.0
+	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if beam.material_override is StandardMaterial3D:
+		var mt: StandardMaterial3D = (beam.material_override as StandardMaterial3D).duplicate()
+		mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		beam.material_override = mt
+	pivot.add_child(beam)
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.9, 0.6)
+	l.omni_range = 9.0
+	l.light_energy = 1.4
+	pivot.add_child(l)
+	var tw := create_tween().set_loops()
+	tw.tween_property(pivot, "rotation:y", TAU, 8.0).from(0.0)
+
+
+## Arreglar por fases (faro, barco): habla quien lo pide, dice qué le falta y se entrega con «Entregar».
+func repair_dialog(key: String) -> void:
+	var c := GS.repair_cfg(key)
+	if c.is_empty():
+		return
+	if hud.tutorial:
+		hud.tutorial.tip("sistema:reparar")
+	var npc: Dictionary = c.get("npc", {})
+	var who := str(npc.get("name", ""))
+	var role := str(npc.get("role", "vecina"))
+	var stages: Array = c.get("stages", [])
+	var text := ""
+	var buttons: Array = []
+	if c.has("needs") and not GS.repair_done(str(c["needs"])):
+		text = str(c.get("hello", "")) + "\n\nPero sin %s encendido nadie se arriesga a salir. Habla primero con quien lo cuida." % str(GS.repair_cfg(str(c["needs"])).get("name", "")).to_lower()
+		buttons = [["Adiós", null]]
+	elif not GS.repair_done(key):
+		var sd: Dictionary = stages[GS.repair_stage(key)]
+		if GS.repair_stage(key) == 0:
+			text = str(c.get("hello", "")) + " "
+		text += "%s\n\nFase %d de %d · %s. Me hace falta: %s." % [str(sd.get("say", "")), GS.repair_stage(key) + 1, stages.size(),
+			str(sd.get("name", "")), _cost_line(sd.get("cost", {}))]
+		buttons = [["Luego vuelvo", null], ["Entregar", func(): _repair_give(key)]]
+	else:
+		text = str(c.get("done_say", "Gracias por todo."))
+		buttons = [["Adiós", null]]
+		for d in c.get("dests", []):
+			var dest := str(d)
+			if DB.maps.has(dest):
+				buttons.append(["Llévame a %s" % str(DB.maps[dest].get("name", dest)), func(): sail_to(dest)])
+	hud.open_speech(role, who, str(c.get("name", "")), text, buttons)
+
+
+func _repair_give(key: String) -> void:
+	var c := GS.repair_cfg(key)
+	var why := GS.repair_do(key)
+	if why != "":
+		GS.message.emit(why)
+		SFX.play("error")
+		return
+	SFX.play("fabricar")
+	if GS.repair_done(key):
+		GS.message.emit("¡%s arreglado!" % str(c.get("name", key)))
+		SFX.play("nivel", -4.0)
+		GS.solo_tick()
+		go_floor.call_deferred(map_id, player.global_position)   # se vuelve a montar: faro encendido, barco arreglado, mercader
+		return
+	else:
+		GS.message.emit("%s: fase %d de %d hecha" % [str(c.get("name", key)), GS.repair_stage(key), (c.get("stages", []) as Array).size()])
+	repair_dialog.call_deferred(key)
+
+
+## El barco arreglado te lleva por la costa sin gastar energía de viaje.
+func sail_to(dest: String) -> void:
+	if not GS.repair_done("barco"):
+		return
+	GS.message.emit("Zarpáis hacia %s" % str(DB.maps[dest].get("name", dest)))
+	SFX.play("bocina")
+	var sp: Array = DB.maps[dest].get("spawn", [0, 0])
+	go_floor(dest, Vector3(float(sp[0]), 0, float(sp[1])))
+
+
 func train_dialog(loco: Node3D = null) -> void:
 	if loco == null:
 		loco = _loco

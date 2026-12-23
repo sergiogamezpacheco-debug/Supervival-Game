@@ -81,6 +81,67 @@
     ],
     "unlock": 6
   },
+  "aserradero": {
+    "name": "Aserradero",
+    "desc": "Troncos → tablones (rinde el doble que la carpintería) y vigas para obras fuertes.",
+    "levels": [
+      {
+        "cost": {}
+      }
+    ],
+    "phases": [
+      {
+        "name": "Bancada",
+        "cost": {
+          "tablon": 8,
+          "madera": 10
+        }
+      },
+      {
+        "name": "Sierra y manivela",
+        "cost": {
+          "lingote_hierro": 3,
+          "clavos": 10,
+          "cuerda": 3
+        }
+      }
+    ],
+    "unlock": 10
+  },
+  "fundicion": {
+    "name": "Fundición",
+    "desc": "Lingotes → acero, varillas y piezas mecánicas. Rinde más que el horno.",
+    "levels": [
+      {
+        "cost": {}
+      }
+    ],
+    "phases": [
+      {
+        "name": "Base de piedra",
+        "cost": {
+          "bloque_piedra": 16,
+          "cemento": 4
+        }
+      },
+      {
+        "name": "Crisol",
+        "cost": {
+          "lingote_hierro": 6,
+          "carbon": 8
+        }
+      },
+      {
+        "name": "Fuelles",
+        "cost": {
+          "cuero": 4,
+          "tablon": 6,
+          "viga": 2
+        }
+      }
+    ],
+    "unlock": 18
+  },
   "mesa_costura": {
     "name": "Mesa de costura",
     "desc": "Vendas, ropa y mochilas. Nivel 2: piel; nivel 3: mochila táctica.",
@@ -447,7 +508,7 @@
         "name": "Chasis",
         "cost": {
           "lingote_hierro": 4,
-          "tablon": 2
+          "pieza_mecanica": 2
         }
       },
       {
@@ -645,7 +706,8 @@
       {
         "name": "Plataforma y escalera",
         "cost": {
-          "tablon": 10,
+          "tablon": 8,
+          "viga": 2,
           "clavos": 12
         }
       },
@@ -716,7 +778,8 @@
           "subfusil": 1,
           "componentes": 6,
           "placa_metal": 2,
-          "cable_cobre": 2
+          "cable_cobre": 2,
+          "pieza_mecanica": 4
         }
       },
       {
@@ -760,6 +823,19 @@
     "trader": true,
     "town": "",
     "rotate": 5,
+    "levels": [
+      {
+        "cost": {}
+      }
+    ],
+    "unlock": 1
+  },
+  "puesto_muelle": {
+    "name": "Mercader del muelle",
+    "desc": "Volvió a parar en el puerto cuando se encendió el faro. Cambia pescado y trae piezas de barco que cambian cada día.",
+    "trader": true,
+    "town": "",
+    "rotate": 2,
     "levels": [
       {
         "cost": {}
@@ -884,8 +960,55 @@
     },
     "unlock": 19
   },
-  "provisiones": {"name": "Puesto de provisiones", "levels": [{"cost": {}}], "desc": "Deja aquí armas, munición, medicinas y comida: los defensores del pueblo los usarán contra la mega horda.", "storage": 24, "siege_post": true, "nobuild": true},
-  "mercado_atalaya": {"name": "Puesto de la verbena (La Atalaya)", "desc": "Solo en el gran mercado: productos exclusivos que se pagan con monedas de La Atalaya.", "trader": true, "town": "atalaya", "market": true, "levels": [{"cost": {}}], "unlock": 1},
-  "mercado_villamuralla": {"name": "Puesto de la verbena (Villamuralla)", "desc": "Solo en el gran mercado: productos exclusivos que se pagan con fichas de Villamuralla.", "trader": true, "town": "villamuralla", "market": true, "levels": [{"cost": {}}], "unlock": 1},
-  "puesto_jugador": {"name": "Tu puesto del mercado", "desc": "Alquílalo por una tasa y deja aquí lo que quieras vender. Lo más buscado se vende antes y más caro.", "storage": 6, "market_stall": true, "nobuild": true, "levels": [{"cost": {}}], "unlock": 1}
+  "provisiones": {
+    "name": "Puesto de provisiones",
+    "levels": [
+      {
+        "cost": {}
+      }
+    ],
+    "desc": "Deja aquí armas, munición, medicinas y comida: los defensores del pueblo los usarán contra la mega horda.",
+    "storage": 24,
+    "siege_post": true,
+    "nobuild": true
+  },
+  "mercado_atalaya": {
+    "name": "Puesto de la verbena (La Atalaya)",
+    "desc": "Solo en el gran mercado: productos exclusivos que se pagan con monedas de La Atalaya.",
+    "trader": true,
+    "town": "atalaya",
+    "market": true,
+    "levels": [
+      {
+        "cost": {}
+      }
+    ],
+    "unlock": 1
+  },
+  "mercado_villamuralla": {
+    "name": "Puesto de la verbena (Villamuralla)",
+    "desc": "Solo en el gran mercado: productos exclusivos que se pagan con fichas de Villamuralla.",
+    "trader": true,
+    "town": "villamuralla",
+    "market": true,
+    "levels": [
+      {
+        "cost": {}
+      }
+    ],
+    "unlock": 1
+  },
+  "puesto_jugador": {
+    "name": "Tu puesto del mercado",
+    "desc": "Alquílalo por una tasa y deja aquí lo que quieras vender. Lo más buscado se vende antes y más caro.",
+    "storage": 6,
+    "market_stall": true,
+    "nobuild": true,
+    "levels": [
+      {
+        "cost": {}
+      }
+    ],
+    "unlock": 1
+  }
 }

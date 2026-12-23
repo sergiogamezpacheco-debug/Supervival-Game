@@ -312,3 +312,14 @@ Sara, Tomás y Ruiz (La Atalaya). Recompensa: fichas, monedas, fusil y 2 crédit
 
 **Créditos** (`GS.credits`, recompensa `"creditos"`): moneda exclusiva que no va a la mochila. Se ganan en asaltos (asedio,
 asalto al Desguace, asaltos al refugio rechazados) y en las misiones de cooperación. Reiniciar habilidades cuesta 1.
+
+## Misiones de diciembre 2026
+
+- **La cura de Lucía** (Villamuralla, la boticaria, tras «Medicinas de la playa»): tarros y alcohol → muestras de la farmacia de
+  Valdecruces → 8 bajas en la Central → piezas para la centrifugadora → un acorazado. Premio: 3 vacunas experimentales.
+- **El faro del puerto** y **El barco del muelle** (en solitario, al pisar el puerto): Marina arregla el faro en 3 fases; con el faro
+  encendido vuelve el mercader del muelle (2 piezas de barco al día) y Andrés arregla su barco en 3 fases y te lleva a las Marismas.
+- **Perdidos en la mina** (Tomás): rescatar a Paco en la segunda galería en 15 minutos (`time_limit`).
+- **La radio de la base** (la capitana de la Base Centinela, tras «Munición para la base»): tres alijos (Pedregal, Marismas, Valdecruces).
+- **Buen olfato** y **Un chaleco para el perro** (Lucas): el perro rastrea dos veces al día y le hacen menos daño.
+- **La traición** (Elena, tras la infiltración en el Desguace): la carta del chivato y elegir quién es (el aguador; fallar quita confianza).

@@ -208,6 +208,9 @@ def main():
             continue
         where.setdefault(r["result"], set()).add(st)
     for k, sts in where.items():
+        # cadena de producción: el banco mejorado hace lo mismo que el básico rindiendo más (aserradero > carpintería…)
+        MEJORA = {"aserradero": "carpinteria", "fundicion": "horno"}
+        sts = {s for s in sts if not (s in MEJORA.values() and any(MEJORA[m] == s and m in sts for m in MEJORA))}
         if len(sts) > 1 and not ({"recicladora", "mano", "hoguera"} & sts):
             rule.append(f"`{k}` se fabrica en varios bancos: {', '.join(sorted(sts))}")
     PROC = {"huerto", "compostadora", "hoguera", "cocina", "destileria", "recicladora", "horno", "secadero", "carpinteria"}

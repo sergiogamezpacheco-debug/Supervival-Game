@@ -199,6 +199,8 @@ func _build_bars() -> void:
 		var c := level_badge.size / 2.0
 		var r := minf(c.x, c.y) - 2.0
 		level_badge.draw_circle(c, r, Color(0.055, 0.07, 0.047, 0.9))
+		if GS.frame_id != "madera" and GS.frame_ok(GS.frame_id):   # marco ganado con las medallas
+			level_badge.draw_arc(c, r + 1.0, 0.0, TAU, 48, GS.frame_color(), 3.0, true)
 		level_badge.draw_arc(c, r - 3.0, 0.0, TAU, 48, Color(0.91, 0.86, 0.72, 0.2), 5.0, true)
 		level_badge.draw_arc(c, r - 3.0, -PI / 2.0, -PI / 2.0 + TAU * GS.xp_progress(), 48, Color("e8b84a"), 5.0, true)
 		var f := level_badge.get_theme_default_font()
@@ -814,14 +816,19 @@ func _toggle(panel: Control) -> void:
 
 
 func close_panels() -> void:
-	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel, _horse_panel, _skills_panel, _ach_panel, _beta_panel, _coop_panel, _events_panel, _report_panel]:
+	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel, _horse_panel, _skills_panel, _ach_panel, _beta_panel, _coop_panel, _events_panel, _report_panel, _away_panel]:
 		if p:
 			p.visible = false
 	station = null
 
 
+func refresh_level_badge() -> void:
+	if level_badge:
+		level_badge.queue_redraw()
+
+
 func any_panel_open() -> bool:
-	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel, _horse_panel, _skills_panel, _ach_panel, _beta_panel, _coop_panel, _events_panel, _report_panel]:
+	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel, _horse_panel, _skills_panel, _ach_panel, _beta_panel, _coop_panel, _events_panel, _report_panel, _away_panel]:
 		if p and p.visible:
 			return true
 	return false
@@ -1911,6 +1918,58 @@ var _map_news_box: Control = null
 
 
 ## Al abrir el mapa con un trozo recién cosido: hoja que explica qué hay de nuevo (GS.map_news).
+## Resumen al volver al juego: qué se ha terminado, cosechado o llenado mientras estaba cerrado.
+var _away_panel: PanelContainer = null
+
+
+func open_away(seconds: float, lines: Array) -> void:
+	close_panels()
+	if _away_panel:
+		_away_panel.queue_free()
+	var box := PanelContainer.new()
+	box.name = "MientrasNoEstabas"
+	var st := StyleBoxFlat.new()
+	st.bg_color = SEAL_PAPER
+	st.border_color = MAP_INK
+	st.set_border_width_all(3)
+	st.set_content_margin_all(22)
+	st.shadow_color = Color(0, 0, 0, 0.55)
+	st.shadow_size = 12
+	box.add_theme_stylebox_override("panel", st)
+	box.custom_minimum_size = Vector2(720, 0)
+	box.position = Vector2(280, 90)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	box.add_child(v)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 12)
+	head.add_child(_seal(40))
+	head.add_child(_ink("Mientras no estabas", 30))
+	v.add_child(head)
+	v.add_child(_ink("Has estado fuera %s." % GS.span_text(seconds), 19, Color("6b3a1e")))
+	var shown := lines.slice(0, 9)
+	for t in shown:
+		var l := _ink("•  " + str(t), 18, Color("3d3222"))
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD
+		l.custom_minimum_size.x = 670
+		v.add_child(l)
+	if lines.size() > shown.size():
+		v.add_child(_ink("…y %d cosas más." % (lines.size() - shown.size()), 17, Color("6b5a40")))
+	if lines.is_empty():
+		v.add_child(_ink("Todo sigue tranquilo en el refugio.", 18, Color("3d3222")))
+	var ok := Button.new()
+	ok.name = "Entendido"
+	ok.text = "ENTENDIDO"
+	ok.custom_minimum_size = Vector2(220, 56)
+	ok.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	ok.add_theme_font_size_override("font_size", 22)
+	ok.pressed.connect(func():
+		_away_panel.visible = false)
+	v.add_child(ok)
+	add_child(box)
+	_away_panel = box
+
+
 func _show_map_news() -> void:
 	if GS.map_news <= 0 or _map_panel == null or not _map_panel.visible or _map_news_box != null:
 		return
@@ -2504,6 +2563,9 @@ func open_dog(d: Node3D) -> void:
 
 
 func _mission_pressed(id: String, st: String) -> void:
+	if st == "ready" and str(DB.missions.get(id, {}).get("type", "")) == "choice":
+		open_choice(id)
+		return
 	var ok := GS.accept_mission(id) if st == "available" else GS.deliver_mission(id)
 	if ok:
 		missions_changed.emit()
@@ -2511,6 +2573,24 @@ func _mission_pressed(id: String, st: String) -> void:
 			dialog_npc.refresh_mark()
 	_refresh_dialog()
 	refresh_missions()
+
+
+## Misión de elegir (¿quién es el chivato?): una opción por botón; luego la respuesta de quien la da.
+func open_choice(id: String) -> void:
+	var m: Dictionary = DB.missions[id]
+	var role := str(dialog_npc.get("role")) if dialog_npc else "lider"
+	var who := _giver_name(m)
+	var buttons: Array = []
+	var opts: Array = m.get("options", [])
+	for k in opts.size():
+		var o: Dictionary = opts[k]
+		buttons.append([str(o.get("label", "")), func():
+			var right := GS.mission_choose(id, k)
+			missions_changed.emit()
+			open_speech.call_deferred(role, who, str(m.get("title", "")), str(o.get("say", "")), [["Cerrar"]])
+			if right:
+				SFX.play("nivel", -6.0)])
+	open_speech(role, who, str(m.get("title", "")), str(m.get("text", "")), buttons)
 
 
 ## Línea bajo el nombre de la zona con las misiones en curso.

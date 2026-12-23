@@ -141,7 +141,7 @@ func feed() -> bool:
 func take_hit(dmg: float, _from: Node3D = null) -> void:
 	if mode == "down" or mode == "hurt" or GS.dog.is_empty():
 		return
-	GS.dog["health"] = float(GS.dog.get("health", 100.0)) - dmg
+	GS.dog["health"] = float(GS.dog.get("health", 100.0)) - dmg * (float(DB.bal("dog_armor_mult", 0.6)) if GS.dog_has("piel_dura") else 1.0)
 	var tw := create_tween()
 	tw.tween_property(model, "scale", Vector3(1.1, 0.9, 1.1), 0.06)
 	tw.tween_property(model, "scale", Vector3.ONE, 0.14)

@@ -29,8 +29,10 @@ static func build(root: Node3D, cfg: Dictionary) -> Array:
 	var sh: Dictionary = cfg.get("ship", {})
 	if not sh.is_empty():
 		_ship(node, body, sh)
+		_ship_state(node, sh, bool(cfg.get("ship_fixed", true)))
 		keep.append([Vector3(float(sh["x"]), 0, (float(sh["z0"]) + float(sh["z1"])) / 2.0), 16.0])
 	var lh: Array = cfg.get("lighthouse", [])
+	_lit = bool(cfg.get("lit", true))
 	if lh.size() == 2:
 		_lighthouse(node, body, Vector3(float(lh[0]), 0, float(lh[1])))
 		keep.append([Vector3(float(lh[0]), 0, float(lh[1])), 6.0])
@@ -154,6 +156,32 @@ static func _ship(n: Node3D, body: StaticBody3D, s: Dictionary) -> void:
 
 
 ## Faro blanco y rojo sobre unas rocas, con la lámpara encendida.
+static var _lit := true
+
+
+## Barco dañado (vías de agua tapadas con nada, chapas sueltas y mancha de aceite) o arreglado (luces y bandera).
+static func _ship_state(n: Node3D, s: Dictionary, fixed: bool) -> void:
+	var cx := float(s["x"])
+	var z0 := float(s["z0"])
+	var z1 := float(s["z1"])
+	var hw := float(s.get("beam", 8.0)) / 2.0
+	if not fixed:
+		for k in 3:   # agujeros en el casco, por el lado del mar
+			var z := z0 + 4.0 + k * (z1 - z0 - 10.0) / 2.0
+			n.add_child(Builder.part(Builder.box(Vector3(0.06, 0.9 - k * 0.2, 1.3 + k * 0.3)), Color("15181a"), Vector3(cx - hw - 0.03, 0.35, z)))
+			n.add_child(Builder.part(Builder.box(Vector3(0.05, 0.12, 1.6)), Color("6e4630"), Vector3(cx - hw - 0.05, 0.85, z + 0.2)))
+		for k in 4:   # tablas y chapas flotando
+			n.add_child(Builder.part(Builder.box(Vector3(0.3, 0.06, 1.2)), Color("6e5236").darkened(0.1 * k), Vector3(cx - hw - 2.0 - k * 0.9, -0.05, z0 + 6.0 + k * 3.1)))
+		var oil := Builder.part(Builder.cyl(3.0, 3.0, 0.02), Color(0.08, 0.08, 0.1, 0.55), Vector3(cx - hw - 3.0, -0.02, (z0 + z1) * 0.5))
+		n.add_child(oil)
+	else:
+		for z in [z0 + 2.0, z1 - 6.0]:   # farolillos encendidos
+			n.add_child(Builder.part(Builder.box(Vector3(0.25, 0.35, 0.25)), Color(1.0, 0.85, 0.45), Vector3(cx + hw - 0.3, 1.9, z), 2.0))
+		var mast := Vector3(cx, 0, (z0 + z1) * 0.5)
+		n.add_child(Builder.part(Builder.cyl(0.06, 0.06, 1.0), Color("2f3336"), mast + Vector3(0, 7.2, 0)))
+		n.add_child(Builder.part(Builder.box(Vector3(0.05, 0.6, 1.0)), Color("d4402e"), mast + Vector3(0, 7.5, 0.5)))
+
+
 static func _lighthouse(n: Node3D, body: StaticBody3D, p: Vector3) -> void:
 	for k in 5:
 		var a := float(k) * TAU / 5.0
@@ -163,7 +191,13 @@ static func _lighthouse(n: Node3D, body: StaticBody3D, p: Vector3) -> void:
 		var r := 1.5 - k * 0.12
 		n.add_child(Builder.part(Builder.cyl(r - 0.06, r, 1.4), col, p + Vector3(0, 0.7 + k * 1.4, 0)))
 	n.add_child(Builder.part(Builder.cyl(1.0, 1.0, 0.15), Color("2f3336"), p + Vector3(0, 8.95, 0)))
-	n.add_child(Builder.part(Builder.cyl(0.6, 0.6, 1.0), Color(1.0, 0.92, 0.6), p + Vector3(0, 9.5, 0), 2.5))
+	# la linterna: apagada y con los cristales rotos hasta que Marina la arregla (GS.repairs.faro)
+	if _lit:
+		n.add_child(Builder.part(Builder.cyl(0.6, 0.6, 1.0), Color(1.0, 0.92, 0.6), p + Vector3(0, 9.5, 0), 2.5))
+	else:
+		n.add_child(Builder.part(Builder.cyl(0.6, 0.6, 1.0), Color("39434a"), p + Vector3(0, 9.5, 0)))
+		for k in 3:
+			n.add_child(Builder.part(Builder.box(Vector3(0.3, 0.4, 0.05)), Color("1a1e21"), p + Vector3(cos(k * 2.1) * 0.61, 9.5 + (k - 1) * 0.2, sin(k * 2.1) * 0.61)))
 	n.add_child(Builder.part(Builder.cyl(0.05, 0.75, 0.6), Color("b8322a"), p + Vector3(0, 10.3, 0)))
 	_box_shape(body, Vector3(3.2, 6.0, 3.2), p + Vector3(0, 3.0, 0))
 

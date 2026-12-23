@@ -39,7 +39,10 @@ var _throw_cd := 0.0
 var _pounce_hit := false
 var _hidden := false              # acechador invisible de noche
 var aware := false                # te ha visto u oído: te persigue
-var _lost := 0.0                  # segundos sin tenerte a tiro (deja de perseguir)
+var _lost := 0.0                  # segundos sin verte ni oírte (va a donde te vio por última vez y luego lo deja)
+var _last_known := Vector3.INF    # último sitio donde te vio u oyó
+var _los_t := 0.0
+var _los_ok := true
 var _bar: Node3D                  # barra de vida sobre la cabeza
 var _bar_fill: MeshInstance3D
 var _bar_time := 0.0
@@ -280,18 +283,29 @@ func _physics_process(delta: float) -> void:
 	if _player and _player.has_method("sight_factor"):
 		see = sight * _player.sight_factor()
 		heard = _player.noise_radius()
-	if not aware and dist < INF and ((dist < see and _in_front(to_player, dist)) or dist < heard):
+	# Sin indicadores: si no te ve (de frente y sin paredes en medio) ni te oye, no sabe dónde estás.
+	_los_t -= delta
+	if _los_t <= 0.0 and dist < sight * 1.8 and _player:
+		_los_t = 0.3
+		_los_ok = has_line_to(_player)
+	var sees := dist < INF and _los_ok and dist < see and (aware or _in_front(to_player, dist))
+	var hears := dist < heard
+	if not aware and (sees or hears):
 		aware = true
 		if behavior() == "aggressive" and not data.has("human"):
 			SFX.play("grunido", -8.0, 0.2)
 			_alert_others()
 	if aware:
-		if dist > sight * float(DB.bal("lose_interest", 1.7)) and provoked <= 0.0 and _called <= 0.0:
-			_lost += delta
-			if _lost > 3.0:
-				aware = false
-		else:
+		if sees or hears or provoked > 0.0 or _called > 0.0:
 			_lost = 0.0
+			if _player:
+				_last_known = _player.global_position
+		else:
+			# te ha perdido: va a donde te vio u oyó por última vez, busca un poco y lo deja
+			_lost += delta
+			if _lost > float(DB.bal("search_time", 5.0)) or dist > sight * float(DB.bal("lose_interest", 1.7)) * 2.0:
+				aware = false
+				_lost = 0.0
 	_update_bar(delta)
 
 	# Acechador: de noche no se le ve hasta tenerlo muy cerca
@@ -303,7 +317,13 @@ func _physics_process(delta: float) -> void:
 
 	var hostile := behavior() == "aggressive" or (behavior() == "neutral" and provoked > 0.0)
 	var in_reach := dist < sight * float(DB.bal("lose_interest", 1.7)) or _called > 0.0
-	if hostile and (aware or provoked > 0.0) and in_reach and _special_ai(delta, to_player, dist):
+	if hostile and aware and _lost > 0.0 and provoked <= 0.0 and _called <= 0.0 and _last_known != Vector3.INF:
+		var tk := _last_known - global_position
+		tk.y = 0.0
+		if tk.length() > 1.2:
+			move = tk.normalized() * speed * 0.8
+			_face(tk)
+	elif hostile and (aware or provoked > 0.0) and in_reach and _special_ai(delta, to_player, dist):
 		pass   # gritona, salto del acechador o ataques del coloso: ya decidido
 	elif hostile and (aware or provoked > 0.0) and in_reach:
 		# Embestida (corredora): acelón corto al acercarse

@@ -167,7 +167,7 @@ func my_state() -> Dictionary:
 		act = 1 if float(w.player.get("_swing_t")) >= 0.0 else 0
 	var st := {"n": GS.player_name, "inv": Cloud.invite_code(), "z": GS.current_map, "p": [snappedf(p.x, 0.01), snappedf(p.z, 0.01), snappedf(ry, 0.01)],
 		"m": snappedf(moving, 0.1), "a": act, "h": str(GS.hand.get("id", "")) if GS.hand is Dictionary else "", "hp": int(GS.health), "lv": GS.level,
-		"lk": GS.look, "of": GS.outfit, "k": _stamp, "w": Time.get_unix_time_from_system()}
+		"lk": GS.look, "of": GS.outfit, "tt": GS.title_name(), "fr": GS.frame_id if GS.frame_ok(GS.frame_id) else "madera", "k": _stamp, "w": Time.get_unix_time_from_system()}
 	if say_msg != "" and Time.get_unix_time_from_system() - say_t < 8.0:
 		st["s"] = {"m": say_msg, "t": say_t}
 	return st

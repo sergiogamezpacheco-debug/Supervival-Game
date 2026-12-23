@@ -464,8 +464,16 @@
     "type": "material",
     "tier": "componente",
     "stack": 20,
-    "desc": "Tablones unidos con chapa. Para estructuras fuertes.",
+    "desc": "Troncos de pino escuadrados en el aserradero. Para obras fuertes: hormigón, torres y la fundición.",
     "weight": 1.2
+  },
+  "pieza_mecanica": {
+    "name": "Pieza mecánica",
+    "type": "material",
+    "tier": "componente",
+    "stack": 30,
+    "weight": 0.5,
+    "desc": "Engranajes y ejes de acero de la fundición. Para motores, mecanismos y armas de fuego."
   },
   "acero": {
     "name": "Acero forjado",
@@ -1803,5 +1811,85 @@
     "weight": 0.05,
     "desc": "Para fabricar cartuchos incendiarios y balas perforantes. Úsalo para aprenderlo para siempre.",
     "source": "Se consigue en misiones y, a veces, en cajas y armeros militares."
+  },
+  "muestras_hospital": {
+    "name": "Muestras del hospital",
+    "type": "quest",
+    "stack": 1,
+    "desc": "Una nevera portátil con tubos de sangre etiquetados. Para Lucía, la boticaria de Villamuralla.",
+    "weight": 1.5
+  },
+  "carta_interceptada": {
+    "name": "Carta de los Chatarreros",
+    "type": "quest",
+    "stack": 1,
+    "desc": "Habla de un chivato en La Atalaya. Llévasela a Elena.",
+    "weight": 0.1
+  },
+  "alijo_radio_1": {
+    "name": "Alijo militar 1",
+    "type": "quest",
+    "stack": 1,
+    "desc": "Caja del ejército sellada que señalaba la radio de la Base Centinela. Llévasela a la capitana.",
+    "weight": 3.0
+  },
+  "alijo_radio_2": {
+    "name": "Alijo militar 2",
+    "type": "quest",
+    "stack": 1,
+    "desc": "Caja del ejército sellada que señalaba la radio de la Base Centinela. Llévasela a la capitana.",
+    "weight": 3.0
+  },
+  "alijo_radio_3": {
+    "name": "Alijo militar 3",
+    "type": "quest",
+    "stack": 1,
+    "desc": "Caja del ejército sellada que señalaba la radio de la Base Centinela. Llévasela a la capitana.",
+    "weight": 3.0
+  },
+  "vacuna_experimental": {
+    "name": "Vacuna experimental",
+    "type": "consumable",
+    "stack": 5,
+    "heal": 60,
+    "cure_poison": true,
+    "rad_cure": 40,
+    "desc": "La cura de Lucía, todavía a medias: cura mucho, quita el veneno y baja la radiación.",
+    "weight": 0.2
+  },
+  "plancha_casco": {
+    "name": "Plancha de casco",
+    "type": "material",
+    "stack": 10,
+    "desc": "Chapa curvada para tapar vías de agua en un barco. La trae el mercader del muelle.",
+    "weight": 2.5
+  },
+  "helice_barco": {
+    "name": "Hélice de barco",
+    "type": "material",
+    "stack": 2,
+    "desc": "Hélice de bronce de tres palas. La trae el mercader del muelle algunos días.",
+    "weight": 6.0
+  },
+  "brujula_nautica": {
+    "name": "Brújula náutica",
+    "type": "material",
+    "stack": 2,
+    "desc": "Brújula de bitácora para el puente de mando. La trae el mercader del muelle algunos días.",
+    "weight": 1.0
+  },
+  "perro_olfato": {
+    "name": "Entrenamiento: olfato",
+    "type": "quest",
+    "stack": 1,
+    "desc": "Tu perro puede rastrear dos veces al día.",
+    "weight": 0.1
+  },
+  "perro_piel_dura": {
+    "name": "Chaleco del perro",
+    "type": "quest",
+    "stack": 1,
+    "desc": "A tu perro le hacen menos daño.",
+    "weight": 0.1
   }
 }

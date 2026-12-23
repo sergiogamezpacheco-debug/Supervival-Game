@@ -98,6 +98,8 @@ func _ready() -> void:
 	await test_cuerpo_c()
 	await test_ropa()
 	test_modelos_herramientas()
+	await test_ausencia()
+	await test_misiones_nuevas()
 	await test_infectados_cuerpo()
 	print("== Jugar con un amigo (cooperativo)")
 	await test_cooperativo()
@@ -1420,7 +1422,17 @@ func test_construir_mover() -> void:
 		GS.add_item(str(k), int(cost[k]))
 	check(base.upgrade_all() and list.all(func(n): return n.tier == 2) and "hormigón armado" in list[0].display_name().to_lower(), "y luego a hormigón armado (%s)" % list[0].display_name())
 	check(base.upgrade_all_list().is_empty(), "ya no queda nada que mejorar")
-	check(str(DB.recipe("cemento").get("station", "")) == "horno" and str(DB.recipe("varilla_hierro").get("station", "")) == "banco_trabajo", "el cemento se hace en el horno y las varillas en el banco")
+	check(str(DB.recipe("cemento").get("station", "")) == "horno" and str(DB.recipe("varilla_fundicion").get("station", "")) == "fundicion", "el cemento se hace en el horno y las varillas en la fundición")
+	# cadena de producción: el banco mejorado rinde más y lo que hace se pide más adelante
+	var ratio := func(id: String) -> float:
+		var r: Dictionary = DB.recipe(id)
+		var n := 0
+		for k in r["cost"]:
+			n += int(r["cost"][k])
+		return float(r.get("qty", 1)) / float(n)
+	check(ratio.call("tablon_aserradero") > ratio.call("tablon") * 1.9 and ratio.call("acero_fundicion") > ratio.call("acero") * 1.9, "aserradero y fundición rinden el doble que carpintería y horno")
+	check(DB.stations["generador"]["phases"][0]["cost"].has("pieza_mecanica") and DB.recipe("pistola")["cost"].has("pieza_mecanica")
+		and DB.structures["cimiento"]["tiers"][2]["cost"].has("viga") and DB.stations["fundicion"]["phases"][2]["cost"].has("viga"), "piezas mecánicas y vigas se usan en lo avanzado")
 	w.queue_free()
 	await _frames(3)
 	GS.slots = keep_slots
@@ -3527,6 +3539,17 @@ func test_night_stealth() -> void:
 	player.make_noise(13.0)
 	await _frames(2)
 	check(z2.aware, "a 11 m te oye si haces mucho ruido")
+	# te escondes: agachado, quieto y lejos de donde te oyó -> va a buscarte allí y lo deja
+	player._noise_pulse = 0.0
+	world.hud.toggle_crouch()
+	world.hud.joystick.value = Vector2.ZERO
+	player.global_position = Vector3(-14, 0, 0)
+	player.reset_physics_interpolation()
+	await _pframes(60)
+	check(z2.aware and z2._lost > 0.0 and z2.global_position.x < 10.5, "si deja de verte y oírte va a donde te oyó (x %.1f)" % z2.global_position.x)
+	await _pframes(int(float(DB.bal("search_time", 5.0)) * 60.0) + 30)
+	check(not z2.aware, "y al rato deja de perseguirte: no hay indicador, solo lo que ve y oye")
+	world.hud.toggle_crouch()
 	z2.queue_free()
 
 	# Reparar
@@ -5921,6 +5944,120 @@ func test_clima() -> void:
 	await _frames(3)
 
 
+func test_misiones_nuevas() -> void:
+	print("-- misiones nuevas: médico, faro y barco, mina, radio, perro y traición")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	var ids := ["medico_1_laboratorio", "medico_2_muestras", "medico_3_tejido", "medico_4_equipo", "medico_5_vacuna", "solo_faro", "solo_barco",
+		"mineros_atrapados", "radio_1", "radio_2", "radio_3", "perro_olfato", "perro_piel_dura", "traicion_carta", "traicion_acusar"]
+	for id in ids:
+		var m: Dictionary = DB.missions.get(id, {})
+		var ok := not m.is_empty()
+		for k in m.get("reward", {}):
+			ok = ok and (DB.items.has(str(k)) or str(k) == "creditos")
+		for k in m.get("items", {}):
+			ok = ok and DB.items.has(str(k))
+		if m.has("item"):
+			ok = ok and DB.items.has(str(m["item"])) and FileAccess.file_exists("res://assets/icons/items/%s.png" % m["item"])
+		check(ok, "misión %s con objetos que existen" % id)
+	# faro y barco: por fases, en solitario
+	SFX.settings["dev_free_build"] = true
+	check(GS.mission_state("solo_faro") == "locked", "el faro no sale hasta pisar el puerto")
+	GS.visited["puerto"] = true
+	GS.solo_tick()
+	check(GS.mission_state("solo_faro") == "active", "al pisar el puerto empieza «El faro del puerto»")
+	check(GS.repair_do("barco") != "", "el barco no se puede arreglar sin el faro")
+	for i in 3:
+		check(GS.repair_do("faro") == "", "faro: fase %d hecha" % (i + 1))
+	check(GS.repair_done("faro") and GS.repair_do("faro") != "", "faro arreglado (y no se arregla dos veces)")
+	GS.solo_tick()
+	check(GS.mission_state("solo_faro") == "done" and GS.mission_state("solo_barco") == "active", "faro cumplido: empieza el del barco")
+	check(GS.caravan_offers(-1, "puesto_muelle").size() == 2 and GS.caravan_offers(-1, "caravana").size() == 5, "el mercader del muelle trae 2 piezas distintas cada día")
+	for i in 3:
+		GS.repair_do("barco")
+	GS.solo_tick()
+	check(GS.repair_done("barco") and GS.mission_state("solo_barco") == "done", "barco arreglado")
+	check(GS.to_dict()["repairs"].get("faro", 0) == 3, "las reparaciones se guardan")
+	SFX.settings["dev_free_build"] = false
+	# el puerto con el faro arreglado: Marina, Andrés y el mercader del muelle
+	GS.current_map = "puerto"
+	var w := await _new_world()
+	var spots := get_tree().get_nodes_in_group("repair_spot")
+	var stall := false
+	for st in get_tree().get_nodes_in_group("station"):
+		stall = stall or st.id == "puesto_muelle"
+	check(spots.size() == 2 and stall and w.find_child("HazFaro", false, false) != null, "en el puerto están la farera, el patrón, el mercader y el faro gira")
+	w.repair_dialog("barco")
+	await _frames(1)
+	check(w.hud.any_panel_open(), "hablar con el patrón abre su ventana (y ofrece llevarte a las Marismas)")
+	w.hud.close_panels()
+	w.queue_free()
+	await _frames(3)
+	GS.current_map = "refugio"
+	# tiempo límite (mina)
+	GS.trust["atalaya"] = 100
+	check(GS.accept_mission("mineros_atrapados") and GS.mission_time_left("mineros_atrapados") > 800.0, "la mina da 15 minutos")
+	check("quedan" in GS.objective_line("mineros_atrapados"), "el objetivo enseña el tiempo que queda")
+	GS.missions["mineros_atrapados"]["t0"] = GS.now() - 1000.0
+	GS.solo_tick()
+	check(GS.mission_state("mineros_atrapados") == "available", "si se acaba el tiempo fracasa y se puede volver a intentar")
+	# elegir (la traición)
+	GS.missions["traicion_carta"] = {"state": "done", "t": GS.now()}
+	GS.accept_mission("traicion_acusar")
+	var t0 := GS.trust_of("atalaya")
+	check(not GS.mission_choose("traicion_acusar", 0) and GS.trust_of("atalaya") < t0 and GS.mission_state("traicion_acusar") == "available", "acusar a quien no es: pierdes confianza")
+	GS.accept_mission("traicion_acusar")
+	check(GS.mission_choose("traicion_acusar", 1) and GS.mission_state("traicion_acusar") == "done", "acusar al aguador cumple la misión")
+	# el perro
+	check(GS.mission_state("perro_olfato") == "locked", "sin perro no hay entrenamiento")
+	GS.dog = {"name": "Toby", "coat": 0, "health": 100.0, "stay": false, "down": false, "dug": {"bosque": GS.now() - 50000.0}}
+	check(GS.dog_can_track("bosque") != "", "sin entrenar rastrea una vez al día")
+	GS.accept_mission("perro_olfato")
+	GS.add_item("carne_cruda", 6)
+	GS.add_item("cuero", 1)
+	check(GS.deliver_mission("perro_olfato") and GS.dog_has("olfato") and GS.dog_can_track("bosque") == "", "con buen olfato rastrea dos veces al día")
+	GS.dog = {}
+	GS.missions = {}
+	GS.repairs = {}
+	GS.visited = {}
+
+
+func test_ausencia() -> void:
+	print("-- resumen al volver")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	GS.forced_rain = 0
+	var world := await _new_world()
+	var pp := Vector3(30, 0, 30)
+	world.player.global_position = pp
+	var well := _build_full(world.base, "pozo", pp)
+	var garden := _build_full(world.base, "huerto", pp + Vector3(6, 0, 0))
+	var now := GS.now()
+	well.water = 0.0
+	well.water_t = now - 7200.0
+	garden.job = {"recipe": "cultivo_fibra", "end": now - 60.0, "count": 1}
+	var lines: Array = world.away_lines(now - 7200.0)
+	var txt := "\n".join(lines)
+	check("listo para recoger" in txt and "L de agua" in txt, "el resumen cuenta lo terminado y el agua del pozo (%d líneas)" % lines.size())
+	check(GS.span_text(7200) == "2 h" and GS.span_text(90000) == "1 día y 1 h", "tiempo fuera en palabras")
+	GS.test_away = true
+	GS.away = 7200.0
+	GS.away_from = now - 7200.0
+	world._away_report()
+	check(world.hud._away_panel != null and world.hud.any_panel_open(), "al volver tras 2 h sale «Mientras no estabas»")
+	check(GS.away == 0.0, "solo sale una vez")
+	world.hud._away_panel.find_child("Entendido", true, false).emit_signal("pressed")
+	check(not world.hud.any_panel_open(), "ENTENDIDO lo cierra")
+	GS.away = 120.0
+	world._away_report()
+	check(not world.hud.any_panel_open(), "si solo has estado fuera 2 minutos no sale")
+	GS.test_away = false
+	var d := GS.to_dict()
+	check(d.has("seen"), "la partida guarda cuándo se jugó por última vez")
+	world.queue_free()
+	await _frames(2)
+
+
 func test_granja() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
 	GS.new_game()
@@ -6129,6 +6266,27 @@ func test_logros() -> void:
 	check(scr != null and scr.visible and scr.rows.size() == list.size(), "la ventana de logros enseña todos")
 	check(scr.rows["cazador"]["medals"][2].on and not scr.rows["defensor"]["medals"][0].on, "medallas encendidas según lo conseguido")
 	check(w.hud.any_panel_open(), "con los logros abiertos no hay joystick")
+	# títulos y marcos (cooperativo)
+	GS.ach = {"cazador": 3, "explorador": 3, "defensor": 1, "constructor": 2}
+	check(GS.titles_unlocked().size() == 2 and GS.medal_count() == 9, "un título por cada oro y medallas contadas")
+	scr.open_look()
+	await _frames(1)
+	scr._cycle_title(1)
+	check(GS.title_name() != "" and "«" in scr._title_lbl.text, "se elige un título en Logros > TÍTULO Y MARCO")
+	scr._cycle_frame(1)
+	check(GS.frame_id == "bronce" and GS.frame_ok("bronce") and not GS.frame_ok("plata"), "con 9 medallas se puede llevar el marco de bronce")
+	var st: Dictionary = Coop.my_state()
+	check(str(st.get("tt", "")) == GS.title_name() and str(st.get("fr", "")) == "bronce", "tu amigo recibe tu título y tu marco")
+	var mate: Node3D = load("res://scripts/world/companion.gd").new()
+	mate.setup("prueba", st)
+	w.add_child(mate)
+	mate.apply(st)
+	check(GS.title_name() in mate._name.text, "el compañero lleva su título sobre la cabeza")
+	mate.queue_free()
+	var d2 := GS.to_dict()
+	check(str(d2.get("title", "")) == GS.title_id and str(d2.get("frame", "")) == "bronce", "título y marco se guardan")
+	GS.title_id = ""
+	GS.frame_id = "madera"
 	w.hud.close_panels()
 	GS.stats = {}
 	GS.ach = {}

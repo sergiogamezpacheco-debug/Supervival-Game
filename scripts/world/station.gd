@@ -13,6 +13,8 @@ const SIZES := {
 	"cantero": Vector3(1.6, 1.0, 1.0),
 	"hoguera": Vector3(1.2, 0.5, 1.2),
 	"horno": Vector3(1.4, 1.4, 1.2),
+	"aserradero": Vector3(1.7, 1.2, 0.9),
+	"fundicion": Vector3(1.4, 2.0, 1.3),
 	"mesa_costura": Vector3(1.4, 1.0, 0.8),
 	"cofre": Vector3(1.2, 0.8, 0.7),
 	"puesto_mercader": Vector3(2.6, 1.1, 1.0),
@@ -110,7 +112,7 @@ func is_chest() -> bool:
 ## Puesto de un comerciante (La Atalaya): las "recetas" son cambios al momento.
 ## Caravana: las ofertas raras cambian cada día (GS.caravan_offers).
 func offer_today(r: Dictionary) -> bool:
-	return not r.has("offer") or str(r["offer"]) in GS.caravan_offers()
+	return not r.has("offer") or str(r["offer"]) in GS.caravan_offers(-1, id)
 
 
 func is_trader() -> bool:
@@ -959,6 +961,43 @@ func _store(it: Dictionary) -> int:
 			left -= int(copy["qty"])
 			storage[i] = copy
 	return left
+
+
+## Lo que ha hecho esta estación desde `since` (unix) mientras el juego estaba cerrado: líneas para el resumen al volver.
+func away_lines(since: float) -> Array:
+	var out: Array = []
+	var now := GS.now()
+	var nm := display_name()
+	if not job.is_empty() and not is_trader():
+		var r := DB.recipe(str(job["recipe"]))
+		var qty := int(r.get("qty", 1)) * int(job.get("count", 1))
+		var what := "%d %s" % [qty, DB.item_name(str(r.get("result", "")))]
+		var end := float(job.get("end", 0.0))
+		if end <= now and end > since:
+			out.append("%s: %s, listo para recoger" % [nm, what])
+		elif end > now:
+			out.append("%s: %s, termina en %s" % [nm, what, GS.span_text(end - now)])
+	if is_farm() and is_built():
+		var before := stock
+		farm_update()
+		var got := int(stock) - int(before)
+		if got > 0:
+			out.append("%s: +%d %s" % [nm, got, DB.item_name(str(farm().get("make", "")))])
+		elif feeds() and fuel < 1.0:
+			out.append("%s: se ha quedado sin comida" % nm)
+	if is_collector():
+		var got_w := water_now() - water
+		if got_w >= 1.0:
+			out.append("%s: +%d L de agua (tiene %d)" % [nm, int(got_w), int(water_now())])
+	var ready := 0
+	for p in plots:
+		if p != null and float(p.get("end", 0.0)) <= now and float(p.get("end", 0.0)) > since:
+			ready += 1
+	if ready > 0:
+		out.append("%s: %d %s para cosechar" % [nm, ready, "planta lista" if ready == 1 else "plantas listas"])
+	if hired_until > since and hired_until <= now:
+		out.append("%s: el vigía contratado ha terminado su turno" % nm)
+	return out
 
 
 func to_dict() -> Dictionary:

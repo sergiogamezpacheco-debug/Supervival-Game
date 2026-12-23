@@ -23,16 +23,16 @@ recoge, fabrica, construye, mata algún infectado, descubre una zona por sesión
 
 | Nivel | Novedades |
 |---|---|
-| 1 | 30: cuerda, hacha_piedra, pico_piedra, lanza, antorcha, venda, carbon_hoguera, carne_asada … |
+| 1 | 31: cuerda, hacha_piedra, pico_piedra, lanza, antorcha, venda, carbon_hoguera, carne_asada … |
 | 2 | 2: clavos, estación cofre |
 | 3 | 5: tablon, tablon_pino, mango, garrote, estación carpinteria |
 | 4 | 8: tela_resistente, camiseta, pantalon_tela, gorra, guantes, baul_madera, sombrero_paja, estación mesa_costura |
 | 5 | 5: mochila, bloque_piedra, cana_pescar, gorro_lana, estación cantero |
 | 6 | 7: carbon_horno, lingote_carbon, lingote_hierro, lingote_chatarra, clavos_hierro, estanteria_madera, estación horno |
 | 7 | 2: carne_seca, estación secadero |
-| 8 | 5: viga, trampa_pinchos, placa_metal, armario_madera, estación gimnasio |
+| 8 | 4: trampa_pinchos, placa_metal, armario_madera, estación gimnasio |
 | 9 | 14: plato_cocinado, guiso_setas, conserva_carne, conserva_bayas, sal, tarro_esterilizado, conserva_carne_tarro, conserva_bayas_tarro … |
-| 10 | 7: hacha_hierro, pico_hierro, cuero, chaqueta_piel, cofre_reforzado, abrigo_invierno, estación puesto_vigia |
+| 10 | 11: viga, tablon_aserradero, tablon_pino_aserradero, hacha_hierro, pico_hierro, cuero, chaqueta_piel, cofre_reforzado … |
 | 11 | 3: agua_purificada, alcohol, estación destileria |
 | 12 | 9: acero, machete, pantalon_cargo, botas, tornillos, traje_buzo, cuchillo_combate, estación banco_armas … |
 | 13 | 9: compost, abono_organico, humus, compost_fibra, compost_carne, tierra, combustible, maza_pinchos … |
@@ -40,7 +40,7 @@ recoge, fabrica, construye, mata algún infectado, descubre una zona por sesión
 | 15 | 5: estanteria_industrial, hacha_guerra, huevos_fritos, flecha_plumas, estación gallinero |
 | 16 | 5: mochila_excursion, venda_medica, botiquin, antidoto, estación mesa_medica |
 | 17 | 1: espada |
-| 18 | 7: componentes, chaleco, armario_metal, ballesta, virote, cemento, varilla_hierro |
+| 18 | 10: acero_fundicion, varilla_fundicion, pieza_mecanica, componentes, chaleco, armario_metal, ballesta, virote … |
 | 19 | 3: antorcha_cera, tela_encerada, estación colmena |
 | 20 | 5: polvora, armario_reforzado, arco_compuesto, plomo, estación generador |
 | 21 | 7: vendas_avanzadas, estimulante, molotov, acido, mascara_gas, pastillas_yodo, estación mesa_quimica |

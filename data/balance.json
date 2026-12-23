@@ -49,6 +49,8 @@
   "rain_sight": 0.75,
   "sneak_mult": 3.0,
   "lose_interest": 1.7,
+  "search_time": 5.0,
+  "away_min": 600,
   "repair_fraction": 0.4,
   "dodge_cost": 22,
   "dodge_time": 0.32,

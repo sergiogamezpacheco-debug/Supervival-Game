@@ -1,5 +1,5 @@
 {
-  "_doc": "Logros con tres medallas (bronce, plata, oro). Cada medalla: 'stat' (contador de GS.stats o valor calculado en GS.ach_value) y 'n'. Plata da 1 crédito y oro 5 ('credits' en el logro para cambiarlo). 'per_unit' = créditos por unidad del contador (amigos validados). Ver docs/logros.md.",
+  "_doc": "Logros con tres medallas (bronce, plata, oro). Cada medalla: 'stat' (contador de GS.stats o valor calculado en GS.ach_value) y 'n'. Plata da 1 crédito y oro 5 ('credits' en el logro para cambiarlo). 'per_unit' = créditos por unidad del contador (amigos validados). Ver docs/logros.md. 'title' = título que se gana con el oro del logro (se elige en Logros y lo ve tu amigo en cooperativo). 'frames' = marcos del retrato según las medallas.",
   "tier_credits": [
     0,
     1,
@@ -27,7 +27,8 @@
           "stat": "zones_visited",
           "n": "all"
         }
-      ]
+      ],
+      "title": "Cartógrafo del valle"
     },
     "historia": {
       "name": "Historia del valle",
@@ -50,7 +51,8 @@
           "stat": "mission:golpe_desguace",
           "n": 1
         }
-      ]
+      ],
+      "title": "Héroe del valle"
     },
     "amistad": {
       "name": "Amistad",
@@ -79,7 +81,8 @@
         0,
         0
       ],
-      "per_unit": 5
+      "per_unit": 5,
+      "title": "Buen compañero"
     },
     "constructor": {
       "name": "Constructor",
@@ -102,7 +105,8 @@
           "stat": "upgrade_2",
           "n": 20
         }
-      ]
+      ],
+      "title": "Maestro de obras"
     },
     "granjero": {
       "name": "Granjero",
@@ -125,7 +129,8 @@
           "stat": "harvests",
           "n": 1000
         }
-      ]
+      ],
+      "title": "Mano verde"
     },
     "cazador": {
       "name": "Cazador de infectados",
@@ -148,7 +153,8 @@
           "stat": "kills",
           "n": 5000
         }
-      ]
+      ],
+      "title": "Azote de infectados"
     },
     "jefes": {
       "name": "Matagigantes",
@@ -171,7 +177,8 @@
           "stat": "bosses",
           "n": "all"
         }
-      ]
+      ],
+      "title": "Matagigantes"
     },
     "defensor": {
       "name": "Defensor",
@@ -194,7 +201,8 @@
           "stat": "raids_won",
           "n": 20
         }
-      ]
+      ],
+      "title": "Muralla viviente"
     },
     "pueblos": {
       "name": "Amigo de los pueblos",
@@ -217,7 +225,8 @@
           "stat": "trust_min",
           "n": 100
         }
-      ]
+      ],
+      "title": "Amigo de los pueblos"
     },
     "superviviente": {
       "name": "Superviviente",
@@ -240,7 +249,8 @@
           "stat": "days",
           "n": 100
         }
-      ]
+      ],
+      "title": "Veterano"
     },
     "artesano": {
       "name": "Artesano",
@@ -263,7 +273,8 @@
           "stat": "blueprints",
           "n": "all"
         }
-      ]
+      ],
+      "title": "Manos de oro"
     },
     "pescador": {
       "name": "Pescador",
@@ -286,7 +297,8 @@
           "stat": "fish",
           "n": 150
         }
-      ]
+      ],
+      "title": "Lobo de mar"
     },
     "jinete": {
       "name": "Jinete",
@@ -309,7 +321,8 @@
           "stat": "horse_m",
           "n": 50000
         }
-      ]
+      ],
+      "title": "Jinete del valle"
     },
     "secretos": {
       "name": "Secretos del valle",
@@ -332,7 +345,8 @@
           "stat": "secrets",
           "n": "all"
         }
-      ]
+      ],
+      "title": "Buscatesoros"
     }
   },
   "bosses": [
@@ -348,5 +362,37 @@
     "barco": "Bajar a la sala de máquinas del barco",
     "mina": "Llegar al pozo profundo de la mina"
   },
-  "friend_level": 5
+  "friend_level": 5,
+  "frames": [
+    {
+      "id": "madera",
+      "name": "Marco de madera",
+      "medals": 0,
+      "color": "8a5a32"
+    },
+    {
+      "id": "bronce",
+      "name": "Marco de bronce",
+      "medals": 6,
+      "color": "c27a3e"
+    },
+    {
+      "id": "plata",
+      "name": "Marco de plata",
+      "medals": 16,
+      "color": "cfd4da"
+    },
+    {
+      "id": "oro",
+      "name": "Marco de oro",
+      "medals": 28,
+      "color": "f0c24a"
+    },
+    {
+      "id": "leyenda",
+      "name": "Marco de leyenda",
+      "medals": 42,
+      "color": "9f6bff"
+    }
+  ]
 }

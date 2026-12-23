@@ -20,6 +20,8 @@ var dead := false
 var time_offset := 0.0         # solo para tests: adelanta el reloj
 var stats: Dictionary = {}      # contadores para los logros (kills, crafted, harvests, fish, horse_m, built…)
 var ach: Dictionary = {}        # medallas conseguidas por logro ({id: 0..3})
+var title_id := ""              # título elegido (id del logro con oro que lo da; "" = sin título)
+var frame_id := "madera"        # marco del retrato elegido (achievements.json > frames)
 var tutorial: Dictionary = {}   # tutorial guiado: {step, done, seen{consejo: true}, base} (scripts/ui/tutorial.gd)
 var test_tutorial := false
 var forced_date: Dictionary = {}
@@ -65,9 +67,11 @@ var train_ready: Dictionary = {} # ejercicio -> hora (unix) en que se puede volv
 var testing := false           # los tests no muestran la pantalla de creación
 var dog: Dictionary = {}         # tu perro: {"name", "coat", "health", "stay", "down", "dug": {zona: unix}} (vacío si no tienes)
 var raid: Dictionary = {}        # asaltos al refugio: {"next": unix del próximo, "count": cuántos, "won": rechazados}
+var repairs: Dictionary = {}     # cosas que se arreglan por fases ("repairs" en maps.json: faro, barco): {clave: fases hechas}
 var rail: Dictionary = {}        # tren de la Estación: {"stage": fases reparadas, "fuel": combustible en el depósito, "at": zona donde está}
 var rad := 0.0                   # radiación acumulada (0-100): la Central Nuclear
 var test_events := false
+var test_away := false        # tests: enseñar el resumen al volver
 var dev_dog_next := false        # Ajustes > DESARROLLO: perro herido en el próximo camino
 var dev_caravan_next := false    # Ajustes > DESARROLLO: la caravana en el próximo camino
 var caravan_told := -1           # día (unix/86400) en que ya se avisó de dónde está la caravana       # en los tests, los encuentros (supervivientes en apuros) solo salen si se pide
@@ -122,6 +126,11 @@ func mission_state(id: String) -> String:
 			done_n += 1 if str(missions.get(str(prev), {}).get("state", "")) == "done" else 0
 		if done_n < int(an.get("n", 1)):
 			return "locked"
+	var nd: Dictionary = m.get("needs", {})   # haber pisado una zona, tener perro…
+	if nd.has("visited") and not visited.has(str(nd["visited"])):
+		return "locked"
+	if nd.get("dog", false) and not has_dog():
+		return "locked"
 	if m.get("hidden", false):         # solo se activa desde un encuentro (no la ofrece nadie)
 		return "locked"
 	return "available"
@@ -150,6 +159,10 @@ func mission_complete(id: String) -> bool:
 			return visited.has(str(m.get("place", {}).get("map", "")))
 		"pieces":   # misión en solitario: reunir trozos de mapa
 			return map_pieces >= int(m.get("pieces", 2))
+		"repair":   # arreglar algo por fases (el faro, el barco)
+			return repair_done(str(m.get("repair", "")))
+		"choice":   # se resuelve al hablar con quien la da (elegir bien)
+			return true
 	return mission_has_items(id)
 
 
@@ -218,7 +231,7 @@ func mission_trust(id: String) -> int:
 
 func mission_needs(id: String) -> Dictionary:
 	var m: Dictionary = DB.missions.get(id, {})
-	if str(m.get("type", "")) in ["clear", "rescue", "defend", "explore", "escort", "event"]:
+	if str(m.get("type", "")) in ["clear", "rescue", "defend", "explore", "escort", "event", "repair", "choice", "visit", "pieces"]:
 		return {}
 	if str(m.get("type", "")) == "fetch":
 		return {str(m["item"]): 1}
@@ -238,7 +251,7 @@ func accept_mission(id: String) -> bool:
 
 ## La pone en marcha (también desde un encuentro, aunque nadie la ofrezca): con sus escoltas si lleva.
 func start_mission(id: String) -> void:
-	var st := {"state": "active"}
+	var st := {"state": "active", "t0": now()}
 	var gs: Array = []
 	for g in DB.missions[id].get("guards", []):
 		var cp: Dictionary = (g as Dictionary).duplicate()
@@ -262,6 +275,9 @@ func deliver_mission(id: String) -> bool:
 	for k in reward:
 		if str(k) == "creditos":   # moneda exclusiva: no va a la mochila
 			add_credits(int(reward[k]))
+			continue
+		if str(k).begins_with("perro_"):   # habilidad de tu perro (entrenamiento)
+			dog_learn(str(k).trim_prefix("perro_"))
 			continue
 		var left := add_item(str(k), int(reward[k]))
 		if left > 0:
@@ -300,6 +316,9 @@ func toggle_map_mark(p: Vector2, near := 0.025) -> bool:
 func objective_line(id: String) -> String:
 	var m: Dictionary = DB.missions.get(id, {})
 	var t := str(m.get("title", id))
+	var left := mission_time_left(id)
+	if left >= 0.0 and mission_state(id) == "active":
+		t += " · quedan %d:%02d" % [int(left) / 60, int(left) % 60]
 	if mission_state(id) == "ready":
 		return t + ": ¡hecha! Vuelve a entregarla" if not bool(m.get("auto", false)) else t + ": ¡hecha!"
 	match str(m.get("type", "")):
@@ -315,9 +334,75 @@ func objective_line(id: String) -> String:
 	return t + ((" · " + str(m["where"])) if m.has("where") else "")
 
 
+## Segundos que quedan de una misión con "time_limit" (-1 si no tiene o no está en marcha; 0 si se acabó).
+func mission_time_left(id: String) -> float:
+	var m: Dictionary = DB.missions.get(id, {})
+	var st: Dictionary = missions.get(id, {})
+	if not m.has("time_limit") or str(st.get("state", "")) != "active":
+		return -1.0
+	return maxf(float(m["time_limit"]) - (now() - float(st.get("t0", now()))), 0.0)
+
+
+## Misión de elegir: `k` es la opción elegida. Bien: se entrega. Mal: pierdes confianza y se puede volver a intentar.
+func mission_choose(id: String, k: int) -> bool:
+	var m: Dictionary = DB.missions.get(id, {})
+	var opts: Array = m.get("options", [])
+	if k < 0 or k >= opts.size() or mission_state(id) != "ready":
+		return false
+	if bool(opts[k].get("right", false)):
+		return deliver_mission(id)
+	add_trust(str(m.get("town", "")), int(m.get("wrong_trust", -5)))
+	fail_mission(id, "Te has equivocado")
+	return false
+
+
+# ---------------------------------------------------- reparaciones por fases (faro y barco del puerto)
+
+## Datos de una reparación ("repairs" de cualquier zona de maps.json).
+func repair_cfg(key: String) -> Dictionary:
+	for z in DB.maps:
+		var rp: Dictionary = DB.maps[z].get("repairs", {})
+		if rp.has(key):
+			return rp[key]
+	return {}
+
+
+func repair_stage(key: String) -> int:
+	return int(repairs.get(key, 0))
+
+
+func repair_done(key: String) -> bool:
+	var c := repair_cfg(key)
+	return not c.is_empty() and repair_stage(key) >= (c.get("stages", []) as Array).size()
+
+
+## Entrega lo de la fase siguiente. "" si ha ido bien; si no, el motivo.
+func repair_do(key: String) -> String:
+	var c := repair_cfg(key)
+	if c.is_empty():
+		return "No hay nada que arreglar"
+	if c.has("needs") and not repair_done(str(c["needs"])):
+		return "Primero hay que arreglar %s" % str(repair_cfg(str(c["needs"])).get("name", c["needs"])).to_lower()
+	if repair_done(key):
+		return "%s ya está arreglado" % str(c.get("name", key))
+	var sd: Dictionary = c["stages"][repair_stage(key)]
+	var cost: Dictionary = sd.get("cost", {})
+	if not build_has(cost):
+		return "Te falta: %s" % missing_text(cost)
+	build_pay(cost)
+	repairs[key] = repair_stage(key) + 1
+	add_xp(int(sd.get("xp", 50)))
+	stat_add("repairs", 1)
+	inventory_changed.emit()
+	return ""
+
+
 ## Misiones en solitario ("solo": true, sin nadie que las dé): se aceptan solas en cuanto se puede y se
 ## cumplen solas al terminar. Se mira al cambiar de zona, al conseguir un trozo y cada poco desde world.
 func solo_tick() -> void:
+	for id in active_missions():   # misiones con tiempo límite: si se acaba, fracasa
+		if mission_time_left(id) == 0.0 and mission_state(id) == "active":
+			fail_mission(id, "Se acabó el tiempo")
 	for id in DB.missions:
 		var m: Dictionary = DB.missions[id]
 		if not bool(m.get("solo", false)):
@@ -455,6 +540,53 @@ func stat_mark(key: String, what: String) -> void:
 
 
 ## Mira los logros y da las medallas nuevas: plata 1 crédito, oro 5 (y "per_unit" por cada amigo nuevo).
+## Medallas conseguidas en total (bronce, plata y oro cuentan una cada una).
+func medal_count() -> int:
+	var n := 0
+	for k in ach:
+		n += int(ach[k])
+	return n
+
+
+## Títulos que puedes llevar: uno por cada logro con oro. [{id, name}]
+func titles_unlocked() -> Array:
+	var out: Array = []
+	var list: Dictionary = DB.achievements.get("list", {})
+	for k in list:
+		if int(ach.get(k, 0)) >= 3:
+			out.append({"id": k, "name": str(list[k].get("title", list[k].get("name", k)))})
+	return out
+
+
+func title_name(id := title_id) -> String:
+	var a: Dictionary = DB.achievements.get("list", {}).get(id, {})
+	return str(a.get("title", "")) if not a.is_empty() and int(ach.get(id, 0)) >= 3 else ""
+
+
+## Marcos del retrato que tienes según las medallas. [{id, name, medals, color}]
+func frames_unlocked() -> Array:
+	var out: Array = []
+	for f in DB.achievements.get("frames", []):
+		if medal_count() >= int(f.get("medals", 0)):
+			out.append(f)
+	return out
+
+
+## Color de un marco (el elegido si lo tienes; si no, madera).
+func frame_color(id := frame_id) -> Color:
+	for f in DB.achievements.get("frames", []):
+		if str(f["id"]) == id:
+			return Color(str(f.get("color", "8a5a32")))
+	return Color("8a5a32")
+
+
+func frame_ok(id: String) -> bool:
+	for f in frames_unlocked():
+		if str(f["id"]) == id:
+			return true
+	return false
+
+
 func ach_check() -> void:
 	stat_mark("days", Time.get_date_string_from_system())
 	var list: Dictionary = DB.achievements.get("list", {})
@@ -552,6 +684,23 @@ func trace(msg: String) -> void:
 
 
 ## Reloj real (sigue corriendo con el juego cerrado: las estaciones fabrican igual).
+## Resumen al volver: segundos que ha estado cerrado el juego y desde cuándo (lo pone load_game al abrirlo).
+var away := 0.0
+var away_from := 0.0
+
+
+## «3 h 20 min», «2 días y 4 h»…
+static func span_text(sec: float) -> String:
+	var m := int(sec / 60.0)
+	if m < 60:
+		return "%d min" % maxi(m, 1)
+	var h := m / 60
+	if h < 24:
+		return "%d h %d min" % [h, m % 60] if m % 60 > 0 else "%d h" % h
+	var d := h / 24
+	return ("%d día" % d if d == 1 else "%d días" % d) + (" y %d h" % (h % 24) if h % 24 > 0 else "")
+
+
 func now() -> float:
 	return Time.get_unix_time_from_system() + time_offset
 
@@ -2083,6 +2232,7 @@ func train(stat: String, gym_level: int) -> String:
 func to_dict() -> Dictionary:
 	return {
 		"version": 1,
+		"seen": now(),
 		"slots": slots,
 		"hand": hand,
 		"health": health,
@@ -2105,6 +2255,8 @@ func to_dict() -> Dictionary:
 		"credits": credits,
 		"stats": stats,
 		"ach": ach,
+		"title": title_id,
+		"frame": frame_id,
 		"friends": friends,
 		"tutorial": tutorial,
 		"siege": siege,
@@ -2122,6 +2274,7 @@ func to_dict() -> Dictionary:
 		"events": events,
 		"raid": raid,
 		"rail": rail,
+		"repairs": repairs,
 		"rad": rad,
 		"dog": dog,
 	}
@@ -2192,6 +2345,8 @@ func from_dict(d: Dictionary) -> void:
 	credits = int(d.get("credits", 0))
 	stats = d.get("stats", {})
 	ach = d.get("ach", {})
+	title_id = str(d.get("title", ""))
+	frame_id = str(d.get("frame", "madera"))
 	friends = int(d.get("friends", 0))
 	siege = d.get("siege", {})
 	market = d.get("market", {})
@@ -2212,6 +2367,7 @@ func from_dict(d: Dictionary) -> void:
 	cleared = d.get("cleared", {}) if d.get("cleared") is Dictionary else {}
 	raid = d.get("raid", {}) if d.get("raid") is Dictionary else {}
 	rail = d.get("rail", {}) if d.get("rail") is Dictionary else {}
+	repairs = d.get("repairs", {}) if d.get("repairs") is Dictionary else {}
 	rad = float(d.get("rad", 0.0))
 	dog = d.get("dog", {}) if d.get("dog") is Dictionary else {}
 	horse = d.get("horse", {}) if d.get("horse") is Dictionary else {}
@@ -2266,6 +2422,8 @@ func load_game() -> Dictionary:
 	# Al abrir el juego siempre se empieza en el refugio (la zona en la que estabas se guarda)
 	if not _launched:
 		_launched = true
+		away_from = float(parsed.get("seen", 0.0))   # para el resumen de lo que ha pasado mientras no estabas
+		away = maxf(now() - away_from, 0.0) if away_from > 0.0 else 0.0
 		if current_map != "refugio":
 			var w: Dictionary = maps_state.get("refugio", {})
 			w.erase("player")
@@ -2309,22 +2467,22 @@ func caravan_today(day := -1) -> String:
 
 
 ## Las ofertas raras de hoy (cambian cada día): ids de "offer" de sus recetas.
-func caravan_offers(day := -1) -> Array:
+func caravan_offers(day := -1, station := "caravana") -> Array:
 	if day < 0:
 		day = int(now() / 86400.0)
 	var pool: Array = []
 	for r in DB.recipes:
-		if str(r.get("station", "")) == "caravana" and r.has("offer") and not str(r["offer"]) in pool:
+		if str(r.get("station", "")) == station and r.has("offer") and not str(r["offer"]) in pool:
 			pool.append(str(r["offer"]))
 	pool.sort()
 	var rr := RandomNumberGenerator.new()
-	rr.seed = hash("ofertas%d" % day)
+	rr.seed = hash("ofertas%d" % day) if station == "caravana" else hash("ofertas%s%d" % [station, day])
 	for i in range(pool.size() - 1, 0, -1):
 		var j := rr.randi_range(0, i)
 		var tmp = pool[i]
 		pool[i] = pool[j]
 		pool[j] = tmp
-	return pool.slice(0, int(DB.stations.get("caravana", {}).get("rotate", 5)))
+	return pool.slice(0, int(DB.stations.get(station, {}).get("rotate", 5)))
 
 
 # ------------------------------------------------------------------ perro
@@ -2441,9 +2599,24 @@ func dog_can_track(map_id: String) -> String:
 	var m: Dictionary = DB.maps.get(map_id, {})
 	if m.has("base_half") or m.has("settlement") or m.has("bunker"):
 		return "Aquí no hay nada que rastrear"
-	if now() - float(dog.get("dug", {}).get(map_id, -1e12)) < float(DB.bal("dog_track_seconds", 86400)):
+	if now() - float(dog.get("dug", {}).get(map_id, -1e12)) < float(DB.bal("dog_track_seconds", 86400)) * (0.5 if dog_has("olfato") else 1.0):
 		return "%s ya ha rastreado esta zona hoy" % str(dog["name"])
 	return ""
+
+
+## Habilidades de tu perro (misiones de Lucas): "olfato" rastrea dos veces al día, "piel_dura" le hacen menos daño.
+func dog_learn(skill: String) -> void:
+	if not has_dog():
+		return
+	var sk: Array = dog.get("skills", [])
+	if not skill in sk:
+		sk.append(skill)
+	dog["skills"] = sk
+	message.emit("%s ha aprendido algo nuevo" % str(dog.get("name", "Tu perro")))
+
+
+func dog_has(skill: String) -> bool:
+	return has_dog() and skill in dog.get("skills", [])
 
 
 func has_horse() -> bool:
