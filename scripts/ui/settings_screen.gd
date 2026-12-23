@@ -19,6 +19,7 @@ const PANEL_BG := Color(0.1, 0.09, 0.07, 0.8)
 const QUALITY := ["auto", "bajo", "medio", "alto"]
 const VIBRATION := ["no", "en silencio", "siempre"]
 const TAP := ["madera", "suave", "clásico", "ninguno"]
+const SCENES := ["todas", "solo jefes", "ninguna"]
 const RENDERERS := ["opengl", "vulkan"]
 const OVERRIDE := "user://override.cfg"   # project_settings_override: lo lee Godot al arrancar
 const TABS := ["general", "graficos", "audio", "dev"]
@@ -643,6 +644,7 @@ func _fill_list() -> void:
 			_language_row()
 			_toggle_row("Notificaciones", "notifications")
 			_option_row("Vibración al recibir golpes", "vibration", VIBRATION)
+			_option_row("Escenas", "scenes", SCENES)
 			_account_row()
 			_cloud_row()
 			_toggle_row("Copia automática en la nube", "cloud_auto")

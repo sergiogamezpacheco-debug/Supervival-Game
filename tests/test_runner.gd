@@ -101,6 +101,7 @@ func _ready() -> void:
 	await test_ausencia()
 	await test_misiones_nuevas()
 	await test_trepador()
+	await test_escenas()
 	await test_infectados_cuerpo()
 	print("== Jugar con un amigo (cooperativo)")
 	await test_cooperativo()
@@ -6049,6 +6050,86 @@ func test_misiones_nuevas() -> void:
 	GS.missions = {}
 	GS.repairs = {}
 	GS.visited = {}
+	GS.cleared.erase("preso|aguador")
+
+
+func test_escenas() -> void:
+	print("-- escenas: jefes, misiones, eventos y gestos")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	var clips: Dictionary = load(CharacterModel.ANIMS).clips
+	var bad := []
+	for id in DB.scenes:
+		for st in DB.scenes[id].get("steps", []):
+			if st.has("anim") and not clips.has(str(st["anim"])):
+				bad.append("%s:%s" % [id, st["anim"]])
+			if st.has("sound") and not (ResourceLoader.exists("res://assets/audio/%s.wav" % st["sound"]) or ResourceLoader.exists("res://assets/audio/%s.ogg" % st["sound"])):
+				bad.append("%s:%s" % [id, st["sound"]])
+	check(bad.is_empty(), "las escenas usan animaciones y sonidos que existen %s" % str(bad))
+	for k in DB.achievements.get("bosses", []):
+		check(DB.scenes.has("jefe_" + str(k)) and DB.scenes["jefe_" + str(k)].get("boss", false), "presentación del jefe %s" % k)
+	var w := await _new_world()
+	check(w.play_cutscene("primera_noche") == null, "en los tests no salen escenas (salvo GS.test_scenes)")
+	GS.test_scenes = true
+	var cs: Cutscene = w.play_cutscene("primera_noche")
+	await _frames(3)
+	check(cs != null and GS.cine and w.hud.any_panel_open() and w.player.scene_clip == "Idle_Torch_Loop", "la escena para el juego, quita los controles y el personaje enciende la antorcha")
+	cs.skip()
+	await _frames(4)
+	check(not GS.cine and w.cine_focus == null and not w.hud.any_panel_open() and Engine.time_scale == 1.0, "tocar la pantalla la salta y todo vuelve a la normalidad")
+	check(w.play_cutscene("primera_noche") == null and GS.to_dict()["scenes"].has("primera_noche"), "cada escena sale una vez (y se guarda)")
+	# jefe: lo ve y sale su presentación con el título
+	var g: Node3D = w.CreatureScript.new()
+	g.setup("coloso")
+	g.home = w.player.global_position + Vector3(0, 0, -6)
+	g.position = g.home
+	w.add_child(g)
+	w.boss_seen(g)
+	await _frames(3)
+	check(GS.cine and w.cine != null and w.cine.id == "jefe_coloso", "al ver al coloso sale su presentación")
+	await _wait_s(2.7)
+	check(w.hud._boss_box != null and w.hud._boss_box.visible and "COLOSO" in (w.hud._boss_box.get_child(0) as Label).text, "con su nombre en grande")
+	w.cine.skip()
+	await _frames(4)
+	w._boss_said.clear()
+	w.boss_seen(g)
+	await _frames(2)
+	check(not GS.cine and w.player.saying() != "", "la segunda vez solo lo comenta")
+	g.queue_free()
+	# ajuste «Escenas»
+	SFX.settings["scenes"] = "solo jefes"
+	check(not w.scene_allowed("asedio_fin") and w.scene_allowed("muerte_jefe"), "«solo jefes» deja solo las de jefes")
+	SFX.settings["scenes"] = "ninguna"
+	check(w.play_cutscene("muerte_jefe") == null, "«ninguna» no enseña ninguna")
+	SFX.settings["scenes"] = "todas"
+	# misiones: al entregar, la suya (en cola hasta que no haya ventanas)
+	w._scene_queue.clear()
+	GS.mission_done.emit("traicion_acusar")
+	check(w._scene_queue.size() == 1 and str(w._scene_queue[0][0]) == "mision_traicion_acusar", "al acusar al chivato se pone su escena en cola")
+	w._scene_tick()
+	await _frames(2)
+	check(GS.cine and w.cine.id == "mision_traicion_acusar", "y sale cuando no hay ventanas abiertas")
+	w.cine.skip()
+	await _frames(4)
+	check(DB.missions["traicion_acusar"].get("sets", []).has("preso|aguador"), "el aguador se va detenido (y no vuelve aunque saltes la escena)")
+	GS.cleared.erase("preso|aguador")
+	# gestos sin escena
+	GS.add_item("baya", 1)
+	var bi := -1
+	for i in GS.slots.size():
+		if GS.slots[i] != null and str(GS.slots[i]["id"]) == "baya":
+			bi = i
+	GS.use_slot(bi)
+	check(w.player.gesture_clip == "Consume" and w.player.gesture_t > 0.0 and w.player.scene_t <= 0.0, "al comer hace el gesto de comer (sin pararte)")
+	GS.test_scenes = false
+	w.queue_free()
+	await _frames(3)
+
+
+func _wait_s(s: float) -> void:
+	var end := Time.get_ticks_msec() + int(s * 1000.0)
+	while Time.get_ticks_msec() < end:
+		await get_tree().process_frame
 
 
 func test_trepador() -> void:

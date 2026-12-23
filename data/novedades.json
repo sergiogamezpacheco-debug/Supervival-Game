@@ -2,6 +2,16 @@
  "_doc": "Novedades que ve el jugador (ventana BETA > NOVEDADES). La primera es la más nueva; se abre sola una vez cuando cambia su 'id'. Añadir una entrada con cada tanda de cambios (hay test).",
  "list": [
   {
+   "id": "2026-12-23-escenas",
+   "title": "Escenas y gestos",
+   "items": [
+    "Presentación de los jefes la primera vez que te ven (Guardián del reactor, Coloso, Sargento, Capitán ahogado, Capataz, jefe de los Chatarreros y Mutante alfa): cámara, nombre en grande y su gesto. Al matarlos, cámara lenta y su caída.",
+    "Escenas en misiones y eventos: la traición, la vacuna de Lucía, los rescates, el faro y el barco arreglados, el tren, el asedio de La Atalaya, la mega horda, los asaltos, la caravana, tu perro, el caballo, la primera noche, la primera tormenta y la radiación.",
+    "Gestos que no te paran: comer y beber, vendarte, abrir cofres, registrar cuerpos, fabricar en los bancos y celebrar al subir de nivel. Al morir, la cámara se aleja.",
+    "Toca la pantalla para saltar cualquier escena. En Ajustes > General > «Escenas»: todas, solo jefes o ninguna."
+   ]
+  },
+  {
    "id": "2026-12-23-trepador",
    "title": "Trepador y Guardián del reactor",
    "items": [

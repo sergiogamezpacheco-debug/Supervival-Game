@@ -449,6 +449,9 @@ func hide_loading() -> void:
 		loading = null
 	LoadingScreen.tip = ""
 func _on_level_up(lv: int, unlocks: Array, reward: Dictionary) -> void:
+	var w := get_tree().get_first_node_in_group("world")
+	if w and w.get("player") and not GS.loading:
+		w.player.gesture("Yes", 1.4)   # celebra la subida de nivel
 	_levelup_title.text = "¡NIVEL %d!" % lv
 	var lines := PackedStringArray()
 	if not unlocks.is_empty():
@@ -828,7 +831,7 @@ func refresh_level_badge() -> void:
 
 
 func any_panel_open() -> bool:
-	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel, _horse_panel, _skills_panel, _ach_panel, _beta_panel, _coop_panel, _events_panel, _report_panel, _away_panel]:
+	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel, _horse_panel, _skills_panel, _ach_panel, _beta_panel, _coop_panel, _events_panel, _report_panel, _away_panel, _cine_layer]:
 		if p and p.visible:
 			return true
 	return false
@@ -1968,6 +1971,102 @@ func open_away(seconds: float, lines: Array) -> void:
 	v.add_child(ok)
 	add_child(box)
 	_away_panel = box
+
+
+# ------------------------------------------------------------- escenas (Cutscene)
+var _cine_layer: Control = null
+var _boss_box: VBoxContainer = null
+var _tint: ColorRect = null
+
+
+## Franjas negras arriba y abajo y «Toca para saltar» mientras dura una escena; un toque la salta.
+func cine_show(on: bool) -> void:
+	if _cine_layer == null:
+		_cine_layer = Control.new()
+		_cine_layer.name = "Escena"
+		_cine_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_cine_layer.mouse_filter = Control.MOUSE_FILTER_STOP
+		add_child(_cine_layer)
+		for top in [true, false]:
+			var bar := ColorRect.new()
+			bar.color = Color(0, 0, 0, 0.92)
+			bar.anchor_right = 1.0
+			if top:
+				bar.offset_bottom = 70
+			else:
+				bar.anchor_top = 1.0
+				bar.anchor_bottom = 1.0
+				bar.offset_top = -70
+			bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_cine_layer.add_child(bar)
+		var sk := Label.new()
+		sk.name = "Saltar"
+		sk.text = "Toca para saltar  »"
+		sk.anchor_left = 1.0
+		sk.anchor_right = 1.0
+		sk.anchor_top = 1.0
+		sk.anchor_bottom = 1.0
+		sk.offset_left = -300
+		sk.offset_top = -52
+		sk.offset_right = -24
+		sk.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		sk.add_theme_font_size_override("font_size", 22)
+		sk.add_theme_color_override("font_color", Color(1, 1, 1, 0.75))
+		_cine_layer.add_child(sk)
+		_cine_layer.gui_input.connect(func(e: InputEvent):
+			if (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed:
+				var w := get_tree().get_first_node_in_group("world")
+				if w and w.get("cine") and is_instance_valid(w.cine):
+					w.cine.skip())
+	_cine_layer.visible = on
+	if not on and _boss_box:
+		_boss_box.visible = false
+
+
+## Nombre del jefe en grande (y una línea debajo).
+func show_boss_title(title: String, sub: String, seconds: float) -> void:
+	if _boss_box == null:
+		_boss_box = VBoxContainer.new()
+		_boss_box.name = "TituloJefe"
+		_boss_box.anchor_left = 0.5
+		_boss_box.anchor_right = 0.5
+		_boss_box.offset_left = -520
+		_boss_box.offset_right = 520
+		_boss_box.offset_top = 470
+		_boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_boss_box)
+		for k in 2:
+			var l := Label.new()
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			l.add_theme_font_size_override("font_size", 64 if k == 0 else 24)
+			l.add_theme_color_override("font_color", Color("f3d27a") if k == 0 else Color(1, 1, 1, 0.85))
+			l.add_theme_color_override("font_outline_color", Color(0.1, 0.05, 0.02))
+			l.add_theme_constant_override("outline_size", 14 if k == 0 else 8)
+			_boss_box.add_child(l)
+	(_boss_box.get_child(0) as Label).text = title
+	(_boss_box.get_child(1) as Label).text = sub
+	_boss_box.visible = true
+	_boss_box.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(_boss_box, "modulate:a", 1.0, 0.35)
+	tw.tween_interval(maxf(seconds - 0.7, 0.3))
+	tw.tween_property(_boss_box, "modulate:a", 0.0, 0.35)
+
+
+## Tinte de pantalla un momento (verde de radiación, negro al dormir, blanco del relámpago…).
+func flash_tint(c: Color, seconds: float) -> void:
+	if _tint == null:
+		_tint = ColorRect.new()
+		_tint.name = "Tinte"
+		_tint.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_tint)
+	_tint.color = Color(c.r, c.g, c.b, 1.0)
+	_tint.modulate.a = 0.0
+	var peak := c.a if c.a < 1.0 else 1.0
+	var tw := create_tween()
+	tw.tween_property(_tint, "modulate:a", peak * (0.55 if c.a < 1.0 else 1.0), seconds * 0.35)
+	tw.tween_property(_tint, "modulate:a", 0.0, seconds * 0.65)
 
 
 func _show_map_news() -> void:

@@ -24,7 +24,7 @@ var _danger_t := 0.0             # cuánto lleva el peligro (la fanfarria solo s
 var _alert_cd := 0.0
 
 const DEFAULTS := {
-	"master": 1.0, "music": 0.6, "sfx": 0.8, "ambience": 0.7, "mute": false, "vibration": "en silencio", "tap_sound": "madera",
+	"master": 1.0, "music": 0.6, "sfx": 0.8, "ambience": 0.7, "mute": false, "vibration": "en silencio", "tap_sound": "madera", "scenes": "todas",
 	"language": "es", "notifications": true,
 	"quality": "auto", "auto_level": "medio", "shadows": true, "fps": 60, "render_scale": 1.0, "brightness": 1.0,
 	"damage_numbers": true, "show_fps": false, "minimap": true, "zoom": 0.85,

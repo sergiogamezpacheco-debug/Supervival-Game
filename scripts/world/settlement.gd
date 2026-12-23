@@ -83,6 +83,8 @@ static func build(root: Node3D, cfg: Dictionary, markers: Array = [], town := ""
 				markers.append(m)
 	# vecinos trabajando (y los que dan misiones)
 	for n in cfg.get("npcs", []):
+		if GS.cleared.get("preso|" + str(n.get("id", "")), false):   # el chivato (La traición): se lo llevaron
+			continue
 		if n.has("away"):   # fuera mientras va contigo (caravana, doctora) o si se escapó (el preso)
 			var am := str(n["away"])
 			if GS.mission_state(am) in ["active", "ready"] or str(GS.missions.get(am, {}).get("choice", "")) == "free":

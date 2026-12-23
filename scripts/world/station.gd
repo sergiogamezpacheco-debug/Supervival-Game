@@ -799,6 +799,10 @@ func start(recipe_id: String, count := 1) -> String:
 		fuel -= t
 		coal = clampf(coal, 0.0, maxf(fuel, 0.0))
 	job = {"recipe": recipe_id, "end": GS.now() + real_t, "time": real_t, "count": count}
+	if not is_trader():
+		var w := get_tree().get_first_node_in_group("world") if is_inside_tree() else null
+		if w and w.has_method("craft_gesture"):
+			w.craft_gesture(id)
 	return ""
 
 

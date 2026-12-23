@@ -24,6 +24,7 @@ var terrains: Dictionary = {}      # temas de suelo (data/terrains.json, Terrain
 var achievements: Dictionary = {}  # logros (data/achievements.json)
 var skills: Dictionary = {}     # habilidades del superviviente (data/skills.json)
 var events: Dictionary = {}     # encuentros en las zonas: supervivientes en apuros (data/events.json)
+var scenes: Dictionary = {}        # escenas cortas (data/escenas.json)
 
 
 func _init() -> void:
@@ -46,6 +47,8 @@ func reload() -> void:
 	info = _load_json("res://data/info.json", {})
 	missions = _load_json("res://data/missions.json", {})
 	events = _load_json("res://data/events.json", {})
+	scenes = _load_json("res://data/escenas.json", {})
+	scenes.erase("_doc")
 	skills = _load_json("res://data/skills.json", {})
 	achievements = _load_json("res://data/achievements.json", {})
 	terrains = _load_json("res://data/terrains.json", {})

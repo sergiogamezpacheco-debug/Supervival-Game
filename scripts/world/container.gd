@@ -156,6 +156,9 @@ func interact(_by: Node3D) -> void:
 		if w and w.has_method("map_piece_scene"):
 			w.map_piece_scene(self)
 			return
+	var w2 := get_tree().get_first_node_in_group("world")
+	if w2 and w2.get("player"):   # gesto: abrir con las dos manos o agacharse a registrar a alguien
+		w2.player.gesture("PickUp_Table" if id in ["cadaver", "tecnico_caido"] or id.begins_with("soldado_caido") else "Chest_Open", 0.8)
 	if opened_t <= 0.0:
 		opened_t = GS.now()
 	if not _xp_given and not is_chest() and not is_empty():

@@ -253,6 +253,12 @@ func _physics_process(delta: float) -> void:
 			_lod_acc = 0.0
 		else:
 			_lod_acc = 0.0
+	if GS.cine:   # escena en marcha: todo quieto (sigue respirando)
+		if _model and not data.has("human"):
+			Infected.pose(_model, _walk_phase, 0.0, _attack_t, 0.0, _anim_seed)
+			_attack_t = maxf(_attack_t - delta / 0.8, 0.0)
+		_t += delta
+		return
 	if _climb >= 0.0:   # trepador saltando una pared: arco por encima, sin choque, y sigue
 		_update_climb(delta)
 		return
@@ -303,6 +309,10 @@ func _physics_process(delta: float) -> void:
 	var hears := dist < heard
 	if not aware and (sees or hears):
 		aware = true
+		if _is_boss_kind():
+			var w := get_tree().get_first_node_in_group("world")
+			if w and w.has_method("boss_seen"):
+				w.boss_seen.call_deferred(self)
 		if behavior() == "aggressive" and not data.has("human"):
 			SFX.play("grunido", -8.0, 0.2)
 			_alert_others()
@@ -443,6 +453,10 @@ func _update_climb(delta: float) -> void:
 		global_position.y = 0.0
 		collision_mask = _climb_mask
 		reset_physics_interpolation()
+
+
+func _is_boss_kind() -> bool:
+	return kind in DB.achievements.get("bosses", []) or kind == "capitan_ahogado"
 
 
 func climbing() -> bool:

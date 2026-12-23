@@ -1,0 +1,657 @@
+{
+ "_doc": "Escenas cortas (scripts/world/cutscene.gd). Cada una: steps (en orden), boss (sale con el ajuste «solo jefes»), repeat (cada vez; si no, una vez por partida), again (jefes: lo que dice tu personaje si ya la viste). Pasos (se pueden juntar en uno): cam (\"player\" | \"target\" | \"npc:<id>\" | [x,z] relativo | {x,z} fijo) + zoom; say + who; anim (clip de la librería) + who; walk [x,z] + who (vecino); face; title + sub; shake; sound (+db); slow (cámara lenta durante t); tint (color con alfa); fade; fx (rods_on, dust, sparks, smoke, splash, rise, turn, roar, cheer, arrest, fade_glow, sink, horizon, loco; x/z para el sitio); t = segundos que dura el paso.",
+ "jefe_guardian_reactor": {
+  "steps": [
+   {
+    "cam": "target",
+    "zoom": 0.75,
+    "t": 0.6
+   },
+   {
+    "fx": "rods_on",
+    "sound": "geiger",
+    "t": 1.6
+   },
+   {
+    "fx": "roar",
+    "shake": 0.25,
+    "zoom": 0.5,
+    "t": 1.0
+   },
+   {
+    "title": "GUARDIÁN DEL REACTOR",
+    "sub": "Se cura con las barras de combustible",
+    "t": 2.2
+   },
+   {
+    "cam": "player",
+    "zoom": 0.6,
+    "say": "Esas barras… le están dando fuerza.",
+    "t": 1.8
+   }
+  ],
+  "boss": true,
+  "again": "Otra vez él… primero las barras."
+ },
+ "jefe_coloso": {
+  "steps": [
+   {
+    "cam": "target",
+    "zoom": 0.9,
+    "shake": 0.3,
+    "sound": "pisoton",
+    "t": 0.7
+   },
+   {
+    "shake": 0.35,
+    "sound": "pisoton",
+    "t": 0.7
+   },
+   {
+    "fx": "roar",
+    "zoom": 0.6,
+    "t": 0.4
+   },
+   {
+    "fx": "dust",
+    "shake": 0.4,
+    "t": 0.6
+   },
+   {
+    "title": "EL COLOSO",
+    "sub": "Pisotones de cerca, rocas de lejos",
+    "t": 2.2
+   },
+   {
+    "cam": "player",
+    "say": "¿Qué demonios es eso?",
+    "t": 1.6
+   }
+  ],
+  "boss": true,
+  "again": "El gigante… mantén la distancia y esquiva las rocas."
+ },
+ "jefe_sargento": {
+  "steps": [
+   {
+    "cam": "target",
+    "zoom": 0.6,
+    "fx": "turn",
+    "t": 1.3
+   },
+   {
+    "sound": "geiger",
+    "db": -8,
+    "fx": "roar",
+    "t": 0.9
+   },
+   {
+    "title": "EL SARGENTO",
+    "sub": "Aún lleva el casco y la placa",
+    "t": 2.0
+   },
+   {
+    "cam": "player",
+    "say": "Era el que mandaba aquí…",
+    "t": 1.5
+   }
+  ],
+  "boss": true,
+  "again": "El sargento sigue en pie."
+ },
+ "jefe_capitan_ahogado": {
+  "steps": [
+   {
+    "cam": "target",
+    "zoom": 0.6,
+    "fx": "rise",
+    "sound": "olas",
+    "t": 1.6
+   },
+   {
+    "fx": "roar",
+    "t": 0.8
+   },
+   {
+    "title": "EL CAPITÁN AHOGADO",
+    "sub": "No abandonó su barco",
+    "t": 2.0
+   },
+   {
+    "cam": "player",
+    "say": "Sigue al mando de su barco…",
+    "t": 1.5
+   }
+  ],
+  "boss": true,
+  "again": "El capitán… otra vez."
+ },
+ "jefe_capataz": {
+  "steps": [
+   {
+    "cam": "target",
+    "zoom": 0.65,
+    "fx": "dust",
+    "shake": 0.15,
+    "t": 0.8
+   },
+   {
+    "fx": "sparks",
+    "sound": "picar",
+    "t": 0.7
+   },
+   {
+    "fx": "sparks",
+    "sound": "picar",
+    "t": 0.6
+   },
+   {
+    "fx": "roar",
+    "t": 0.6
+   },
+   {
+    "title": "EL CAPATAZ",
+    "sub": "El último que bajó a la mina",
+    "t": 2.0
+   },
+   {
+    "cam": "player",
+    "say": "Ese pico no lo suelta ni muerto.",
+    "t": 1.5
+   }
+  ],
+  "boss": true,
+  "again": "El capataz de la mina."
+ },
+ "jefe_jefe_chatarrero": {
+  "steps": [
+   {
+    "cam": "target",
+    "zoom": 0.65,
+    "t": 0.8
+   },
+   {
+    "face": "player",
+    "who": "target",
+    "say": "¡Tú! Llevas meses jodiéndonos el negocio.",
+    "t": 2.2
+   },
+   {
+    "title": "EL JEFE DE LOS CHATARREROS",
+    "sub": "Manda en el Desguace",
+    "t": 2.2
+   },
+   {
+    "cam": "player",
+    "say": "Se acabó el negocio.",
+    "t": 1.4
+   }
+  ],
+  "boss": true,
+  "again": "El jefe de los Chatarreros."
+ },
+ "jefe_mutante_alfa": {
+  "steps": [
+   {
+    "cam": "target",
+    "zoom": 0.45,
+    "fx": "roar",
+    "shake": 0.3,
+    "t": 1.2
+   },
+   {
+    "tint": "#8cff5a44",
+    "t": 0.6
+   },
+   {
+    "title": "MUTANTE ALFA",
+    "sub": "Se regenera: no le des respiro",
+    "t": 2.0
+   },
+   {
+    "cam": "player",
+    "say": "Eso ya no es humano.",
+    "t": 1.4
+   }
+  ],
+  "boss": true,
+  "again": "El alfa. No le dejes curarse."
+ },
+ "muerte_jefe": {
+  "steps": [
+   {
+    "cam": "target",
+    "zoom": 0.7,
+    "slow": 0.3,
+    "sound": "victoria",
+    "t": 1.1
+   },
+   {
+    "cam": "player",
+    "t": 0.3
+   }
+  ],
+  "boss": true,
+  "repeat": true
+ },
+ "muerte_guardian_reactor": {
+  "steps": [
+   {
+    "cam": "target",
+    "zoom": 0.6,
+    "slow": 0.3,
+    "sound": "victoria",
+    "t": 1.0
+   },
+   {
+    "fx": "fade_glow",
+    "t": 1.4
+   },
+   {
+    "cam": "player",
+    "say": "Se ha apagado.",
+    "t": 1.2
+   }
+  ],
+  "boss": true,
+  "repeat": true
+ },
+ "muerte_coloso": {
+  "steps": [
+   {
+    "cam": "target",
+    "zoom": 0.8,
+    "slow": 0.3,
+    "sound": "victoria",
+    "t": 1.0
+   },
+   {
+    "fx": "dust",
+    "shake": 0.35,
+    "sound": "pisoton",
+    "t": 1.0
+   },
+   {
+    "cam": "player",
+    "t": 0.3
+   }
+  ],
+  "boss": true,
+  "repeat": true
+ },
+ "muerte_capitan_ahogado": {
+  "steps": [
+   {
+    "cam": "target",
+    "zoom": 0.6,
+    "slow": 0.3,
+    "sound": "victoria",
+    "t": 1.0
+   },
+   {
+    "fx": "sink",
+    "t": 1.6
+   },
+   {
+    "cam": "player",
+    "t": 0.3
+   }
+  ],
+  "boss": true,
+  "repeat": true
+ },
+ "mision_traicion_acusar": {
+  "steps": [
+   {
+    "cam": "npc:aguador",
+    "zoom": 0.6,
+    "t": 0.4
+   },
+   {
+    "anim": "Idle_No_Loop",
+    "who": "npc:aguador",
+    "say": "¡No, esperad! Yo solo…",
+    "t": 1.8
+   },
+   {
+    "anim": "Idle_FoldArms_Loop",
+    "who": "npc:lider",
+    "t": 0.5
+   },
+   {
+    "walk": [
+     0,
+     14
+    ],
+    "who": "npc:aguador",
+    "fx": "arrest",
+    "t": 2.4
+   },
+   {
+    "cam": "player",
+    "say": "Hecho. Ya no volverá a avisarles.",
+    "t": 1.6
+   }
+  ]
+ },
+ "mision_medico_5_vacuna": {
+  "steps": [
+   {
+    "cam": "npc:boticaria",
+    "zoom": 0.55,
+    "anim": "Interact",
+    "who": "npc:boticaria",
+    "t": 1.4
+   },
+   {
+    "anim": "Yes",
+    "who": "npc:boticaria",
+    "t": 1.4
+   },
+   {
+    "anim": "Dance_Loop",
+    "who": "npc:boticaria",
+    "t": 1.4
+   },
+   {
+    "cam": "player",
+    "say": "Una vacuna… aunque sea a medias.",
+    "t": 1.6
+   }
+  ]
+ },
+ "rescate": {
+  "steps": [
+   {
+    "cam": "target",
+    "zoom": 0.6,
+    "t": 0.4
+   },
+   {
+    "anim": "Interact",
+    "say": "¿Estás bien? Venga, arriba.",
+    "t": 1.6
+   },
+   {
+    "cam": "player",
+    "t": 0.3
+   }
+  ],
+  "repeat": true
+ },
+ "rescate_mineros_atrapados": {
+  "steps": [
+   {
+    "cam": "target",
+    "zoom": 0.55,
+    "t": 0.4
+   },
+   {
+    "say": "Paco… ¡Paco! Aguanta.",
+    "anim": "Fixing_Kneeling",
+    "t": 1.8
+   },
+   {
+    "anim": "Interact",
+    "say": "Arriba. Te saco de aquí.",
+    "t": 1.6
+   },
+   {
+    "cam": "player",
+    "t": 0.3
+   }
+  ]
+ },
+ "reparado_faro": {
+  "steps": [
+   {
+    "cam": {
+     "x": 48,
+     "z": 12
+    },
+    "zoom": 1.25,
+    "t": 0.8
+   },
+   {
+    "sound": "victoria",
+    "t": 1.6
+   },
+   {
+    "cam": "player",
+    "say": "Esta noche se verá desde lejos.",
+    "t": 1.8
+   }
+  ]
+ },
+ "reparado_barco": {
+  "steps": [
+   {
+    "cam": {
+     "x": -10.5,
+     "z": 40
+    },
+    "zoom": 1.1,
+    "t": 0.5
+   },
+   {
+    "fx": "smoke",
+    "x": -10.5,
+    "y": 6.5,
+    "z": 46,
+    "sound": "bocina",
+    "t": 1.4
+   },
+   {
+    "fx": "smoke",
+    "x": -10.5,
+    "y": 6.5,
+    "z": 46,
+    "t": 1.0
+   },
+   {
+    "cam": "player",
+    "say": "¡Arranca! Ya podemos navegar.",
+    "t": 1.6
+   }
+  ]
+ },
+ "tren": {
+  "steps": [
+   {
+    "fx": "loco",
+    "zoom": 1.0,
+    "sound": "bocina",
+    "t": 1.4
+   },
+   {
+    "fx": "loco",
+    "t": 1.2
+   },
+   {
+    "say": "¡Vámonos!",
+    "t": 1.0
+   }
+  ],
+  "repeat": true
+ },
+ "asedio_inicio": {
+  "steps": [
+   {
+    "fx": "horizon",
+    "zoom": 1.1,
+    "sound": "aviso_peligro",
+    "t": 1.6
+   },
+   {
+    "cam": "player",
+    "zoom": 0.7,
+    "anim": "Idle_Rail_Call",
+    "say": "¡Todos a la empalizada!",
+    "t": 1.8
+   }
+  ]
+ },
+ "asedio_fin": {
+  "steps": [
+   {
+    "fx": "cheer",
+    "zoom": 1.0,
+    "sound": "victoria",
+    "t": 2.6
+   },
+   {
+    "say": "¡Lo hemos conseguido!",
+    "anim": "Yes",
+    "t": 1.6
+   }
+  ]
+ },
+ "mega_horda": {
+  "steps": [
+   {
+    "sound": "aviso_peligro",
+    "t": 0.6
+   },
+   {
+    "fx": "horizon",
+    "zoom": 1.2,
+    "shake": 0.15,
+    "t": 1.8
+   },
+   {
+    "cam": "player",
+    "zoom": 0.7,
+    "say": "Ahí vienen…",
+    "t": 1.6
+   }
+  ]
+ },
+ "asalto": {
+  "steps": [
+   {
+    "cam": "player",
+    "zoom": 0.8,
+    "anim": "Crouch_Idle_Loop",
+    "say": "¡Faros entre los árboles! Vienen a por el refugio.",
+    "t": 2.2
+   }
+  ]
+ },
+ "caravana": {
+  "steps": [
+   {
+    "cam": "target",
+    "zoom": 0.7,
+    "t": 0.4
+   },
+   {
+    "anim": "Idle_Rail_Call",
+    "who": "target",
+    "say": "¡Ruperto y su carro! Hoy traigo cosas raras.",
+    "t": 2.0
+   },
+   {
+    "cam": "player",
+    "t": 0.3
+   }
+  ]
+ },
+ "perro_nuevo": {
+  "steps": [
+   {
+    "cam": "target",
+    "zoom": 0.55,
+    "t": 0.5
+   },
+   {
+    "anim": "Fixing_Kneeling",
+    "say": "Tranquilo, chico… no te voy a hacer daño.",
+    "sound": "gemido",
+    "t": 2.0
+   },
+   {
+    "sound": "ladrido",
+    "say": "Vale, vale. Te vienes conmigo.",
+    "t": 1.6
+   }
+  ]
+ },
+ "perro_rastreo": {
+  "steps": [
+   {
+    "cam": "target",
+    "zoom": 0.6,
+    "sound": "ladrido",
+    "t": 0.6
+   },
+   {
+    "say": "¡Ha encontrado algo!",
+    "t": 1.2
+   },
+   {
+    "cam": "player",
+    "t": 0.2
+   }
+  ],
+  "repeat": true
+ },
+ "caballo": {
+  "steps": [
+   {
+    "cam": "player",
+    "zoom": 0.7,
+    "shake": 0.1,
+    "t": 0.6
+   },
+   {
+    "say": "¡Sooo! Tranquilo…",
+    "t": 1.4
+   },
+   {
+    "say": "Eso es. Buen caballo.",
+    "t": 1.2
+   }
+  ]
+ },
+ "primera_noche": {
+  "steps": [
+   {
+    "cam": "player",
+    "zoom": 0.65,
+    "anim": "Idle_Torch_Loop",
+    "t": 0.8
+   },
+   {
+    "say": "Ya es de noche. Salen más… y se ven menos.",
+    "t": 2.0
+   }
+  ]
+ },
+ "tormenta": {
+  "steps": [
+   {
+    "tint": "#ffffffcc",
+    "sound": "trueno",
+    "t": 0.5
+   },
+   {
+    "anim": "Spell_Simple_Enter",
+    "say": "Mejor buscar refugio.",
+    "t": 1.6
+   }
+  ]
+ },
+ "radiacion": {
+  "steps": [
+   {
+    "tint": "#8cff5a66",
+    "anim": "Hit_Chest",
+    "t": 1.0
+   },
+   {
+    "say": "Esto me está quemando por dentro…",
+    "t": 1.8
+   }
+  ]
+ }
+}

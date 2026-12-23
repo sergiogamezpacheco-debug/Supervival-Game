@@ -111,6 +111,9 @@ const WORK_PROPS := {"chop": [["tocon", 0.8, 0.0], ["lena", 0.5, 1.3]], "smith":
 const WORK_TOOL := {"chop": "hacha_piedra", "smith": "pico_piedra", "farm": "", "carry": "", "patrol": "lanza"}
 
 var role := "mercader"
+var cine_clip := ""            # escenas (Cutscene): animación que hace un momento…
+var cine_t := 0.0
+var cine_to: Variant = null    # …o sitio al que anda
 var info: Dictionary = {}      # vecino del poblado: {"id", "name", "work", "path", "missions"} (maps.json)
 var model: CharacterModel
 var _path_i := 0
@@ -256,6 +259,22 @@ func _process(delta: float) -> void:
 		_dead_t += delta
 		model.rotation.x = -minf(_dead_t * 3.0, PI / 2.0)
 		model.position.y = 0.25 * minf(_dead_t * 3.0, 1.0)
+		return
+	if cine_t > 0.0:   # escena: hace lo que le manda la escena (andar a un sitio o una animación)
+		cine_t -= delta
+		if cine_to is Vector3:
+			var d: Vector3 = (cine_to as Vector3) - global_position
+			d.y = 0.0
+			if d.length() > 0.2:
+				global_position += d.normalized() * minf(1.6 * delta, d.length())
+				model.rotation.y = atan2(-d.x, -d.z)
+				_t += delta * 2.0
+				model.animate_walk(_t * 3.0, 1.0)
+				return
+		if cine_clip != "":
+			model.pose(cine_clip, _t, 1.0)
+		else:
+			model.animate_idle(_t, 1.0)
 		return
 	var work := str(info.get("work", ""))
 	if work == "patrol" or work == "carry":

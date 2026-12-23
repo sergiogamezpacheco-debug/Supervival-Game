@@ -37,6 +37,9 @@ var _reload_len := 0.0
 var _shot_t := -1.0                # 0..1 del retroceso del último disparo
 var scene_t := 0.0                 # escena corta: el personaje se queda quieto haciendo scene_clip (no se mueve)
 var scene_clip := ""
+var gesture_t := 0.0               # gesto corto de cintura arriba (comer, abrir, fabricar): no te para
+var gesture_len := 0.0
+var gesture_clip := ""
 var scene_len := 0.0
 var _say: Label3D
 var _say_t := 0.0
@@ -159,6 +162,11 @@ func _physics_process(delta: float) -> void:
 				sp.rotate_object_local(Vector3.UP, sin(el * 1.8 - 0.4) * 0.3 * sw)
 		else:
 			_visual.pose(scene_clip, el, sw, [], false)
+	if gesture_t > 0.0 and scene_t <= 0.0:
+		gesture_t -= delta
+		var gel := gesture_len - gesture_t
+		var gw := minf(minf(gel / 0.25, gesture_t / 0.3), 1.0)
+		_visual.pose(gesture_clip, gel, maxf(gw, 0.0), CharacterModel.UPPER, false)
 	var bow_len := draw_len()
 	if _aim > 0.01 and GS.hand_ranged():
 		var rl := 1.0 - reload_t / maxf(_reload_len, 0.01) if reload_t > 0.0 else -1.0
@@ -308,6 +316,13 @@ func play_scene(clip: String, seconds: float) -> void:
 	scene_len = seconds
 	scene_t = seconds
 	_vel = Vector3.ZERO
+
+
+## Gesto de cintura arriba que no para al personaje (comer, beber, vendarse, abrir un cofre, fabricar).
+func gesture(clip: String, seconds: float) -> void:
+	gesture_clip = clip
+	gesture_len = seconds
+	gesture_t = seconds
 
 
 ## Bocadillo con lo que dice el personaje (encima de la cabeza).

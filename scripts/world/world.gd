@@ -75,6 +75,213 @@ const FireScript := preload("res://scripts/world/fire.gd")
 const TrapScript := preload("res://scripts/world/trap.gd")
 
 
+# ------------------------------------------------------------- escenas (data/escenas.json)
+var cine: Cutscene = null
+var cine_focus: Variant = null   # la cámara mira aquí en vez de al jugador
+var cine_zoom := 1.0
+var _boss_said := {}             # jefes ya presentados en esta visita (la segunda vez solo una frase)
+
+
+var _scene_queue: Array = []
+
+
+## Pide una escena para cuando no haya ventanas abiertas ni otra escena (la lanza _process).
+func queue_scene(id: String, ctx := {}) -> void:
+	if not DB.scenes.has(id) or (not bool(DB.scenes[id].get("repeat", false)) and GS.scenes_seen.has(id)):
+		return
+	_scene_queue.append([id, ctx])
+
+
+func _scene_tick() -> void:
+	if GS.pending_scene != "":   # pedida antes de recargar la zona (faro encendido, barco arreglado)
+		queue_scene(GS.pending_scene)
+		GS.pending_scene = ""
+	if _scene_queue.is_empty() or GS.loading or (cine and is_instance_valid(cine)) or hud.any_panel_open() or GS.dead:
+		return
+	var e: Array = _scene_queue.pop_front()
+	play_cutscene(str(e[0]), e[1])
+
+
+## ¿Esta escena se puede ver con el ajuste «Escenas»? (todas / solo jefes / ninguna)
+func scene_allowed(id: String) -> bool:
+	var sc: Dictionary = DB.scenes.get(id, {})
+	if sc.is_empty():
+		return false
+	match str(SFX.settings.get("scenes", "todas")):
+		"ninguna":
+			return false
+		"solo jefes":
+			return bool(sc.get("boss", false))
+	return true
+
+
+## Lanza una escena (si existe, está permitida y, si es de una vez, no se ha visto). Devuelve la escena o null.
+func play_cutscene(id: String, ctx := {}) -> Cutscene:
+	var sc: Dictionary = DB.scenes.get(id, {})
+	if GS.testing and not GS.test_scenes:
+		return null
+	if not scene_allowed(id) or (not bool(sc.get("repeat", false)) and GS.scenes_seen.has(id)):
+		return null
+	if cine and is_instance_valid(cine):
+		return null
+	if not bool(sc.get("repeat", false)):
+		GS.scenes_seen[id] = true
+	cine = Cutscene.new()
+	cine.setup(self, id, sc.get("steps", []), ctx)
+	GS.cine = true
+	hud.cine_show(true)
+	cine.finished.connect(func():
+		GS.cine = false
+		cine = null
+		if is_instance_valid(hud):
+			hud.cine_show(false))
+	add_child(cine)
+	GS.trace("escena %s" % id)
+	_dirty = maxf(_dirty, 0.0)
+	return cine
+
+
+## Efectos de las escenas que no son un paso simple.
+func cine_fx(fx: String, ctx: Dictionary, st: Dictionary) -> void:
+	var tgt: Variant = ctx.get("target")
+	var at: Vector3 = (tgt as Node3D).global_position if tgt is Node3D and is_instance_valid(tgt) else player.global_position
+	if st.has("x"):
+		at = Vector3(float(st["x"]), float(st.get("y", 0.0)), float(st.get("z", 0.0)))
+	match fx:
+		"rods_on":   # las barras del reactor se encienden una a una
+			var k := 0
+			for r in get_tree().get_nodes_in_group("reactor_rod"):
+				if r.alive():
+					r.visible = false
+					get_tree().create_timer(0.35 * k + 0.2).timeout.connect(func():
+						if is_instance_valid(r):
+							r.visible = true
+							SFX.play("geiger", -6.0))
+					k += 1
+		"dust", "sparks", "smoke", "splash":
+			_puff(at + Vector3(0, 0.3, 0), fx)
+		"rise":   # sale del agua o del suelo
+			if tgt is Node3D and is_instance_valid(tgt):
+				var n := tgt as Node3D
+				var y0 := n.global_position.y
+				n.global_position.y = y0 - 2.2
+				create_tween().tween_property(n, "global_position:y", y0, float(st.get("t", 1.5)))
+				_puff(at, "splash")
+		"turn":   # se da la vuelta despacio hacia ti
+			if tgt is Node3D and is_instance_valid(tgt) and tgt.get("_visual"):
+				var v: Node3D = tgt._visual
+				var goal := v.rotation.y
+				v.rotation.y = goal + PI
+				create_tween().tween_property(v, "rotation:y", goal, float(st.get("t", 1.2)))
+		"roar":
+			if tgt is Node3D and is_instance_valid(tgt):
+				tgt.set("_attack_t", 1.0)
+				SFX.play("grunido", 2.0, 0.0)
+		"cheer":   # todos los vecinos levantan los brazos
+			for n in get_tree().get_nodes_in_group("npc"):
+				n.cine_clip = "Yes" if randf() < 0.5 else "Dance_Loop"
+				n.cine_to = null
+				n.cine_t = float(st.get("t", 3.0))
+		"arrest":   # el chivato se va con un guardia y ya no vuelve
+			GS.cleared["preso|aguador"] = true
+		"fade_glow":
+			if tgt is Node3D and is_instance_valid(tgt):
+				for l in (tgt as Node).find_children("*", "OmniLight3D", true, false):
+					create_tween().tween_property(l, "light_energy", 0.0, 1.5)
+		"sink":
+			if tgt is Node3D and is_instance_valid(tgt):
+				create_tween().tween_property(tgt, "global_position:y", (tgt as Node3D).global_position.y - 1.8, 2.0)
+				_puff(at, "splash")
+		"horizon":   # la cámara mira hacia donde llega la horda
+			cine_focus = player.global_position + Vector3(0, 0, 16)
+		"loco":
+			if is_instance_valid(_loco):
+				cine_focus = _loco.global_position
+				_puff(_loco.global_position + Vector3(-2.5, 4.0, -1.9), "smoke")
+
+
+## Nube de polvo, chispas, humo o salpicadura (partículas que se borran solas).
+func _puff(at: Vector3, kind: String) -> void:
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.emitting = true
+	p.amount = 40 if kind != "sparks" else 26
+	p.lifetime = 1.6 if kind != "sparks" else 0.6
+	p.explosiveness = 0.85
+	p.direction = Vector3.UP
+	p.spread = 70.0 if kind != "smoke" else 20.0
+	p.initial_velocity_min = 1.0
+	p.initial_velocity_max = 3.5 if kind != "smoke" else 2.0
+	p.gravity = Vector3(0, -6.0, 0) if kind in ["sparks", "splash"] else Vector3(0, 0.6, 0)
+	var m := SphereMesh.new()
+	m.radius = 0.12 if kind != "sparks" else 0.03
+	m.height = m.radius * 2.0
+	m.radial_segments = 6
+	m.rings = 3
+	var col := {"dust": Color(0.6, 0.53, 0.42, 0.7), "smoke": Color(0.2, 0.2, 0.22, 0.75), "sparks": Color(1.0, 0.75, 0.3), "splash": Color(0.7, 0.85, 0.95, 0.8)}
+	var mt := Builder.mat(col.get(kind, Color.WHITE), 2.0 if kind == "sparks" else 0.0).duplicate()
+	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mt.vertex_color_use_as_albedo = true
+	m.material = mt
+	p.mesh = m
+	var ramp := Gradient.new()   # se desvanece al final de su vida
+	ramp.set_color(0, Color(1, 1, 1, 0.9))
+	ramp.set_color(1, Color(1, 1, 1, 0.0))
+	p.color_ramp = ramp
+	p.scale_amount_min = 1.0
+	p.scale_amount_max = 2.5 if kind != "sparks" else 1.0
+	add_child(p)
+	p.global_position = at
+	get_tree().create_timer(3.0).timeout.connect(p.queue_free)
+
+
+func _on_mission_scene(id: String) -> void:
+	queue_scene("mision_" + id)
+
+
+## Comer, beber o curarse: el personaje hace el gesto (sin escena).
+func _on_item_gesture(id: String) -> void:
+	var d := DB.item(id)
+	if d.has("food") or d.has("water"):
+		player.gesture("Consume", 1.3)
+	elif d.has("heal") or d.has("cure_poison") or d.has("rad_cure"):
+		player.gesture("Interact", 1.1)   # se venda o se pincha
+
+
+## Gesto al fabricar en un banco (según el banco).
+func craft_gesture(station_id: String) -> void:
+	var clip := "Interact"
+	if station_id in ["hoguera", "cocina", "horno", "fundicion", "compostadora", "destileria"]:
+		clip = "Fixing_Kneeling"
+	elif station_id == "huerto":
+		clip = "Farm_PlantSeed"
+	player.gesture(clip, 1.2)
+
+
+## Jefes: la primera vez que te ve, su presentación; después solo una frase tuya.
+func boss_seen(c: Node3D) -> void:
+	var kind := str(c.get("kind"))
+	if _boss_said.has(kind):
+		return
+	_boss_said[kind] = true
+	if play_cutscene("jefe_" + kind, {"target": c}) == null:
+		var again := str(DB.scenes.get("jefe_" + kind, {}).get("again", ""))
+		if again != "":
+			player.say(again, 2.5)
+	SFX.threat = 2
+
+
+## Jefe abatido: cámara lenta un momento y, si tiene, su caída propia.
+func boss_died(c: Node3D) -> void:
+	var kind := str(c.get("kind"))
+	if play_cutscene("muerte_" + kind, {"target": c}) == null:
+		play_cutscene("muerte_jefe", {"target": c})
+
+
+static func is_boss(kind: String) -> bool:
+	return kind in DB.achievements.get("bosses", []) or kind == "capitan_ahogado"
+
+
 ## Al abrir el juego tras un rato (más de `away_min` s): resumen de lo que han hecho las estaciones del refugio.
 func away_lines(since: float) -> Array:
 	var out: Array = []
@@ -197,6 +404,10 @@ func _ready() -> void:
 	GS.trace(load("res://scripts/ui/settings_screen.gd").graphics_line())
 	GS.loaded()
 	_away_report.call_deferred()
+	if not GS.mission_done.is_connected(_on_mission_scene):
+		GS.mission_done.connect(_on_mission_scene)
+	if not GS.item_used.is_connected(_on_item_gesture):
+		GS.item_used.connect(_on_item_gesture)
 	if not Coop.friend_said.is_connected(_on_friend_said):
 		Coop.friend_said.connect(_on_friend_said)
 	if hud and hud.tutorial:   # consejo de primera vez de la zona (si es un camino, no)
@@ -976,6 +1187,7 @@ func _process(delta: float) -> void:
 		_mega_tick()
 		_market_tick()
 		SFX.threat = threat_level()
+		_scene_tick()
 		if _convoy and is_instance_valid(_convoy) and _convoy.storage.all(func(x): return x == null):   # convoy vaciado: hasta mañana
 			GS.cleared["convoy|%d" % Calendar.day_index()] = GS.now()
 			_convoy = null
@@ -1510,8 +1722,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 
 
 func _update_camera(delta: float) -> void:
-	var off := CAM_OFF * zoom()
-	var want: Vector3 = player.get_global_transform_interpolated().origin + off
+	var off := CAM_OFF * zoom() * cine_zoom
+	var want: Vector3 = (cine_focus if cine_focus is Vector3 else player.get_global_transform_interpolated().origin) + off
 	camera.global_position = camera.global_position.lerp(want, clampf(delta * 6.0, 0.0, 1.0))
 	camera.look_at(camera.global_position - off, Vector3.UP)
 	if player.shake > 0.0:
@@ -1530,6 +1742,8 @@ func _update_night() -> void:
 	var night := GS.is_night()
 	if night and not _was_night:
 		spawn_night()
+		if not bool(map.get("indoor", false)):
+			queue_scene("primera_noche")
 	elif not night and _was_night:
 		for c in get_tree().get_nodes_in_group("night_spawn"):
 			if not c.visible or c.global_position.distance_to(player.global_position) > 10.0:
@@ -2035,10 +2249,15 @@ func _on_player_died() -> void:
 		spawn_bag(player.global_position, items, true)
 	hud.show_death(true)
 	_death_timer = 2.5
+	if str(SFX.settings.get("scenes", "todas")) != "ninguna":
+		cine_focus = player.global_position
+		create_tween().tween_property(self, "cine_zoom", 1.9, 2.4)
 	save()
 
 
 func _respawn_player() -> void:
+	cine_focus = null
+	cine_zoom = 1.0
 	hud.show_death(false)
 	GS.reset_stats()
 	if map_id != "refugio":
@@ -2073,6 +2292,8 @@ func _on_creature_killed(c: Node3D) -> void:
 		_mega["killed"] = int(_mega["killed"]) + 1
 	if str(c.kind) in (DB.achievements.get("bosses", []) as Array):
 		GS.stat_mark("bosses", str(c.kind))
+	if is_boss(str(c.kind)):
+		boss_died.call_deferred(c)
 	var gone := c.is_in_group("night_spawn") or c.has_meta("horde")   # los de la noche y las hordas no vuelven
 	if c.has_method("start_dying"):
 		c.start_dying(gone)   # cae al suelo, se queda un momento y se hunde
@@ -2305,6 +2526,7 @@ func _repair_give(key: String) -> void:
 		GS.message.emit("¡%s arreglado!" % str(c.get("name", key)))
 		SFX.play("nivel", -4.0)
 		GS.solo_tick()
+		GS.pending_scene = "reparado_" + key
 		go_floor.call_deferred(map_id, player.global_position)   # se vuelve a montar: faro encendido, barco arreglado, mercader
 		return
 	else:
@@ -2399,13 +2621,21 @@ func train_go(dest: String) -> String:
 		GS.message.emit(why)
 		SFX.play("error")
 		return why
+	var cs := play_cutscene("tren", {})
+	if cs:
+		cs.finished.connect(func(): _train_depart(dest, trip))
+		return ""
+	_train_depart(dest, trip)
+	return ""
+
+
+func _train_depart(dest: String, trip: int) -> void:
 	GS.rail["fuel"] = GS.rail_fuel() - trip
 	GS.rail["at"] = dest
 	SFX.play("bocina")
 	GS.message.emit("El tren arranca hacia %s" % str(DB.maps[dest].get("name", dest)))
 	var lp: Array = DB.maps[dest]["train"].get("loco", [0, 0])
 	go_floor(dest, Locomotive.platform_spot(Vector3(float(lp[0]), 0, float(lp[1]))))
-	return ""
 
 
 # ------------------------------------------------------------ Valdecruces: se vacía y se vuelve a llenar
@@ -2499,6 +2729,7 @@ func _update_radiation(delta: float) -> void:
 	var harm := float(DB.bal("rad_harm", 40.0))
 	if GS.rad > harm and not _rad_warned:
 		_rad_warned = true
+		queue_scene("radiacion")
 		GS.message.emit("La radiación te está quitando vida: tómate unas pastillas de yodo y aléjate de los charcos")
 	elif GS.rad < harm - 10.0:
 		_rad_warned = false
@@ -2513,6 +2744,8 @@ var _thunder_t := 6.0
 
 ## Frío y calor del superviviente (cada segundo): temperatura, ropa y fuegos cerca. Tormenta: truenos.
 func _update_weather(dt: float) -> void:
+	if GS.storming() and not bool(map.get("indoor", false)) and not GS.scenes_seen.has("tormenta"):
+		queue_scene("tormenta")
 	var t := float(GS.temperature())
 	var near := near_fire()
 	var feel := t + GS.warmth() + (float(DB.bal("fire_warmth", 20.0)) if near else 0.0)
@@ -2695,6 +2928,7 @@ func _spawn_caravan(force := false) -> Node3D:
 	npc.position = at + Vector3(-1.9, 0, 0.9)
 	npc.rotation.y = PI / 2.0
 	add_child(npc)
+	queue_scene("caravana", {"target": npc})
 	var fire := Node3D.new()
 	fire.position = at + Vector3(-0.8, 0, 3.2)
 	for k in 4:
@@ -2810,6 +3044,7 @@ func _dig_spot() -> Vector3:
 
 ## El perro ha escarbado: queda un alijo enterrado para registrarlo (uno por zona y día).
 func dog_found(spot: Vector3) -> void:
+	queue_scene("perro_rastreo", {"target": dog_node})
 	GS.dog["dug"][map_id] = GS.now()
 	_zone_container("alijo_enterrado", Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(spot.x, 0, spot.z)), "%s|alijo" % map_id, rng)
 	SFX.play("recoger")
@@ -2843,6 +3078,7 @@ func mount_horse() -> void:
 	player.reset_physics_interpolation()
 	player.crouching = false
 	GS.horse["mounted"] = true
+	queue_scene("caballo")
 	SFX.play("recoger")
 	GS.inventory_changed.emit()
 
@@ -3180,6 +3416,7 @@ func _mega_tick() -> void:
 func start_mega() -> void:
 	if not _mega.is_empty() or _walk.is_empty():
 		return
+	queue_scene("mega_horda")
 	_post_sync()
 	var town := map_id
 	var sup := MegaHorde.supplies(GS.siege.get("stock", []))
@@ -3832,6 +4069,13 @@ func ally_talk(a: Node3D) -> void:
 	var info: Dictionary = a.info
 	if info.has("rescue_of"):
 		var mid := str(info["rescue_of"])
+		if not a.has_meta("cine"):
+			a.set_meta("cine", true)
+			var sid := "rescate_" + mid if DB.scenes.has("rescate_" + mid) else "rescate"
+			var cs := play_cutscene(sid, {"target": a})
+			if cs:
+				cs.finished.connect(func(): if is_instance_valid(a): ally_talk(a))
+				return
 		var m: Dictionary = DB.missions[mid]
 		var town := str(m.get("town", ""))
 		var tname := str(DB.world_map.get(town, {}).get("name", town))
@@ -3845,7 +4089,7 @@ func ally_talk(a: Node3D) -> void:
 			hud.open_speech(str(info.get("role", "")), a.display_name(), str(m.get("where", "")), str(rs.get("talk", "")), btns)
 			return
 		hud.open_speech(str(info.get("role", "patrulla")), a.display_name(), str(m.get("where", "")),
-			"Creí que no salía de esta. Gracias, de verdad. Leo, Vera… vámonos a casa. Y tú vienes con nosotros: en %s hay que conocer a quien nos ha salvado." % tname,
+			str(rs.get("thanks", "Creí que no salía de esta. Gracias, de verdad. Leo, Vera… vámonos a casa. Y tú vienes con nosotros: en %s hay que conocer a quien nos ha salvado.")).replace("%s", tname),
 			[["IR A %s" % tname.to_upper(), finish_rescue.bind(mid)]])
 		return
 	if info.has("event"):
@@ -4119,6 +4363,7 @@ func _update_siege(dt: float) -> void:
 		if float(_siege["t"]) <= 0.0:
 			_siege["phase"] = "run"
 			GS.message.emit(str(sg.get("start", "¡Ya están aquí!")))
+			queue_scene("asedio_inicio")
 		return
 	_siege["elapsed"] = float(_siege["elapsed"]) + dt
 	var waves: Array = sg.get("waves", [])
@@ -4130,6 +4375,7 @@ func _update_siege(dt: float) -> void:
 		st["won"] = true
 		st["lost"] = int(_siege["lost"])
 		GS.message.emit(str(sg.get("win", "¡Habéis resistido!")))
+		queue_scene("asedio_fin")
 		SFX.play("nivel")
 		GS.add_xp(int(sg.get("xp", 150)))
 		GS.trace("asedio %s ganado (vigías caídos: %d)" % [_siege["id"], int(_siege["lost"])])
@@ -4182,6 +4428,7 @@ func _update_raid(dt: float) -> void:
 		if float(_raid["t"]) <= 0.0:
 			_raid["phase"] = "run"
 			GS.message.emit(str(cfg.get("start", "¡Ya están aquí!")))
+			queue_scene("asalto")
 			SFX.play("grito", -4.0)
 		return
 	_raid["elapsed"] = float(_raid["elapsed"]) + dt

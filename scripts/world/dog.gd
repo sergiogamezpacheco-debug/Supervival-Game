@@ -100,6 +100,9 @@ func _adopt() -> void:
 	GS.remove_item("venda", 1)
 	GS.remove_item(meat, 1)
 	GS.adopt_dog(model.coat)
+	var w := get_tree().get_first_node_in_group("world")
+	if w and w.has_method("queue_scene"):
+		w.queue_scene("perro_nuevo", {"target": self})
 	mode = "follow"
 	add_to_group("ally")
 	model.queue_free()

@@ -8,6 +8,8 @@ signal died
 signal look_changed            # ropa o físico: hay que rehacer el modelo
 signal xp_gained(amount: int)
 signal leveled_up(new_level: int, unlocks: Array, reward: Dictionary)
+signal mission_done(id: String)   # misión entregada (escenas de data/escenas.json)
+signal item_used(id: String)      # comida, bebida, vendas… (gesto del personaje)
 
 var save_path := "user://save.json"
 
@@ -67,11 +69,15 @@ var train_ready: Dictionary = {} # ejercicio -> hora (unix) en que se puede volv
 var testing := false           # los tests no muestran la pantalla de creación
 var dog: Dictionary = {}         # tu perro: {"name", "coat", "health", "stay", "down", "dug": {zona: unix}} (vacío si no tienes)
 var raid: Dictionary = {}        # asaltos al refugio: {"next": unix del próximo, "count": cuántos, "won": rechazados}
+var scenes_seen: Dictionary = {}  # escenas ya vistas (data/escenas.json): {id: true}
+var cine := false                 # hay una escena en marcha: criaturas quietas, sin controles
+var pending_scene := ""           # escena para cuando acabe de cargar la zona (faro encendido…)
 var repairs: Dictionary = {}     # cosas que se arreglan por fases ("repairs" en maps.json: faro, barco): {clave: fases hechas}
 var rail: Dictionary = {}        # tren de la Estación: {"stage": fases reparadas, "fuel": combustible en el depósito, "at": zona donde está}
 var rad := 0.0                   # radiación acumulada (0-100): la Central Nuclear
 var test_events := false
-var test_away := false        # tests: enseñar el resumen al volver
+var test_away := false
+var test_scenes := false      # tests: dejar que salgan las escenas        # tests: enseñar el resumen al volver
 var dev_dog_next := false        # Ajustes > DESARROLLO: perro herido en el próximo camino
 var dev_caravan_next := false    # Ajustes > DESARROLLO: la caravana en el próximo camino
 var caravan_told := -1           # día (unix/86400) en que ya se avisó de dónde está la caravana       # en los tests, los encuentros (supervivientes en apuros) solo salen si se pide
@@ -290,10 +296,13 @@ func deliver_mission(id: String) -> bool:
 	for t in other:   # confianza con otro pueblo (dejar ir al preso: La Atalaya se entera)
 		add_trust(str(t), int(other[t]))
 	missions[id] = {"state": "done", "t": now()}
+	for k in m.get("sets", []):   # consecuencias que se quedan (el chivato detenido)
+		cleared[str(k)] = true
 	if free:
 		missions[id]["choice"] = "free"   # el preso que dejaste ir no vuelve a su celda
 	add_xp(int(DB.xp_value("mission", 40)))
 	message.emit("Misión cumplida: %s" % str(m.get("title", id)))
+	mission_done.emit(id)
 	SFX.play("nivel", -6.0)
 	inventory_changed.emit()
 	return true
@@ -1399,6 +1408,7 @@ func use_slot(i: int) -> void:
 	var data := DB.item(str(s["id"]))
 	match str(data.get("type", "")):
 		"consumable":
+			item_used.emit(str(s["id"]))
 			SFX.play("beber" if data.has("water") and not data.has("food") else "comer")
 			if data.has("food"):
 				eat(float(data["food"]))
@@ -2275,6 +2285,7 @@ func to_dict() -> Dictionary:
 		"raid": raid,
 		"rail": rail,
 		"repairs": repairs,
+		"scenes": scenes_seen,
 		"rad": rad,
 		"dog": dog,
 	}
@@ -2368,6 +2379,7 @@ func from_dict(d: Dictionary) -> void:
 	raid = d.get("raid", {}) if d.get("raid") is Dictionary else {}
 	rail = d.get("rail", {}) if d.get("rail") is Dictionary else {}
 	repairs = d.get("repairs", {}) if d.get("repairs") is Dictionary else {}
+	scenes_seen = d.get("scenes", {}) if d.get("scenes") is Dictionary else {}
 	rad = float(d.get("rad", 0.0))
 	dog = d.get("dog", {}) if d.get("dog") is Dictionary else {}
 	horse = d.get("horse", {}) if d.get("horse") is Dictionary else {}

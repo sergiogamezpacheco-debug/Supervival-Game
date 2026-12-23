@@ -371,3 +371,9 @@
   arco de `climb_height`) en vez de romperla. Guardián del reactor (`"rods"`, `"rod_heal"`): `G` en la cuadrícula de `central_reactor`,
   barras `Y` → `ReactorRod` (`scripts/world/reactor_rod.gd`, «Romper barra»), `creature._update_rods` le cura y dibuja el chorro;
   rotas en `GS.cleared["barras|<mapa>"]` ({t, list}, `rods_reset_seconds`). Tests `SOLO=test_trepador`, `SOLO=test_central`.
+- Escenas (`data/escenas.json`, ver su `_doc`): `Cutscene` (`scripts/world/cutscene.gd`) con pasos cam/say/anim/walk/title/shake/sound/slow/tint/fx;
+  `world.play_cutscene(id, ctx)` (una vez salvo `repeat`; `GS.scenes_seen`), `queue_scene` (espera a que no haya ventanas; `GS.pending_scene`
+  tras recargar zona), `cine_focus/cine_zoom` en la cámara, `cine_fx`, `GS.cine` congela criaturas, `hud.cine_show/show_boss_title/flash_tint`
+  (tocar = saltar). Jefes: `world.boss_seen/boss_died` (`jefe_<tipo>`, `muerte_<tipo>` o `muerte_jefe`). Ajuste `scenes` (todas/solo jefes/ninguna).
+  En tests solo con `GS.test_scenes`. Gestos de cintura arriba que no paran: `player.gesture(clip, s)` (comer, cofres, fabricar, nivel).
+  Consecuencias de misiones: `"sets"` (claves de `GS.cleared`, p. ej. el aguador detenido). Test `SOLO=test_escenas`.
