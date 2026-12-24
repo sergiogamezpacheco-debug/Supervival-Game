@@ -80,6 +80,7 @@ Todo va con el plan gratuito (Spark), sin servidor propio. El código está en `
     "basesnap": {
       "$room": {
         ".read": "auth != null && root.child('rooms/' + $room + '/players/' + auth.uid).exists()",
+        ".write": "auth != null && root.child('rooms/' + $room + '/host').val() == auth.uid && !newData.exists()",
         "$uid": { ".write": "auth != null && (auth.uid == $uid || root.child('rooms/' + $room + '/host').val() == auth.uid)" }
       }
     }

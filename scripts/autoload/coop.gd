@@ -174,9 +174,10 @@ func leave_room() -> void:
 		vw.go_floor("refugio", Vector3.ZERO)
 	room_changed.emit()
 	if host:
-		await _req(HTTPClient.METHOD_DELETE, "rooms/%s" % code)
+		# primero lo que depende de la sala (las reglas miran quién es el anfitrión), luego la sala
 		await _req(HTTPClient.METHOD_DELETE, "lobby/%s" % code)
 		await _req(HTTPClient.METHOD_DELETE, "basesnap/%s" % code)
+		await _req(HTTPClient.METHOD_DELETE, "rooms/%s" % code)
 	else:
 		await _req(HTTPClient.METHOD_DELETE, "rooms/%s/players/%s" % [code, uid])
 		await _req(HTTPClient.METHOD_DELETE, "basesnap/%s/%s" % [code, uid])
