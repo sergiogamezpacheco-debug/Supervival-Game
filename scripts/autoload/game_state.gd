@@ -52,6 +52,7 @@ var stamina := 100.0           # aguante para correr
 var level := 1                 # nivel del superviviente (1-100)
 var xp := 0                    # experiencia dentro del nivel actual
 var visited: Dictionary = {}   # zonas ya visitadas (dan XP la primera vez)
+var visit_base := ""             # cooperativo: uid del dueño del refugio que visitas ("" = el tuyo)
 var map_pieces := 1             # trozos del mapa cosidos (1 al empezar, 2 y 3 se encuentran)
 var map_marks: Array = []       # marcas propias en el mapa en papel: [[x, y], ...] (0-1 del mapa entero)
 var map_news := 0               # trozo recién cosido que aún no se ha explicado al abrir el mapa (0 = nada)
@@ -175,6 +176,8 @@ func mission_complete(id: String) -> bool:
 ## Un enemigo menos en `map_id`: cuenta para las misiones de limpiar esa zona (o ese camino). Con "kill_kind"
 ## solo cuentan los de ese tipo (jabalíes, el jefe de los Chatarreros); sin "place" valen en cualquier sitio.
 func mission_kill(map_id: String, kind := "") -> void:
+	if Coop.is_guest() and Coop.host_uid != "":   # invitado: las bajas cuentan para las misiones del anfitrión
+		Coop.send_req(Coop.host_uid, {"t": "kill", "map": map_id, "kind": kind})
 	for id in active_missions():
 		var m: Dictionary = DB.missions[id]
 		if str(m.get("type", "")) != "clear":
@@ -251,6 +254,9 @@ func mission_has_items(id: String) -> bool:
 func accept_mission(id: String) -> bool:
 	if mission_state(id) != "available":
 		return false
+	if Coop.is_guest():
+		message.emit("En la sala, las misiones las acepta y entrega el anfitrión")
+		return false
 	start_mission(id)
 	return true
 
@@ -273,6 +279,9 @@ func start_mission(id: String) -> void:
 ## Entrega: quita lo pedido, da la recompensa (lo que no quepa va al suelo) y la confianza.
 func deliver_mission(id: String) -> bool:
 	if mission_state(id) != "ready":
+		return false
+	if Coop.is_guest():
+		message.emit("En la sala, las misiones las entrega el anfitrión (tú también cobras)")
 		return false
 	var m: Dictionary = DB.missions[id]
 	pay(mission_needs(id))
@@ -303,6 +312,7 @@ func deliver_mission(id: String) -> bool:
 	add_xp(int(DB.xp_value("mission", 40)))
 	message.emit("Misión cumplida: %s" % str(m.get("title", id)))
 	mission_done.emit(id)
+	Coop.mission_done(id)
 	SFX.play("nivel", -6.0)
 	inventory_changed.emit()
 	return true
@@ -2256,8 +2266,8 @@ func to_dict() -> Dictionary:
 		"train_ready": train_ready,
 		"level": level,
 		"xp": xp,
-		"visited": visited,
-		"map_pieces": map_pieces,
+		"visited": Coop.own("visited", visited),   # en una sala de invitado se guarda lo suyo, no lo del anfitrión
+		"map_pieces": Coop.own("map_pieces", map_pieces),
 		"map_news": map_news,
 		"map_marks": map_marks,
 		"buffs": buffs,
@@ -2277,14 +2287,14 @@ func to_dict() -> Dictionary:
 		"route_from": route_from,
 		"dead_until": dead_until,
 		"route_loot": route_loot,
-		"trust": trust,
-		"missions": missions,
-		"cleared": cleared,
+		"trust": Coop.own("trust", trust),
+		"missions": Coop.own("missions", missions),
+		"cleared": Coop.own("cleared", cleared),
 		"horse": horse,
 		"events": events,
 		"raid": raid,
-		"rail": rail,
-		"repairs": repairs,
+		"rail": Coop.own("rail", rail),
+		"repairs": Coop.own("repairs", repairs),
 		"scenes": scenes_seen,
 		"rad": rad,
 		"dog": dog,
@@ -2402,7 +2412,8 @@ func from_dict(d: Dictionary) -> void:
 
 ## Guarda la partida. "world" es el estado de la zona actual.
 func save_game(world: Dictionary) -> void:
-	maps_state[current_map] = world
+	if not (current_map == "refugio" and visit_base != ""):   # visitando el refugio de otro: el tuyo no se toca
+		maps_state[current_map] = world
 	var d := to_dict()
 	d["maps"] = maps_state
 	d["current_map"] = current_map

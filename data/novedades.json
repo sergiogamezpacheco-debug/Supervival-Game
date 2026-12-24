@@ -2,6 +2,16 @@
  "_doc": "Novedades que ve el jugador (ventana BETA > NOVEDADES). La primera es la más nueva; se abre sola una vez cuando cambia su 'id'. Añadir una entrada con cada tanda de cambios (hay test).",
  "list": [
   {
+   "id": "2026-12-24-sala",
+   "title": "Jugar con amigos: anfitrión y salas",
+   "items": [
+    "Quien crea la sala es el anfitrión. Sus ajustes empiezan apagados y los puede cambiar: sala pública o privada (con código), fuego amigo, cofres ajenos (no, solo mirar o permitido) y construir en refugios ajenos.",
+    "Hasta 4 jugadores. Las salas públicas salen en JUGAR CON AMIGO > SALAS PÚBLICAS para entrar con un toque.",
+    "Al entrar apareces donde esté el anfitrión. En el mapa puedes elegir el refugio de cada uno de la sala; las demás zonas, misiones y progreso son las del anfitrión (lo tuyo vuelve al salir).",
+    "Para viajar tienen que aceptar todos y cada uno paga su energía de viaje. Las misiones que entrega el anfitrión también te las pagan a ti, y tus bajas cuentan para las suyas."
+   ]
+  },
+  {
    "id": "2026-12-24-mapa",
    "title": "Mapa: zonas y chinchetas",
    "items": [

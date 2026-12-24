@@ -269,6 +269,22 @@ func place(id: String, c: Vector2i, side: int, rot: int, player_pos: Vector3) ->
 	return n
 
 
+## Pieza que ha puesto (y pagado) un amigo en tu refugio: sin coste; si ya no cabe, no se pone.
+func place_remote(id: String, c: Vector2i, side: int, rot: int) -> Node3D:
+	if not (DB.structures.has(id) or DB.stations.has(id)):
+		return null
+	if check_place(id, c, side, Vector3(99999, 0, 99999), rot) != "":
+		return null
+	var n: Node3D
+	if is_edge_piece(id):
+		n = _spawn_structure(id, 0, ekey(edge_of(c, side)), rot if str(DB.structures[id]["kind"]) == "door" else 0)
+	elif DB.structures.has(id):
+		n = _spawn_structure(id, 0, ckey(c))
+	else:
+		n = _spawn_station(id, 1, ckey(c), rot, 1)
+	return n
+
+
 func _spawn_structure(id: String, tier: int, key: String, flip := 0) -> Node3D:
 	var s := StructureScript.new()
 	s.flip = posmod(flip, 4)

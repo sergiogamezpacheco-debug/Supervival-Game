@@ -24,6 +24,7 @@ func setup(p_uid: String, st: Dictionary) -> void:
 	uid = p_uid
 	name = "Amigo_" + p_uid
 	add_to_group("companion")
+	add_to_group("interactable")   # fuego amigo: solo se puede golpear si el anfitrión lo ha activado
 	_build(st)
 	var p: Array = st.get("p", [0, 0, 0])
 	position = Vector3(float(p[0]), 0, float(p[1]))
@@ -58,6 +59,22 @@ func _build(st: Dictionary) -> void:
 		_bubble.position = Vector3(0, 2.7, 0)
 		_bubble.visible = false
 		add_child(_bubble)
+
+
+func can_interact() -> bool:
+	return bool(Coop.cfg.get("ff", false)) and not GS.dead
+
+
+func action_label() -> String:
+	return "Golpear"
+
+
+## Fuego amigo: el golpe se le manda y se lo resta él (cada uno lleva su vida).
+func interact(_by: Node3D) -> void:
+	var dmg := GS.hand_damage()
+	GS.wear_hand()
+	Coop.hit(uid, dmg)
+	SFX.play("golpe")
 
 
 ## Nuevo estado recibido de la sala.

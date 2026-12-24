@@ -6807,7 +6807,7 @@ func test_cooperativo() -> void:
 	# el estado del amigo: en esta zona, cerca
 	var fst: Dictionary = other.my_state()
 	fst["n"] = "Lucía"
-	fst["z"] = GS.current_map
+	fst["z"] = Coop.zone_key()   # en tu refugio (refugio@<tu uid>)
 	fst["p"] = [w.player.global_position.x + 3.0, w.player.global_position.z, 0.5]
 	fst["inv"] = "QWE234"
 	fst["lv"] = 7
@@ -6846,6 +6846,106 @@ func test_cooperativo() -> void:
 	check((store["rooms"][code]["gifts"][other.uid] as Dictionary).size() == 1, "el regalo espera en la sala")
 	check(await other.claim_gifts() == 1 and GS.count("madera") == before, "el amigo lo recibe")
 	check(await other.claim_gifts() == 0, "un regalo no se recibe dos veces")
+	# --- anfitrión y ajustes de la sala (todo apagado al crearla)
+	fst = fst.duplicate(true)
+	fst["k"] = int(fst["k"]) + 1
+	fst["z"] = Coop.zone_key()
+	store["rooms"][code]["players"][other.uid] = fst
+	await Coop._poll_players()
+	check(Coop.cfg == Coop.CFG_DEFAULT and not Coop.cfg["ff"] and Coop.cfg["storage"] == "no" and not Coop.cfg["build"] and not Coop.cfg["public"],
+		"ajustes de la sala apagados por defecto")
+	check(other.is_guest() and other.host_uid == Coop.uid, "quien crea la sala es el anfitrión")
+	await other.set_cfg("ff", true)
+	check(not bool(store["rooms"][code]["meta"]["cfg"]["ff"]), "un invitado no cambia los ajustes")
+	await Coop.set_cfg("public", true)
+	await Coop.set_cfg("storage", "mirar")
+	await Coop.update_lobby()
+	check((store.get("lobby", {}) as Dictionary).has(code), "sala pública: sale en la lista de salas")
+	var third = load("res://scripts/autoload/coop.gd").new()
+	third.fake = store
+	add_child(third)
+	third.set_process(false)
+	third.uid = "tercero"
+	var pubs: Array = await third.list_lobby()
+	check(pubs.size() == 1 and pubs[0]["code"] == code, "otro jugador ve la sala pública y puede unirse")
+	third.queue_free()
+	await Coop.set_cfg("public", false)
+	check(not (store.get("lobby", {}) as Dictionary).has(code), "sala privada: solo con código")
+	await other.poll_meta()
+	check(other.cfg["storage"] == "mirar" and not other.cfg["public"], "el invitado recibe los ajustes del anfitrión")
+	# --- progreso del anfitrión: el invitado juega sus zonas y misiones; al salir recupera lo suyo
+	GS.map_pieces = 3
+	GS.visited = {"atalaya": true}
+	await Coop.push_progress()
+	GS.map_pieces = 1   # (mismo GS en el test: hace de partida del invitado)
+	GS.visited = {}
+	await other.poll_meta()
+	check(GS.map_pieces == 3 and GS.visited.has("atalaya") and int(other.backup["map_pieces"]) == 1, "el invitado usa el progreso del anfitrión")
+	check(other.own("map_pieces", GS.map_pieces) == 1, "su partida se guarda con lo suyo")
+	other._restore_own()
+	check(GS.map_pieces == 1 and GS.visited.is_empty(), "al salir vuelve a su progreso")
+	# misión cumplida por el anfitrión: el invitado también cobra
+	other._joined_at = 0.0
+	var mid := str(DB.missions.keys()[0])
+	store["rooms"][code]["meta"]["done"] = {mid: {"reward": {"creditos": 2}, "t": Time.get_unix_time_from_system()}}
+	var cr := GS.credits
+	await other.poll_meta()
+	check(GS.credits == cr + 2, "las misiones de la sala se cobran también como invitado")
+	await other.poll_meta()
+	check(GS.credits == cr + 2, "y solo una vez")
+	# --- viajar: todos aceptan (energía), un no lo cancela
+	GS.travel_energy = float(DB.bal("travel_energy_max", 100))
+	GS.travel_energy_t = GS.now()
+	check(w.travel_to("bosque") == "" and str(Coop.vote.get("dest", "")) == "bosque" and GS.current_map == "refugio", "con más gente se propone el viaje y se espera")
+	await other.poll_meta()
+	check(str(other.vote.get("dest", "")) == "bosque", "al invitado le llega la propuesta")
+	await other.answer_vote(false)
+	await Coop.poll_meta()
+	await Coop._check_vote()
+	check(Coop.vote.is_empty() and GS.current_map == "refugio", "si uno dice que no, no se viaja")
+	w.travel_to("bosque")
+	await other.poll_meta()
+	other._vote_done = str(other.vote["id"])   # (el invitado de mentira no viaja: comparte el GS)
+	await other.answer_vote(true)
+	await Coop.poll_meta()
+	await Coop._check_vote()
+	check(bool(store["rooms"][code]["meta"]["vote"]["go"]), "cuando aceptan todos sale el viaje")
+	await Coop.poll_meta()
+	check(GS.current_map == "bosque", "y viajan todos")
+	GS.current_map = "refugio"
+	# --- cofres del anfitrión: solo mirar / coger con permiso (le llega como regalo)
+	var chest = w.base._spawn_station("baul_madera", 1, "40,40", 0, 1)
+	chest.storage[0] = {"id": "piedra", "qty": 5}
+	chest.remote_owner = Coop.uid
+	chest.remote_mode = "mirar"
+	other.cfg["storage"] = "mirar"
+	chest.chest_to_bag(0)
+	check(chest.storage[0] != null, "con «Solo mirar» no se saca nada")
+	Coop.handle_req({"t": "take", "key": chest.key, "slot": 0, "id": "piedra", "qty": 5, "from": other.uid, "name": "Lucía"})
+	await _frames(2)
+	check(w.base.objects[chest.key].storage[0] == null, "con permiso, coger lo quita del cofre del dueño")
+	var gifts: Dictionary = store["rooms"][code]["gifts"][other.uid]
+	check(gifts.values().any(func(g): return str(g.get("id", "")) == "piedra"), "y le llega al que lo cogió")
+	Coop.handle_req({"t": "put", "key": chest.key, "id": "cuerda", "qty": 2, "from": other.uid, "name": "Lucía"})
+	check(w.base.objects[chest.key].storage.any(func(x): return x != null and x["id"] == "cuerda"), "dejar en su cofre")
+	# --- construir en refugio ajeno: el dueño lo pone sin pagar
+	var free := Vector2i(0, 0)
+	for fx in range(-6, 6):
+		for fz in range(-6, 6):
+			var fc := Vector2i(fx, fz)
+			if w.base.in_base(fc) and not w.base.has_foundation(fc) and w.base.check_place("cimiento", fc, 0, Vector3(9999, 0, 9999)) == "":
+				free = fc
+	Coop.handle_req({"t": "build", "id": "cimiento", "c": [free.x, free.y], "side": 0, "rot": 0, "from": other.uid, "name": "Lucía"})
+	check(w.base.has_foundation(free), "lo que construye el invitado aparece en el refugio del dueño")
+	# --- fuego amigo: apagado no hace daño
+	var hp := GS.health
+	Coop.cfg["ff"] = false
+	Coop.handle_req({"t": "hit", "dmg": 10.0, "name": "Lucía"})
+	check(is_equal_approx(GS.health, hp), "sin fuego amigo no hay daño")
+	Coop.cfg["ff"] = true
+	Coop.handle_req({"t": "hit", "dmg": 10.0, "name": "Lucía"})
+	check(GS.health < hp, "con fuego amigo, sí")
+	Coop.cfg["ff"] = false
 	# validar la invitación jugando juntos
 	Cloud._load_state()["invited_by"] = "QWE234"
 	Coop.validated = false

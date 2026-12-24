@@ -54,6 +54,8 @@ const SIZES := {
 var id := ""
 var level := 1
 var key := ""
+var remote_owner := ""   # refugio de otro de la sala: uid del dueño ("" = tuyo)
+var remote_mode := "si"   # almacenamiento ajeno: "no" | "mirar" | "si" (lo fija el anfitrión)
 var rot := 0                 # giro en pasos de 90º
 var job: Dictionary = {}     # {"recipe": id, "end": unix}
 var storage: Array = []      # solo cofres
@@ -724,6 +726,15 @@ func action_label() -> String:
 
 
 func interact(_by: Node3D) -> void:
+	if remote_owner != "":   # refugio de un amigo: solo sus cofres y según los permisos del anfitrión
+		if not is_chest():
+			GS.message.emit("Es de %s: no puedes usarlo" % Coop.name_of(remote_owner))
+			return
+		if remote_mode == "no":
+			GS.message.emit("El anfitrión no deja abrir cofres ajenos")
+			return
+		get_tree().call_group("hud", "open_station", self)
+		return
 	if bool(DB.stations.get(id, {}).get("market_stall", false)):   # tu puesto del mercado: alquilar / cobrar / ver
 		get_tree().call_group("world", "market_stall_dialog", self)
 		return
@@ -869,9 +880,25 @@ func collect() -> bool:
 
 # ------------------------------------------------------------------ cofre
 
+## En el cofre de un amigo no se puede sacar con «Solo mirar»; con permiso se le pide y te llega como regalo.
+func _remote_blocked() -> bool:
+	if remote_owner == "":
+		return false
+	if remote_mode != "si":
+		GS.message.emit("Solo puedes mirar este cofre")
+		return true
+	return false
+
+
 func chest_to_bag(i: int) -> void:
 	var s = storage[i]
-	if s == null:
+	if s == null or _remote_blocked():
+		return
+	if remote_owner != "":
+		Coop.send_req(remote_owner, {"t": "take", "key": key, "slot": i, "id": str(s["id"]), "qty": int(s.get("qty", 1))})
+		storage[i] = null
+		GS.message.emit("Pedido a %s: te llega en un momento" % Coop.name_of(remote_owner))
+		GS.inventory_changed.emit()
 		return
 	var left := GS.add_stack(s)
 	if left == 0:
@@ -884,6 +911,16 @@ func chest_to_bag(i: int) -> void:
 
 ## Guardar todo: pasa al cofre lo de la mochila menos herramientas y armas (lo que usas fuera). Devuelve cuántos montones.
 func store_all() -> int:
+	if _remote_blocked():
+		return 0
+	if remote_owner != "":
+		var c := 0
+		for i in GS.slots.size():
+			var s0 = GS.slots[i]
+			if s0 != null and not str(DB.item(str(s0["id"])).get("type", "")) in ["tool", "weapon"]:
+				bag_to_chest(i)
+				c += 1
+		return c
 	var n := 0
 	var full := false
 	for i in GS.slots.size():
@@ -905,6 +942,15 @@ func store_all() -> int:
 
 ## Coger todo lo del cofre que quepa en la mochila.
 func take_all() -> int:
+	if _remote_blocked():
+		return 0
+	if remote_owner != "":
+		var c := 0
+		for i in storage.size():
+			if storage[i] != null:
+				chest_to_bag(i)
+				c += 1
+		return c
 	var n := 0
 	for i in storage.size():
 		var s = storage[i]
@@ -924,6 +970,8 @@ func take_all() -> int:
 
 ## Ordena el cofre como la mochila.
 func sort_storage() -> void:
+	if remote_owner != "":
+		return
 	var stacks: Array = GS.merge_stacks(storage)
 	for i in storage.size():
 		storage[i] = stacks[i] if i < stacks.size() else null
@@ -932,7 +980,13 @@ func sort_storage() -> void:
 
 func bag_to_chest(i: int) -> void:
 	var s = GS.slots[i]
-	if s == null:
+	if s == null or _remote_blocked():
+		return
+	if remote_owner != "":   # se lo das: sale de tu mochila y entra en su cofre (si no cabe, te vuelve)
+		Coop.send_req(remote_owner, {"t": "put", "key": key, "id": str(s["id"]), "qty": int(s.get("qty", 1))})
+		_store(s.duplicate())
+		GS.slots[i] = null
+		GS.inventory_changed.emit()
 		return
 	var left := _store(s)
 	if left == 0:

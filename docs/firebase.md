@@ -61,7 +61,26 @@ Todo va con el plan gratuito (Spark), sin servidor propio. El código está en `
         },
         "gifts": {
           "$to": { "$g": { ".write": "auth != null && ((!data.exists() && newData.child('from').val() == auth.uid && newData.child('qty').val() > 0 && newData.child('qty').val() <= 999) || (auth.uid == $to && !newData.exists()))" } }
+        },
+        "meta": {
+          "cfg": { ".write": "auth != null && root.child('rooms/' + $room + '/host').val() == auth.uid" },
+          "prog": { ".write": "auth != null && root.child('rooms/' + $room + '/host').val() == auth.uid" },
+          "done": { ".write": "auth != null && root.child('rooms/' + $room + '/host').val() == auth.uid" },
+          "vote": { ".write": "auth != null && root.child('rooms/' + $room + '/players/' + auth.uid).exists()" }
+        },
+        "req": {
+          "$to": { "$r": { ".write": "auth != null && ((!data.exists() && newData.child('from').val() == auth.uid) || (auth.uid == $to && !newData.exists()))" } }
         }
+      }
+    },
+    "lobby": {
+      ".read": "auth != null",
+      "$room": { ".write": "auth != null && root.child('rooms/' + $room + '/host').val() == auth.uid" }
+    },
+    "basesnap": {
+      "$room": {
+        ".read": "auth != null && root.child('rooms/' + $room + '/players/' + auth.uid).exists()",
+        "$uid": { ".write": "auth != null && (auth.uid == $uid || root.child('rooms/' + $room + '/host').val() == auth.uid)" }
       }
     }
   }
@@ -82,6 +101,13 @@ lee quien sabe su código.
 - `/rooms/<sala>`: `host` (uid de quien la creó) y `players/<uid>` con el estado de cada uno (~6 veces por segundo: zona,
   posición, giro, si anda o golpea, arma, vida, nivel, aspecto, código de invitación y último mensaje rápido).
 - `/rooms/<sala>/gifts/<uid>/<id>`: regalos pendientes; el que los recibe los borra antes de dárselos (no se duplican).
+- `/rooms/<sala>/meta`: `cfg` (ajustes del anfitrión: `public`, `ff`, `storage` no|mirar|si, `build`), `prog` (progreso del anfitrión que
+  usan los invitados: trozos, zonas visitadas, reparaciones, tren, limpiezas, misiones, confianza), `done/<misión>` (premio que cobran
+  también los invitados) y `vote` (viaje propuesto: destino, coste, `yes/<uid>`, `go`).
+- `/rooms/<sala>/req/<uid>/<id>`: peticiones al dueño de un refugio o al anfitrión (`hit` fuego amigo, `kill` baja para su misión,
+  `take`/`put` en sus cofres, `build` pieza puesta en su refugio); quien las recibe las borra antes de hacerlas.
+- `/lobby/<sala>`: salas públicas (nombre y nivel del anfitrión, jugadores, hora). `/basesnap/<sala>/<uid>`: foto del refugio de
+  cada uno para que los demás lo visiten.
 - Validar amigo: el invitado, tras 10 min en la misma sala que quien le invitó, escribe a la vez `/invites/<código>/<uid>` y
   `/validated/<uid>`. Las reglas exigen nivel 5, que el que invitó esté en esa sala con ese código de invitación y que ese
   uid no se haya validado nunca antes (cada cuenta solo cuenta una vez y para una sola persona).

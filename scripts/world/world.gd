@@ -77,6 +77,7 @@ const TrapScript := preload("res://scripts/world/trap.gd")
 
 # ------------------------------------------------------------- escenas (data/escenas.json)
 var cine: Cutscene = null
+var _visiting := ""   # dueño del refugio que se cargó (GS.visit_base al llegar)
 var cine_focus: Variant = null   # la cámara mira aquí en vez de al jugador
 var cine_zoom := 1.0
 var _boss_said := {}             # jefes ya presentados en esta visita (la segunda vez solo una frase)
@@ -235,6 +236,18 @@ func _puff(at: Vector3, kind: String) -> void:
 	get_tree().create_timer(3.0).timeout.connect(p.queue_free)
 
 
+## Alguien de la sala propone viajar: ventana para aceptar o no (con la energía que te cuesta).
+func _on_vote() -> void:
+	var v: Dictionary = Coop.vote
+	if v.is_empty() or bool(v.get("go", false)) or str(v.get("by", "")) == Coop.uid or (v.get("yes", {}) as Dictionary).has(Coop.uid):
+		return
+	var dest := str(v.get("dest", ""))
+	var dn := ("Refugio de " + Coop.name_of(dest.trim_prefix("refugio@"))) if dest.begins_with("refugio@") else DB.map_name(dest)
+	hud.open_speech("vecina", str(v.get("name", "")), "¿Viajamos?", "%s propone ir a %s. Te cuesta %d de energía de viaje (tienes %d)." % [
+		str(v.get("name", "")), dn, int(v.get("cost", 0)), int(GS.travel_energy_now())],
+		[["No", func(): Coop.answer_vote(false)], ["Sí, vamos", func(): Coop.answer_vote(true)]])
+
+
 func _on_mission_scene(id: String) -> void:
 	queue_scene("mision_" + id)
 
@@ -280,6 +293,28 @@ func boss_died(c: Node3D) -> void:
 
 static func is_boss(kind: String) -> bool:
 	return kind in DB.achievements.get("bosses", []) or kind == "capitan_ahogado"
+
+
+## Golpe que no viene de una criatura (fuego amigo).
+func hurt_player(dmg: float, msg := "") -> void:
+	GS.damage(dmg)
+	player.hurt_flash()
+	if msg != "":
+		GS.message.emit(msg)
+
+
+## Invitado recién llegado a la sala: aparece donde está el anfitrión.
+func goto_host(st: Dictionary) -> void:
+	var z := str(st.get("z", ""))
+	var p: Array = st.get("p", [0, 0, 0])
+	if z.begins_with("refugio@"):
+		await Coop.fetch_snapshot(z.trim_prefix("refugio@"))
+		GS.visit_base = "" if z.trim_prefix("refugio@") == Coop.uid else z.trim_prefix("refugio@")
+		z = "refugio"
+	if not DB.maps.has(z):
+		return
+	GS.message.emit("Vas junto a %s" % str(st.get("n", "el anfitrión")))
+	go_floor(z, Vector3(float(p[0]) + 1.5, 0, float(p[1]) + 1.0))
 
 
 ## Al abrir el juego tras un rato (más de `away_min` s): resumen de lo que han hecho las estaciones del refugio.
@@ -404,6 +439,10 @@ func _ready() -> void:
 	GS.trace(load("res://scripts/ui/settings_screen.gd").graphics_line())
 	GS.loaded()
 	_away_report.call_deferred()
+	if not Coop.host_seen.is_connected(goto_host):
+		Coop.host_seen.connect(goto_host)
+	if not Coop.vote_changed.is_connected(_on_vote):
+		Coop.vote_changed.connect(_on_vote)
 	if not GS.mission_done.is_connected(_on_mission_scene):
 		GS.mission_done.connect(_on_mission_scene)
 	if not GS.item_used.is_connected(_on_item_gesture):
@@ -1019,9 +1058,11 @@ var _companions: Dictionary = {}   # uid -> Companion (amigos de la sala en esta
 ## Juego con un amigo: crea, mueve y quita su personaje según lo que llega de la sala (Coop.players).
 func update_companions() -> void:
 	var here: Dictionary = {}
+	var mine := Coop.zone_key()
 	for u in Coop.players:
 		var st: Dictionary = Coop.players[u]
-		if str(st.get("z", "")) != GS.current_map:
+		var z := str(st.get("z", ""))
+		if z != mine and not (z == GS.current_map and GS.current_map != "refugio"):
 			continue
 		here[u] = true
 		var c: Companion = _companions.get(u)
@@ -1997,6 +2038,14 @@ func confirm_build() -> bool:
 	var c: Vector2i = tgt[0]
 	var side: int = tgt[1]
 	var done := false
+	if GS.visit_base != "" and map_id == "refugio":   # refugio de otro: solo si el anfitrión deja construir, y solo poner piezas
+		if not Coop.can_build_here() or build_mode != "place":
+			GS.message.emit("El anfitrión no deja construir en refugios ajenos" if not Coop.can_build_here() else "En un refugio ajeno solo puedes poner piezas")
+			return false
+		done = base.place(build_id, c, side, build_rot, player.global_position) != null
+		if done:   # se paga aquí y se le pide al dueño que la ponga en el suyo
+			Coop.send_req(GS.visit_base, {"t": "build", "id": build_id, "c": [c.x, c.y], "side": side, "rot": build_rot})
+		return done
 	match build_mode:
 		"place":
 			done = base.place(build_id, c, side, build_rot, player.global_position) != null
@@ -2204,8 +2253,39 @@ func _route_arrive(dest: String) -> void:
 
 
 ## Viaje rápido desde el mapa: gasta energía de viaje (se recarga con el tiempo).
+## Viaje rápido. En una sala con más gente se propone y viajan todos cuando aceptan (cada uno paga su energía).
 func travel_to(id: String) -> String:
+	var zone := "refugio" if id.begins_with("refugio@") else id
+	if Coop.in_room() and not Coop.players.is_empty():
+		var why0 := _travel_block(zone)
+		if why0 == "Ya estás aquí" and zone == "refugio" and id != Coop.zone_key():
+			why0 = ""
+		if why0 != "":
+			GS.message.emit(why0)
+			return why0
+		var cost0 := DB.travel_energy_cost(here_id(), zone)
+		if GS.travel_energy_now() < cost0:
+			why0 = "Te falta energía de viaje (%d de %d)" % [int(GS.travel_energy_now()), cost0]
+			GS.message.emit(why0)
+			return why0
+		Coop.propose_travel(id, cost0)
+		hud.close_panels()
+		GS.message.emit("Esperando a que acepten los demás…")
+		return ""
+	return travel_now(id)
+
+
+## Viaja ya (sin votación): lo usan el viaje en solitario y la salida de una votación aceptada por todos.
+## "refugio@<uid>" = el refugio de alguien de la sala (su foto, con los permisos del anfitrión).
+func travel_now(id: String) -> String:
+	GS.visit_base = ""
+	if id.begins_with("refugio@"):
+		var owner := id.trim_prefix("refugio@")
+		GS.visit_base = "" if owner == Coop.uid or owner == "" else owner
+		id = "refugio"
 	var why := _travel_block(id)
+	if why == "Ya estás aquí" and id == "refugio" and GS.visit_base != _visiting:   # de un refugio de la sala a otro
+		why = ""
 	if why != "":
 		GS.message.emit(why)
 		return why
@@ -3179,8 +3259,21 @@ func _load_world(w: Dictionary) -> void:
 			if it.has("dur"):
 				it["dur"] = int(it["dur"])
 		spawn_bag(Vector3(float(pos[0]), 0, float(pos[1])), items, bool(b.get("player", false)), bool(b.get("pile", false)))
-	if base:
+	_visiting = GS.visit_base if map_id == "refugio" else ""
+	if base and map_id == "refugio" and GS.visit_base != "":   # refugio de alguien de la sala: su foto
+		base.load_list(Coop.bases.get(GS.visit_base, []))
+		var mode := Coop.storage_mode()
+		for st in get_tree().get_nodes_in_group("station"):
+			if is_ancestor_of(st):
+				st.remote_owner = GS.visit_base
+				st.remote_mode = mode
+		GS.message.emit("Refugio de %s" % Coop.name_of(GS.visit_base))
+	elif base:
 		base.load_list(w.get("base", []))
+		if map_id == "refugio" and not Coop.pending_builds.is_empty():   # lo que construyeron otros mientras no estabas
+			for q in Coop.pending_builds:
+				base.place_remote(str(q["id"]), Vector2i(int(q["c"][0]), int(q["c"][1])), int(q.get("side", 0)), int(q.get("rot", 0)))
+			Coop.pending_builds.clear()
 	for t in w.get("traps", []):
 		var tp: Array = t.get("pos", [0, 0])
 		var tpos := Vector3(float(tp[0]), 0, float(tp[1]))
@@ -3271,6 +3364,12 @@ func _zone_container(kind: String, tf: Transform3D, key: String, rng: RandomNumb
 func save() -> void:
 	GS.mark(GS.STEP_SAVE)
 	_save_route_loot()
+	if map_id == "refugio" and _visiting != "":   # el refugio cargado es la foto de un amigo: tu refugio no se toca
+		var keep := GS.visit_base
+		GS.visit_base = _visiting
+		GS.save_game({})
+		GS.visit_base = keep
+		return
 	GS.save_game(world_dict() if route.is_empty() else {})
 
 

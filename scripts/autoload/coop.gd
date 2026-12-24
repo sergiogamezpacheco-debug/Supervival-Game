@@ -12,6 +12,9 @@ extends Node
 
 signal room_changed
 signal friend_said(name: String, msg: String)
+signal vote_changed              # alguien propone viajar (o se cancela)
+signal cfg_changed               # el anfitrión cambió los ajustes de la sala
+signal host_seen(state: Dictionary)   # el invitado ve por primera vez al anfitrión: va a su lado
 
 const SEND_EVERY := 0.17
 const GET_EVERY := 0.17
@@ -20,6 +23,18 @@ const GONE_AFTER := 12.0          # s sin que cambie su sello: se ha ido
 const MIN_TOGETHER := 600.0       # s jugando juntos para validar la invitación
 const QUICK := ["¡Hola!", "¡Ven aquí!", "¡Cuidado!", "¡Gracias!", "Te sigo", "Necesito ayuda", "Vamos al refugio", "¡Buena!"]
 const CODE_CHARS := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+const META_EVERY := 1.0           # ajustes, progreso del anfitrión, votación de viaje y misiones de la sala
+const REQ_EVERY := 1.2            # peticiones a tu refugio (coger, dejar, construir) y golpes (fuego amigo)
+const SNAP_EVERY := 30.0          # foto de tu refugio para que lo visiten
+const LOBBY_EVERY := 25.0         # salas públicas: anuncio
+const PROG_EVERY := 4.0           # el anfitrión manda su progreso
+const VOTE_TIMEOUT := 60.0
+const MAX_PLAYERS := 4
+const STORAGE := ["no", "mirar", "si"]
+## Ajustes de la sala (los pone el anfitrión; todo apagado al crearla).
+const CFG_DEFAULT := {"public": false, "ff": false, "storage": "no", "build": false}
+## Lo que el invitado toma prestado del anfitrión mientras está en la sala (mapa, zonas, misiones…).
+const SHARED := ["map_pieces", "visited", "repairs", "rail", "cleared", "missions", "trust"]
 
 var room := ""
 var is_host := false
@@ -30,6 +45,22 @@ var together := 0.0
 var validated := false
 var status := ""
 var fake = null                   # pruebas: Dictionary compartido que hace de base de datos
+var cfg: Dictionary = CFG_DEFAULT.duplicate()
+var host_uid := ""
+var vote: Dictionary = {}         # {id, dest, by, name, cost, t, yes: {uid: bool}, go}
+var backup: Dictionary = {}       # invitado: su propio progreso, guardado mientras usa el del anfitrión
+var bases: Dictionary = {}        # fotos de refugios de la sala (uid -> lista de piezas)
+var pending_builds: Array = []    # obras que han pedido otros en tu refugio mientras no estabas en él
+var _vote_done := ""
+var _done_seen: Dictionary = {}
+var _joined_at := 0.0
+var _met_host := false
+var _meta_t := 0.0
+var _req_t := 0.0
+var _snap_t := 0.0
+var _lobby_t := 0.0
+var _prog_t := 0.0
+var _snap_sent := ""
 var say_msg := ""
 var say_t := 0.0
 var _send_t := 0.0
@@ -87,8 +118,9 @@ func create_room() -> String:
 		var code := new_code()
 		var r: Array = await _req(HTTPClient.METHOD_GET, "rooms/%s/host" % code)
 		if int(r[0]) == 200 and str(r[1]).strip_edges() == "null":
+			cfg = CFG_DEFAULT.duplicate()
 			var w: Array = await _req(HTTPClient.METHOD_PUT, "rooms/%s" % code, {"host": uid, "t": Time.get_unix_time_from_system(),
-				"players": {uid: my_state()}})
+				"players": {uid: my_state()}, "meta": {"cfg": cfg}})
 			if int(w[0]) != 200:
 				return "No se pudo crear la sala (%d)" % int(w[0])
 			_enter(code, true)
@@ -112,8 +144,11 @@ func join_room(code: String) -> String:
 	for u in (d.get("players", {}) as Dictionary):
 		if u != uid and Time.get_unix_time_from_system() - float(d["players"][u].get("w", 0.0)) < 60.0:
 			others += 1
-	if others >= 2:
+	if others >= MAX_PLAYERS - 1:
 		return "La sala está llena"
+	host_uid = str(d.get("host", ""))
+	if (d.get("meta", {}) as Dictionary).get("cfg") is Dictionary:
+		cfg = CFG_DEFAULT.merged(d["meta"]["cfg"], true)
 	var w: Array = await _req(HTTPClient.METHOD_PUT, "rooms/%s/players/%s" % [code, uid], my_state())
 	if int(w[0]) != 200:
 		return "No se pudo entrar (%d)" % int(w[0])
@@ -130,20 +165,41 @@ func leave_room() -> void:
 	players.clear()
 	seen_t.clear()
 	status = ""
+	_restore_own()
+	vote = {}
+	bases.clear()
+	var vw := get_tree().get_first_node_in_group("world")
+	GS.visit_base = ""
+	if vw and vw.map_id == "refugio" and vw._visiting != "":   # estabas en el refugio de otro: vuelves al tuyo
+		vw.go_floor("refugio", Vector3.ZERO)
 	room_changed.emit()
 	if host:
 		await _req(HTTPClient.METHOD_DELETE, "rooms/%s" % code)
+		await _req(HTTPClient.METHOD_DELETE, "lobby/%s" % code)
+		await _req(HTTPClient.METHOD_DELETE, "basesnap/%s" % code)
 	else:
 		await _req(HTTPClient.METHOD_DELETE, "rooms/%s/players/%s" % [code, uid])
+		await _req(HTTPClient.METHOD_DELETE, "basesnap/%s/%s" % [code, uid])
 	GS.trace("cooperativo: fuera de la sala %s" % code)
 
 
 func _enter(code: String, host: bool) -> void:
 	room = code
 	is_host = host
+	if host:
+		host_uid = uid
 	players.clear()
 	seen_t.clear()
 	together = 0.0
+	vote = {}
+	_vote_done = ""
+	_done_seen = {}
+	_met_host = host
+	_joined_at = Time.get_unix_time_from_system()
+	_meta_t = 0.0
+	_snap_t = 0.0
+	_lobby_t = 0.0
+	_snap_sent = ""
 	status = "Sala %s" % code
 	GS.trace("cooperativo: en la sala %s (%s)" % [code, "anfitrión" if host else "invitado"])
 	room_changed.emit()
@@ -165,7 +221,7 @@ func my_state() -> Dictionary:
 		ry = atan2(-f.x, -f.z)
 		moving = Vector2(w.player.velocity.x, w.player.velocity.z).length()
 		act = 1 if float(w.player.get("_swing_t")) >= 0.0 else 0
-	var st := {"n": GS.player_name, "inv": Cloud.invite_code(), "z": GS.current_map, "p": [snappedf(p.x, 0.01), snappedf(p.z, 0.01), snappedf(ry, 0.01)],
+	var st := {"n": GS.player_name, "inv": Cloud.invite_code(), "z": zone_key(), "p": [snappedf(p.x, 0.01), snappedf(p.z, 0.01), snappedf(ry, 0.01)],
 		"m": snappedf(moving, 0.1), "a": act, "h": str(GS.hand.get("id", "")) if GS.hand is Dictionary else "", "hp": int(GS.health), "lv": GS.level,
 		"lk": GS.look, "of": GS.outfit, "tt": GS.title_name(), "fr": GS.frame_id if GS.frame_ok(GS.frame_id) else "madera", "k": _stamp, "w": Time.get_unix_time_from_system()}
 	if say_msg != "" and Time.get_unix_time_from_system() - say_t < 8.0:
@@ -196,6 +252,9 @@ func apply_players(d: Dictionary) -> Array:
 			continue
 		if not players.has(u):
 			GS.message.emit("%s se ha unido a la sala" % str(st.get("n", "Tu amigo")))
+		if u == host_uid and not _met_host:
+			_met_host = true
+			host_seen.emit(st)
 		players[u] = st
 		present.append(u)
 	for u in players.keys():
@@ -283,6 +342,28 @@ func _process(delta: float) -> void:
 	if _gift_t <= 0.0:
 		_gift_t = GIFTS_EVERY
 		claim_gifts()
+	_meta_t -= delta
+	if _meta_t <= 0.0:
+		_meta_t = META_EVERY
+		poll_meta()
+	_req_t -= delta
+	if _req_t <= 0.0:
+		_req_t = REQ_EVERY
+		poll_requests()
+	_snap_t -= delta
+	if _snap_t <= 0.0:
+		_snap_t = SNAP_EVERY
+		push_snapshot()
+	if is_host:
+		_prog_t -= delta
+		if _prog_t <= 0.0:
+			_prog_t = PROG_EVERY
+			push_progress()
+		_lobby_t -= delta
+		if _lobby_t <= 0.0:
+			_lobby_t = LOBBY_EVERY
+			update_lobby()
+		_check_vote()
 	if _conn_send:
 		_conn_send.poll()
 	if _conn_get:
@@ -321,6 +402,369 @@ func _poll_players() -> void:
 			room = ""
 			players.clear()
 			room_changed.emit()
+
+
+# ------------------------------------------------------------ zona, refugios y progreso compartido
+
+## Zona en la que estoy, como la ven los demás: los refugios llevan el dueño ("refugio@<uid>").
+func zone_key() -> String:
+	if GS.current_map == "refugio":
+		return "refugio@" + (GS.visit_base if GS.visit_base != "" else uid)
+	return GS.current_map
+
+
+func is_guest() -> bool:
+	return in_room() and not is_host
+
+
+## Nombre de alguien de la sala (o «tú»).
+func name_of(u: String) -> String:
+	if u == uid:
+		return GS.player_name
+	return str(players.get(u, {}).get("n", "Amigo"))
+
+
+## Lo que el anfitrión comparte de su partida con los invitados.
+func host_progress() -> Dictionary:
+	var out := {}
+	for k in SHARED:
+		out[k] = GS.get(k)
+	return out
+
+
+func push_progress() -> void:
+	if is_host and room != "":
+		await _req(HTTPClient.METHOD_PUT, "rooms/%s/meta/prog" % room, host_progress())
+
+
+## Invitado: usa el mapa, las zonas y las misiones del anfitrión (lo suyo queda guardado y vuelve al salir).
+func apply_progress(p: Dictionary) -> void:
+	if is_host or p.is_empty():
+		return
+	if backup.is_empty():
+		for k in SHARED:
+			backup[k] = JSON.parse_string(JSON.stringify(GS.get(k)))
+	for k in SHARED:
+		if p.has(k):
+			var v = p[k]
+			if k == "map_pieces":
+				v = int(v)
+			elif not v is Dictionary:
+				v = {}
+			GS.set(k, v)
+
+
+func _restore_own() -> void:
+	if backup.is_empty():
+		return
+	for k in backup:
+		var v = backup[k]
+		GS.set(k, int(v) if k == "map_pieces" else v)
+	backup = {}
+	GS.inventory_changed.emit()
+
+
+## Valor propio de un campo compartido (para guardar la partida del invitado sin mezclarla con la del anfitrión).
+func own(k: String, current):
+	return backup[k] if backup.has(k) else current
+
+
+func set_cfg(k: String, v) -> void:
+	if not is_host:
+		return
+	cfg[k] = v
+	cfg_changed.emit()
+	if room != "":
+		await _req(HTTPClient.METHOD_PUT, "rooms/%s/meta/cfg" % room, cfg)
+		if k == "public":
+			update_lobby()
+
+
+## Ajustes, progreso, misiones cumplidas y votación de viaje.
+func poll_meta() -> void:
+	var code := room
+	if code == "":
+		return
+	var r: Array = await _req(HTTPClient.METHOD_GET, "rooms/%s/meta" % code)
+	if code != room or int(r[0]) != 200:
+		return
+	var d = JSON.parse_string(str(r[1]))
+	if not d is Dictionary:
+		d = {}
+	if not is_host and d.get("cfg") is Dictionary:
+		var nc: Dictionary = CFG_DEFAULT.merged(d["cfg"], true)
+		if nc != cfg:
+			cfg = nc
+			cfg_changed.emit()
+	if not is_host and d.get("prog") is Dictionary:
+		apply_progress(d["prog"])
+	if not is_host and d.get("done") is Dictionary:
+		for mid in d["done"]:
+			var e: Dictionary = d["done"][mid]
+			if _done_seen.has(mid) or float(e.get("t", 0.0)) < _joined_at:
+				_done_seen[mid] = true
+				continue
+			_done_seen[mid] = true
+			_share_reward(str(mid), e.get("reward", {}))
+	var nv: Dictionary = d.get("vote", {}) if d.get("vote") is Dictionary else {}
+	if nv.get("id", "") != vote.get("id", "") or nv.get("yes", {}) != vote.get("yes", {}) or nv.get("go", false) != vote.get("go", false):
+		vote = nv
+		vote_changed.emit()
+	if not vote.is_empty() and bool(vote.get("go", false)) and str(vote["id"]) != _vote_done:
+		_vote_done = str(vote["id"])
+		_go_travel(str(vote["dest"]))
+
+
+## Misión de la sala cumplida por el anfitrión: el invitado también cobra.
+func _share_reward(mid: String, reward: Dictionary) -> void:
+	for k in reward:
+		if str(k) == "creditos":
+			GS.add_credits(int(reward[k]))
+		elif DB.items.has(str(k)):
+			var left := GS.add_item(str(k), int(reward[k]))
+			if left > 0:
+				var w := get_tree().get_first_node_in_group("world")
+				if w:
+					w.spawn_bag(w.player.global_position + Vector3(0.8, 0, 0.6), [{"id": str(k), "qty": left}], false)
+	GS.message.emit("Misión de la sala cumplida: %s" % str(DB.missions.get(mid, {}).get("title", mid)))
+
+
+## El anfitrión avisa de cada misión que entrega (con su premio) para que los invitados cobren.
+func mission_done(id: String) -> void:
+	if is_host and room != "" and not players.is_empty():
+		await _req(HTTPClient.METHOD_PUT, "rooms/%s/meta/done/%s" % [room, id], {"reward": DB.missions.get(id, {}).get("reward", {}),
+			"t": Time.get_unix_time_from_system()})
+
+
+# ------------------------------------------------------------ viajar todos juntos
+
+## Proponer un viaje: todos tienen que aceptar (cada uno paga su energía). "" si se ha propuesto.
+func propose_travel(dest: String, cost: int) -> String:
+	if room == "" or players.is_empty():
+		return "no"
+	if not vote.is_empty() and not bool(vote.get("go", false)) and Time.get_unix_time_from_system() - float(vote.get("t", 0.0)) < VOTE_TIMEOUT:
+		return "Ya hay un viaje propuesto"
+	vote = {"id": "%d%03d" % [int(Time.get_unix_time_from_system()), randi() % 1000], "dest": dest, "by": uid, "name": GS.player_name,
+		"cost": cost, "t": Time.get_unix_time_from_system(), "yes": {uid: true}, "go": false}
+	vote_changed.emit()
+	await _req(HTTPClient.METHOD_PUT, "rooms/%s/meta/vote" % room, vote)
+	return ""
+
+
+func answer_vote(yes: bool) -> void:
+	if vote.is_empty() or room == "":
+		return
+	if yes and not GS.travel_energy_now() >= float(vote.get("cost", 0)):
+		GS.message.emit("Te falta energía de viaje para ir")
+		yes = false
+	(vote["yes"] as Dictionary)[uid] = yes
+	vote_changed.emit()
+	await _req(HTTPClient.METHOD_PUT, "rooms/%s/meta/vote/yes/%s" % [room, uid], yes)
+
+
+## Quien propuso (o el anfitrión) da la salida cuando han dicho que sí todos los que están; un no la cancela.
+func _check_vote() -> void:
+	if vote.is_empty() or bool(vote.get("go", false)) or room == "":
+		return
+	var yes: Dictionary = vote.get("yes", {})
+	for u in yes:
+		if not bool(yes[u]):
+			GS.message.emit("%s no quiere ir" % name_of(str(u)))
+			vote = {}
+			vote_changed.emit()
+			await _req(HTTPClient.METHOD_DELETE, "rooms/%s/meta/vote" % room)
+			return
+	if Time.get_unix_time_from_system() - float(vote.get("t", 0.0)) > VOTE_TIMEOUT:
+		GS.message.emit("Nadie ha contestado: viaje cancelado")
+		vote = {}
+		vote_changed.emit()
+		await _req(HTTPClient.METHOD_DELETE, "rooms/%s/meta/vote" % room)
+		return
+	var all := bool(yes.get(uid, false))   # el anfitrión y todos los que están en la sala
+	for u in players:
+		all = all and bool(yes.get(u, false))
+	if all:
+		vote["go"] = true
+		await _req(HTTPClient.METHOD_PUT, "rooms/%s/meta/vote/go" % room, true)
+
+
+func _go_travel(dest: String) -> void:
+	var w := get_tree().get_first_node_in_group("world")
+	if w == null:
+		return
+	if dest.begins_with("refugio@"):
+		await fetch_snapshot(dest.trim_prefix("refugio@"))
+	w.travel_now(dest)
+
+
+# ------------------------------------------------------------ refugios de la sala
+
+func own_base_list() -> Array:
+	var w := get_tree().get_first_node_in_group("world")
+	if w and w.map_id == "refugio" and GS.visit_base == "" and w.base:
+		return w.base.to_list()
+	return GS.maps_state.get("refugio", {}).get("base", [])
+
+
+func push_snapshot(force := false) -> void:
+	if room == "":
+		return
+	var lst := own_base_list()
+	var h := str(hash(JSON.stringify(lst)))
+	if h == _snap_sent and not force:
+		return
+	_snap_sent = h
+	await _req(HTTPClient.METHOD_PUT, "basesnap/%s/%s" % [room, uid], {"n": GS.player_name, "base": lst})
+
+
+func fetch_snapshot(owner: String) -> Array:
+	var r: Array = await _req(HTTPClient.METHOD_GET, "basesnap/%s/%s" % [room, owner])
+	var d = JSON.parse_string(str(r[1])) if int(r[0]) == 200 else null
+	bases[owner] = d.get("base", []) if d is Dictionary else []
+	return bases[owner]
+
+
+## Permisos de un invitado en un refugio que no es suyo: "no" | "mirar" | "si".
+func storage_mode() -> String:
+	return str(cfg.get("storage", "no")) if GS.visit_base != "" else "si"
+
+
+func can_build_here() -> bool:
+	return GS.visit_base == "" or bool(cfg.get("build", false))
+
+
+# ------------------------------------------------------------ peticiones (al dueño del refugio)
+
+func send_req(to: String, d: Dictionary) -> void:
+	if room == "" or to == "":
+		return
+	d["from"] = uid
+	d["name"] = GS.player_name
+	var rid := "%d%04d" % [int(Time.get_unix_time_from_system() * 1000.0), randi() % 10000]
+	await _req(HTTPClient.METHOD_PUT, "rooms/%s/req/%s/%s" % [room, to, rid], d)
+
+
+func poll_requests() -> void:
+	if room == "":
+		return
+	var r: Array = await _req(HTTPClient.METHOD_GET, "rooms/%s/req/%s" % [room, uid])
+	var d = JSON.parse_string(str(r[1])) if int(r[0]) == 200 else null
+	if not d is Dictionary:
+		return
+	for rid in d:
+		var del: Array = await _req(HTTPClient.METHOD_DELETE, "rooms/%s/req/%s/%s" % [room, uid, rid])
+		if int(del[0]) == 200:
+			handle_req(d[rid])
+
+
+## Lo que te piden: golpes de fuego amigo, bajas para tus misiones, coger o dejar en tus cofres y obras en tu refugio.
+func handle_req(q: Dictionary) -> void:
+	var w := get_tree().get_first_node_in_group("world")
+	match str(q.get("t", "")):
+		"hit":
+			if bool(cfg.get("ff", false)) and w and not GS.dead:
+				w.hurt_player(float(q.get("dmg", 0.0)), "%s te ha dado" % str(q.get("name", "")))
+		"kill":
+			if is_host:
+				GS.mission_kill(str(q.get("map", "")), str(q.get("kind", "")))
+		"take":
+			var got := _chest_take(str(q.get("key", "")), int(q.get("slot", -1)), str(q.get("id", "")), int(q.get("qty", 0)))
+			if got > 0:
+				await _send_gift(str(q["from"]), str(q["id"]), got, "%s (de tu cofre)" % GS.player_name)
+		"put":
+			var left := _chest_put(str(q.get("key", "")), str(q.get("id", "")), int(q.get("qty", 0)))
+			if left > 0:   # no cabía: se le devuelve
+				await _send_gift(str(q["from"]), str(q["id"]), left, GS.player_name)
+		"build":
+			if w and w.map_id == "refugio" and GS.visit_base == "" and w.base:
+				w.base.place_remote(str(q["id"]), Vector2i(int(q["c"][0]), int(q["c"][1])), int(q.get("side", 0)), int(q.get("rot", 0)))
+			else:
+				pending_builds.append(q)
+			GS.message.emit("%s ha construido en tu refugio" % str(q.get("name", "")))
+
+
+func _send_gift(to: String, id: String, qty: int, from_name: String) -> void:
+	var gid := "%d%04d" % [int(Time.get_unix_time_from_system() * 1000.0), randi() % 10000]
+	await _req(HTTPClient.METHOD_PUT, "rooms/%s/gifts/%s/%s" % [room, to, gid], {"from": uid, "name": from_name, "id": id, "qty": qty})
+
+
+## El cofre de mi refugio con esa clave: la estación si estoy en él, o su copia guardada.
+func _chest_storage(key: String) -> Array:
+	var w := get_tree().get_first_node_in_group("world")
+	if w and w.map_id == "refugio" and GS.visit_base == "" and w.base and w.base.objects.has(key):
+		return w.base.objects[key].storage
+	for e in GS.maps_state.get("refugio", {}).get("base", []):
+		if str(e.get("key", "")) == key and e.get("storage") is Array:
+			return e["storage"]
+	return []
+
+
+func _chest_take(key: String, slot: int, id: String, qty: int) -> int:
+	var st := _chest_storage(key)
+	if slot < 0 or slot >= st.size() or st[slot] == null or str(st[slot]["id"]) != id:
+		return 0
+	var n := mini(qty, int(st[slot].get("qty", 1)))
+	st[slot]["qty"] = int(st[slot].get("qty", 1)) - n
+	if int(st[slot]["qty"]) <= 0:
+		st[slot] = null
+	GS.inventory_changed.emit()
+	return n
+
+
+func _chest_put(key: String, id: String, qty: int) -> int:
+	var st := _chest_storage(key)
+	var cap := int(DB.item(id).get("stack", 1))
+	for i in st.size():
+		if qty <= 0:
+			break
+		if st[i] != null and str(st[i]["id"]) == id and int(st[i].get("qty", 1)) < cap:
+			var add := mini(cap - int(st[i]["qty"]), qty)
+			st[i]["qty"] = int(st[i]["qty"]) + add
+			qty -= add
+	for i in st.size():
+		if qty <= 0:
+			break
+		if st[i] == null:
+			var add := mini(cap, qty)
+			st[i] = {"id": id, "qty": add}
+			qty -= add
+	GS.inventory_changed.emit()
+	return qty
+
+
+## Fuego amigo: golpe a otro de la sala (le llega a él y se lo resta allí).
+func hit(to: String, dmg: float) -> void:
+	if bool(cfg.get("ff", false)):
+		await send_req(to, {"t": "hit", "dmg": snappedf(dmg, 0.1)})
+
+
+# ------------------------------------------------------------ salas públicas
+
+func update_lobby() -> void:
+	if not is_host or room == "":
+		return
+	if bool(cfg.get("public", false)):
+		await _req(HTTPClient.METHOD_PUT, "lobby/%s" % room, {"n": GS.player_name, "lv": GS.level, "c": players.size() + 1,
+			"t": Time.get_unix_time_from_system()})
+	else:
+		await _req(HTTPClient.METHOD_DELETE, "lobby/%s" % room)
+
+
+## Salas públicas con sitio, las más recientes primero: [{code, n, lv, c}]
+func list_lobby() -> Array:
+	if not online() or not await _auth():
+		return []
+	var r: Array = await _req(HTTPClient.METHOD_GET, "lobby")
+	var d = JSON.parse_string(str(r[1])) if int(r[0]) == 200 else null
+	var out: Array = []
+	if d is Dictionary:
+		var now := Time.get_unix_time_from_system()
+		for code in d:
+			var e: Dictionary = d[code]
+			if now - float(e.get("t", 0.0)) < LOBBY_EVERY * 3.0 and int(e.get("c", 1)) < MAX_PLAYERS and code != room:
+				out.append({"code": code, "n": str(e.get("n", "")), "lv": int(e.get("lv", 1)), "c": int(e.get("c", 1)), "t": float(e.get("t", 0.0))})
+	out.sort_custom(func(a, b): return a["t"] > b["t"])
+	return out
 
 
 # ------------------------------------------------------------ transporte

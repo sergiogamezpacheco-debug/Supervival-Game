@@ -305,6 +305,15 @@
   regalos `Coop.gift/claim_gifts` (acción «Regalar» en la mochila), ventana `scripts/ui/coop_screen.gd` (`hud.open_coop`, botón
   JUGAR CON AMIGO). Validar invitación jugando juntos 10 min (`Cloud.validate_invite_with`, reglas en docs/firebase.md).
   En tests: `Coop.fake = {}` (base de datos en memoria) y una segunda instancia de coop.gd. `SOLO=test_cooperativo`.
+  Anfitrión (`Coop.is_host`, `host_uid`) con `Coop.cfg` (`CFG_DEFAULT` todo apagado: public, ff, storage no|mirar|si, build;
+  `set_cfg`, filas en coop_screen), hasta `MAX_PLAYERS` = 4, salas públicas en `/lobby` (`update_lobby/list_lobby`). Invitado: usa el
+  progreso del anfitrión (`SHARED`, `apply_progress`; lo suyo en `backup`, `Coop.own(k, v)` en `GS.to_dict`, `_restore_own` al salir),
+  no acepta/entrega misiones (cobra con `meta/done`, bajas con req `kill`). Zona en el estado = `Coop.zone_key()` ("refugio@<uid>").
+  Visitar refugio ajeno: `GS.visit_base` + `world._visiting` (la foto de `Coop.bases`, `world.save` no pisa el tuyo), estaciones con
+  `remote_owner/remote_mode` (cofres por req `take`/`put`, lo cogido llega como regalo), construir manda req `build`
+  (`base.place_remote`, o `Coop.pending_builds` si no estás en tu refugio). Viajar con gente: `world.travel_to` → `Coop.propose_travel`,
+  ventana `world._on_vote` → `answer_vote`, `_check_vote` pone `go` y todos hacen `world.travel_now`. Al entrar: `host_seen` →
+  `world.goto_host`. Fuego amigo: `Companion.interact` → `Coop.hit` → `world.hurt_player`. Mapa: `hud._refresh_map_refuges`.
 - Eventos (`docs/eventos.md`): `Calendar` (`scripts/world/calendar.gd`, hora local; tests con `GS.forced_date`), evento semanal
   (horda/convoy/fiebre), fin de semana cooperativo, mega horda (`MegaHorde`, `world.start_mega/_update_mega/_finish_mega`,
   `GS.siege`, puesto `provisiones`, adarve `Settlement.walk_spec`, construir en el pueblo con `base.town` + `data/build_masks.json`

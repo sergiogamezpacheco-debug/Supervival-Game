@@ -177,7 +177,7 @@
   "estacion:pozo": "Pozo: agua aunque no llueva.",
   "estacion:gallinero": "Gallinero: dales comida y pondrán huevos.",
   "estacion:colmena": "Colmena: miel y cera; ojo con las picaduras.",
-  "sistema:cooperativo": "Juego con un amigo: uno crea una sala y le pasa el código; el otro lo escribe. Os veréis en la misma zona.",
+  "sistema:cooperativo": "Jugar con amigos: quien crea la sala es el anfitrión y decide los ajustes (pública o privada, fuego amigo, cofres y construir). Los demás aparecen a su lado y juegan sus zonas; para viajar aceptan todos.",
   "sistema:logros": "Logros: la plata da 1 crédito, el oro 5 y cada amigo validado 5.",
   "estacion:provisiones": "Puesto de provisiones: lo que dejes aquí (armas a distancia, munición, medicinas, comida y armas cuerpo a cuerpo) lo usarán los defensores contra la mega horda.",
   "estacion:puesto_muelle": "Mercader del muelle: vuelve cuando se enciende el faro. Cambia pescado por monedas y trae piezas de barco distintas cada día.",

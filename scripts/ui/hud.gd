@@ -1874,7 +1874,9 @@ func _build_map_panel() -> void:
 		_map_travel.add_theme_stylebox_override(st[0], bs)
 	_map_travel.add_theme_color_override("font_color", Color("f1e2bc"))
 	_map_travel.pressed.connect(func():
-		if _map_selected != "":
+		if _map_selected == "refugio" and _map_refuge != "":
+			travel_requested.emit("refugio@" + _map_refuge)
+		elif _map_selected != "":
 			travel_requested.emit(_map_selected))
 	v.add_child(_map_travel)
 	_map_walk = _map_travel.duplicate()
@@ -2264,6 +2266,7 @@ func _refresh_map() -> void:
 		_map_marks.add_child(b)
 		map_buttons[id] = b
 	_refresh_map_seals()
+	_refresh_map_refuges()
 	if _map_selected == "" or not map_buttons.has(_map_selected):
 		_select_map(here_id)
 	else:
@@ -2271,6 +2274,38 @@ func _refresh_map() -> void:
 
 
 var _map_pieces_shown := 0
+var _map_refuge := ""   # uid del refugio de la sala elegido en el mapa ("" = la zona normal)
+
+
+## Sala con más gente: una etiqueta por refugio (el tuyo y el de cada amigo) junto al refugio del mapa.
+func _refresh_map_refuges() -> void:
+	if not Coop.in_room() or Coop.players.is_empty() or not DB.world_map.has("refugio"):
+		_map_refuge = ""
+		return
+	var list: Array = [[Coop.uid, "Tu refugio"]]
+	for u in Coop.players:
+		list.append([u, "Refugio de " + Coop.name_of(u)])
+	var p0 := _map_pos("refugio") + Vector2(44, -40)
+	for i in list.size():
+		var u := str(list[i][0])
+		var b := Button.new()
+		b.text = str(list[i][1])
+		b.add_theme_font_size_override("font_size", 15)
+		var picked := _map_selected == "refugio" and (_map_refuge == u or (_map_refuge == "" and u == Coop.uid))
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color("8c1c12") if picked else Color("4a3a24")
+		sb.set_corner_radius_all(8)
+		sb.content_margin_left = 8
+		sb.content_margin_right = 8
+		for st in ["normal", "hover", "pressed", "focus"]:
+			b.add_theme_stylebox_override(st, sb)
+		b.add_theme_color_override("font_color", Color("f1e2bc"))
+		b.position = p0 + Vector2(0, 34 * i)
+		b.pressed.connect(func():
+			_map_refuge = "" if u == Coop.uid else u
+			_select_map("refugio", true))
+		_map_marks.add_child(b)
+		map_buttons["refugio@" + u] = b
 
 
 var _map_icons: Dictionary = {}
@@ -2281,7 +2316,9 @@ func _map_icon(id: String) -> Texture2D:
 	return _map_icons[id]
 
 
-func _select_map(id: String) -> void:
+func _select_map(id: String, keep_refuge := false) -> void:
+	if not keep_refuge:
+		_map_refuge = ""
 	_map_selected = id
 	_refresh_map()
 
@@ -2297,7 +2334,11 @@ func _update_map_info() -> void:
 	var walk := false
 	var here_id := _map_here()
 	var energy := int(GS.travel_energy_now())
-	if _map_selected == here_id:
+	var sel_key := ("refugio@" + (_map_refuge if _map_refuge != "" else Coop.uid)) if _map_selected == "refugio" and Coop.in_room() and not Coop.players.is_empty() else _map_selected
+	if _map_refuge != "" and _map_selected == "refugio":
+		_map_name.text = "Refugio de " + Coop.name_of(_map_refuge)
+		txt = "El refugio de tu amigo tal como lo dejó. Lo que puedes hacer dentro lo decide el anfitrión."
+	if sel_key == Coop.zone_key() or (_map_selected == here_id and not sel_key.begins_with("refugio@")):
 		txt += "\n\nEstás aquí."
 	elif not DB.maps.has(_map_selected):
 		txt += "\n\nTodavía no se puede ir: próximamente."
