@@ -5667,6 +5667,38 @@ func test_mejoras() -> void:
 	# Marcas en el mapa
 	hud.open_map()
 	await _pframes(1)
+	# sin la chincheta, tocar una zona la elige (antes la capa de marcas se comía el toque)
+	var zid := ""
+	for id in hud.map_buttons:
+		if id != hud._map_here():
+			zid = str(id)
+			break
+	var zc: Vector2 = (hud.map_buttons[zid] as Control).get_global_rect().get_center()
+	var at: Vector2 = get_tree().root.get_final_transform() * zc
+	for down in [true, false]:
+		var mb := InputEventMouseButton.new()
+		mb.button_index = MOUSE_BUTTON_LEFT
+		mb.pressed = down
+		mb.position = at
+		mb.global_position = at
+		get_tree().root.push_input(mb)
+		await _frames(1)
+	check(hud._map_selected == zid and GS.map_marks.is_empty(), "tocar una zona del mapa la elige para ir (%s)" % zid)
+	hud.pin_button.button_pressed = true
+	await _frames(1)
+	check(hud._map_pins.mouse_filter == Control.MOUSE_FILTER_STOP and hud._pin_hint.visible, "el botón de la chincheta activa las marcas")
+	for down in [true, false]:
+		var mb := InputEventMouseButton.new()
+		mb.button_index = MOUSE_BUTTON_LEFT
+		mb.pressed = down
+		mb.position = get_tree().root.get_final_transform() * (zc + Vector2(0, 60))
+		mb.global_position = mb.position
+		get_tree().root.push_input(mb)
+		await _frames(1)
+	check(GS.map_marks.size() == 1, "con la chincheta, tocar el mapa pone una marca")
+	GS.map_marks.clear()
+	hud.pin_button.button_pressed = false
+	check(hud._map_pins.mouse_filter == Control.MOUSE_FILTER_IGNORE, "y apagada se vuelve a elegir zona")
 	var pos := Vector2(300, 300)
 	hud.place_map_mark(pos)
 	check(GS.map_marks.size() == 1, "tocar el mapa pone una marca")

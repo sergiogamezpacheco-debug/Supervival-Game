@@ -380,3 +380,5 @@
 - Con arma en la mano: `world.hand_target` (lo que se coge o abre al alcance normal) y botón de la mano `hud.grab_button`
   (`refresh_grab`, `player.grab_held`); botón de recargar `hud.reload_chip` (icono `ui/recargar.svg`, sale si al cargador le faltan balas).
   `hud.mission_label` ya no se ve (repetía OBJETIVOS y pisaba el estado verde); se sigue rellenando.
+- Mapa: la capa de chinchetas (`hud._map_pins`) va con `MOUSE_FILTER_IGNORE` salvo con el botón «Marcas» (`hud.pin_button`,
+  `set_pin_mode`, icono `ui/chincheta.svg`); si no, se comía los toques de las zonas. Chinchetas rojas en `_draw_pins`.

@@ -147,6 +147,7 @@
   "zona:central": "Central Nuclear: radiación. Lleva traje o máscara, contador Geiger y algo para curarla.",
   "zona:central_reactor": "El reactor: la radiación es muy alta y los mutantes se regeneran. El Guardián se cura con las barras de combustible verdes: rómpelas (acércate y toca la acción) antes de pelear.",
   "sistema:mano_armado": "Con un arma en la mano, el botón grande ataca o dispara. Para coger o abrir algo sin soltarla, usa el botón de la mano que sale encima cuando tienes algo cerca.",
+  "sistema:mapa_marcas": "En el mapa, toca una zona para ver su ficha e ir. Con el botón «Marcas» (la chincheta) pones y quitas chinchetas rojas donde quieras.",
   "sistema:trepador": "¡Un trepador! Salta paredes y vallas en vez de romperlas: encerrarte no basta. Los pinchos, el puesto de vigía y la torreta sí le paran.",
   "zona:valdecruces": "Valdecruces: pueblo vacío… hasta que llega la horda. Límpialo y se vuelve a llenar al cabo de unas horas.",
   "estacion:banco_trabajo": "Banco de trabajo: herramientas, tablones y muebles. Mejóralo para fabricar más cosas.",

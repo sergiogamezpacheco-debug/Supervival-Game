@@ -2,6 +2,14 @@
  "_doc": "Novedades que ve el jugador (ventana BETA > NOVEDADES). La primera es la más nueva; se abre sola una vez cuando cambia su 'id'. Añadir una entrada con cada tanda de cambios (hay test).",
  "list": [
   {
+   "id": "2026-12-24-mapa",
+   "title": "Mapa: zonas y chinchetas",
+   "items": [
+    "Arreglado: en el mapa ya se pueden tocar las zonas para elegir adónde ir (la capa de las marcas se comía los toques).",
+    "Botón «Marcas» con una chincheta abajo a la izquierda del mapa: actívalo y toca el papel para poner una chincheta roja; tócala otra vez para quitarla. Apágalo para volver a elegir zonas."
+   ]
+  },
+  {
    "id": "2026-12-24-mano",
    "title": "Mano, recargar y textos",
    "items": [

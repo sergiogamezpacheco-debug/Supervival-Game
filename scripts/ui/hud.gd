@@ -1775,10 +1775,11 @@ func _build_map_panel() -> void:
 	_map_marks.size = MAP_SIZE
 	_map_marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_map_area.add_child(_map_marks)
-	# marcas propias: tocar el papel (fuera de las zonas) pone o quita una chincheta
+	# marcas propias: con el botón de la chincheta activado, tocar el papel pone o quita una chincheta roja.
+	# Apagado, los toques llegan a las zonas (para elegir adónde ir): antes esta capa se los comía todos.
 	_map_pins = Control.new()
 	_map_pins.size = MAP_SIZE
-	_map_pins.mouse_filter = Control.MOUSE_FILTER_STOP
+	_map_pins.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_map_pins.draw.connect(_draw_pins)
 	_map_pins.gui_input.connect(_on_pins_input)
 	_map_area.add_child(_map_pins)
@@ -1786,6 +1787,36 @@ func _build_map_panel() -> void:
 	_map_seals.size = MAP_SIZE
 	_map_seals.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_map_area.add_child(_map_seals)
+	pin_button = Button.new()
+	pin_button.name = "Chincheta"
+	pin_button.toggle_mode = true
+	pin_button.icon = DB.ui_icon("chincheta")
+	pin_button.expand_icon = true
+	pin_button.text = "Marcas"
+	pin_button.add_theme_font_size_override("font_size", 20)
+	pin_button.add_theme_constant_override("icon_max_width", 40)
+	pin_button.position = Vector2(30, 28 + MAP_SIZE.y - 72)
+	pin_button.size = Vector2(170, 58)
+	for stn in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		var bs := StyleBoxFlat.new()
+		bs.bg_color = Color("8c1c12") if stn in ["pressed", "hover_pressed"] else Color(0.17, 0.12, 0.08, 0.92)
+		bs.border_color = Color("e8d6b0")
+		bs.set_border_width_all(2)
+		bs.set_corner_radius_all(12)
+		pin_button.add_theme_stylebox_override(stn, bs)
+	pin_button.add_theme_color_override("font_color", Color("f1e2bc"))
+	pin_button.add_theme_color_override("font_pressed_color", Color.WHITE)
+	pin_button.toggled.connect(set_pin_mode)
+	_map_panel.add_child(pin_button)
+	_pin_hint = Label.new()
+	_pin_hint.text = "Toca el mapa para poner una chincheta; tócala otra vez para quitarla"
+	_pin_hint.position = Vector2(212, 28 + MAP_SIZE.y - 58)
+	_pin_hint.add_theme_font_size_override("font_size", 18)
+	_pin_hint.add_theme_color_override("font_color", Color("f1e2bc"))
+	_pin_hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_pin_hint.add_theme_constant_override("outline_size", 6)
+	_pin_hint.visible = false
+	_map_panel.add_child(_pin_hint)
 
 	# Ficha de la zona: una hoja de cuaderno a la derecha
 	var note := PanelContainer.new()
@@ -1827,7 +1858,7 @@ func _build_map_panel() -> void:
 	_map_missions.add_theme_constant_override("separation", 4)
 	ms.add_child(_map_missions)
 	var pin_hint := Label.new()
-	pin_hint.text = "Toca el papel para poner o quitar tus marcas (hasta 6)."
+	pin_hint.text = "Con «Marcas» (abajo a la izquierda) pones o quitas chinchetas (hasta 6)."
 	pin_hint.autowrap_mode = TextServer.AUTOWRAP_WORD
 	pin_hint.add_theme_font_size_override("font_size", 15)
 	pin_hint.add_theme_color_override("font_color", Color("6a5a3e"))
@@ -1879,6 +1910,19 @@ func paper_to_map(p: Vector2) -> Vector2:
 	return (p - v.position) / v.size * MAP_SIZE
 
 
+var pin_button: Button   # mapa: activa poner y quitar chinchetas (apagado, tocar elige zona)
+var _pin_hint: Label
+
+
+func set_pin_mode(on: bool) -> void:
+	if pin_button and pin_button.button_pressed != on:
+		pin_button.set_pressed_no_signal(on)
+	_map_pins.mouse_filter = Control.MOUSE_FILTER_STOP if on else Control.MOUSE_FILTER_IGNORE
+	if _pin_hint:
+		_pin_hint.visible = on
+	SFX.play("clic")
+
+
 var _last_pin_ms := -1000
 var _last_pin_pos := Vector2.INF
 
@@ -1917,11 +1961,13 @@ func _draw_pins() -> void:
 		var c := paper_to_map(Vector2(float(m[0]), float(m[1])))
 		if c.x < 0 or c.y < 0 or c.x > MAP_SIZE.x or c.y > MAP_SIZE.y:
 			continue
-		_map_pins.draw_line(c, c + Vector2(0, -26), Color("3a2a1a"), 3.0)
-		_map_pins.draw_circle(c + Vector2(0, -30), 11.0, Color("1f5f99"))
-		_map_pins.draw_circle(c + Vector2(0, -30), 11.0, Color("0e2f4d"), false, 2.0)
-		_map_pins.draw_circle(c, 3.0, Color(0, 0, 0, 0.5))
-		_map_pins.draw_string(font, c + Vector2(-5, -25), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("f1e2bc"))
+		# chincheta roja: aguja clavada, cabeza con brillo y su número
+		_map_pins.draw_circle(c + Vector2(2, 1), 4.0, Color(0, 0, 0, 0.35))
+		_map_pins.draw_line(c, c + Vector2(0, -22), Color("8a8f94"), 3.0)
+		_map_pins.draw_circle(c + Vector2(0, -30), 12.0, Color("c8281e"))
+		_map_pins.draw_circle(c + Vector2(0, -30), 12.0, Color("5a0e0a"), false, 2.0)
+		_map_pins.draw_circle(c + Vector2(-4, -34), 3.0, Color("ffb3a8"))
+		_map_pins.draw_string(font, c + Vector2(-5 if i < 9 else -9, -25), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
 
 
 ## Parte del papel que se ve según las piezas (igual que VISTAS en tools/mapa/mapa.py).
@@ -2164,6 +2210,12 @@ func _refresh_map() -> void:
 	if _map_area == null:
 		return
 	_show_map_news.call_deferred()
+	if tutorial:
+		tutorial.tip("sistema:mapa_marcas")
+	if pin_button and pin_button.button_pressed:   # al abrir, tocar vuelve a elegir zona
+		pin_button.set_pressed_no_signal(false)
+		_map_pins.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_pin_hint.visible = false
 	# el papel con los trozos que llevas cosidos
 	var pieces := clampi(GS.map_pieces, 1, 3)
 	if _map_pieces_shown != pieces:
