@@ -314,6 +314,14 @@
   (`base.place_remote`, o `Coop.pending_builds` si no estás en tu refugio). Viajar con gente: `world.travel_to` → `Coop.propose_travel`,
   ventana `world._on_vote` → `answer_vote`, `_check_vote` pone `go` y todos hacen `world.travel_now`. Al entrar: `host_seen` →
   `world.goto_host`. Fuego amigo: `Companion.interact` → `Coop.hit` → `world.hurt_player`. Mapa: `hud._refresh_map_refuges`.
+  Peticiones rápidas: `Coop.send_req` las mete en `_outbox` y viajan en el estado (`rq`); `apply_players` las hace una vez (`_handled`).
+  Criaturas comunes: el anfitrión manda `mb` (`world.mob_states`, `creature.net_id/net_state`); el invitado con el anfitrión en su zona
+  (`Coop.mobs_from_host`) aparta las suyas (`creature.park/unpark`) y monta copias (`world.sync_mobs`, `creature.puppet/net_apply/
+  _puppet_update`; golpes → `mhit`; las del anfitrión atacan a los `Companion` del grupo `coop_target` → `mob`). Refugio visitado al
+  día: `bv` (hash de la foto subida) → `Coop._check_visit_base` → `world.load_visit_base` (`base.clear_all`). Obras ajenas: req `bop`
+  → `Coop.apply_bop` con `GS.remote_apply` (gratis y sin devolver). `GS.save_game(w, keep_map)`, `GS.visit_pos`, `go_floor(id, at, visit)`
+  (`Vector3.INF` = donde lo dejaste), `world._unstick()` al cargar el refugio. Ojo: Godot enciende `_physics_process` al entrar en el
+  árbol aunque se llamara `set_physics_process(false)` antes (la valla de pinchos lo comprueba dentro).
 - Eventos (`docs/eventos.md`): `Calendar` (`scripts/world/calendar.gd`, hora local; tests con `GS.forced_date`), evento semanal
   (horda/convoy/fiebre), fin de semana cooperativo, mega horda (`MegaHorde`, `world.start_mega/_update_mega/_finish_mega`,
   `GS.siege`, puesto `provisiones`, adarve `Settlement.walk_spec`, construir en el pueblo con `base.town` + `data/build_masks.json`

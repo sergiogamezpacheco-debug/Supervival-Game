@@ -488,7 +488,7 @@ func demolish(n: Node3D) -> bool:
 	if why != "":
 		GS.message.emit(why)
 		return false
-	var refund := refund_of(n)
+	var refund := {} if GS.remote_apply else refund_of(n)   # lo desmontó otro de la sala: se lo llevó él
 	var drops: Array = []
 	for id in refund:
 		var left := GS.add_item(str(id), int(refund[id]))
@@ -609,6 +609,16 @@ func to_list() -> Array:
 	return out
 
 
+## Quita todas las piezas (refugio de un amigo que ha cambiado: se vuelve a montar con su foto nueva).
+func clear_all() -> void:
+	for d in [foundations, edges, objects]:
+		for k in d:
+			if is_instance_valid(d[k]):
+				d[k].queue_free()
+		d.clear()
+	_refresh_heights()
+
+
 func load_list(list: Array) -> void:
 	for e in list:
 		var id := str(e.get("id", ""))
@@ -616,7 +626,8 @@ func load_list(list: Array) -> void:
 		if str(e.get("type", "")) == "station" and REMOVED.has(id):
 			# estación que ya no existe: sus materiales vuelven a la mochila (y desaparece al guardar)
 			for k in REMOVED[id]:
-				GS.add_item(str(k), int(REMOVED[id][k]))
+				if not GS.remote_apply:
+					GS.add_item(str(k), int(REMOVED[id][k]))
 			GS.message.emit("El taller de almacenamiento ahora es el banco de trabajo: te devuelvo sus materiales")
 			continue
 		if str(e.get("type", "")) == "station" and DB.stations.has(id):

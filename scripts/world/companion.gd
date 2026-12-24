@@ -18,6 +18,9 @@ var _look_key := ""
 var _name: Label3D
 var _bubble: Label3D
 var _bubble_t := 0.0
+var hp := 100.0
+var _vel := Vector3.ZERO    # velocidad que manda: se adelanta un poco entre mensajes (menos retraso)
+var _since := 0.0
 
 
 func setup(p_uid: String, st: Dictionary) -> void:
@@ -25,6 +28,8 @@ func setup(p_uid: String, st: Dictionary) -> void:
 	name = "Amigo_" + p_uid
 	add_to_group("companion")
 	add_to_group("interactable")   # fuego amigo: solo se puede golpear si el anfitrión lo ha activado
+	if Coop.is_host:
+		add_to_group("coop_target")   # en la partida del anfitrión las criaturas también van a por él
 	_build(st)
 	var p: Array = st.get("p", [0, 0, 0])
 	position = Vector3(float(p[0]), 0, float(p[1]))
@@ -61,6 +66,22 @@ func _build(st: Dictionary) -> void:
 		add_child(_bubble)
 
 
+func alive() -> bool:
+	return hp > 0.0 and is_inside_tree()
+
+
+## Una criatura del anfitrión le golpea: se le manda (cada uno lleva su vida).
+func take_hit(dmg: float, from: Node3D = null) -> void:
+	var q := {"t": "mob", "dmg": snappedf(dmg, 0.1)}
+	if from and from.get("data") is Dictionary:
+		var d: Dictionary = from.data
+		if d.has("poison"):
+			q["poison"] = float(d["poison"])
+		if d.has("rad_hit"):
+			q["rad"] = float(d["rad_hit"])
+	Coop.send_req(uid, q)
+
+
 func can_interact() -> bool:
 	return bool(Coop.cfg.get("ff", false)) and not GS.dead
 
@@ -87,6 +108,10 @@ func apply(st: Dictionary) -> void:
 	if p.size() > 2:
 		target_ry = float(p[2])
 	_speed = float(st.get("m", 0.0))
+	var v: Array = st.get("v", [0, 0])
+	_vel = Vector3(float(v[0]), 0, float(v[1])) if v.size() > 1 else Vector3.ZERO
+	_since = 0.0
+	hp = float(st.get("hp", 100))
 	if int(st.get("a", 0)) == 1 and _swing < 0.0:
 		_swing = 0.0
 	var tt := str(st.get("tt", ""))
@@ -109,12 +134,14 @@ func show_say(msg: String) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	var to := target - global_position
+	_since += delta
+	var aim := target + _vel * minf(_since, 0.35)
+	var to := aim - global_position
 	to.y = 0.0
 	if to.length() > 12.0:   # muy lejos (cambio de planta, teletransporte): salta
-		global_position = target
+		global_position = aim
 	else:
-		global_position = global_position.lerp(target, clampf(delta * 8.0, 0.0, 1.0))
+		global_position = global_position.lerp(aim, clampf(delta * 10.0, 0.0, 1.0))
 	model.rotation.y = lerp_angle(model.rotation.y, target_ry, clampf(delta * 10.0, 0.0, 1.0))
 	var moving := clampf(maxf(_speed, to.length() * 3.0) / 3.0, 0.0, 1.0)
 	_walk = move_toward(_walk, moving, delta * 5.0)

@@ -53,6 +53,8 @@ var level := 1                 # nivel del superviviente (1-100)
 var xp := 0                    # experiencia dentro del nivel actual
 var visited: Dictionary = {}   # zonas ya visitadas (dan XP la primera vez)
 var visit_base := ""             # cooperativo: uid del dueño del refugio que visitas ("" = el tuyo)
+var visit_pos = null              # dónde apareces en ese refugio ([x, z]; null = la entrada)
+var remote_apply := false         # aplicando una obra que ha hecho (y pagado) otro de la sala: gratis y sin devolver nada
 var map_pieces := 1             # trozos del mapa cosidos (1 al empezar, 2 y 3 se encuentran)
 var map_marks: Array = []       # marcas propias en el mapa en papel: [[x, y], ...] (0-1 del mapa entero)
 var map_news := 0               # trozo recién cosido que aún no se ha explicado al abrir el mapa (0 = nada)
@@ -826,7 +828,7 @@ func msaa(want: int, mobile_gl := -1) -> int:
 ## Ajustes > Desarrollo > «Construir y fabricar sin materiales»: construir, colocar, obras, mejoras y fabricar
 ## (a mano y en los bancos) no gastan nada, para probar. Los niveles se respetan; comerciar y el fuego no cambian.
 func free_build() -> bool:
-	return bool(SFX.settings.get("dev_free_build", false))
+	return remote_apply or bool(SFX.settings.get("dev_free_build", false))
 
 
 func build_has(cost: Dictionary) -> bool:
@@ -2411,8 +2413,9 @@ func from_dict(d: Dictionary) -> void:
 
 
 ## Guarda la partida. "world" es el estado de la zona actual.
-func save_game(world: Dictionary) -> void:
-	if not (current_map == "refugio" and visit_base != ""):   # visitando el refugio de otro: el tuyo no se toca
+## keep_map: no tocar la zona guardada (la que se ve es el refugio de un amigo).
+func save_game(world: Dictionary, keep_map := false) -> void:
+	if not keep_map:
 		maps_state[current_map] = world
 	var d := to_dict()
 	d["maps"] = maps_state
@@ -2452,6 +2455,10 @@ func load_game() -> Dictionary:
 			w.erase("player")
 			maps_state["refugio"] = w
 			current_map = "refugio"
+	if Coop.is_guest():   # el progreso de la partida guardada es el tuyo: en la sala manda el del anfitrión
+		Coop.reapply()
+	if current_map == "refugio" and visit_base != "":   # refugio de un amigo: nada de lo tuyo (bolsas, trampas)
+		return {"player": visit_pos, "visit": true} if visit_pos != null else {"visit": true}
 	return maps_state.get(current_map, {})
 
 

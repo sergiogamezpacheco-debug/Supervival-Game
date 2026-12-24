@@ -2,6 +2,17 @@
  "_doc": "Novedades que ve el jugador (ventana BETA > NOVEDADES). La primera es la más nueva; se abre sola una vez cuando cambia su 'id'. Añadir una entrada con cada tanda de cambios (hay test).",
  "list": [
   {
+   "id": "2026-12-25-sala2",
+   "title": "Jugar con amigos: criaturas comunes y menos retraso",
+   "items": [
+    "En la sala las criaturas son las mismas para todos: las lleva el anfitrión y los demás ven las suyas, les pegan y les atacan. Cada uno se lleva su botín.",
+    "Golpes, cofres y obras llegan casi al momento, y lo que construye alguien se ve enseguida en el refugio de los demás.",
+    "En un refugio ajeno (si el anfitrión deja construir) también se puede mejorar, reparar y desmontar; el anfitrión puede hacerlo siempre.",
+    "Arreglado: el suelo y las paredes del refugio hacían daño a las criaturas como si fueran la valla de pinchos.",
+    "Arreglado: al salir de la sala ya no apareces dentro de una pared de tu refugio."
+   ]
+  },
+  {
    "id": "2026-12-24-sala",
    "title": "Jugar con amigos: anfitrión y salas",
    "items": [

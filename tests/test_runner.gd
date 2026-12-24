@@ -6924,8 +6924,7 @@ func test_cooperativo() -> void:
 	Coop.handle_req({"t": "take", "key": chest.key, "slot": 0, "id": "piedra", "qty": 5, "from": other.uid, "name": "Lucía"})
 	await _frames(2)
 	check(w.base.objects[chest.key].storage[0] == null, "con permiso, coger lo quita del cofre del dueño")
-	var gifts: Dictionary = store["rooms"][code]["gifts"][other.uid]
-	check(gifts.values().any(func(g): return str(g.get("id", "")) == "piedra"), "y le llega al que lo cogió")
+	check(Coop._outbox.any(func(q): return q["t"] == "give" and q["to"] == other.uid and q["id"] == "piedra" and int(q["qty"]) == 5), "y le llega al que lo cogió")
 	Coop.handle_req({"t": "put", "key": chest.key, "id": "cuerda", "qty": 2, "from": other.uid, "name": "Lucía"})
 	check(w.base.objects[chest.key].storage.any(func(x): return x != null and x["id"] == "cuerda"), "dejar en su cofre")
 	# --- construir en refugio ajeno: el dueño lo pone sin pagar
@@ -6946,6 +6945,106 @@ func test_cooperativo() -> void:
 	Coop.handle_req({"t": "hit", "dmg": 10.0, "name": "Lucía"})
 	check(GS.health < hp, "con fuego amigo, sí")
 	Coop.cfg["ff"] = false
+	# --- peticiones rápidas: van dentro del estado (~0,2 s) y se hacen una sola vez
+	var hp2 := GS.health
+	Coop.cfg["ff"] = true
+	other.cfg["ff"] = true
+	other.send_req(Coop.uid, {"t": "hit", "dmg": 7.0})
+	var fs2: Dictionary = fst.duplicate(true)
+	fs2["rq"] = other.my_state()["rq"]
+	fs2["k"] = int(fst["k"]) + 1
+	store["rooms"][code]["players"][other.uid] = fs2
+	await Coop._poll_players()
+	check(GS.health < hp2, "las peticiones llegan con el estado del jugador")
+	var hp3 := GS.health
+	fs2 = fs2.duplicate(true)
+	fs2["k"] = int(fs2["k"]) + 1
+	store["rooms"][code]["players"][other.uid] = fs2
+	await Coop._poll_players()
+	fst["k"] = int(fs2["k"])
+	check(is_equal_approx(GS.health, hp3), "y no se repiten")
+	Coop.cfg["ff"] = false
+	other.cfg["ff"] = false
+	# --- criaturas comunes: las del anfitrión, copiadas en los demás
+	var mob = load("res://scripts/world/creature.gd").new()
+	mob.setup("infectado")
+	mob.position = w.player.global_position + Vector3(4, 0, 4)
+	w.add_child(mob)
+	await _frames(2)
+	Coop.players[other.uid]["z"] = Coop.zone_key()
+	var ms: Dictionary = Coop.my_state().get("mb", {})
+	check(ms.has(str(mob.net_id)) and str(ms[str(mob.net_id)][0]) == "infectado", "el anfitrión manda sus criaturas a la sala")
+	var mhp: float = mob.hp
+	Coop.handle_req({"t": "mhit", "id": mob.net_id, "dmg": 5.0, "from": other.uid})
+	check(mob.hp < mhp, "los golpes de los invitados a sus criaturas cuentan en su partida")
+	var cps: Array = get_tree().get_nodes_in_group("companion")
+	if not cps.is_empty():
+		Coop._outbox.clear()
+		cps[0].take_hit(9.0, mob)
+		check(Coop._outbox.any(func(q): return q["t"] == "mob" and q["to"] == other.uid), "y sus criaturas también atacan a los invitados")
+	mob.queue_free()
+	var hp4 := GS.health
+	Coop.handle_req({"t": "mob", "dmg": 8.0, "from": Coop.uid})
+	check(GS.health < hp4, "un golpe de criatura del anfitrión hace daño al invitado")
+	var mpos: Vector3 = w.player.global_position + Vector3(5, 0, -3)
+	w.sync_mobs({"9001": ["infectado", mpos.x, mpos.z, 0, 100, 0]})
+	var pup = w._puppets.get(9001)
+	check(pup != null and pup.puppet, "el invitado ve la copia de la criatura del anfitrión")
+	await _frames(3)
+	Coop._outbox.clear()
+	pup.take_damage(6.0)
+	check(Coop._outbox.any(func(q): return q["t"] == "mhit" and int(q["id"]) == 9001) and pup.hp > 0.0, "golpear la copia se le manda al anfitrión")
+	var nbags := get_tree().get_nodes_in_group("bag").size()
+	w.sync_mobs({"9001": ["infectado", mpos.x, mpos.z, 0, 0, 2]})
+	await _frames(2)
+	check(pup.hp <= 0.0, "cuando muere en la partida del anfitrión, muere en todas")
+	w.sync_mobs({})
+	check(w._puppets.is_empty(), "lo que ya no manda el anfitrión desaparece")
+	w._check_puppets()
+	check(not w._puppet_mode, "sin anfitrión en la zona vuelven las criaturas propias")
+	var keep_host := Coop.host_uid
+	Coop.is_host = false
+	Coop.host_uid = other.uid
+	Coop.players[other.uid]["z"] = Coop.zone_key()
+	var own_c = load("res://scripts/world/creature.gd").new()
+	own_c.setup("infectado")
+	own_c.position = w.player.global_position + Vector3(-6, 0, 2)
+	w.add_child(own_c)
+	await _frames(2)
+	check(own_c.parked and not own_c.is_in_group("creature"), "con el anfitrión en tu zona, tus criaturas propias se apartan")
+	w._puppet_mode = true
+	Coop.is_host = true
+	Coop.host_uid = keep_host
+	w._check_puppets()
+	check(not own_c.parked and own_c.is_in_group("creature"), "y vuelven cuando él no está")
+	own_c.queue_free()
+	# --- obras de otros en tu refugio: mejorar y desmontar (gratis para ti, sin devolverte nada)
+	var fnode = w.base.foundations.get(w.base.ckey(free))
+	var t0: int = fnode.tier
+	Coop.handle_req({"t": "bop", "m": "upgrade", "c": [free.x, free.y], "side": 0, "from": other.uid, "name": "Lucía"})
+	check(fnode.tier == t0 + 1, "el dueño ve mejorada la pieza que mejoró otro")
+	var bag_before := GS.count("madera") + GS.count("piedra")
+	Coop.handle_req({"t": "bop", "m": "demolish", "c": [free.x, free.y], "side": 0, "from": other.uid, "name": "Lucía"})
+	check(not w.base.has_foundation(free) and GS.count("madera") + GS.count("piedra") == bag_before, "y desmontada (los materiales se los lleva quien la desmonta)")
+	# --- el suelo del refugio no hace daño a las criaturas (solo la valla de pinchos)
+	w.base.place_remote("cimiento", free, 0, 0)
+	var walker = load("res://scripts/world/creature.gd").new()
+	walker.setup("infectado")
+	walker.position = w.base.cell_center(free)
+	w.add_child(walker)
+	var whp: float = walker.hp
+	await _frames(40)
+	check(is_equal_approx(walker.hp, whp), "pisar el suelo del refugio no debilita a las criaturas")
+	walker.queue_free()
+	# --- visitar y salir: tu refugio guardado no se toca y vuelves a donde lo dejaste
+	w.save()
+	var mine_p: Array = (GS.maps_state["refugio"]["player"] as Array).duplicate()
+	w.go_floor("refugio", Vector3(1, 0, 1), other.uid)
+	check(GS.visit_base == other.uid and GS.visit_pos == [1.0, 1.0] and GS.maps_state["refugio"]["player"] == mine_p, "ir al refugio de otro no cambia el tuyo")
+	w._visiting = other.uid
+	Coop._go_home()
+	check(GS.visit_base == "" and GS.maps_state["refugio"]["player"] == mine_p, "al salir de la sala vuelves a tu refugio donde estabas")
+	w._visiting = ""
 	# validar la invitación jugando juntos
 	Cloud._load_state()["invited_by"] = "QWE234"
 	Coop.validated = false

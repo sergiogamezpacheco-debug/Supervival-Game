@@ -63,6 +63,12 @@ var _climb_mask := 0
 var _rod_t := 0.0                 # guardián del reactor: cada medio segundo mira las barras de combustible
 var _rod_beams: Array = []
 var _wall_cd := 0.0
+# Cooperativo: el anfitrión manda las criaturas; en los demás son copias ("puppet") que siguen lo que él envía.
+var net_id := 0
+var puppet := false
+var _net_pos := Vector3.INF
+var _net_ry := 0.0
+var _net_hp := 1.0
 
 static var _flash_mat: StandardMaterial3D
 const HazardScript := preload("res://scripts/world/hazard.gd")
@@ -108,6 +114,39 @@ func _ready() -> void:
 	_wander_target = home
 	_layer_alive = collision_layer
 	_anim_seed = float(get_instance_id() % 997) * 0.37
+	if not puppet and Coop.mobs_from_host():   # en la sala manda el anfitrión: sus criaturas son las de todos
+		park.call_deferred()
+
+
+## Invitado con el anfitrión en la zona: la criatura propia se aparta (sin borrarla: hay listas que la guardan).
+var parked := false
+
+
+func park() -> void:
+	if parked or puppet or is_in_group("vehicle") or not is_inside_tree():
+		return
+	parked = true
+	set_meta("park_vis", visible)
+	visible = false
+	process_mode = Node.PROCESS_MODE_DISABLED
+	collision_layer = 0
+	for g in ["creature", "enemy", "interactable"]:
+		if is_in_group(g):
+			set_meta("park_" + g, true)
+			remove_from_group(g)
+
+
+func unpark() -> void:
+	if not parked:
+		return
+	parked = false
+	visible = bool(get_meta("park_vis", true))
+	process_mode = Node.PROCESS_MODE_INHERIT
+	collision_layer = _layer_alive if hp > 0.0 else 0
+	for g in ["creature", "enemy", "interactable"]:
+		if has_meta("park_" + g):
+			add_to_group(g)
+			remove_meta("park_" + g)
 
 
 func behavior() -> String:
@@ -171,6 +210,15 @@ func hit_by_shot(dmg: float, from: Vector3) -> void:
 func take_damage(dmg: float, crit := false, blocked := false, sfx := "golpe") -> void:
 	if hp <= 0.0:
 		return
+	if puppet:   # copia de la criatura del anfitrión: se le manda el golpe (él le quita la vida) y aquí solo se ve
+		Coop.mob_hit(net_id, dmg)
+		_show_damage(dmg, crit, blocked)
+		if sfx != "":
+			SFX.play("picar" if blocked else sfx)
+		_flash()
+		_bar_time = 4.0
+		_hit_by_me = Time.get_ticks_msec()
+		return
 	hp -= dmg
 	_since_hit = 0.0
 	provoked = 15.0
@@ -233,8 +281,66 @@ func _anim_now(dist: float) -> bool:
 	return _anim_skip == 0
 
 
+var _hit_by_me := 0
+
+
+## Estado para la sala: [tipo, x, z, giro (grados), vida (0-100), señales: 1 ataca, 2 muerto, 4 corre].
+func net_state() -> Array:
+	var f := 0
+	if _attack_t > 0.6:
+		f |= 1
+	if hp <= 0.0:
+		f |= 2
+	if aware:
+		f |= 4
+	return [kind, snappedf(global_position.x, 0.05), snappedf(global_position.z, 0.05), int(rad_to_deg(_visual.rotation.y)) if _visual else 0,
+		int(clampf(hp / maxf(float(data.get("health", 10)), 1.0), 0.0, 1.0) * 100.0), f]
+
+
+## Copia: llega el estado del anfitrión.
+func net_apply(a: Array) -> void:
+	_net_pos = Vector3(float(a[1]), position.y, float(a[2]))
+	_net_ry = deg_to_rad(float(a[3]))
+	_net_hp = float(a[4]) / 100.0
+	var f := int(a[5])
+	if f & 1 and _attack_t <= 0.0:
+		_attack_t = 1.0
+	aware = bool(f & 4)
+	if f & 2 and hp > 0.0:   # ha muerto en la partida del anfitrión
+		hp = 0.0
+		_on_death()
+		killed.emit(self)
+	elif hp > 0.0:
+		hp = maxf(_net_hp * float(data.get("health", 10)), 0.01)
+
+
+func _puppet_update(delta: float) -> void:
+	var move := Vector3.ZERO
+	if _net_pos != Vector3.INF:
+		var to := _net_pos - global_position
+		to.y = 0.0
+		if to.length() > 6.0:
+			global_position = Vector3(_net_pos.x, global_position.y, _net_pos.z)
+			reset_physics_interpolation()
+		else:
+			global_position += to * minf(delta * 9.0, 1.0)
+			move = to * 6.0
+	if _visual:
+		_visual.rotation.y = lerp_angle(_visual.rotation.y, _net_ry, minf(delta * 10.0, 1.0))
+	_attack_t = maxf(_attack_t - delta / 0.4, 0.0) if not _model or not data.has("human") else _attack_t
+	_update_bar(delta)
+	_t += delta
+	var dist := global_position.distance_to(_player.global_position) if _player else 10.0
+	_animate(delta, move.limit_length(stat("speed", 2.3) * 1.6), dist)
+
+
 func _physics_process(delta: float) -> void:
 	GS.step = GS.STEP_CREATURES
+	if puppet and hp > 0.0:
+		if _player == null or not is_instance_valid(_player):
+			_player = get_tree().get_first_node_in_group("player") as Node3D
+		_puppet_update(delta)
+		return
 	if hp <= 0.0:
 		if _dying >= 0.0:
 			_update_dying(delta)
@@ -398,6 +504,10 @@ func _physics_process(delta: float) -> void:
 		_shot_t += delta / 0.3
 		if _shot_t >= 1.0:
 			_shot_t = -1.0
+	_animate(delta, move, dist)
+
+
+func _animate(delta: float, move: Vector3, dist: float) -> void:
 	if _model and data.has("human"):
 		var hs := move.length()
 		_walk_amount = move_toward(_walk_amount, clampf(hs / 2.5, 0.0, 1.0), delta * 5.0)
@@ -621,7 +731,7 @@ func _choose_target() -> Node3D:
 		return prey
 	var best: Node3D = _player if pd < INF else null
 	var bd := pd * 0.8
-	for a in get_tree().get_nodes_in_group("ally"):
+	for a in get_tree().get_nodes_in_group("ally") + get_tree().get_nodes_in_group("coop_target"):
 		if not a.alive():
 			continue
 		var d := global_position.distance_to(a.global_position)

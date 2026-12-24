@@ -105,8 +105,9 @@ lee quien sabe su código.
 - `/rooms/<sala>/meta`: `cfg` (ajustes del anfitrión: `public`, `ff`, `storage` no|mirar|si, `build`), `prog` (progreso del anfitrión que
   usan los invitados: trozos, zonas visitadas, reparaciones, tren, limpiezas, misiones, confianza), `done/<misión>` (premio que cobran
   también los invitados) y `vote` (viaje propuesto: destino, coste, `yes/<uid>`, `go`).
-- `/rooms/<sala>/req/<uid>/<id>`: peticiones al dueño de un refugio o al anfitrión (`hit` fuego amigo, `kill` baja para su misión,
-  `take`/`put` en sus cofres, `build` pieza puesta en su refugio); quien las recibe las borra antes de hacerlas.
+- Peticiones (`hit` fuego amigo, `mob` golpe de criatura del anfitrión, `mhit` golpe a una de sus criaturas, `kill` baja para su
+  misión, `take`/`put`/`give` cofres, `bop` obras en su refugio): van dentro del estado del jugador (`rq`, 5 s) y no tienen ruta propia.
+  El estado del anfitrión lleva también sus criaturas (`mb`) y cada uno la versión de la foto de su refugio (`bv`).
 - `/lobby/<sala>`: salas públicas (nombre y nivel del anfitrión, jugadores, hora). `/basesnap/<sala>/<uid>`: foto del refugio de
   cada uno para que los demás lo visiten.
 - Validar amigo: el invitado, tras 10 min en la misma sala que quien le invitó, escribe a la vez `/invites/<código>/<uid>` y

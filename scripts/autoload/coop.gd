@@ -25,7 +25,8 @@ const QUICK := ["¡Hola!", "¡Ven aquí!", "¡Cuidado!", "¡Gracias!", "Te sigo"
 const CODE_CHARS := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 const META_EVERY := 1.0           # ajustes, progreso del anfitrión, votación de viaje y misiones de la sala
 const REQ_EVERY := 1.2            # peticiones a tu refugio (coger, dejar, construir) y golpes (fuego amigo)
-const SNAP_EVERY := 30.0          # foto de tu refugio para que lo visiten
+const SNAP_EVERY := 1.0           # mira si tu refugio ha cambiado (y manda la foto nueva para los que lo visitan)
+const REQ_KEEP := 5.0             # s que va una petición dentro de tu estado (se repite hasta que el otro la ve)
 const LOBBY_EVERY := 25.0         # salas públicas: anuncio
 const PROG_EVERY := 4.0           # el anfitrión manda su progreso
 const VOTE_TIMEOUT := 60.0
@@ -50,6 +51,12 @@ var host_uid := ""
 var vote: Dictionary = {}         # {id, dest, by, name, cost, t, yes: {uid: bool}, go}
 var backup: Dictionary = {}       # invitado: su propio progreso, guardado mientras usa el del anfitrión
 var bases: Dictionary = {}        # fotos de refugios de la sala (uid -> lista de piezas)
+var _prog: Dictionary = {}       # último progreso recibido del anfitrión
+var _outbox: Array = []           # peticiones que van en mi estado (llegan en ~0,2 s): golpes, cofres, obras
+var _handled: Dictionary = {}     # "uid|id" -> hora: peticiones ya hechas
+var _req_n := 0
+var _bv_loaded: Dictionary = {}   # versión de la foto de cada refugio que tengo montada
+var _fetching := false
 var pending_builds: Array = []    # obras que han pedido otros en tu refugio mientras no estabas en él
 var _vote_done := ""
 var _done_seen: Dictionary = {}
@@ -61,6 +68,7 @@ var _snap_t := 0.0
 var _lobby_t := 0.0
 var _prog_t := 0.0
 var _snap_sent := ""
+var _snap_going := ""
 var say_msg := ""
 var say_t := 0.0
 var _send_t := 0.0
@@ -168,10 +176,7 @@ func leave_room() -> void:
 	_restore_own()
 	vote = {}
 	bases.clear()
-	var vw := get_tree().get_first_node_in_group("world")
-	GS.visit_base = ""
-	if vw and vw.map_id == "refugio" and vw._visiting != "":   # estabas en el refugio de otro: vuelves al tuyo
-		vw.go_floor("refugio", Vector3.ZERO)
+	_go_home()
 	room_changed.emit()
 	if host:
 		# primero lo que depende de la sala (las reglas miran quién es el anfitrión), luego la sala
@@ -182,6 +187,28 @@ func leave_room() -> void:
 		await _req(HTTPClient.METHOD_DELETE, "rooms/%s/players/%s" % [code, uid])
 		await _req(HTTPClient.METHOD_DELETE, "basesnap/%s/%s" % [code, uid])
 	GS.trace("cooperativo: fuera de la sala %s" % code)
+
+
+## Fuera de la sala: si estabas en el refugio de otro, vuelves al tuyo (donde lo dejaste).
+func _go_home() -> void:
+	var vw := get_tree().get_first_node_in_group("world") if is_inside_tree() else null
+	if vw and vw.map_id == "refugio" and vw._visiting != "":
+		vw.go_floor("refugio", Vector3.INF, "")
+	GS.visit_base = ""
+	GS.visit_pos = null
+
+
+## El anfitrión ha cerrado la sala.
+func _closed() -> void:
+	GS.message.emit("La sala se ha cerrado")
+	room = ""
+	players.clear()
+	seen_t.clear()
+	_restore_own()
+	vote = {}
+	bases.clear()
+	_go_home()
+	room_changed.emit()
 
 
 func _enter(code: String, host: bool) -> void:
@@ -227,7 +254,36 @@ func my_state() -> Dictionary:
 		"lk": GS.look, "of": GS.outfit, "tt": GS.title_name(), "fr": GS.frame_id if GS.frame_ok(GS.frame_id) else "madera", "k": _stamp, "w": Time.get_unix_time_from_system()}
 	if say_msg != "" and Time.get_unix_time_from_system() - say_t < 8.0:
 		st["s"] = {"m": say_msg, "t": say_t}
+	if w and w.player:
+		st["v"] = [snappedf(w.player.velocity.x, 0.1), snappedf(w.player.velocity.z, 0.1)]
+	var now := Time.get_unix_time_from_system()
+	_outbox = _outbox.filter(func(q): return now - float(q["at"]) < REQ_KEEP)
+	if not _outbox.is_empty():
+		st["rq"] = _outbox
+	if _snap_sent != "":
+		st["bv"] = _snap_sent
+	if is_host and w and w.has_method("mob_states") and _someone_here():   # las criaturas son las del anfitrión
+		st["mb"] = w.mob_states()
 	return st
+
+
+## ¿Hay alguien de la sala en mi misma zona?
+func _someone_here() -> bool:
+	var z := zone_key()
+	for u in players:
+		if str(players[u].get("z", "")) == z:
+			return true
+	return false
+
+
+## Invitado en la misma zona que el anfitrión: las criaturas las manda él.
+func mobs_from_host() -> bool:
+	return is_guest() and players.has(host_uid) and str(players[host_uid].get("z", "")) == zone_key()
+
+
+## Golpe a una criatura del anfitrión (copia en mi partida).
+func mob_hit(id: int, dmg: float) -> void:
+	send_req(host_uid, {"t": "mhit", "id": id, "dmg": snappedf(dmg, 0.1)})
 
 
 ## Aplica lo que llega de la sala (sin mí). Devuelve los uid que están.
@@ -258,6 +314,22 @@ func apply_players(d: Dictionary) -> Array:
 			host_seen.emit(st)
 		players[u] = st
 		present.append(u)
+		for q in st.get("rq", []):
+			if q is Dictionary and str(q.get("to", "")) == uid:
+				var hk := "%s|%s" % [u, str(q.get("i", ""))]
+				if not _handled.has(hk):
+					_handled[hk] = now
+					var q2: Dictionary = q.duplicate()
+					q2["from"] = u
+					q2["name"] = str(st.get("n", "Amigo"))
+					handle_req(q2)
+		if u == host_uid and st.has("mb") and mobs_from_host():
+			var w := get_tree().get_first_node_in_group("world") if is_inside_tree() else null
+			if w and w.has_method("sync_mobs"):
+				w.sync_mobs(st["mb"])
+	for hk in _handled.keys():
+		if now - float(_handled[hk]) > 60.0:
+			_handled.erase(hk)
 	for u in players.keys():
 		if not u in present:
 			GS.message.emit("%s se ha ido" % str(players[u].get("n", "Tu amigo")))
@@ -347,14 +419,11 @@ func _process(delta: float) -> void:
 	if _meta_t <= 0.0:
 		_meta_t = META_EVERY
 		poll_meta()
-	_req_t -= delta
-	if _req_t <= 0.0:
-		_req_t = REQ_EVERY
-		poll_requests()
 	_snap_t -= delta
 	if _snap_t <= 0.0:
 		_snap_t = SNAP_EVERY
 		push_snapshot()
+		_check_visit_base()
 	if is_host:
 		_prog_t -= delta
 		if _prog_t <= 0.0:
@@ -392,17 +461,11 @@ func _poll_players() -> void:
 		if d is Dictionary:
 			if not d.has(uid) and room != "":   # nos han sacado (el anfitrión cerró la sala)
 				if not is_host:
-					GS.message.emit("La sala se ha cerrado")
-					room = ""
-					players.clear()
-					room_changed.emit()
+					_closed()
 					return
 			apply_players(d)
 		elif str(r[1]).strip_edges() == "null" and not is_host:
-			GS.message.emit("La sala se ha cerrado")
-			room = ""
-			players.clear()
-			room_changed.emit()
+			_closed()
 
 
 # ------------------------------------------------------------ zona, refugios y progreso compartido
@@ -442,6 +505,7 @@ func push_progress() -> void:
 func apply_progress(p: Dictionary) -> void:
 	if is_host or p.is_empty():
 		return
+	_prog = p
 	if backup.is_empty():
 		for k in SHARED:
 			backup[k] = JSON.parse_string(JSON.stringify(GS.get(k)))
@@ -455,6 +519,16 @@ func apply_progress(p: Dictionary) -> void:
 			GS.set(k, v)
 
 
+## Tras cargar la partida (cambio de zona) vuelve a poner el progreso del anfitrión.
+func reapply() -> void:
+	if is_host or _prog.is_empty():
+		return
+	for k in SHARED:
+		if _prog.has(k):
+			var v = _prog[k]
+			GS.set(k, int(v) if k == "map_pieces" else (v if v is Dictionary else {}))
+
+
 func _restore_own() -> void:
 	if backup.is_empty():
 		return
@@ -462,6 +536,7 @@ func _restore_own() -> void:
 		var v = backup[k]
 		GS.set(k, int(v) if k == "map_pieces" else v)
 	backup = {}
+	_prog = {}
 	GS.inventory_changed.emit()
 
 
@@ -610,12 +685,19 @@ func own_base_list() -> Array:
 func push_snapshot(force := false) -> void:
 	if room == "":
 		return
-	var lst := own_base_list()
-	var h := str(hash(JSON.stringify(lst)))
-	if h == _snap_sent and not force:
+	if players.is_empty() and not force:
 		return
-	_snap_sent = h
-	await _req(HTTPClient.METHOD_PUT, "basesnap/%s/%s" % [room, uid], {"n": GS.player_name, "base": lst})
+	var lst := own_base_list()
+	if lst.is_empty() and _snap_sent != "":   # no estoy en mi refugio: la última foto sigue valiendo
+		return
+	var h := str(hash(JSON.stringify(lst)))
+	if (h == _snap_sent or h == _snap_going) and not force:
+		return
+	_snap_going = h
+	var r: Array = await _req(HTTPClient.METHOD_PUT, "basesnap/%s/%s" % [room, uid], {"n": GS.player_name, "base": lst})
+	if int(r[0]) == 200:
+		_snap_sent = h   # (la versión solo se anuncia cuando la foto ya está subida)
+	_snap_going = ""
 
 
 func fetch_snapshot(owner: String) -> Array:
@@ -631,7 +713,7 @@ func storage_mode() -> String:
 
 
 func can_build_here() -> bool:
-	return GS.visit_base == "" or bool(cfg.get("build", false))
+	return GS.visit_base == "" or is_host or bool(cfg.get("build", false))
 
 
 # ------------------------------------------------------------ peticiones (al dueño del refugio)
@@ -639,23 +721,11 @@ func can_build_here() -> bool:
 func send_req(to: String, d: Dictionary) -> void:
 	if room == "" or to == "":
 		return
-	d["from"] = uid
-	d["name"] = GS.player_name
-	var rid := "%d%04d" % [int(Time.get_unix_time_from_system() * 1000.0), randi() % 10000]
-	await _req(HTTPClient.METHOD_PUT, "rooms/%s/req/%s/%s" % [room, to, rid], d)
-
-
-func poll_requests() -> void:
-	if room == "":
-		return
-	var r: Array = await _req(HTTPClient.METHOD_GET, "rooms/%s/req/%s" % [room, uid])
-	var d = JSON.parse_string(str(r[1])) if int(r[0]) == 200 else null
-	if not d is Dictionary:
-		return
-	for rid in d:
-		var del: Array = await _req(HTTPClient.METHOD_DELETE, "rooms/%s/req/%s/%s" % [room, uid, rid])
-		if int(del[0]) == 200:
-			handle_req(d[rid])
+	_req_n += 1
+	d["to"] = to
+	d["i"] = "%d-%d" % [int(Time.get_unix_time_from_system()) % 100000, _req_n]
+	d["at"] = Time.get_unix_time_from_system()
+	_outbox.append(d)
 
 
 ## Lo que te piden: golpes de fuego amigo, bajas para tus misiones, coger o dejar en tus cofres y obras en tu refugio.
@@ -665,23 +735,87 @@ func handle_req(q: Dictionary) -> void:
 		"hit":
 			if bool(cfg.get("ff", false)) and w and not GS.dead:
 				w.hurt_player(float(q.get("dmg", 0.0)), "%s te ha dado" % str(q.get("name", "")))
+		"mob":   # te ha golpeado una criatura del anfitrión
+			if w and not GS.dead:
+				GS.hit(float(q.get("dmg", 0.0)))
+				if q.has("poison"):
+					GS.poison_for(float(q["poison"]))
+				if q.has("rad"):
+					GS.rad = minf(GS.rad + float(q["rad"]) * (1.0 - GS.rad_protection()), 100.0)
+				if w.player and w.player.has_method("hurt_flash"):
+					w.player.hurt_flash()
+		"mhit":   # un invitado golpea a una de mis criaturas
+			if is_host and w and w.has_method("mob_by_id"):
+				var c = w.mob_by_id(int(q.get("id", 0)))
+				if c and c.hp > 0.0:
+					c.take_damage(float(q.get("dmg", 0.0)), false, false, "")
 		"kill":
 			if is_host:
 				GS.mission_kill(str(q.get("map", "")), str(q.get("kind", "")))
+		"give":   # lo que has cogido de su cofre (o lo que no cabía en él)
+			var lft := GS.add_item(str(q.get("id", "")), int(q.get("qty", 0)))
+			if lft > 0 and w:
+				w.spawn_bag(w.player.global_position + Vector3(0.8, 0, 0.5), [GS.make_item(str(q["id"]), lft)], true)
+			GS.message.emit("+%d %s" % [int(q.get("qty", 0)), DB.item_name(str(q.get("id", "")))])
 		"take":
 			var got := _chest_take(str(q.get("key", "")), int(q.get("slot", -1)), str(q.get("id", "")), int(q.get("qty", 0)))
 			if got > 0:
-				await _send_gift(str(q["from"]), str(q["id"]), got, "%s (de tu cofre)" % GS.player_name)
+				send_req(str(q["from"]), {"t": "give", "id": str(q["id"]), "qty": got})
 		"put":
 			var left := _chest_put(str(q.get("key", "")), str(q.get("id", "")), int(q.get("qty", 0)))
 			if left > 0:   # no cabía: se le devuelve
-				await _send_gift(str(q["from"]), str(q["id"]), left, GS.player_name)
-		"build":
+				send_req(str(q["from"]), {"t": "give", "id": str(q["id"]), "qty": left})
+		"build", "bop":
 			if w and w.map_id == "refugio" and GS.visit_base == "" and w.base:
-				w.base.place_remote(str(q["id"]), Vector2i(int(q["c"][0]), int(q["c"][1])), int(q.get("side", 0)), int(q.get("rot", 0)))
+				apply_bop(w, q)
+				push_snapshot.call_deferred()
 			else:
 				pending_builds.append(q)
-			GS.message.emit("%s ha construido en tu refugio" % str(q.get("name", "")))
+
+
+## Obra que ha hecho otro de la sala en tu refugio (ya la pagó él): poner, mejorar, reparar o desmontar.
+func apply_bop(w: Node, q: Dictionary) -> void:
+	var b = w.base
+	var m := str(q.get("m", "place"))
+	var c := Vector2i(int(q.get("c", [0, 0])[0]), int(q.get("c", [0, 0])[1]))
+	var side := int(q.get("side", 0))
+	GS.remote_apply = true
+	var n: Node3D = null if m in ["place", "upgrade_all", "repair_all"] else b.target_at(c, side)
+	match m:
+		"place":
+			b.place_remote(str(q["id"]), c, side, int(q.get("rot", 0)))
+		"upgrade":
+			if n:
+				b.upgrade(n)
+		"upgrade_all":
+			b.upgrade_all()
+		"repair":
+			if n and n.is_in_group("structure"):
+				b.repair(n)
+		"repair_all":
+			b.repair_all()
+		"demolish":
+			if n and n.is_in_group("structure"):
+				b.demolish(n)
+	GS.remote_apply = false
+	GS.message.emit("%s ha hecho obra en tu refugio" % str(q.get("name", "")))
+
+
+## Visitando el refugio de otro: si su foto ha cambiado (ha construido alguien), se vuelve a montar.
+func _check_visit_base() -> void:
+	if GS.visit_base == "" or _fetching or not players.has(GS.visit_base):
+		return
+	var owner := GS.visit_base
+	var bv := str(players[owner].get("bv", ""))
+	if bv == "" or bv == str(_bv_loaded.get(owner, "")):
+		return
+	_fetching = true
+	var lst: Array = await fetch_snapshot(owner)
+	_fetching = false
+	_bv_loaded[owner] = bv
+	var w := get_tree().get_first_node_in_group("world")
+	if w and GS.visit_base == owner and w._visiting == owner:
+		w.load_visit_base(lst)
 
 
 func _send_gift(to: String, id: String, qty: int, from_name: String) -> void:

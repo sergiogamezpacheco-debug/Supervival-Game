@@ -166,6 +166,9 @@ func _process(delta: float) -> void:
 
 ## Valla de pinchos: hiere a las criaturas pegadas a ella (no a ti); cada pinchazo la gasta un poco.
 func _physics_process(delta: float) -> void:
+	if kind != "spikes":   # (Godot vuelve a encender el proceso al entrar en el árbol: solo pincha la valla)
+		set_physics_process(false)
+		return
 	for k in _cd.keys():
 		_cd[k] = float(_cd[k]) - delta
 		if float(_cd[k]) <= 0.0:

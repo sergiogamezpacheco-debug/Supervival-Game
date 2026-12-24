@@ -295,6 +295,147 @@ static func is_boss(kind: String) -> bool:
 	return kind in DB.achievements.get("bosses", []) or kind == "capitan_ahogado"
 
 
+# ------------------------------------------------- cooperativo: criaturas comunes (las manda el anfitrión)
+
+var _puppets: Dictionary = {}   # invitado: id -> copia de la criatura del anfitrión
+var _puppet_mode := false
+var _net_next := 0
+
+
+## Anfitrión: las criaturas cerca de alguno de la sala.
+func mob_states() -> Dictionary:
+	var near: Array[Vector3] = [player.global_position]
+	for cp in get_tree().get_nodes_in_group("companion"):
+		near.append(cp.global_position)
+	var out := {}
+	for c in get_tree().get_nodes_in_group("creature"):
+		if c.is_in_group("vehicle") or not c.is_inside_tree() or c.is_queued_for_deletion():
+			continue
+		if c.hp <= 0.0 and not c.dying():
+			continue
+		if not c.visible and c.hp > 0.0:
+			continue
+		var close := false
+		for p in near:
+			if c.global_position.distance_squared_to(p) < 50.0 * 50.0:
+				close = true
+				break
+		if not close:
+			continue
+		if c.net_id == 0:
+			_net_next += 1
+			c.net_id = _net_next
+		out[str(c.net_id)] = c.net_state()
+	return out
+
+
+func mob_by_id(id: int) -> Node3D:
+	for c in get_tree().get_nodes_in_group("creature"):
+		if c.net_id == id and not c.is_queued_for_deletion():
+			return c
+	return null
+
+
+## Invitado: pone, mueve y quita las copias según lo que manda el anfitrión.
+func sync_mobs(mb: Dictionary) -> void:
+	if not _puppet_mode:
+		_puppet_mode = true
+		for c in get_tree().get_nodes_in_group("creature"):
+			if c.get("puppet") != true and not c.is_in_group("vehicle"):
+				c.park()
+	var seen := {}
+	for k in mb:
+		var a: Array = mb[k]
+		var id := int(k)
+		seen[id] = true
+		var c = _puppets.get(id)
+		if c == null or not is_instance_valid(c) or c.is_queued_for_deletion():
+			if int(a[5]) & 2 or not DB.creatures.has(str(a[0])):
+				continue
+			c = CreatureScript.new()
+			c.puppet = true
+			c.net_id = id
+			c.setup(str(a[0]))
+			c.position = Vector3(float(a[1]), 0, float(a[2]))
+			c.home = c.position
+			c.killed.connect(_on_creature_killed)
+			add_child(c)
+			_puppets[id] = c
+		elif c.hp <= 0.0 and not (int(a[5]) & 2):
+			c.revive()
+		c.net_apply(a)
+	for id in _puppets.keys():
+		if not seen.has(id):
+			var c = _puppets[id]
+			if is_instance_valid(c) and c.hp > 0.0:
+				c.queue_free()
+			_puppets.erase(id)
+
+
+## Cada segundo: si ya no manda el anfitrión (se ha ido de la zona o de la sala), vuelven las criaturas propias.
+func _check_puppets() -> void:
+	if _puppet_mode and not Coop.mobs_from_host():
+		_puppet_mode = false
+		for id in _puppets:
+			if is_instance_valid(_puppets[id]):
+				_puppets[id].queue_free()
+		_puppets.clear()
+		for c in get_children():
+			if c.get("parked") == true:
+				c.unpark()
+
+
+## Monta (o vuelve a montar al cambiar) la foto del refugio de un amigo de la sala.
+func load_visit_base(list: Array) -> void:
+	if base == null or _visiting == "":
+		return
+	if build_mode != "":
+		exit_build()
+	base.clear_all()
+	GS.remote_apply = true   # (si trae piezas antiguas, sus materiales no son tuyos)
+	base.load_list(list)
+	GS.remote_apply = false
+	var mode := Coop.storage_mode()
+	for st in base.objects.values():
+		st.remote_owner = _visiting
+		st.remote_mode = mode
+	_unstick()
+
+
+## Si te has quedado dentro de una pared o un mueble (al llegar, o porque alguien ha construido encima), sales al hueco libre más cercano.
+func _unstick() -> void:
+	if player == null or not player.is_inside_tree():
+		return
+	var shape := PhysicsShapeQueryParameters3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.3
+	cap.height = 1.6
+	shape.shape = cap
+	shape.collision_mask = 1
+	shape.exclude = [player.get_rid()]
+	var space := get_world_3d().direct_space_state
+	var p0 := player.global_position
+	for r: float in [0.0, 0.7, 1.2, 1.8, 2.5, 3.3, 4.2, 5.5]:
+		for a: int in range(1 if r == 0.0 else 12):
+			var p: Vector3 = p0 + Vector3(cos(a * TAU / 12.0), 0, sin(a * TAU / 12.0)) * r
+			if base:
+				p.y = base.floor_height(p)
+			shape.transform = Transform3D(Basis(), p + Vector3(0, 0.95, 0))
+			if space.intersect_shape(shape, 1).is_empty():
+				if r > 0.0:
+					player.global_position = p
+					player.reset_physics_interpolation()
+					GS.trace("jugador atascado: movido %.1f m" % r)
+				return
+
+
+func _unstick_later() -> void:
+	for i in 2:
+		await get_tree().physics_frame
+	if is_inside_tree():
+		_unstick()
+
+
 ## Golpe que no viene de una criatura (fuego amigo).
 func hurt_player(dmg: float, msg := "") -> void:
 	GS.damage(dmg)
@@ -307,14 +448,18 @@ func hurt_player(dmg: float, msg := "") -> void:
 func goto_host(st: Dictionary) -> void:
 	var z := str(st.get("z", ""))
 	var p: Array = st.get("p", [0, 0, 0])
+	var visit := ""
 	if z.begins_with("refugio@"):
-		await Coop.fetch_snapshot(z.trim_prefix("refugio@"))
-		GS.visit_base = "" if z.trim_prefix("refugio@") == Coop.uid else z.trim_prefix("refugio@")
+		visit = z.trim_prefix("refugio@")
+		if visit == Coop.uid:
+			visit = ""
+		else:
+			await Coop.fetch_snapshot(visit)
 		z = "refugio"
 	if not DB.maps.has(z):
 		return
 	GS.message.emit("Vas junto a %s" % str(st.get("n", "el anfitrión")))
-	go_floor(z, Vector3(float(p[0]) + 1.5, 0, float(p[1]) + 1.0))
+	go_floor(z, Vector3(float(p[0]) + 1.5, 0, float(p[1]) + 1.0), visit)
 
 
 ## Al abrir el juego tras un rato (más de `away_min` s): resumen de lo que han hecho las estaciones del refugio.
@@ -417,6 +562,8 @@ func _ready() -> void:
 	GS.inventory_changed.connect(func(): _dirty = maxf(_dirty, 0.0))
 	if not world.is_empty() and route.is_empty():
 		_load_world(world)
+	if map_id == "refugio":
+		_unstick_later()
 	daynight = DayNightScript.new()
 	daynight.indoor = bool(map.get("indoor", false))   # búnker: siempre a oscuras, con linterna y sin lluvia
 	add_child(daynight)
@@ -1231,6 +1378,7 @@ func _process(delta: float) -> void:
 		_market_tick()
 		SFX.threat = threat_level()
 		_scene_tick()
+		_check_puppets()
 		if _convoy and is_instance_valid(_convoy) and _convoy.storage.all(func(x): return x == null):   # convoy vaciado: hasta mañana
 			GS.cleared["convoy|%d" % Calendar.day_index()] = GS.now()
 			_convoy = null
@@ -1257,7 +1405,8 @@ func _process(delta: float) -> void:
 		entry["t"] = float(entry["t"]) - delta
 		if float(entry["t"]) <= 0.0:
 			_respawns.erase(entry)
-			entry["c"].revive()
+			if is_instance_valid(entry["c"]) and not entry["c"].is_queued_for_deletion():   # (en la sala las del invitado se quitan)
+				entry["c"].revive()
 
 	_autosave += delta
 	# Lo que entra o sale de la mochila se guarda enseguida (al pararte, o a los 3 s como mucho):
@@ -2038,13 +2187,36 @@ func confirm_build() -> bool:
 	var c: Vector2i = tgt[0]
 	var side: int = tgt[1]
 	var done := false
-	if GS.visit_base != "" and map_id == "refugio":   # refugio de otro: solo si el anfitrión deja construir, y solo poner piezas
-		if not Coop.can_build_here() or build_mode != "place":
-			GS.message.emit("El anfitrión no deja construir en refugios ajenos" if not Coop.can_build_here() else "En un refugio ajeno solo puedes poner piezas")
+	if GS.visit_base != "" and map_id == "refugio":   # refugio de otro de la sala: se hace aquí (lo pagas tú) y se le manda
+		if not Coop.can_build_here():
+			GS.message.emit("El anfitrión no deja construir en refugios ajenos")
 			return false
-		done = base.place(build_id, c, side, build_rot, player.global_position) != null
-		if done:   # se paga aquí y se le pide al dueño que la ponga en el suyo
-			Coop.send_req(GS.visit_base, {"t": "build", "id": build_id, "c": [c.x, c.y], "side": side, "rot": build_rot})
+		var tn: Node3D = null
+		match build_mode:
+			"place":
+				done = base.place(build_id, c, side, build_rot, player.global_position) != null
+			"upgrade":
+				tn = base.target_at(c, side)
+				done = tn != null and base.upgrade(tn)
+			"upgrade_all":
+				done = base.upgrade_all()
+			"repair":
+				tn = base.target_at(c, side)
+				done = tn != null and tn.is_in_group("structure") and base.repair(tn)
+			"repair_all":
+				done = base.repair_all()
+			"demolish":
+				tn = base.target_at(c, side)
+				if tn != null and tn.is_in_group("station"):
+					GS.message.emit("Los bancos y muebles de otro no se pueden desmontar")
+					return false
+				done = tn != null and base.demolish(tn)
+			_:
+				GS.message.emit("En un refugio ajeno no se pueden mover muebles")
+				return false
+		if done:
+			Coop.send_req(GS.visit_base, {"t": "bop", "m": build_mode, "id": build_id, "c": [c.x, c.y], "side": side, "rot": build_rot})
+		_ghost_key = ""
 		return done
 	match build_mode:
 		"place":
@@ -2278,13 +2450,13 @@ func travel_to(id: String) -> String:
 ## Viaja ya (sin votación): lo usan el viaje en solitario y la salida de una votación aceptada por todos.
 ## "refugio@<uid>" = el refugio de alguien de la sala (su foto, con los permisos del anfitrión).
 func travel_now(id: String) -> String:
-	GS.visit_base = ""
+	var new_visit := ""
 	if id.begins_with("refugio@"):
 		var owner := id.trim_prefix("refugio@")
-		GS.visit_base = "" if owner == Coop.uid or owner == "" else owner
+		new_visit = "" if owner == Coop.uid or owner == "" else owner
 		id = "refugio"
 	var why := _travel_block(id)
-	if why == "Ya estás aquí" and id == "refugio" and GS.visit_base != _visiting:   # de un refugio de la sala a otro
+	if why == "Ya estás aquí" and id == "refugio" and new_visit != _visiting:   # de un refugio de la sala a otro
 		why = ""
 	if why != "":
 		GS.message.emit(why)
@@ -2299,8 +2471,11 @@ func travel_now(id: String) -> String:
 	if route.is_empty():
 		save()
 	GS.route_from = ""
+	GS.visit_base = new_visit if id == "refugio" else ""   # (después de guardar: si no, tu refugio no se guardaría)
+	GS.visit_pos = null
 	var dest: Dictionary = GS.maps_state.get(id, {})
-	dest.erase("player")   # al llegar apareces en la entrada de la zona
+	if GS.visit_base == "":
+		dest.erase("player")   # al llegar apareces en la entrada de la zona
 	GS.current_map = id
 	GS.save_game(dest)
 	travelled.emit(id)
@@ -2310,7 +2485,8 @@ func travel_now(id: String) -> String:
 
 
 ## Escaleras del búnker y su escotilla: cambia de planta y apareces en `at`.
-func go_floor(id: String, at: Vector3) -> void:
+## at = Vector3.INF: donde se quedó la última vez. visit: uid del refugio de la sala al que vas ("" = el tuyo; null = no cambia).
+func go_floor(id: String, at: Vector3, visit = null) -> void:
 	if not DB.maps.has(id):
 		return
 	if build_mode != "":
@@ -2318,8 +2494,15 @@ func go_floor(id: String, at: Vector3) -> void:
 	hud.close_panels()
 	save()
 	GS.route_from = ""
+	if visit != null:
+		GS.visit_base = str(visit)
+	if id != "refugio":
+		GS.visit_base = ""
 	var dest: Dictionary = GS.maps_state.get(id, {})
-	dest["player"] = [at.x, at.z]
+	if id == "refugio" and GS.visit_base != "":   # refugio de un amigo: tu refugio guardado no se toca
+		GS.visit_pos = null if at == Vector3.INF else [at.x, at.z]
+	elif at != Vector3.INF:
+		dest["player"] = [at.x, at.z]
 	GS.current_map = id
 	GS.save_game(dest)
 	GS.trace("cambio de planta o tren: a %s" % id)
@@ -2378,6 +2561,11 @@ func _on_creature_killed(c: Node3D) -> void:
 	if not loot.is_empty():
 		spawn_bag(c.global_position, loot, false)
 	GS.stat_add("kills")   # logros: cazador y jefes
+	if c.get("puppet") == true:   # criatura del anfitrión: cada uno se lleva su botín y su experiencia; lo demás lo lleva él
+		_puppets.erase(c.net_id)
+		c.start_dying(true)
+		GS.add_xp(maxi(1, int(c.data.get("xp", round(float(c.data.get("health", 20)) * DB.xp_value("kill_default_per_hp", 0.25))))))
+		return
 	if c.get_meta("event", "") == "mega" and not _mega.is_empty():
 		_mega["killed"] = int(_mega["killed"]) + 1
 	if str(c.kind) in (DB.achievements.get("bosses", []) as Array):
@@ -3261,12 +3449,7 @@ func _load_world(w: Dictionary) -> void:
 		spawn_bag(Vector3(float(pos[0]), 0, float(pos[1])), items, bool(b.get("player", false)), bool(b.get("pile", false)))
 	_visiting = GS.visit_base if map_id == "refugio" else ""
 	if base and map_id == "refugio" and GS.visit_base != "":   # refugio de alguien de la sala: su foto
-		base.load_list(Coop.bases.get(GS.visit_base, []))
-		var mode := Coop.storage_mode()
-		for st in get_tree().get_nodes_in_group("station"):
-			if is_ancestor_of(st):
-				st.remote_owner = GS.visit_base
-				st.remote_mode = mode
+		load_visit_base(Coop.bases.get(GS.visit_base, []))
 		GS.message.emit("Refugio de %s" % Coop.name_of(GS.visit_base))
 	elif base:
 		base.load_list(w.get("base", []))
@@ -3365,10 +3548,7 @@ func save() -> void:
 	GS.mark(GS.STEP_SAVE)
 	_save_route_loot()
 	if map_id == "refugio" and _visiting != "":   # el refugio cargado es la foto de un amigo: tu refugio no se toca
-		var keep := GS.visit_base
-		GS.visit_base = _visiting
-		GS.save_game({})
-		GS.visit_base = keep
+		GS.save_game({}, true)
 		return
 	GS.save_game(world_dict() if route.is_empty() else {})
 
