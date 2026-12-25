@@ -1262,6 +1262,25 @@ static func station_mesh(kind: String, level: int) -> Node3D:
 			root.add_child(part(box(Vector3(0.35, 0.25, 0.25)), Color("7d7f82"), Vector3(-0.5, 1.08, 0)))
 			if level >= 2:
 				root.add_child(part(box(Vector3(0.5, 0.2, 0.35)), Color("6f7a82"), Vector3(0.45, 1.06, 0)))
+		"taller_motin":   # mesa de obra del patio del penal: tablero sobre caballetes, tornillo, herramientas y tablones
+			var plank := Color("a07548")
+			root.add_child(part(box(Vector3(2.6, 0.1, 1.1)), plank, Vector3(0, 0.95, 0)))
+			for x in [-1.0, 1.0]:
+				for z in [-0.4, 0.4]:
+					var leg := part(box(Vector3(0.09, 1.0, 0.09)), wood.darkened(0.3), Vector3(x, 0.47, z))
+					leg.rotation.z = 0.12 * signf(x)
+					root.add_child(leg)
+				root.add_child(part(box(Vector3(0.12, 0.1, 1.0)), wood.darkened(0.2), Vector3(x, 0.88, 0)))
+			root.add_child(part(box(Vector3(0.3, 0.22, 0.2)), Color("5e6a72"), Vector3(-0.95, 1.11, -0.35)))   # tornillo de banco
+			root.add_child(part(box(Vector3(0.5, 0.05, 0.12)), Color("8a8f93"), Vector3(0.3, 1.03, 0.25)))      # sierra
+			root.add_child(part(box(Vector3(0.08, 0.05, 0.3)), Color("5a3e26"), Vector3(-0.2, 1.03, -0.2)))   # martillo
+			root.add_child(part(box(Vector3(0.12, 0.1, 0.1)), Color("6c7378"), Vector3(-0.2, 1.06, -0.03)))
+			root.add_child(part(cyl(0.12, 0.12, 0.14), Color("b52f22"), Vector3(0.9, 1.07, -0.25)))          # caja de clavos
+			for k in 4:   # tablones apoyados
+				var pl := part(box(Vector3(0.22, 2.0, 0.04)), plank.darkened(0.05 * k), Vector3(-0.6 + k * 0.26, 0.98, 0.72))
+				pl.rotation.x = -0.25
+				root.add_child(pl)
+			root.add_child(part(box(Vector3(0.6, 0.45, 0.45)), wood.darkened(0.15), Vector3(1.55, 0.23, 0.1)))   # caja de herramientas
 		"carpinteria":
 			root.add_child(part(box(Vector3(1.8, 0.15, 0.8)), wood, Vector3(0, 0.8, 0)))
 			root.add_child(part(box(Vector3(1.6, 0.8, 0.6)), wood.darkened(0.35), Vector3(0, 0.4, 0)))

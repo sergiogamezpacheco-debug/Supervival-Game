@@ -403,6 +403,10 @@
   `"level"`, `creature.shot_mult/slow_t/mesh`, `hud.show_join` (aviso al entrar alguien en la sala, `Coop._join_notice`). Test `SOLO=test_penal`.
   Pabellón de dos plantas: layout con `"side_doors"`, `"upper"."windows"`, `"rooms"`/`"links"` (`NavRooms`, `world.nav_goal`,
   `creature._nav_detour/_floor_y`, `world.floor_y_for`; el estado del jugador lleva la altura en `p[3]`) y `"barricades"`
-  (`PrisonEvent.Barricade`). Botón ¡LISTOS! abajo a la izquierda; botones sobre la zona del joystick van en el grupo `"joy_block"` (`joystick._blocked`). `fire.burn` no quema copias (`puppet`).
+  (`PrisonEvent.Barricade`). Botón ¡LISTOS! a la izquierda del minimapa; botones sobre la zona del joystick van en el grupo `"joy_block"` (`joystick._blocked`).
+  Verja perimetral con boquetes (`PrisonEvent._build_fence/fence_goal`, `Barricade.style` puerta|ventana|verja, `intact`, `gate`),
+  tapiar con tiempo y gesto (`_work`, `work`/`work_cost`/`hp` en prison.json), ventanas bajas `"low_windows"` en LAYOUTS, taller
+  `taller_motin` (`"all"`: `DB.recipes_for` + `station.is_workshop`, al momento), sirena `sirena`. Suelos de LAYOUTS: cada trozo 3 mm
+  más alto (los solapes no parpadean). Apuntar: `player.aim_facing/_aim_hold` (mira al objetivo andando; el 1.er tiro espera `AIM_READY`). `fire.burn` no quema copias (`puppet`).
 - Mapa: la capa de chinchetas (`hud._map_pins`) va con `MOUSE_FILTER_IGNORE` salvo con el botón «Marcas» (`hud.pin_button`,
   `set_pin_mode`, icono `ui/chincheta.svg`); si no, se comía los toques de las zonas. Chinchetas rojas en `_draw_pins`.

@@ -691,7 +691,10 @@ func _break_wall(delta: float) -> bool:
 	to_w.y = 0.0
 	# distancia a la pieza a lo ancho (las paredes miden 2 m): si se ha separado, se vuelve a acercar
 	var along: Vector3 = _wall.global_basis.x.normalized()
-	var off := to_w - along * clampf(to_w.dot(along), -0.9, 0.9)
+	var half_w := 0.9   # paneles de 2 m; la verja del penal y las barricadas llevan su anchura
+	if _wall.get("width") != null:
+		half_w = maxf(float(_wall.get("width")) / 2.0 - 0.3, 0.3)
+	var off := to_w - along * clampf(to_w.dot(along), -half_w, half_w)
 	_face(off)
 	if off.length() > stat("attack_range", 1.4) + 0.35:
 		_special_move = off.normalized() * stat("speed", 2.3)   # se mueve con el resto (y anda)

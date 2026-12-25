@@ -46,6 +46,9 @@ var _say: Label3D
 var _say_t := 0.0
 var draw_t := 0.0                  # arco: segundos tensando (dispara al llegar a "draw"; soltar antes no hace nada)
 var _aim := 0.0                    # cuánto apunta (arma a distancia con enemigo a tiro)
+var _aim_hold := 0.0               # tras disparar sigue apuntando un rato (no baja el arma de golpe)
+const AIM_HOLD := 1.1
+const AIM_READY := 0.8             # el primer disparo sale cuando el arma ya está arriba
 var _no_ammo_msg := 0.0
 
 
@@ -134,7 +137,9 @@ func _physics_process(delta: float) -> void:
 		_visual.rotation.x = 0.0
 	move_and_slide()
 	position.y = floor_y
-	if dir.length() > 0.1:
+	if aim_facing():   # apuntando: mira al objetivo aunque ande (de lado o hacia atrás)
+		_face(target.global_position - global_position)
+	elif dir.length() > 0.1:
 		_face(Vector3(dir.x, 0.0, dir.y))
 
 	# Animación de andar y correr: el paso avanza según la velocidad real (sin patinar)
@@ -285,7 +290,11 @@ func _update_ranged(delta: float, acting: bool) -> void:
 					_face(target.global_position - global_position)
 				aiming = true
 			elif has_enemy or target == null:
-				_fire(has_enemy)
+				aiming = true
+				if has_enemy:
+					_face(target.global_position - global_position)
+				if _aim >= AIM_READY or _aim_hold > 0.0:
+					_fire(has_enemy)
 		if not drawing:
 			if bow_len > 0.0 and draw_t >= bow_len and not acting and GS.mag() > 0:
 				_fire(has_enemy)   # soltar con el arco a tope: dispara
@@ -294,7 +303,8 @@ func _update_ranged(delta: float, acting: bool) -> void:
 			aiming = true
 	else:
 		draw_t = 0.0
-	_aim = move_toward(_aim, 1.0 if aiming or reload_t > 0.0 or _shot_t >= 0.0 else 0.0, delta * 6.0)
+	_aim_hold = maxf(_aim_hold - delta, 0.0)
+	_aim = move_toward(_aim, 1.0 if aiming or reload_t > 0.0 or _shot_t >= 0.0 or _aim_hold > 0.0 else 0.0, delta * 7.0)
 	if _shot_t >= 0.0:
 		_shot_t += delta / 0.25
 		if _shot_t >= 1.0:
@@ -302,6 +312,13 @@ func _update_ranged(delta: float, acting: bool) -> void:
 
 
 ## Dispara el arma de la mano: con objetivo, a él; sin objetivo, hacia donde miras.
+## Con arma a distancia, apuntando (o justo después de disparar) a una criatura viva: el cuerpo la mira.
+func aim_facing() -> bool:
+	if not GS.hand_ranged() or (_aim_hold <= 0.0 and _aim < 0.05):
+		return false
+	return target != null and is_instance_valid(target) and target.is_in_group("creature") and float(target.get("hp")) > 0.0
+
+
 func _fire(has_enemy: bool) -> void:
 	if has_enemy:
 		_face(target.global_position - global_position)
@@ -309,6 +326,7 @@ func _fire(has_enemy: bool) -> void:
 	var r: String = (w.shoot(target) if has_enemy else w.shoot(null, facing())) if w else "no"
 	if r == "":
 		_shot_t = 0.0
+		_aim_hold = AIM_HOLD
 		_action_cd = float(GS.hand_data().get("rate", 0.5))
 		GS.event("acción: disparo")
 		if GS.hand_ranged() and GS.mag() <= 0 and GS.can_reload():

@@ -4384,6 +4384,11 @@
           2
         ],
         "rot": 2
+      },
+      {
+        "id": "taller_motin",
+        "pos": [-6, 15],
+        "rot": 2
       }
     ],
     "resources": {},

@@ -5,6 +5,7 @@ extends StaticBody3D
 
 const SIZES := {
 	"provisiones": Vector3(2.6, 1.6, 1.6),
+	"taller_motin": Vector3(2.7, 1.1, 1.2),
 	"mercado_atalaya": Vector3(2.6, 1.6, 1.6),
 	"mercado_villamuralla": Vector3(2.6, 1.6, 1.6),
 	"puesto_jugador": Vector3(2.6, 1.6, 1.6),
@@ -115,6 +116,11 @@ func is_chest() -> bool:
 ## Caravana: las ofertas raras cambian cada día (GS.caravan_offers).
 func offer_today(r: Dictionary) -> bool:
 	return not r.has("offer") or str(r["offer"]) in GS.caravan_offers(-1, id)
+
+
+## Taller del patio del penal ("all" en stations.json): hace las recetas de todos los bancos y al momento.
+func is_workshop() -> bool:
+	return bool(DB.stations.get(id, {}).get("all", false))
 
 
 func is_trader() -> bool:
@@ -392,6 +398,8 @@ func _has_station(sid: String) -> bool:
 
 ## Tiempo real que tardará una receta aquí (el huerto va más rápido con agua).
 func recipe_time(r: Dictionary) -> float:
+	if is_workshop():
+		return 0.0
 	var t := float(r.get("time", 5)) * GS.skill_mult("craft_time")
 	if id == "huerto" and (_has_station("recolector_agua") or _has_station("pozo")):
 		t *= float(DB.bal("garden_water_mult", 0.5))
@@ -747,6 +755,8 @@ func interact(_by: Node3D) -> void:
 # ------------------------------------------------------------ fabricación
 
 func recipe_unlocked(r: Dictionary) -> bool:
+	if is_workshop():
+		return true
 	return int(r.get("level", 1)) <= level
 
 
@@ -779,7 +789,7 @@ func start(recipe_id: String, count := 1) -> String:
 	if GS.level < DB.recipe_unlock(DB.recipe(recipe_id)):
 		return "Se desbloquea en el nivel %d" % DB.recipe_unlock(DB.recipe(recipe_id))
 	var r := DB.recipe(recipe_id)
-	if r.is_empty() or str(r.get("station", "")) != id:
+	if r.is_empty() or (str(r.get("station", "")) != id and not (is_workshop() and DB.recipes_for(id).has(r))):
 		return "Receta no disponible aquí"
 	if is_trader():
 		return _trade(r, count)
@@ -789,6 +799,15 @@ func start(recipe_id: String, count := 1) -> String:
 		return "Mejora la estación a nivel %d" % int(r.get("level", 1))
 	if GS.recipe_blueprint(r) != "":
 		return "Necesitas el %s" % DB.item_name(GS.recipe_blueprint(r)).to_lower()
+	if is_workshop():   # taller del patio: al momento, sin fuego ni corriente
+		if not GS.build_pay(cost_times(r, count)):
+			return "Faltan materiales"
+		job = {"recipe": recipe_id, "end": GS.now(), "time": 0.0, "count": count}
+		collect()
+		var ww := get_tree().get_first_node_in_group("world") if is_inside_tree() else null
+		if ww and ww.has_method("craft_gesture"):
+			ww.craft_gesture(id)
+		return ""
 	var t := recipe_time(r) * count
 	var gen: Node3D = null
 	if needs_power():

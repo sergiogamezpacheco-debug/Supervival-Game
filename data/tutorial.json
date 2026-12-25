@@ -186,9 +186,10 @@
     "sistema:mega_horda": "Mega horda: el viernes a las 20:00 atacan el pueblo. Construye defensas delante de la muralla, deja provisiones en el puesto de la plaza y sube al adarve por las escaleras para ayudar.",
     "sistema:mercado": "Gran mercado: puestos con productos exclusivos que solo se pagan con la moneda de este pueblo, y un puesto que puedes alquilar para vender lo tuyo.",
     "sistema:eventos": "Eventos: cada semana hay uno distinto (horda, convoy o fiebre del mineral), los fines de semana jugar con un amigo da más, los viernes llega la mega horda y una vez al mes hay mercado.",
-    "zona:penal": "Motín en el Penal. Tenéis 3 minutos: armas en la armería (norte), material en el almacén (oeste) y la tarjeta del armero blindado en el despacho del alcaide (este). El pabellón central tiene dos plantas: atrancad sus puertas y la escalera y disparad desde las troneras de arriba.",
+    "zona:penal": "Motín en el Penal. Tenéis 3 minutos: armas en la armería (norte), madera en el almacén (oeste), la tarjeta del armero blindado en el despacho del alcaide (este) y el taller del patio para fabricar al momento. Los infectados llegan desde fuera: tapiad los boquetes de la verja y las puertas y ventanas del pabellón (dos plantas, troneras arriba).",
+    "estacion:taller_motin": "Taller del patio: aquí se fabrica lo de todos los bancos (trampas, armas, munición, medicinas…) al momento, sin esperar.",
     "estacion:economato": "El economato abre al acabar el motín: cambia tus fichas del economato por ropa antidisturbios, accesorios, planos y munición.",
     "estacion:reserva_penal": "Reserva común: lo que dejéis aquí lo puede coger cualquiera de la sala durante el motín.",
-    "sistema:motin": "Si te quedas sin vida en el motín, caes al suelo: un compañero te levanta tocándote 3 segundos. Si caéis todos, se acaba. Las armas de la armería son prestadas."
+    "sistema:motin": "Al sonar la sirena empieza una oleada. Tapiar una puerta tarda 5 s y una ventana 3 s; los infectados las rompen a golpes, igual que la verja. Si te quedas sin vida en el motín, caes al suelo: un compañero te levanta tocándote 3 segundos. Si caéis todos, se acaba. Las armas de la armería son prestadas."
   }
 }

@@ -1,6 +1,6 @@
 class_name Prison
-## Penal de Sierra Quebrada (mega evento cooperativo «Motín en el Penal»): muro de hormigón con concertina, cuatro
-## torres de vigilancia, la cancela principal arrancada (al sur), alcantarilla al noroeste, generador con focos y la
+## Penal de Sierra Quebrada (mega evento cooperativo «Motín en el Penal»): verja perimetral (la monta PrisonEvent con
+## paneles que se rompen y se tapian), cuatro torres de vigilancia, la cancela de la entrada (al sur), alcantarilla al noroeste, generador con focos y la
 ## valla eléctrica de la entrada. Los edificios (módulos de celdas, armería, despacho del alcaide, almacén) van en
 ## "houses" de maps.json con sus distribuciones de RouteBuilder.LAYOUTS. cfg = maps.json → "prison".
 ## Devuelve las zonas sin recursos ni bichos ([centro, radio]).
@@ -23,23 +23,13 @@ static func build(root: Node3D, cfg: Dictionary) -> Array:
 	body.name = "MuroPenal"
 	body.add_to_group("obstacle")
 	root.add_child(body)
-	_wall(deco, body, Vector2(x0, z0), Vector2(x1, z0), [])
-	_wall(deco, body, Vector2(x0, z0), Vector2(x0, z1), [])
-	_wall(deco, body, Vector2(x1, z0), Vector2(x1, z1), [])
-	_wall(deco, body, Vector2(x0, z1), Vector2(x1, z1), [gate])
-	# cancela arrancada: una hoja tirada en el suelo y la otra colgando torcida
+	# el perímetro es una verja con vida (paneles de PrisonEvent: se rompe, tiene boquetes y se tapia); aquí solo
+	# van los pilares de la entrada, el cartel y las torres
 	var gx0 := float(gate[0])
 	var gx1 := float(gate[1])
 	for x in [gx0 - 0.3, gx1 + 0.3]:
 		deco.add_child(Builder.part(Builder.box(Vector3(0.6, 5.0, 0.6)), CONCRETE.darkened(0.1), Vector3(x, 2.5, z1)))
-	var leaf := _gate_leaf(gx1 - gx0)
-	leaf.position = Vector3(gx0 + 1.0, 0.08, z1 + 2.4)
-	leaf.rotation = Vector3(-PI / 2.0 + 0.05, 0.35, 0)
-	deco.add_child(leaf)
-	var leaf2 := _gate_leaf((gx1 - gx0) / 2.0)
-	leaf2.position = Vector3(gx1, 0, z1)
-	leaf2.rotation = Vector3(0, -1.9, 0.18)
-	deco.add_child(leaf2)
+		_coll(body, Vector3(0.6, 5.0, 0.6), Vector3(x, 2.5, z1), 0.0)
 	var sign_ := Label3D.new()
 	sign_.text = str(cfg.get("name", "PENAL DE SIERRA QUEBRADA"))
 	sign_.font_size = 90
@@ -73,54 +63,9 @@ static func build(root: Node3D, cfg: Dictionary) -> Array:
 		keep.append([p, 1.5])
 	# patio: líneas pintadas y bancos de hormigón
 	deco.add_child(Builder.part(Builder.box(Vector3(30.0, 0.02, 0.15)), Color("c9c2a8"), Vector3(0, 0.025, 10.0)))
-	deco.add_child(Builder.part(Builder.box(Vector3(0.15, 0.02, 12.0)), Color("c9c2a8"), Vector3(0, 0.025, 10.0)))
+	deco.add_child(Builder.part(Builder.box(Vector3(0.15, 0.02, 12.0)), Color("c9c2a8"), Vector3(0, 0.03, 10.0)))
 	root.add_child(Builder.merge(deco))
 	return keep
-
-
-static func _gate_leaf(w: float) -> Node3D:
-	var n := Node3D.new()
-	var bar := Color("3e4245")
-	n.add_child(Builder.part(Builder.box(Vector3(w, 0.12, 0.12)), bar, Vector3(w / 2.0, 0.1, 0)))
-	n.add_child(Builder.part(Builder.box(Vector3(w, 0.12, 0.12)), bar, Vector3(w / 2.0, 3.6, 0)))
-	for k in int(w / 0.35):
-		n.add_child(Builder.part(Builder.box(Vector3(0.06, 3.6, 0.06)), bar.lightened(0.08), Vector3(0.15 + k * 0.35, 1.85, 0)))
-	return n
-
-
-## Tramo de muro de hormigón (0,6 m de grueso, 4,2 m de alto) con su concertina arriba.
-static func _wall(deco: Node3D, body: StaticBody3D, a: Vector2, b: Vector2, gaps: Array) -> void:
-	var along_x := absf(b.x - a.x) > absf(b.y - a.y)
-	var s0 := minf(a.x, b.x) if along_x else minf(a.y, b.y)
-	var s1 := maxf(a.x, b.x) if along_x else maxf(a.y, b.y)
-	var fixed := a.y if along_x else a.x
-	var cuts: Array = [s0]
-	for g in gaps:
-		cuts.append(float(g[0]))
-		cuts.append(float(g[1]))
-	cuts.append(s1)
-	for i in range(0, cuts.size(), 2):
-		var c0 := float(cuts[i])
-		var c1 := float(cuts[i + 1])
-		if c1 - c0 < 0.5:
-			continue
-		var ln := c1 - c0
-		var midc := (c0 + c1) / 2.0
-		var at := Vector3(midc, 0, fixed) if along_x else Vector3(fixed, 0, midc)
-		var n := Node3D.new()
-		n.position = at
-		n.rotation.y = 0.0 if along_x else PI / 2.0
-		deco.add_child(n)
-		n.add_child(Builder.part(Builder.box(Vector3(ln, 4.2, 0.6)), CONCRETE, Vector3(0, 2.1, 0)))
-		n.add_child(Builder.part(Builder.box(Vector3(ln, 0.25, 0.7)), CONCRETE.darkened(0.12), Vector3(0, 4.25, 0)))
-		n.add_child(Builder.part(Builder.box(Vector3(ln, 0.5, 0.62)), CONCRETE.darkened(0.22), Vector3(0, 0.25, 0)))   # zócalo sucio
-		var k := 0.0
-		while k < ln:   # concertina: rollos de alambre sobre el muro
-			var ring := Builder.part(Builder.cyl(0.22, 0.22, 0.03), Color("8d9196"), Vector3(-ln / 2.0 + k, 4.6, 0))
-			ring.rotation.z = PI / 2.0
-			n.add_child(ring)
-			k += 0.45
-		_coll(body, Vector3(ln, 4.6, 0.8) if along_x else Vector3(0.8, 4.6, ln), (Vector3(midc, 2.3, fixed) if along_x else Vector3(fixed, 2.3, midc)), 0.0)
 
 
 static func _tower(deco: Node3D, body: StaticBody3D, p: Vector3) -> void:

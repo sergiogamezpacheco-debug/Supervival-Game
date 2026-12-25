@@ -1033,5 +1033,17 @@
     "desc": "Cajón del patio: lo que dejáis aquí lo puede coger cualquiera de la sala durante el motín.",
     "storage": 24,
     "nobuild": true
+  },
+  "taller_motin": {
+    "name": "Taller del patio",
+    "levels": [
+      {
+        "cost": {}
+      }
+    ],
+    "desc": "Mesa de obra del patio del penal: aquí se fabrica lo de todos los bancos (trampas, armas, munición, medicinas…) y al momento, sin esperar.",
+    "all": true,
+    "skip": ["huerto", "compostadora"],
+    "nobuild": true
   }
 }

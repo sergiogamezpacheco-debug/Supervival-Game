@@ -963,8 +963,29 @@ func test_apuntar() -> void:
 	await _frames(2)
 	p.target = null
 	p._action_cd = 0.0
+	p._aim = 0.0
+	p._aim_hold = 0.0
 	p._update_ranged(0.016, true)
+	check(GS.mag() == 3, "el primer tiro espera a que el arma esté arriba")
+	for i in 8:
+		p._update_ranged(0.03, true)
+		if GS.mag() < 3:
+			break
 	check(GS.mag() == 2, "con el botón de acción y sin objetivo también dispara (%d)" % GS.mag())
+	check(p._aim_hold > 0.5 and p._aim > 0.7, "tras disparar sigue apuntando (no baja el arma de golpe)")
+	var aimz: Node3D = mk.call("infectado", p.global_position + Vector3(5, 0, 0))
+	aimz.process_mode = Node.PROCESS_MODE_DISABLED
+	p.target = aimz
+	p.move_input = Vector2(0, -1)
+	await _pframes(2)
+	var fdir: Vector3 = p.facing()
+	var to_z: Vector3 = aimz.global_position - p.global_position
+	to_z.y = 0.0
+	check(fdir.dot(to_z.normalized()) > 0.97 and absf(to_z.normalized().dot(Vector3(0, 0, -1))) < 0.9, "andando hacia otro lado, el cuerpo mira al objetivo mientras apunta (%s)" % fdir)
+	p.move_input = Vector2.ZERO
+	p.target = null
+	aimz.queue_free()
+	await _frames(2)
 	await _pframes(2)
 	check(w.hud.reload_chip.visible and w.hud.action_button.badge == w.hud.ammo_text() and w.hud.action_icon == "pistola",
 		"con el cargador a medias sale el botón de recargar; el de acción enseña el arma con sus balas")
@@ -5560,7 +5581,7 @@ func test_penal() -> void:
 	var w1: Dictionary = pc["waves"][0]
 	var w2: Dictionary = pc["waves"][1]
 	var w3: Dictionary = pc["waves"][2]
-	check(w1["spawn"].size() == 1 and int(w1["spawn"][0][1]) <= 6, "la oleada 1 es muy fácil")
+	check(w1["spawn"].size() == 1 and int(w1["spawn"][0][1]) <= 8, "la oleada 1 es muy fácil")
 	check(w2["spawn"].any(func(e): return e[0] == "acechador") and w2["spawn"].any(func(e): return e[0] == "purulento"), "la 2 trae saltadores (acechador) y tóxicos (purulento)")
 	var big := func(wv: Dictionary) -> int: return wv["spawn"].reduce(func(a, e): return a + int(e[1]), 0)
 	check(big.call(w3) >= 30 and big.call(w2) > big.call(w1), "a partir de la 3, oleadas grandes (%d)" % big.call(w3))
@@ -5606,28 +5627,91 @@ func test_penal() -> void:
 	var out_p := Vector3(0, 0, 14)
 	check(NavRooms.room_of(pab, up_p) == "guar" and NavRooms.room_of(pab, out_p) == "out" and NavRooms.room_of(pab, pab.to_global(Vector3(0, 0, -4))) == "vest", "cada sitio en su habitación")
 	var wp: Vector3 = w.nav_goal(out_p, up_p)
-	var front_door: Vector3 = pab.to_global(Vector3(0, 0, -6))
-	check(wp != Vector3.INF and wp.distance_to(front_door) < 0.6, "desde el patio, los infectados van a la puerta (%s)" % wp)
+	var entries: Array = (lay["links"] as Array).filter(func(l): return str(l[0]) == "out").map(func(l): return pab.to_global(Vector3(float(l[2]), 0, float(l[3]))))
+	check(wp != Vector3.INF and entries.any(func(e): return wp.distance_to(e) < 0.6), "desde el patio, los infectados van a una puerta o ventana (%s)" % wp)
+	check((lay["low_windows"]["n"] as Array).size() + (lay["low_windows"]["s"] as Array).size() == 4, "cuatro ventanas bajas por las que se entra si no se tapian")
 	var wp2: Vector3 = w.nav_goal(pab.to_global(Vector3(-1, 0, 0)), up_p)
 	check(wp2.distance_to(pab.to_global(Vector3(-7.9, 0, 1.5))) < 0.6, "por el pasillo hacia la escalera")
-	var wp3: Vector3 = w.nav_goal(pab.to_global(Vector3(-8.5, 0, 4.0)), up_p)
-	check(wp3.distance_to(pab.to_global(Vector3(-10.4, 0, 1.95))) < 0.6, "y suben por la escalera")
-	check(absf(w.floor_y_for(pab.to_global(Vector3(-10.4, 1.4, 3.8))) - 1.4) < 0.3 and absf(w.floor_y_for(up_p) - 2.8) < 0.01, "la escalera sube y arriba se queda arriba")
-	check(w.nav_goal(out_p, Vector3(5, 0, 12)) == Vector3.INF, "fuera, derecho")
-	check(pr.barricades.size() == 5, "cinco huecos que se pueden atrancar (puerta, laterales y escalera)")
-	var bar = pr.barricades[0]
-	GS.add_item("madera", 10)
+	var wp3: Vector3 = w.nav_goal(pab.to_global(Vector3(-8.0, 0, 5.0)), up_p)
+	check(wp3.distance_to(pab.to_global(Vector3(-9.7, 0, 5.0))) < 0.6, "y suben por la escalera desde el fondo")
+	var wp4: Vector3 = w.nav_goal(pab.to_global(Vector3(-10.0, 1.6, 3.5)), up_p)
+	check(wp4.distance_to(pab.to_global(Vector3(-10.05, 0, 1.85))) < 0.6, "y arriba salen al pasillo")
+	check(absf(w.floor_y_for(pab.to_global(Vector3(-10.05, 1.4, 3.75))) - 1.4) < 0.3 and absf(w.floor_y_for(up_p) - 2.8) < 0.01, "la escalera sube y arriba se queda arriba")
+	var st_up: Array = lay["upper"]["stairs"]
+	check(float(st_up[2]) - float(st_up[0]) >= 1.5, "escalera ancha (%.1f m)" % (float(st_up[2]) - float(st_up[0])))
+	var top_y: float = w.floor_y_for(pab.to_global(Vector3(-10.05, 2.8, 1.7)))
+	check(absf(top_y - 2.8) < 0.01, "al acabar la escalera se pisa la planta de arriba")
+	var nb_rejas := w.find_children("*reja_abierta*", "", true, false).size()
+	check(nb_rejas == 8, "celdas con la reja abierta (%d)" % nb_rejas)
+	# verja del perímetro con boquetes; los de fuera van a los boquetes
+	check(pr.fence.size() >= 40, "verja perimetral por paneles (%d)" % pr.fence.size())
+	var holes: Array = pr.fence.filter(func(f): return not f.built)
+	check(holes.size() == int(pc.get("holes", 6)), "con %d boquetes abiertos" % holes.size())
+	check(pr.fence.any(func(f): return f.gate) and pr.fence.filter(func(f): return f.built).all(func(f): return f.intact), "la cancela y el resto de la verja enteros")
+	var fg: Vector3 = w.nav_goal(Vector3(0, 0, 45), Vector3(0, 0, 10))
+	check(holes.any(func(f): return fg.distance_to(f.global_position) < 2.0), "los de fuera van al boquete más a mano (%s)" % fg)
+	check(pr._spawn_points().any(func(sp): return float(sp[1]) < -35.0) and pr._spawn_points().all(func(sp): return not pr.inside_fence(Vector3(float(sp[0]), 0, float(sp[1])))), "los infectados salen fuera de la verja, por todos lados")
+	var panel = pr.fence.filter(func(f): return f.built and not f.gate)[0]
+	check(not panel.can_interact(), "la verja entera no se toca")
+	panel.take_hit(99999.0)
+	check(not panel.built and not panel.intact and panel.collision_layer == 0, "a golpes abren un boquete nuevo")
+	var vbc: Array = pr.net()["bc"]
+	check(int(vbc[pr.fence.find(panel)]) == 0 and int(vbc[pr.fence.find(pr.fence.filter(func(f): return f.built)[0])]) % 2 == 1, "el estado de la verja va a los invitados")
+	GS.add_item("madera", 20)
+	var wood0 := GS.count("madera")
+	check(panel.action_label().begins_with("Tapiar boquete"), "el boquete se tapia")
+	panel.interact(w.player)
+	check(not pr._work.is_empty() and w.player.scene_t > 4.5 and GS.count("madera") == wood0 - 4, "tapiar: cuesta 4 de madera, con su gesto")
+	for k in 12:
+		pr._update_work(0.25)
+	check(not panel.built, "tarda: aún no está")
+	for k in 10:
+		pr._update_work(0.25)
+	check(panel.built and not panel.intact and is_equal_approx(panel.hp, panel.hp_max()), "boquete tapiado en 5 s")
+	# puertas y ventanas del pabellón
+	var pab_bars: Array = pr.barricades.slice(pr.fence.size(), pr.fence.size() + (lay["barricades"] as Array).size())
+	check(pab_bars.size() == 9 and pab_bars.filter(func(b): return b.style == "ventana").size() == 4, "pabellón: puertas, ventanas y la escalera se tapian")
+	check(pr.barricades.size() > pr.fence.size() + 9, "las puertas de los demás edificios también")
+	var bar = pab_bars[0]
+	wood0 = GS.count("madera")
 	bar.interact(w.player)
-	check(bar.built and bar.collision_layer == 1 and GS.count("madera") == 6, "atrancar la puerta cuesta 4 de madera")
+	check(float(pr._work["len"]) == 5.0 and GS.count("madera") == wood0 - 4, "tapiar la puerta: 5 s y 4 de madera")
+	for k in 21:
+		pr._update_work(0.25)
+	check(bar.built and bar.collision_layer == 1, "puerta tapiada")
+	var win = pab_bars.filter(func(b): return b.style == "ventana")[0]
+	win.interact(w.player)
+	check(float(pr._work["len"]) == 3.0, "una ventana se tapia en 3 s")
+	for k in 13:
+		pr._update_work(0.25)
+	check(win.built, "ventana tapiada")
 	bar.take_hit(100.0)
 	check(bar.hp < bar.max_hp and bar.action_label().begins_with("Reforzar"), "los rompedores la dañan")
+	wood0 = GS.count("madera")
 	bar.interact(w.player)
-	check(is_equal_approx(bar.hp, bar.max_hp) and GS.count("madera") == 4, "reforzar: 2 de madera")
+	for k in 8:
+		pr._update_work(0.25)
+	check(is_equal_approx(bar.hp, bar.max_hp) and GS.count("madera") == wood0 - 2, "reforzar: 2 de madera")
+	check(bar.action_label() == "Quitar tablones", "y se pueden quitar los tablones para pasar")
 	bar.take_hit(9999.0)
 	check(not bar.built and bar.collision_layer == 0, "a golpes la tiran")
 	check(bar.is_in_group("structure") and bar.kind != "foundation", "los infectados rompedores la ven como pared")
-	pr.barricade_remote(3, "atrancar")
-	check(pr.net()["bc"][3] > 0, "el estado de las barricadas va a los invitados")
+	w.player.scene_t = 0.0
+	pr.barricade_remote(pr.fence.size() + 3, "atrancar")
+	check(pr.net()["bc"][pr.fence.size() + 3] > 0, "el estado de las barricadas va a los invitados")
+	# taller del patio: todo y al momento
+	var shop = null
+	for st in get_tree().get_nodes_in_group("station"):
+		if st.id == "taller_motin":
+			shop = st
+	check(shop != null and shop.is_workshop(), "taller del patio")
+	var shop_r: Array = DB.recipes_for("taller_motin")
+	check(shop_r.any(func(r): return r["result"] == "trampa_pinchos" and r["station"] == "carpinteria") and shop_r.any(func(r): return r["station"] == "banco_armas")
+		and not shop_r.any(func(r): return DB.stations.get(str(r["station"]), {}).get("trader", false)), "con las recetas de todos los bancos (sin comerciantes)")
+	for k in {"tablon": 4, "clavos": 10, "cuerda": 2}:
+		GS.add_item(k, 10)
+	var traps0 := GS.count("trampa_pinchos")
+	check(shop.start("trampa_pinchos") == "" and GS.count("trampa_pinchos") == traps0 + 1 and shop.job.is_empty(), "se hacen trampas al momento")
 	var stair_z: Node3D = load("res://scripts/world/creature.gd").new()
 	stair_z.setup("infectado")
 	w.add_child(stair_z)
@@ -5662,10 +5746,8 @@ func test_penal() -> void:
 	var rb: Control = pr._ready_btn
 	var vs: Vector2 = rb.get_viewport_rect().size
 	var rr: Rect2 = rb.get_global_rect()
-	check(rb.visible and rr.position.x < vs.x * 0.25 and rr.end.y > vs.y * 0.85, "¡LISTOS! va abajo a la izquierda")
-	var joy = w.hud.joystick
-	var tp: Vector2 = rb.get_global_transform_with_canvas() * (rb.size * 0.5)
-	check(joy._blocked(tp), "tocar ¡LISTOS! no mueve el joystick")
+	var mm: Rect2 = w.hud.minimap.get_global_rect()
+	check(rb.visible and rr.end.x <= mm.position.x + 1.0 and rr.position.y < vs.y * 0.15 and rr.end.y > mm.position.y, "¡LISTOS! va a la izquierda del minimapa (%s / %s)" % [rr, mm])
 	# oleada 1
 	pr.ready_now()
 	pr._process(0.1)
@@ -5675,7 +5757,8 @@ func test_penal() -> void:
 		pr._spawn_t = 0.0
 		pr._update_wave(0.1)
 	var alive := pr._alive()
-	check(alive.size() == 3 and pr.queue.is_empty(), "oleada 1 para un jugador: 3 infectados (%d)" % alive.size())
+	check(alive.size() == 5 and pr.queue.is_empty(), "oleada 1 para un jugador: 5 infectados (%d)" % alive.size())
+	check(SFX.played.has("sirena"), "suena la sirena al empezar la oleada")
 	for c in alive:
 		c.set_physics_process(false)
 		check(c.breaker, "los del motín rompen defensas")

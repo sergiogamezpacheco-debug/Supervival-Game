@@ -2,6 +2,19 @@
  "_doc": "Novedades que ve el jugador (ventana BETA > NOVEDADES). La primera es la más nueva; se abre sola una vez cuando cambia su 'id'. Añadir una entrada con cada tanda de cambios (hay test).",
  "list": [
   {
+   "id": "2026-12-25-motin-verja",
+   "title": "Motín: verja, tapiar, taller y sirena",
+   "items": [
+    "El penal ya no tiene muro: lo rodea una verja con boquetes. Los infectados llegan desde fuera, entran por los boquetes y rompen la verja a golpes.",
+    "Se tapian los boquetes de la verja (5 s), las puertas (5 s) y las ventanas bajas del pabellón (3 s), con su animación. Los infectados rompen lo tapiado y entran por ahí.",
+    "Taller del patio, junto a la entrada: fabrica lo de todos los bancos (trampas incluidas) al momento.",
+    "Sirena antiaérea al empezar cada oleada y más infectados en cada una.",
+    "Escalera del pabellón más ancha y ahora se sale bien a la planta de arriba; celdas con la reja abierta y camas que ya no tapan el paso; suelos que ya no parpadean.",
+    "El botón ¡LISTOS! pasa a la izquierda del minimapa.",
+    "Al apuntar y disparar andando, el personaje mira al objetivo, el primer tiro sale con el arma ya arriba y no la baja de golpe."
+   ]
+  },
+  {
    "id": "2026-12-25-penal-boton",
    "title": "Motín: botón ¡LISTOS! en la esquina",
    "items": [

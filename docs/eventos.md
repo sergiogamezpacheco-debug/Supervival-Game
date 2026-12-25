@@ -53,8 +53,20 @@ Tests: `SOLO=test_eventos`, `SOLO=test_mercado`.
 - Pabellón central (`pabellon_penal`, 22 x 12, dos plantas): `"side_doors"` (puertas laterales), `"upper"` con `"windows"`
   (troneras con antepecho: `RouteBuilder._window_wall`), `"rooms"`/`"links"` = mapa de habitaciones (`NavRooms`,
   `world.nav_goal`: las criaturas van por puertas y escalera con `creature._nav_detour`; `creature._floor_y` = `world.floor_y_for`
-  para subir escaleras), `"barricades"` [x, z, giro, ancho, planta] → `PrisonEvent.Barricade` (grupo "structure": los rompedores
-  la golpean; atrancar 4 madera, reforzar 2, quitar). Su estado va al invitado en `pe.bc`; sus obras por req `barr`.
+  para subir escaleras), `"low_windows"` (ventanas bajas rotas = huecos de paso con antepecho sin choque), `"barricades"`
+  [x, z, giro, ancho, planta, tipo] → `PrisonEvent.Barricade` (grupo "structure": los rompedores la golpean). Escalera ancha
+  (1,6 m) que sube del fondo (z 5,5) al pasillo (z 2) y sale por un hueco de la pared de arriba (`"stairs_open"` = tramo abierto
+  para entrar de lado; la escalera vale en los dos sentidos). Los demás edificios tapian su puerta (se crea sola).
+- Verja perimetral (`_build_fence`, `fence`): paneles de ~4 m (`Barricade` con `style` "verja"; `intact` = entera, `gate` = la
+  cancela, electrificada). `holes` boquetes abiertos de salida (semilla del mapa: iguales en la sala). Los infectados salen
+  fuera (`from`, por los cuatro lados) y `world.nav_goal` → `fence_goal` los manda al boquete más a mano; si no hay, van
+  derechos y tiran la verja (`creature._break_wall` usa la anchura del panel). Vida en `hp` (prison.json).
+- Tapiar (`barricade_action` → `_work`/`_update_work`): puerta 5 s, ventana 3 s, boquete 5 s, reforzar 1,5 s (`work`), con
+  `player.play_scene("TreeChopping_Loop")`, martillazos y tablones que van apareciendo; coste en `work_cost` (madera). Las puertas y
+  ventanas llenas se pueden destapiar («Quitar tablones»). Estado al invitado en `pe.bc` (vida × 2 + 1 si está entera); obras
+  por req `barr`.
+- Taller del patio (`taller_motin`, `"all": true` en stations.json): `DB.recipes_for` le da las recetas de todos los bancos (salvo
+  comerciantes, granja y `"skip"`) y `station.is_workshop()` las hace al momento. Sirena antiaérea (`sirena`) al empezar cada oleada.
 - Tareas: `generator` (se va la luz: `Gen` se repara con 3 chatarra; con luz, la valla eléctrica de la cancela quema), `rescue`
   (preso en el Módulo B: `Ally` que se une al llegar). Descanso `break` con caja de suministros (`no_drop` en la 11).
 - Caído (`GS.downable/downed`, señal `went_down`): te arrastras `down_time` s; un compañero te levanta tocándote 3 s

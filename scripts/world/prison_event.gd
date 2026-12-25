@@ -47,7 +47,11 @@ var _paid_waves := -1
 var _ended := false
 var _gate_cd := 0.0
 var _econ: Node3D = null
-var barricades: Array = []   # huecos del pabellón que se pueden atrancar (Barricade)
+var barricades: Array = []   # verja del perímetro y huecos de los edificios que se tapian (Barricade)
+var fence: Array = []        # los paneles de la verja (también están en barricades)
+var _fence_rect := Rect2()
+var _work := {}              # tapiando: {i, t, len, op}
+var _work_tick := 0.0
 
 
 static func cfg() -> Dictionary:
@@ -174,6 +178,7 @@ func _process(delta: float) -> void:
 	if GS.downed:
 		_update_down(delta)
 	_update_revive(delta)
+	_update_work(delta)
 	_refresh_ui()
 	if follower:
 		if not Coop.players.has(Coop.host_uid) and phase != "end":   # el anfitrión se ha ido: se acaba para ti
@@ -229,7 +234,7 @@ func _start_wave(i: int) -> void:
 	if _drop and is_instance_valid(_drop):
 		drop_pos = Vector3.INF
 	GS.message.emit(str(wv.get("msg", "Oleada %d" % (i + 1))))
-	SFX.play("gritos", -2.0)
+	SFX.play("sirena", -2.0, 0.0)
 	if w.hud:
 		w.hud.show_boss_title("OLEADA %d" % (i + 1), "de %d" % waves.size(), 2.2)
 	GS.trace("motín: oleada %d (%d enemigos)" % [i + 1, queue.size()])
@@ -510,17 +515,22 @@ func _update_preso() -> void:
 # ------------------------------------------------------------------ pabellón: atrancar puertas
 
 func _build_barricades() -> void:
+	_build_fence()
 	for hh in get_tree().get_nodes_in_group("casa"):
 		var lay := NavRooms.layout_of(hh)
-		if not lay.has("barricades"):
-			continue
 		var h := float(lay.get("upper", {}).get("h", 2.8))
-		for b in lay["barricades"]:
+		var list: Array = lay.get("barricades", [])
+		if list.is_empty() and lay.has("door"):   # resto de edificios del penal: su puerta también se tapia
+			var hs: Vector2 = hh.get_meta("half")
+			var dr: Array = lay["door"]
+			list = [[(float(dr[0]) + float(dr[1])) / 2.0, -hs.y, 0, float(dr[1]) - float(dr[0]), 0, "puerta"]]
+		for b in list:
 			var bar := Barricade.new()
 			bar.ev = self
 			bar.idx = barricades.size()
 			bar.width = float(b[3])
 			bar.level = int(b[4])
+			bar.style = str(b[5]) if (b as Array).size() > 5 else "puerta"
 			w.add_child(bar)
 			bar.global_position = hh.to_global(Vector3(float(b[0]), h if int(b[4]) == 1 else 0.0, float(b[1])))
 			bar.global_rotation.y = hh.global_rotation.y + deg_to_rad(float(b[2]))
@@ -528,29 +538,162 @@ func _build_barricades() -> void:
 			barricades.append(bar)
 
 
-## Atrancar o reforzar (lo paga quien lo hace; si es un invitado, se lo pide al anfitrión).
+## Verja del perímetro: paneles de ~4 m con vida (los rompedores los tiran a golpes y queda un boquete que se tapia).
+## La cancela de la entrada es más dura y va electrificada con el generador. Algunos boquetes ya vienen abiertos
+## (siempre los mismos: semilla del mapa, para que coincidan en toda la sala).
+func _build_fence() -> void:
+	var pc: Dictionary = w.map.get("prison", {})
+	if pc.is_empty():
+		return
+	var r: Array = pc.get("rect", [-30, -30, 30, 24])
+	var x0 := float(r[0])
+	var z0 := float(r[1])
+	var x1 := float(r[2])
+	var z1 := float(r[3])
+	_fence_rect = Rect2(x0, z0, x1 - x0, z1 - z0)
+	var gate: Array = pc.get("gate", [-4, 4])
+	var gx0 := float(gate[0]) - 0.6
+	var gx1 := float(gate[1]) + 0.6
+	var runs: Array = [   # [desde, hasta, fijo, a lo largo de x, cancela]
+		[x0, x1, z0, true, false], [z0, z1, x0, false, false], [z0, z1, x1, false, false],
+		[x0, gx0, z1, true, false], [gx0, gx1, z1, true, true], [gx1, x1, z1, true, false]]
+	var candidates: Array = []
+	for run in runs:
+		var a := float(run[0]) + (1.3 if not bool(run[4]) and absf(float(run[0]) - (x0 if bool(run[3]) else z0)) < 0.1 else 0.0)
+		var b := float(run[1]) - (1.3 if not bool(run[4]) and absf(float(run[1]) - (x1 if bool(run[3]) else z1)) < 0.1 else 0.0)
+		var n := maxi(1, int(ceil((b - a) / 4.2)))
+		var ln := (b - a) / n
+		for k in n:
+			var mid := a + (k + 0.5) * ln
+			var bar := Barricade.new()
+			bar.ev = self
+			bar.idx = barricades.size()
+			bar.width = ln - 0.04
+			bar.style = "verja"
+			bar.gate = bool(run[4])
+			bar.intact = true
+			w.add_child(bar)
+			bar.global_position = Vector3(mid, 0, float(run[2])) if bool(run[3]) else Vector3(float(run[2]), 0, mid)
+			bar.global_rotation.y = 0.0 if bool(run[3]) else PI / 2.0
+			bar.set_built(true)
+			barricades.append(bar)
+			fence.append(bar)
+			if not bar.gate and k > 0 and k < n - 1:
+				candidates.append(bar)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(w.map.get("seed", 1)) * 31 + 7
+	for k in mini(int(cfg().get("holes", 6)), candidates.size()):
+		var bar: Barricade = candidates.pop_at(rng.randi() % candidates.size())
+		bar.intact = false
+		bar.set_built(false)
+
+
+## ¿Está el punto dentro de la verja? (margen > 0 = más hacia dentro)
+func inside_fence(p: Vector3, margin := 0.0) -> bool:
+	return _fence_rect.size != Vector2.ZERO and _fence_rect.grow(-margin).has_point(Vector2(p.x, p.z))
+
+
+## Infectados de fuera que van a por alguien de dentro: al boquete abierto más cercano (si hay alguno a mano);
+## si no, Vector3.INF y van derechos a la verja, que tiran a golpes.
+func fence_goal(from: Vector3, to: Vector3) -> Vector3:
+	if fence.is_empty() or inside_fence(from, -0.7) or not inside_fence(to, 0.5):
+		return Vector3.INF
+	var best := Vector3.INF
+	var best_d := 38.0
+	var center := Vector3(_fence_rect.get_center().x, 0, _fence_rect.get_center().y)
+	for f in fence:
+		if f.built:
+			continue
+		var p: Vector3 = f.global_position
+		var d := Vector2(p.x - from.x, p.z - from.z).length() + 0.35 * Vector2(p.x - to.x, p.z - to.z).length()
+		if d < best_d:
+			best_d = d
+			var nrm: Vector3 = f.global_basis.z
+			if nrm.dot(center - p) < 0.0:
+				nrm = -nrm
+			best = p + nrm * 1.4
+	return best
+
+
+## Tapiar (o reforzar o quitar): lo paga quien lo hace; tarda unos segundos con su gesto (puerta 5 s, ventana 3 s).
+## Si es un invitado, al terminar se lo pide al anfitrión.
 func barricade_action(i: int) -> void:
+	if i < 0 or i >= barricades.size() or not _work.is_empty():
+		return
 	var b: Barricade = barricades[i]
-	var cost := {"madera": 4} if not b.built else {"madera": 2}
-	if b.built and b.hp >= b.max_hp - 0.5:
-		b.set_built(false)   # quitarla para pasar
+	if b.built and b.hp >= b.hp_max() - 0.5:
+		if b.style == "verja":
+			return
+		b.set_built(false)   # quitar los tablones para pasar
+		SFX.play("golpe", -4.0)
 		if follower:
 			Coop.send_req(Coop.host_uid, {"t": "barr", "i": i, "op": "abrir"})
 		return
-	for k in cost:
-		if GS.count(k) < int(cost[k]):
-			GS.message.emit("Necesitas %d de madera" % int(cost[k]))
-			return
-	for k in cost:
-		GS.remove_item(k, int(cost[k]))
 	var op := "reforzar" if b.built else "atrancar"
-	if b.built:
-		b.hp = b.max_hp
+	var cost: Dictionary = cfg().get("work_cost", {}).get("reforzar" if b.built else b.style, {"madera": 4})
+	if not GS.build_has(cost):
+		var need: Array = []
+		for k in cost:
+			need.append("%d de %s" % [int(cost[k]), DB.item_name(str(k)).to_lower()])
+		GS.message.emit("Necesitas " + ", ".join(need))
+		return
+	GS.build_pay(cost)
+	var ln := float(cfg().get("work", {}).get("reforzar" if b.built else b.style, 5.0))
+	_work = {"i": i, "t": 0.0, "len": ln, "op": op}
+	_work_tick = 0.0
+	if w.player:
+		var to_b: Vector3 = b.global_position - w.player.global_position
+		w.player._face(to_b)
+		w.player.play_scene("TreeChopping_Loop", ln)
+	b.work = 0.0
+	b.refresh()
+
+
+## Mientras se tapia: martillazos, tablones que van apareciendo y la barra en el cartel. Caer al suelo lo corta.
+func _update_work(delta: float) -> void:
+	if _work.is_empty():
+		return
+	var i := int(_work["i"])
+	var b: Barricade = barricades[i]
+	if GS.downed or not is_instance_valid(b):
+		_work = {}
+		if is_instance_valid(b):
+			b.work = -1.0
+			b.refresh()
+		if w.player:
+			w.player.scene_t = 0.0
+		return
+	_work["t"] = float(_work["t"]) + delta
+	_work_tick -= delta
+	if _work_tick <= 0.0:
+		_work_tick = 0.45
+		SFX.play("golpe", -7.0)
+	var pr := clampf(float(_work["t"]) / float(_work["len"]), 0.0, 1.0)
+	if not b.built and int(pr * 5.0) != int(b.work * 5.0):
+		b.work = pr
+		b.refresh()
+	b.work = pr
+	if pr < 1.0:
+		return
+	var op := str(_work["op"])
+	_work = {}
+	b.work = -1.0
+	if op == "reforzar":
+		b.hp = b.hp_max()
 	else:
+		b.intact = false
 		b.set_built(true)
 	SFX.play("golpe")
+	GS.message.emit({"puerta": "Puerta tapiada", "ventana": "Ventana tapiada", "verja": "Boquete tapiado"}.get(b.style, "Tapiado") if op != "reforzar" else "Reforzado")
 	if follower:
 		Coop.send_req(Coop.host_uid, {"t": "barr", "i": i, "op": op})
+
+
+## Lo que se está tapiando (para el cartel): "Tapiando… 60 %" o "".
+func work_text() -> String:
+	if _work.is_empty():
+		return ""
+	return "%s… %d %%" % ["Reforzando" if str(_work["op"]) == "reforzar" else "Tapiando", int(float(_work["t"]) / float(_work["len"]) * 100.0)]
 
 
 ## Anfitrión: lo que ha hecho un invitado (ya lo pagó él).
@@ -560,9 +703,10 @@ func barricade_remote(i: int, op: String) -> void:
 	var b: Barricade = barricades[i]
 	match op:
 		"atrancar":
+			b.intact = false
 			b.set_built(true)
 		"reforzar":
-			b.hp = b.max_hp
+			b.hp = b.hp_max()
 		"abrir":
 			b.set_built(false)
 
@@ -730,7 +874,7 @@ static func strip_loans() -> int:
 ## Lo que manda el anfitrión en su estado.
 func net() -> Dictionary:
 	var d := {"ph": phase, "w": wave, "t": int(ceil(t)), "g": gen_on, "bk": "|".join(boss_names),
-		"bc": barricades.map(func(b): return int(ceil(b.hp)) if b.built else 0)}
+		"bc": barricades.map(func(b): return (int(ceil(b.hp)) if b.built else 0) * 2 + (1 if b.intact else 0))}
 	if preso and is_instance_valid(preso):
 		d["ps"] = [snappedf(preso.global_position.x, 0.05), snappedf(preso.global_position.z, 0.05), 1 if preso.mode != "wait" else 0]
 	var fx: Array = []
@@ -759,6 +903,7 @@ func net_apply(d: Dictionary) -> void:
 		wave = nw
 		var wv: Dictionary = (cfg().get("waves", []) as Array)[wave]
 		GS.message.emit(str(wv.get("msg", "Oleada %d" % (wave + 1))))
+		SFX.play("sirena", -2.0, 0.0)
 		if str(wv.get("task", "")) == "rescue":
 			_spawn_preso()
 		if w.hud:
@@ -789,8 +934,10 @@ func net_apply(d: Dictionary) -> void:
 	var bc: Array = d.get("bc", [])
 	for i in mini(bc.size(), barricades.size()):
 		var b: Barricade = barricades[i]
-		var hpv := float(bc[i])
-		if (hpv > 0.0) != b.built:
+		var hpv := float(int(bc[i]) >> 1)
+		var whole := int(bc[i]) & 1 == 1
+		if (hpv > 0.0) != b.built or whole != b.intact:
+			b.intact = whole
 			b.set_built(hpv > 0.0)
 		if hpv > 0.0:
 			b.hp = hpv
@@ -892,14 +1039,13 @@ func _build_ui() -> void:
 	box.add_child(_sub)
 	_ready_btn = Button.new()
 	_ready_btn.text = "¡LISTOS! EMPEZAR"
-	# Abajo a la izquierda, pegado a la esquina: no tapa los avisos ni el centro de la pantalla.
-	# El joystick no coge los toques que caen encima (grupo "joy_block").
-	_ready_btn.anchor_top = 1.0
-	_ready_btn.anchor_bottom = 1.0
-	_ready_btn.offset_left = 14
-	_ready_btn.offset_right = 214
-	_ready_btn.offset_top = -58
-	_ready_btn.offset_bottom = -14
+	# Arriba, a la izquierda del minimapa (y de su arco con la hora): no tapa avisos, controles ni el centro.
+	_ready_btn.anchor_left = 1.0
+	_ready_btn.anchor_right = 1.0
+	_ready_btn.offset_right = -(16.0 + 190.0 + 64.0 + 14.0)
+	_ready_btn.offset_left = _ready_btn.offset_right - 200.0
+	_ready_btn.offset_top = 18
+	_ready_btn.offset_bottom = 62
 	_ready_btn.add_theme_font_size_override("font_size", 17)
 	_ready_btn.add_to_group("joy_block")
 	_ready_btn.focus_mode = Control.FOCUS_NONE
@@ -951,6 +1097,8 @@ func _refresh_ui() -> void:
 		sub = "Quedan %d" % (_alive().size() + queue.size())
 	if not gen_on and phase in ["wave", "break"]:
 		sub += ("  ·  " if sub != "" else "") + "GENERADOR APAGADO"
+	if work_text() != "":
+		sub = work_text()
 	if revive_target != null:
 		sub = "Levantando a %s… %d%%" % [Coop.name_of(str(revive_target.uid)), int(revive_t / float(cfg().get("revive_time", 3.0)) * 100.0)]
 	_sub.text = sub
@@ -993,15 +1141,20 @@ class Gen extends StaticBody3D:
 		ev.repair_gen()
 
 
-## Hueco del pabellón que se puede atrancar con tablones (los infectados rompedores lo tiran a golpes).
+## Hueco que se tapia con tablones o panel de la verja del perímetro (los infectados rompedores lo tiran a golpes).
+## style: "puerta" | "ventana" | "verja". Un panel de verja entero (intact) aguanta más; roto deja un boquete.
 class Barricade extends StaticBody3D:
 	var ev: Node
 	var idx := 0
 	var width := 1.2
 	var level := 0
+	var style := "puerta"
+	var intact := false
+	var gate := false
 	var built := false
 	var hp := 0.0
-	var max_hp := 320.0
+	var max_hp := 400.0
+	var work := -1.0          # progreso mientras se tapia (0..1); -1 = nada
 	var kind := "barricada"
 	var _mesh: Node3D
 	var _cs: CollisionShape3D
@@ -1009,16 +1162,26 @@ class Barricade extends StaticBody3D:
 	func _ready() -> void:
 		add_to_group("structure")
 		add_to_group("interactable")
+		if style == "verja":
+			add_to_group("prison_fence")
 		_cs = CollisionShape3D.new()
 		var b := BoxShape3D.new()
-		b.size = Vector3(width, 2.2, 0.35)
+		var hh := 2.7 if style == "verja" else 2.2
+		b.size = Vector3(width, hh, 0.35)
 		_cs.shape = b
-		_cs.position.y = 1.1
+		_cs.position.y = hh / 2.0
 		add_child(_cs)
 		refresh()
 
+	func hp_max() -> float:
+		var t: Dictionary = PrisonEvent.cfg().get("hp", {})
+		if style == "verja" and intact:
+			return float(t.get("cancela" if gate else "verja_entera", 700))
+		return float(t.get(style, 400))
+
 	func set_built(on: bool) -> void:
 		built = on
+		max_hp = hp_max()
 		hp = max_hp if on else 0.0
 		refresh()
 
@@ -1030,34 +1193,82 @@ class Barricade extends StaticBody3D:
 		if _mesh:
 			_mesh.queue_free()
 			_mesh = null
-		if built:
-			var n := Node3D.new()
-			var wood := Color("7a5a38")
-			for k in 4:   # tablones cruzados y clavados
-				var pl := Builder.part(Builder.box(Vector3(width + 0.2, 0.18, 0.06)), wood.darkened(0.06 * (k % 2)), Vector3(0, 0.4 + k * 0.48, 0.12))
-				pl.rotation.z = (0.12 if k % 2 == 0 else -0.1)
-				n.add_child(pl)
+		var n := Node3D.new()
+		var wood := Color("7a5a38")
+		var iron := Color("4a4f53")
+		if style == "verja":
+			var post_h := 2.7
+			for x in [-width / 2.0, width / 2.0]:   # postes (siempre, aunque esté roto)
+				n.add_child(Builder.part(Builder.cyl(0.06, 0.07, post_h), iron.darkened(0.1), Vector3(x, post_h / 2.0, 0)))
+			if built and intact:
+				for y in [0.12, 1.35, 2.55]:
+					n.add_child(Builder.part(Builder.box(Vector3(width, 0.06, 0.06)), iron, Vector3(0, y, 0)))
+				var step := 0.09 if gate else 0.16
+				var k := -width / 2.0 + step
+				while k < width / 2.0 - 0.03:   # tela metálica (o barrotes en la cancela)
+					n.add_child(Builder.part(Builder.box(Vector3(0.025 if not gate else 0.05, 2.45, 0.02)), iron.lightened(0.15), Vector3(k, 1.33, 0)))
+					k += step
+				var kk := -width / 2.0 + 0.2
+				while kk < width / 2.0:   # concertina arriba
+					var ring := Builder.part(Builder.cyl(0.2, 0.2, 0.025), Color("8d9196"), Vector3(kk, 2.85, 0))
+					ring.rotation.z = PI / 2.0
+					n.add_child(ring)
+					kk += 0.42
+				if gate:
+					n.add_child(Builder.part(Builder.box(Vector3(0.7, 0.4, 0.03)), Color("d9b52c"), Vector3(0, 1.6, -0.05)))
+			elif not built:   # boquete: tela arrancada y doblada en el suelo
+				var torn := Builder.part(Builder.box(Vector3(width * 0.6, 0.05, 1.2)), iron.lightened(0.1), Vector3(-width * 0.12, 0.05, 0.6))
+				torn.rotation.y = 0.3
+				n.add_child(torn)
+				n.add_child(Builder.part(Builder.box(Vector3(width, 0.06, 0.06)), iron, Vector3(0, 2.55, 0)))
+		var boards := 0
+		var max_b := 6 if style == "verja" else (4 if style == "puerta" else 3)
+		if built and not intact:
+			boards = max_b
+		elif not built and work >= 0.0:
+			boards = int(ceil(work * max_b))
+		var top := 2.4 if style == "verja" else 2.0
+		var base := 0.95 if style == "ventana" else 0.3
+		for k in boards:   # tablones cruzados y clavados
+			var y := base + (top - base) * (float(k) + 0.5) / float(max_b)
+			var pl := Builder.part(Builder.box(Vector3(width + 0.2, 0.2, 0.06)), wood.darkened(0.06 * (k % 2)), Vector3(0, y, 0.12))
+			pl.rotation.z = (0.08 if k % 2 == 0 else -0.07)
+			n.add_child(pl)
+		if boards > 0 and style != "verja":
 			for x in [-width / 2.0 + 0.08, width / 2.0 - 0.08]:
-				n.add_child(Builder.part(Builder.box(Vector3(0.12, 2.1, 0.12)), wood.darkened(0.25), Vector3(x, 1.05, 0.05)))
+				n.add_child(Builder.part(Builder.box(Vector3(0.12, top + 0.1, 0.12)), wood.darkened(0.25), Vector3(x, (top + 0.1) / 2.0, 0.05)))
+		if n.get_child_count() > 0:
 			_mesh = Builder.merge(n)
 			add_child(_mesh)
+		else:
+			n.free()
 
 	func take_hit(dmg: float, _from: Node3D = null) -> void:
 		if not built:
 			return
 		hp -= dmg
 		if hp <= 0.0:
+			var was_fence := style == "verja"
+			intact = false
 			set_built(false)
 			SFX.play("golpe")
-			GS.message.emit("¡Han roto una barricada del pabellón!")
+			GS.message.emit("¡Han abierto un boquete en la verja!" if was_fence else ("¡Han roto una ventana tapiada!" if style == "ventana" else "¡Han roto una puerta tapiada!"))
 
 	func can_interact() -> bool:
-		return ev != null and not GS.downed
+		if ev == null or GS.downed:
+			return false
+		if style == "verja" and built and hp >= hp_max() - 0.5:
+			return false
+		return true
 
 	func action_label() -> String:
+		var cost: Dictionary = PrisonEvent.cfg().get("work_cost", {})
 		if not built:
-			return "Atrancar (4 madera)"
-		return "Reforzar (2 madera)" if hp < max_hp - 0.5 else "Quitar barricada"
+			var c := int(cost.get(style, {}).get("madera", 4))
+			return {"puerta": "Tapiar puerta", "ventana": "Tapiar ventana", "verja": "Tapiar boquete"}.get(style, "Tapiar") + " (%d madera)" % c
+		if hp < hp_max() - 0.5:
+			return "Reforzar (%d madera)" % int(cost.get("reforzar", {}).get("madera", 2))
+		return "Quitar tablones"
 
 	func interact(_by: Node3D) -> void:
 		ev.barricade_action(idx)

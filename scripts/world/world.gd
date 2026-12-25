@@ -400,6 +400,10 @@ func floor_y_for(gp: Vector3) -> float:
 
 ## Por dónde ir de `from` a `to` si alguno está dentro de un edificio con habitaciones (INF = derecho).
 func nav_goal(from: Vector3, to: Vector3) -> Vector3:
+	if prison != null:   # penal: los de fuera van a los boquetes de la verja
+		var fg: Vector3 = prison.fence_goal(from, to)
+		if fg != Vector3.INF:
+			return fg
 	for hh in _nav:
 		if is_instance_valid(hh):
 			var p: Vector3 = NavRooms.next_point(hh, from, to)

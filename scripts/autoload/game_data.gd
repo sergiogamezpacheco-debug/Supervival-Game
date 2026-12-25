@@ -174,8 +174,13 @@ func creature(id: String) -> Dictionary:
 ## Recetas de una estación ("" = a mano), ordenadas por nivel.
 func recipes_for(station: String) -> Array:
 	var out: Array = []
+	var all_ := bool(stations.get(station, {}).get("all", false))   # taller del patio del penal: lo de todos los bancos
+	var skip: Array = stations.get(station, {}).get("skip", [])
 	for r in recipes:
-		if str(r.get("station", "")) == station:
+		var sid := str(r.get("station", ""))
+		if sid == station:
+			out.append(r)
+		elif all_ and (sid == "" or (stations.has(sid) and not bool(stations[sid].get("trader", false)) and not stations[sid].has("farm") and not sid in skip)):
 			out.append(r)
 	out.sort_custom(func(a, b): return int(a.get("level", 0)) < int(b.get("level", 0)))
 	return out

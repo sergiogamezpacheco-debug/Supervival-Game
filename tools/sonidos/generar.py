@@ -191,3 +191,20 @@ x = t(0.55)
 squeak = np.sin(2 * np.pi * (520 + 260 * np.sin(2 * np.pi * 3.2 * x)) * x) * np.exp(-((x - 0.18) * 7) ** 2) * 0.25
 thud = lp(noise(len(x)), 0.05) * np.exp(-np.maximum(x - 0.42, 0) * 30) * (x > 0.42) * 2.5
 save('puerta', lp(noise(len(x)), 0.15) * 0.08 * np.exp(-x * 4) + thud, 0.5)
+
+# Sirena antiaérea (inicio de cada oleada del motín): rotor que sube despacio, aguanta y cae; dos tonos en quinta
+# con armónicos de bocina, un poco de batido y el aire del rotor. Usa su propio azar para no mover los demás.
+def _sirena():
+    r2 = np.random.default_rng(1941)
+    x = t(7.5)
+    up = np.clip(x / 2.6, 0, 1); down = np.clip((7.5 - x) / 2.8, 0, 1)
+    curve = np.minimum(up ** 0.7, 1.0) * np.minimum(down ** 1.4, 1.0)
+    f = 140 + 420 * curve + 6 * np.sin(2 * np.pi * 5.5 * x)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    tone = sum(a * np.sin(k * ph) for k, a in ((1, 1.0), (2, 0.55), (3, 0.35), (4, 0.18), (5, 0.1)))
+    tone += 0.7 * sum(a * np.sin(k * ph * 1.5 + 0.3) for k, a in ((1, 1.0), (2, 0.4), (3, 0.2)))
+    air = lp(r2.uniform(-1, 1, len(x)), 0.12) * (0.2 + 0.6 * curve)
+    s = np.tanh(1.6 * (tone * (0.15 + 0.85 * curve) + air * 0.6))
+    echo = np.zeros_like(s); d = int(SR * 0.33); echo[d:] = s[:-d] * 0.35
+    return lp(s + echo, 0.45) * np.minimum(x / 0.3, 1.0)
+save('sirena', _sirena(), 0.7)
