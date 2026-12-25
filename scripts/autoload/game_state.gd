@@ -650,6 +650,8 @@ func has_blueprint(id: String) -> bool:
 		return true
 	if testing and not test_blueprints:
 		return true
+	if bool(SFX.settings.get("dev_free_build", false)):   # DESARROLLO: desbloquear todo (sin planos)
+		return true
 	return blueprints.has(id)
 
 
@@ -825,7 +827,7 @@ func msaa(want: int, mobile_gl := -1) -> int:
 	return Viewport.MSAA_DISABLED if m else want
 
 
-## Ajustes > Desarrollo > «Construir y fabricar sin materiales»: construir, colocar, obras, mejoras y fabricar
+## Ajustes > Desarrollo > «Desbloquear todo: sin materiales ni planos»: construir, colocar, obras, mejoras y fabricar
 ## (a mano y en los bancos) no gastan nada, para probar. Los niveles se respetan; comerciar y el fuego no cambian.
 func free_build() -> bool:
 	return remote_apply or bool(SFX.settings.get("dev_free_build", false))

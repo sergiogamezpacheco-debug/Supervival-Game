@@ -2,6 +2,13 @@
  "_doc": "Novedades que ve el jugador (ventana BETA > NOVEDADES). La primera es la más nueva; se abre sola una vez cuando cambia su 'id'. Añadir una entrada con cada tanda de cambios (hay test).",
  "list": [
   {
+   "id": "2026-12-25-dev",
+   "title": "Desarrollo: desbloquear todo",
+   "items": [
+    "El ajuste de DESARROLLO ahora se llama «Desbloquear todo: sin materiales ni planos»: además de no gastar materiales, deja fabricar sin haber aprendido el plano."
+   ]
+  },
+  {
    "id": "2026-12-25-sala2",
    "title": "Jugar con amigos: criaturas comunes y menos retraso",
    "items": [

@@ -210,7 +210,7 @@ estado en `GS.rail` = {stage, fuel, at}, se guarda):
 | 4. Llenar el depósito | 10 de combustible | se destila en la destilería |
 
 - Las tres piezas son objetos de misión (`"rail_stage"`) en contenedores con bengala (`"fixed"`); una vez puesta (o si
-  ya la llevas) no vuelve a salir. Con «Construir y fabricar sin materiales» (DESARROLLO) las fases no piden nada.
+  ya la llevas) no vuelve a salir. Con «Desbloquear todo» (DESARROLLO) las fases no piden nada.
 - La locomotora cambia con cada fase: capó abierto con el motor a la vista → capó cerrado → luz en la cabina → sin calzos
   ni cartel rojo → **faros encendidos y humo** por el escape.
 - **Arreglada:** Teodoro echa al depósito el combustible que lleves (hasta 30) y te lleva a la **Central** (o de vuelta):

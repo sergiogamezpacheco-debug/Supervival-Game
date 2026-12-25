@@ -43,8 +43,8 @@
 - Ajustes: `scripts/ui/settings_screen.gd` (diseño `docs/diseno_ajustes.jpg`); valores en `SFX.settings`
   (`SFX.DEFAULTS`), gráficos con `apply_graphics(world)`. Los cambios se aplican al momento pero solo se guardan con
   GUARDAR (`save()`). Zoom de cámara: `world.zoom()`/`set_zoom()` (ajuste `zoom`, pellizco con dos dedos).
-  Redes, soporte y textos legales en `data/info.json`. Pestaña DESARROLLO: «Construir y fabricar sin
-  materiales» (`SFX.settings.dev_free_build`; `GS.build_has/build_pay` en colocar, obras, mejoras, `GS.craft/can_craft` y
+  Redes, soporte y textos legales en `data/info.json`. Pestaña DESARROLLO: «Desbloquear todo: sin
+  materiales ni planos» (también `GS.has_blueprint`) (`SFX.settings.dev_free_build`; `GS.build_has/build_pay` en colocar, obras, mejoras, `GS.craft/can_craft` y
   `station.start`; comerciar y el fuego no cambian; los niveles se respetan),
   nivel del jugador (`set_level`), registro de errores, mostrar FPS y motor gráfico.
 - Estaciones: `scripts/ui/station_screen.gd` (diseños `docs/diseno_est_*.jpg`): pestañas por categoría

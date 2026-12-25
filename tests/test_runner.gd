@@ -5877,6 +5877,9 @@ func test_habilidades() -> void:
 	check(pm.has("hurt_guard") and pm["after"].has("asedio_chatarreros") and int(pm["reward"]["creditos"]) == 1, "provisiones a Villamuralla tras el asedio: hieren a Bruno")
 	# Planos
 	GS.test_blueprints = true
+	SFX.settings["dev_free_build"] = true
+	check(GS.has_blueprint("plano_armas_fuego"), "DESARROLLO «Desbloquear todo»: no hacen falta planos")
+	SFX.settings["dev_free_build"] = false
 	GS.slots.resize(48)
 	for i in GS.slots.size():
 		GS.slots[i] = null
