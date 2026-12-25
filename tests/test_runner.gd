@@ -4481,7 +4481,8 @@ func test_encuentros() -> void:
 	w = await _reload_zone(w, "villamuralla")
 	check(w._town_gate != null and not w._town_gate.is_open and w._town_gate.style == "hormigon", "Villamuralla está cerrada sin confianza")
 	var archers := get_tree().get_nodes_in_group("archer")
-	check(archers.size() == 6 and archers.all(func(a): return a.is_firearm()), "sus torres tienen tiradores con fusil")
+	# (6 en las torres; con la mega horda del calendario salen más defensores en el adarve)
+	check(archers.size() >= 6 and archers.all(func(a): return a.is_firearm()), "sus torres tienen tiradores con fusil (%d)" % archers.size())
 	var nb := w.find_children("*barrotes*", "", true, false).size()
 	var nm := w.find_children("*mostrador*", "", true, false).size()
 	var na := w.find_children("*armero_fusiles*", "", true, false).size()
@@ -5590,6 +5591,47 @@ func test_penal() -> void:
 	check(GS.has_blueprint("plano_accesorios"), "en el penal el banco no pide planos")
 	for c in get_tree().get_nodes_in_group("creature"):
 		c.set_physics_process(false)
+	# pabellón central de dos plantas para atrincherarse
+	var pab: Node3D = null
+	for hh in get_tree().get_nodes_in_group("casa"):
+		if str(hh.get_meta("layout", "")) == "pabellon_penal":
+			pab = hh
+	check(pab != null and pab.has_meta("upper") and pab.get_node_or_null("Planta2") != null, "pabellón central con dos plantas")
+	var lay: Dictionary = RouteBuilder.LAYOUTS["pabellon_penal"]
+	check((lay["rooms"] as Array).size() >= 10 and (lay["links"] as Array).size() >= 12, "con pasillos y habitaciones en las dos plantas")
+	var up_p: Vector3 = pab.to_global(Vector3(5.0, 2.8, -3.0))   # sala de guardia (arriba)
+	var out_p := Vector3(0, 0, 14)
+	check(NavRooms.room_of(pab, up_p) == "guar" and NavRooms.room_of(pab, out_p) == "out" and NavRooms.room_of(pab, pab.to_global(Vector3(0, 0, -4))) == "vest", "cada sitio en su habitación")
+	var wp: Vector3 = w.nav_goal(out_p, up_p)
+	var front_door: Vector3 = pab.to_global(Vector3(0, 0, -6))
+	check(wp != Vector3.INF and wp.distance_to(front_door) < 0.6, "desde el patio, los infectados van a la puerta (%s)" % wp)
+	var wp2: Vector3 = w.nav_goal(pab.to_global(Vector3(-1, 0, 0)), up_p)
+	check(wp2.distance_to(pab.to_global(Vector3(-7.9, 0, 1.5))) < 0.6, "por el pasillo hacia la escalera")
+	var wp3: Vector3 = w.nav_goal(pab.to_global(Vector3(-8.5, 0, 4.0)), up_p)
+	check(wp3.distance_to(pab.to_global(Vector3(-10.4, 0, 1.95))) < 0.6, "y suben por la escalera")
+	check(absf(w.floor_y_for(pab.to_global(Vector3(-10.4, 1.4, 3.8))) - 1.4) < 0.3 and absf(w.floor_y_for(up_p) - 2.8) < 0.01, "la escalera sube y arriba se queda arriba")
+	check(w.nav_goal(out_p, Vector3(5, 0, 12)) == Vector3.INF, "fuera, derecho")
+	check(pr.barricades.size() == 5, "cinco huecos que se pueden atrancar (puerta, laterales y escalera)")
+	var bar = pr.barricades[0]
+	GS.add_item("madera", 10)
+	bar.interact(w.player)
+	check(bar.built and bar.collision_layer == 1 and GS.count("madera") == 6, "atrancar la puerta cuesta 4 de madera")
+	bar.take_hit(100.0)
+	check(bar.hp < bar.max_hp and bar.action_label().begins_with("Reforzar"), "los rompedores la dañan")
+	bar.interact(w.player)
+	check(is_equal_approx(bar.hp, bar.max_hp) and GS.count("madera") == 4, "reforzar: 2 de madera")
+	bar.take_hit(9999.0)
+	check(not bar.built and bar.collision_layer == 0, "a golpes la tiran")
+	check(bar.is_in_group("structure") and bar.kind != "foundation", "los infectados rompedores la ven como pared")
+	pr.barricade_remote(3, "atrancar")
+	check(pr.net()["bc"][3] > 0, "el estado de las barricadas va a los invitados")
+	var stair_z: Node3D = load("res://scripts/world/creature.gd").new()
+	stair_z.setup("infectado")
+	w.add_child(stair_z)
+	stair_z.global_position = pab.to_global(Vector3(-10.4, 1.4, 3.8))
+	await _frames(2)
+	check(stair_z._floor_y() > 1.0, "los infectados también suben escaleras")
+	stair_z.queue_free()
 	# armero blindado: con la tarjeta del alcaide
 	var arm = kinds["armero_blindado_penal"]
 	w.hud.close_panels()

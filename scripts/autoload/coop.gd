@@ -251,7 +251,7 @@ func my_state() -> Dictionary:
 		ry = atan2(-f.x, -f.z)
 		moving = Vector2(w.player.velocity.x, w.player.velocity.z).length()
 		act = 1 if float(w.player.get("_swing_t")) >= 0.0 else 0
-	var st := {"n": GS.player_name, "inv": Cloud.invite_code(), "z": zone_key(), "p": [snappedf(p.x, 0.01), snappedf(p.z, 0.01), snappedf(ry, 0.01)],
+	var st := {"n": GS.player_name, "inv": Cloud.invite_code(), "z": zone_key(), "p": [snappedf(p.x, 0.01), snappedf(p.z, 0.01), snappedf(ry, 0.01), snappedf(p.y, 0.01)],
 		"m": snappedf(moving, 0.1), "a": act, "h": str(GS.hand.get("id", "")) if GS.hand is Dictionary else "", "hp": int(GS.health), "lv": GS.level,
 		"lk": GS.look, "of": GS.outfit, "tt": GS.title_name(), "fr": GS.frame_id if GS.frame_ok(GS.frame_id) else "madera", "k": _stamp, "w": Time.get_unix_time_from_system()}
 	if say_msg != "" and Time.get_unix_time_from_system() - say_t < 8.0:
@@ -769,6 +769,9 @@ func handle_req(q: Dictionary) -> void:
 		"revive":   # un compañero te levanta (motín del penal)
 			if w and w.get("prison") != null and w.prison != null:
 				w.prison.revived_by(str(q.get("name", "Tu compañero")))
+		"barr":   # un invitado ha atrancado, reforzado o quitado una barricada del pabellón
+			if is_host and w and w.get("prison") != null and w.prison != null:
+				w.prison.barricade_remote(int(q.get("i", -1)), str(q.get("op", "")))
 		"gen":   # un invitado ha reparado el generador del penal
 			if is_host and w and w.get("prison") != null and w.prison != null:
 				w.prison._set_gen(true)

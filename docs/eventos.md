@@ -50,12 +50,18 @@ Tests: `SOLO=test_eventos`, `SOLO=test_mercado`.
   vida ×(1 + 0,5 por jugador extra) y un rasgo (`affixes`: rabioso, acorazado = `shot_mult`, invocador, incendiario,
   regenerador). Jefes nuevos: alcaide (escopeta, `summon`), antidisturbios (`front_armor` 0,9), reclusa (trepa y salta),
   perro_presa (`mesh` perro_salvaje, `pack`; se enfurece sin jauría), recluso_1 (`phase2`).
+- Pabellón central (`pabellon_penal`, 22 x 12, dos plantas): `"side_doors"` (puertas laterales), `"upper"` con `"windows"`
+  (troneras con antepecho: `RouteBuilder._window_wall`), `"rooms"`/`"links"` = mapa de habitaciones (`NavRooms`,
+  `world.nav_goal`: las criaturas van por puertas y escalera con `creature._nav_detour`; `creature._floor_y` = `world.floor_y_for`
+  para subir escaleras), `"barricades"` [x, z, giro, ancho, planta] → `PrisonEvent.Barricade` (grupo "structure": los rompedores
+  la golpean; atrancar 4 madera, reforzar 2, quitar). Su estado va al invitado en `pe.bc`; sus obras por req `barr`.
 - Tareas: `generator` (se va la luz: `Gen` se repara con 3 chatarra; con luz, la valla eléctrica de la cancela quema), `rescue`
   (preso en el Módulo B: `Ally` que se une al llegar). Descanso `break` con caja de suministros (`no_drop` en la 11).
 - Caído (`GS.downable/downed`, señal `went_down`): te arrastras `down_time` s; un compañero te levanta tocándote 3 s
   (`Companion.downed` ← `"dn"`, req `revive`); si no, fuera hasta el siguiente descanso. Todos en el suelo = se acaba.
 - Final: fichas por oleada y por jefe (`ficha_penal`), cofre según la oleada (`rewards.chest`), estación `economato` (ropa
   antidisturbios y de preso con `"tint"`, accesorios, planos, munición), informe y logros `motin`/`carcelero` (marco `barrotes`).
-- Cooperativo: el anfitrión manda `pe` (`net()`: fase, oleada, tiempo, generador, jefes, caja, resultado), `rs` (reserva) y `pv`
+- Cooperativo: el anfitrión manda `pe` (`net()`: fase, oleada, tiempo, generador, jefes, caja, barricadas `bc`, preso `ps`,
+  fuegos del jefe incendiario `fx`, resultado), `rs` (reserva) y `pv`
   (defensas subidas a `basesnap/<sala>/penal`); los invitados `net_apply`, `reserve_apply`, `world.load_shared_base`, y sus obras
   van por req `bop` con `"z": "penal"`. Test `SOLO=test_penal`.

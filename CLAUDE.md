@@ -401,5 +401,8 @@
   `armeria_penal/modulo_celdas/despacho_alcaide/almacen_penal`, `"no_travel"`), contenedores `"loan"`/`"needs"`/`"mesh"`/`"flare"`,
   `GS.downable/downed/went_down`, `GS.prison`, `GS.dev_prison_solo`, `GS.outfit_tints()` (prendas con `"tint"`), estaciones de mapa con
   `"level"`, `creature.shot_mult/slow_t/mesh`, `hud.show_join` (aviso al entrar alguien en la sala, `Coop._join_notice`). Test `SOLO=test_penal`.
+  Pabellón de dos plantas: layout con `"side_doors"`, `"upper"."windows"`, `"rooms"`/`"links"` (`NavRooms`, `world.nav_goal`,
+  `creature._nav_detour/_floor_y`, `world.floor_y_for`; el estado del jugador lleva la altura en `p[3]`) y `"barricades"`
+  (`PrisonEvent.Barricade`). `fire.burn` no quema copias (`puppet`).
 - Mapa: la capa de chinchetas (`hud._map_pins`) va con `MOUSE_FILTER_IGNORE` salvo con el botón «Marcas» (`hud.pin_button`,
   `set_pin_mode`, icono `ui/chincheta.svg`); si no, se comía los toques de las zonas. Chinchetas rojas en `_draw_pins`.

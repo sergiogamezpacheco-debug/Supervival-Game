@@ -110,7 +110,7 @@ func apply(st: Dictionary) -> void:
 	if key != _look_key:
 		_build(st)
 	var p: Array = st.get("p", [0, 0, 0])
-	target = Vector3(float(p[0]), 0, float(p[1]))
+	target = Vector3(float(p[0]), float(p[3]) if p.size() > 3 else 0.0, float(p[1]))   # (y: piso de arriba)
 	if p.size() > 2:
 		target_ry = float(p[2])
 	_speed = float(st.get("m", 0.0))

@@ -47,6 +47,7 @@ var _paid_waves := -1
 var _ended := false
 var _gate_cd := 0.0
 var _econ: Node3D = null
+var barricades: Array = []   # huecos del pabellón que se pueden atrancar (Barricade)
 
 
 static func cfg() -> Dictionary:
@@ -87,6 +88,7 @@ func _ready() -> void:
 	if not GS.went_down.is_connected(_on_down):
 		GS.went_down.connect(_on_down)
 	_build_generator()
+	_build_barricades.call_deferred()
 	_build_ui()
 	_pool = (cfg().get("bosses", []) as Array).duplicate()
 	_pool.shuffle()
@@ -340,7 +342,9 @@ func _update_bosses(delta: float) -> void:
 				pass
 			"incendiario":
 				if fmod(float(b["t"]), 5.0) < delta:
-					w.ignite_at(c.global_position, {"radius": 1.6, "time": 6.0, "dps": 7.0})
+					var fz = w.ignite_at(c.global_position, {"radius": 1.6, "time": 6.0, "dps": 7.0})
+					if fz is Node:
+						fz.set_meta("ev_shared", true)
 			"regenerador":
 				if float(b["quiet"]) > 5.0:
 					c.hp = minf(float(c.hp) + float(c.data["health"]) * 0.02 * delta, float(c.data["health"]))
@@ -499,6 +503,66 @@ func _update_preso() -> void:
 		preso.mode = "follow"
 		preso.say("¡Gracias! Os cubro las espaldas.", 3.0)
 		GS.message.emit("El preso se une a la defensa")
+
+
+# ------------------------------------------------------------------ pabellón: atrancar puertas
+
+func _build_barricades() -> void:
+	for hh in get_tree().get_nodes_in_group("casa"):
+		var lay := NavRooms.layout_of(hh)
+		if not lay.has("barricades"):
+			continue
+		var h := float(lay.get("upper", {}).get("h", 2.8))
+		for b in lay["barricades"]:
+			var bar := Barricade.new()
+			bar.ev = self
+			bar.idx = barricades.size()
+			bar.width = float(b[3])
+			bar.level = int(b[4])
+			w.add_child(bar)
+			bar.global_position = hh.to_global(Vector3(float(b[0]), h if int(b[4]) == 1 else 0.0, float(b[1])))
+			bar.global_rotation.y = hh.global_rotation.y + deg_to_rad(float(b[2]))
+			bar.refresh()
+			barricades.append(bar)
+
+
+## Atrancar o reforzar (lo paga quien lo hace; si es un invitado, se lo pide al anfitrión).
+func barricade_action(i: int) -> void:
+	var b: Barricade = barricades[i]
+	var cost := {"madera": 4} if not b.built else {"madera": 2}
+	if b.built and b.hp >= b.max_hp - 0.5:
+		b.set_built(false)   # quitarla para pasar
+		if follower:
+			Coop.send_req(Coop.host_uid, {"t": "barr", "i": i, "op": "abrir"})
+		return
+	for k in cost:
+		if GS.count(k) < int(cost[k]):
+			GS.message.emit("Necesitas %d de madera" % int(cost[k]))
+			return
+	for k in cost:
+		GS.remove_item(k, int(cost[k]))
+	var op := "reforzar" if b.built else "atrancar"
+	if b.built:
+		b.hp = b.max_hp
+	else:
+		b.set_built(true)
+	SFX.play("golpe")
+	if follower:
+		Coop.send_req(Coop.host_uid, {"t": "barr", "i": i, "op": op})
+
+
+## Anfitrión: lo que ha hecho un invitado (ya lo pagó él).
+func barricade_remote(i: int, op: String) -> void:
+	if i < 0 or i >= barricades.size():
+		return
+	var b: Barricade = barricades[i]
+	match op:
+		"atrancar":
+			b.set_built(true)
+		"reforzar":
+			b.hp = b.max_hp
+		"abrir":
+			b.set_built(false)
 
 
 # ------------------------------------------------------------------ caído y levantarse
@@ -663,7 +727,16 @@ static func strip_loans() -> int:
 
 ## Lo que manda el anfitrión en su estado.
 func net() -> Dictionary:
-	var d := {"ph": phase, "w": wave, "t": int(ceil(t)), "g": gen_on, "bk": "|".join(boss_names)}
+	var d := {"ph": phase, "w": wave, "t": int(ceil(t)), "g": gen_on, "bk": "|".join(boss_names),
+		"bc": barricades.map(func(b): return int(ceil(b.hp)) if b.built else 0)}
+	if preso and is_instance_valid(preso):
+		d["ps"] = [snappedf(preso.global_position.x, 0.05), snappedf(preso.global_position.z, 0.05), 1 if preso.mode != "wait" else 0]
+	var fx: Array = []
+	for f in get_tree().get_nodes_in_group("fire"):
+		if f.get_meta("ev_shared", false):
+			fx.append([snappedf(f.global_position.x, 0.1), snappedf(f.global_position.z, 0.1)])
+	if not fx.is_empty():
+		d["fx"] = fx
 	if drop_pos != Vector3.INF:
 		d["dp"] = [snappedf(drop_pos.x, 0.1), snappedf(drop_pos.z, 0.1)]
 	if phase == "end":
@@ -711,6 +784,22 @@ func net_apply(d: Dictionary) -> void:
 				w.hud.show_boss_title(nm.to_upper(), "Jefe del motín", 3.0)
 		_seen_bk = bk
 		boss_names = Array(now)
+	var bc: Array = d.get("bc", [])
+	for i in mini(bc.size(), barricades.size()):
+		var b: Barricade = barricades[i]
+		var hpv := float(bc[i])
+		if (hpv > 0.0) != b.built:
+			b.set_built(hpv > 0.0)
+		if hpv > 0.0:
+			b.hp = hpv
+	if d.has("ps"):
+		var ps: Array = d["ps"]
+		if preso == null or not is_instance_valid(preso):
+			_spawn_preso()
+		preso.mode = "wait"   # en el invitado solo se ve: lo mueve el anfitrión
+		preso.home = Vector3(float(ps[0]), 0, float(ps[1]))
+		preso.global_position = preso.global_position.lerp(Vector3(float(ps[0]), preso.global_position.y, float(ps[1])), 0.5)
+	_sync_fires(d.get("fx", []))
 	if d.has("dp"):
 		var dp: Array = d["dp"]
 		var np := Vector3(float(dp[0]), 0, float(dp[1]))
@@ -723,6 +812,22 @@ func net_apply(d: Dictionary) -> void:
 		GS.downable = false
 		_rewards()
 		_report()
+
+
+## Invitado: los fuegos del jefe incendiario del anfitrión (queman también aquí; a sus copias no).
+var _fires: Dictionary = {}
+
+
+func _sync_fires(list: Array) -> void:
+	var seen := {}
+	for f in list:
+		var k := "%d,%d" % [int(float(f[0]) * 2.0), int(float(f[1]) * 2.0)]
+		seen[k] = true
+		if not _fires.has(k) or not is_instance_valid(_fires[k]):
+			_fires[k] = w.ignite_at(Vector3(float(f[0]), 0, float(f[1])), {"radius": 1.6, "time": 6.0, "dps": 7.0})
+	for k in _fires.keys():
+		if not seen.has(k):
+			_fires.erase(k)
 
 
 # ------------------------------------------------------------------ reserva común
@@ -877,3 +982,73 @@ class Gen extends StaticBody3D:
 
 	func interact(_by: Node3D) -> void:
 		ev.repair_gen()
+
+
+## Hueco del pabellón que se puede atrancar con tablones (los infectados rompedores lo tiran a golpes).
+class Barricade extends StaticBody3D:
+	var ev: Node
+	var idx := 0
+	var width := 1.2
+	var level := 0
+	var built := false
+	var hp := 0.0
+	var max_hp := 320.0
+	var kind := "barricada"
+	var _mesh: Node3D
+	var _cs: CollisionShape3D
+
+	func _ready() -> void:
+		add_to_group("structure")
+		add_to_group("interactable")
+		_cs = CollisionShape3D.new()
+		var b := BoxShape3D.new()
+		b.size = Vector3(width, 2.2, 0.35)
+		_cs.shape = b
+		_cs.position.y = 1.1
+		add_child(_cs)
+		refresh()
+
+	func set_built(on: bool) -> void:
+		built = on
+		hp = max_hp if on else 0.0
+		refresh()
+
+	func refresh() -> void:
+		if _cs == null:
+			return
+		collision_layer = 1 if built else 0
+		_cs.disabled = not built
+		if _mesh:
+			_mesh.queue_free()
+			_mesh = null
+		if built:
+			var n := Node3D.new()
+			var wood := Color("7a5a38")
+			for k in 4:   # tablones cruzados y clavados
+				var pl := Builder.part(Builder.box(Vector3(width + 0.2, 0.18, 0.06)), wood.darkened(0.06 * (k % 2)), Vector3(0, 0.4 + k * 0.48, 0.12))
+				pl.rotation.z = (0.12 if k % 2 == 0 else -0.1)
+				n.add_child(pl)
+			for x in [-width / 2.0 + 0.08, width / 2.0 - 0.08]:
+				n.add_child(Builder.part(Builder.box(Vector3(0.12, 2.1, 0.12)), wood.darkened(0.25), Vector3(x, 1.05, 0.05)))
+			_mesh = Builder.merge(n)
+			add_child(_mesh)
+
+	func take_hit(dmg: float, _from: Node3D = null) -> void:
+		if not built:
+			return
+		hp -= dmg
+		if hp <= 0.0:
+			set_built(false)
+			SFX.play("golpe")
+			GS.message.emit("¡Han roto una barricada del pabellón!")
+
+	func can_interact() -> bool:
+		return ev != null and not GS.downed
+
+	func action_label() -> String:
+		if not built:
+			return "Atrancar (4 madera)"
+		return "Reforzar (2 madera)" if hp < max_hp - 0.5 else "Quitar barricada"
+
+	func interact(_by: Node3D) -> void:
+		ev.barricade_action(idx)

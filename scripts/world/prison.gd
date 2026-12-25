@@ -72,8 +72,8 @@ static func build(root: Node3D, cfg: Dictionary) -> Array:
 		_coll(body, Vector3(0.3, 6.0, 0.3), p + Vector3(0, 3.0, 0), 0.0)
 		keep.append([p, 1.5])
 	# patio: líneas pintadas y bancos de hormigón
-	deco.add_child(Builder.part(Builder.box(Vector3(30.0, 0.02, 0.15)), Color("c9c2a8"), Vector3(0, 0.025, 8.0)))
-	deco.add_child(Builder.part(Builder.box(Vector3(0.15, 0.02, 20.0)), Color("c9c2a8"), Vector3(0, 0.025, 0.0)))
+	deco.add_child(Builder.part(Builder.box(Vector3(30.0, 0.02, 0.15)), Color("c9c2a8"), Vector3(0, 0.025, 10.0)))
+	deco.add_child(Builder.part(Builder.box(Vector3(0.15, 0.02, 12.0)), Color("c9c2a8"), Vector3(0, 0.025, 10.0)))
 	root.add_child(Builder.merge(deco))
 	return keep
 

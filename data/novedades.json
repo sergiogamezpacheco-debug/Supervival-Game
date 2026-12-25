@@ -2,6 +2,16 @@
  "_doc": "Novedades que ve el jugador (ventana BETA > NOVEDADES). La primera es la más nueva; se abre sola una vez cuando cambia su 'id'. Añadir una entrada con cada tanda de cambios (hay test).",
  "list": [
   {
+   "id": "2026-12-25-pabellon",
+   "title": "Motín en el Penal: el pabellón central",
+   "items": [
+    "Nuevo pabellón de dos plantas en el centro del penal para atrincherarse: vestíbulo, pasillos, salas con puerta al exterior, comedor, enfermería, escalera y, arriba, dormitorio, archivo y sala de guardia con troneras para disparar al patio.",
+    "Puertas y escalera se pueden atrancar con tablones (4 de madera; reforzar 2). Los infectados rompedores las echan abajo a golpes.",
+    "Los infectados ya entran en los edificios de verdad: van por las puertas, recorren los pasillos y suben la escalera.",
+    "Todo lo del motín es común para la sala: criaturas, barricadas, el fuego del jefe incendiario y el preso."
+   ]
+  },
+  {
    "id": "2026-12-25-penal",
    "title": "Mega evento: Motín en el Penal",
    "items": [

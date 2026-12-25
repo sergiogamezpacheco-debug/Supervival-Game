@@ -38,6 +38,7 @@ var _death_timer := 0.0
 var _autosave := 0.0
 var _houses: Array = []      # casas de los caminos (para esconder el tejado al entrar)
 var _upper_houses: Array = []   # las que tienen segunda planta (meta "upper")
+var _nav: Array = []            # edificios con mapa de habitaciones (pabellón del penal): los infectados van por puertas y escalera
 var _dirty := -1.0   # segundos desde que cambió la mochila sin guardar (-1 = nada pendiente)
 var _half := 45.0
 
@@ -386,6 +387,27 @@ func _check_puppets() -> void:
 				c.unpark()
 
 
+## Altura del suelo en un punto (pisos de arriba y escaleras de las casas de dos plantas). Para criaturas y compañeros.
+func floor_y_for(gp: Vector3) -> float:
+	var fy := 0.0
+	for hh in _upper_houses:
+		if is_instance_valid(hh):
+			var y: float = RouteBuilder.floor_at(hh, gp)
+			if y >= 0.0:
+				fy = maxf(fy, y)
+	return fy
+
+
+## Por dónde ir de `from` a `to` si alguno está dentro de un edificio con habitaciones (INF = derecho).
+func nav_goal(from: Vector3, to: Vector3) -> Vector3:
+	for hh in _nav:
+		if is_instance_valid(hh):
+			var p: Vector3 = NavRooms.next_point(hh, from, to)
+			if p != Vector3.INF:
+				return p
+	return Vector3.INF
+
+
 ## Invitado en el penal: monta las defensas del anfitrión.
 func load_shared_base(list: Array) -> void:
 	if base == null:
@@ -562,6 +584,7 @@ func _ready() -> void:
 		GS.trace("  criaturas")
 		_houses = get_tree().get_nodes_in_group("casa")
 		_upper_houses = _houses.filter(func(hh): return hh.has_meta("upper"))
+		_nav = _houses.filter(func(hh): return not NavRooms.layout_of(hh).get("rooms", []).is_empty())
 	else:
 		_build_route()
 		GS.trace("  camino montado")

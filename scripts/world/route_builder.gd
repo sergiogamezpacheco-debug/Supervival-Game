@@ -588,6 +588,31 @@ const LAYOUTS := {
 		"furniture": [["caja_militar", -7.2, 4.2, 0], ["armero_militar", -7.62, 0.5, -90], ["cajas_almacen", -4.8, 4.3, 0],
 			["mesa_mando", 5.6, 4.3, 0], ["taquilla_militar", 7.6, 2.4, 90]],
 		"props": [["trono", -1.2, 3.3, 0], ["armero_fusiles", 0.8, 4.85, 0], ["mesa", -4.5, -1.5, 0], ["banco", -4.5, -2.3, 0]]},
+	# Penal de Sierra Quebrada: el pabellón central (22 x 12, dos plantas) para atrincherarse. Abajo: vestíbulo, pasillo,
+	# dos salas con puerta al exterior (laterales), escalera, comedor y enfermería. Arriba: pasillo, dormitorio, sala de
+	# guardia con troneras a la fachada y archivo. "rooms"/"links" = mapa de habitaciones para que los infectados vayan
+	# por puertas y escalera (NavRooms); "barricades" = huecos que se pueden atrancar (PrisonEvent).
+	"pabellon_penal": {"size": [22.0, 12.0], "door": [-1.0, 1.0], "side_doors": {"w": [-4.5, -3.3], "e": [-4.5, -3.3]},
+		"walls": [[-11.0, -1.5, -2.0, -1.5, [-7.0, -6.0]], [2.0, -1.5, 11.0, -1.5, [6.0, 7.0]], [-2.0, -6.0, -2.0, -1.5, []], [2.0, -6.0, 2.0, -1.5, []],
+			[-11.0, 1.5, -6.0, 1.5, [-8.5, -7.3]], [-6.0, 1.5, 3.0, 1.5, [-2.0, -1.0]], [3.0, 1.5, 11.0, 1.5, [6.0, 7.0]], [-6.0, 1.5, -6.0, 6.0, []], [3.0, 1.5, 3.0, 6.0, []]],
+		"floor": [["77746c", -11.0, -6.0, 11.0, 6.0], ["6a6760", -11.0, -1.5, 11.0, 1.5]],
+		"furniture": [["botiquin_penal", 10.55, 4.0, 90], ["taquilla_celda", -10.6, -5.2, -90], ["taquilla_celda", 10.6, -5.2, 90]],
+		"props": [["mesa", -1.5, 3.8, 0], ["banco", -1.5, 3.0, 0], ["banco", -1.5, 4.6, 0], ["mesa", -4.2, 3.8, 0], ["litera", 8.0, -5.3, 0],
+			["litera", 5.0, -5.3, 0], ["cama", 7.0, 4.8, 0], ["cama", 9.5, 2.5, 90], ["banco", -8.0, -5.4, 0]],
+		"upper": {"h": 2.8, "stairs": [-10.95, 1.7, -9.85, 5.85], "windows": [[-9.0, -7.5], [-4.6, -3.2], [3.6, 5.2], [7.8, 9.4]],
+			"walls": [[-11.0, -1.5, -2.0, -1.5, [-7.0, -6.0]], [-2.0, -1.5, 11.0, -1.5, [2.0, 3.0]], [-11.0, 1.5, -6.0, 1.5, [-8.5, -7.3]],
+				[-6.0, 1.5, 11.0, 1.5, [0.0, 1.0]], [-6.0, 1.5, -6.0, 6.0, []], [-2.0, -6.0, -2.0, -1.5, []]],
+			"floor": [["7a7064", -11.0, -6.0, 11.0, 6.0], ["6b6359", -11.0, -1.5, 11.0, 1.5]],
+			"furniture": [["estanteria_municion_penal", 6.0, -1.95, 180], ["botiquin_penal", -2.4, 5.55, 0]],
+			"props": [["litera", -9.0, -5.3, 0], ["litera", -5.0, -5.3, 0], ["mesa", 4.5, 3.8, 0], ["armero_fusiles", 10.85, -3.6, 90], ["mesa", 1.0, -4.0, 0]]},
+		"rooms": [["vest", 0, -2.0, -6.0, 2.0, -1.5], ["pas", 0, -11.0, -1.5, 11.0, 1.5], ["so", 0, -11.0, -6.0, -2.0, -1.5], ["se", 0, 2.0, -6.0, 11.0, -1.5],
+			["esc", 0, -11.0, 1.5, -6.0, 6.0], ["com", 0, -6.0, 1.5, 3.0, 6.0], ["enf", 0, 3.0, 1.5, 11.0, 6.0], ["tramo", -1, -10.95, 1.7, -9.85, 5.85],
+			["esc2", 1, -11.0, 1.5, -6.0, 6.0], ["pas2", 1, -11.0, -1.5, 11.0, 1.5], ["dorm", 1, -11.0, -6.0, -2.0, -1.5], ["guar", 1, -2.0, -6.0, 11.0, -1.5],
+			["arch", 1, -6.0, 1.5, 11.0, 6.0]],
+		"links": [["out", "vest", 0.0, -6.0], ["out", "so", -11.0, -3.9], ["out", "se", 11.0, -3.9], ["vest", "pas", 0.0, -1.5], ["so", "pas", -6.5, -1.5],
+			["se", "pas", 6.5, -1.5], ["pas", "esc", -7.9, 1.5], ["pas", "com", -1.5, 1.5], ["pas", "enf", 6.5, 1.5], ["esc", "tramo", -10.4, 1.95],
+			["tramo", "esc2", -10.4, 5.75], ["esc2", "pas2", -7.9, 1.5], ["pas2", "dorm", -6.5, -1.5], ["pas2", "guar", 2.5, -1.5], ["pas2", "arch", 0.5, 1.5]],
+		"barricades": [[0.0, -6.0, 0, 2.0, 0], [-11.0, -3.9, 90, 1.2, 0], [11.0, -3.9, 90, 1.2, 0], [-7.9, 1.5, 0, 1.2, 0], [-7.9, 1.5, 0, 1.2, 1]]},
 	# Penal de Sierra Quebrada: módulo de celdas (14 x 9): pasillo delante y cuatro celdas de barrotes al fondo
 	"modulo_celdas": {"size": [14.0, 9.0], "door": [-0.9, 0.9],
 		"walls": [[-3.5, 0.5, -3.5, 4.5, []], [0.0, 0.5, 0.0, 4.5, []], [3.5, 0.5, 3.5, 4.5, []]],
@@ -678,6 +703,7 @@ static func house(r: Node3D, w: float, d: float, wall: Color, roof: Color, broke
 	c.name = "Casa"
 	c.add_to_group("casa")
 	c.set_meta("half", Vector2(w / 2.0, d / 2.0))
+	c.set_meta("layout", layout)
 	r.add_child(c)
 	var alto := Node3D.new()      # parte alta de las paredes, ventanas y dinteles
 	alto.name = "Alto"
@@ -702,8 +728,9 @@ static func house(r: Node3D, w: float, d: float, wall: Color, roof: Color, broke
 	var hd := d / 2.0
 	_wall(c, alto, body, Vector2(-hw, -hd), Vector2(hw, -hd), [lay["door"]], wall, true)
 	_wall(c, alto, body, Vector2(-hw, hd), Vector2(hw, hd), [], wall, false)
-	_wall(c, alto, body, Vector2(-hw, -hd), Vector2(-hw, hd), [], wall, false)
-	_wall(c, alto, body, Vector2(hw, -hd), Vector2(hw, hd), [], wall, false)
+	var sd: Dictionary = lay.get("side_doors", {})   # puertas en los laterales (pabellón del penal)
+	_wall(c, alto, body, Vector2(-hw, -hd), Vector2(-hw, hd), [sd["w"]] if sd.has("w") else [], wall, sd.has("w"))
+	_wall(c, alto, body, Vector2(hw, -hd), Vector2(hw, hd), [sd["e"]] if sd.has("e") else [], wall, sd.has("e"))
 	# tabiques con hueco de paso
 	for t in lay["walls"]:
 		_wall(c, alto, body, Vector2(float(t[0]), float(t[1])), Vector2(float(t[2]), float(t[3])), [t[4]] if (t[4] as Array).size() == 2 else [], wall.lightened(0.12), false)
@@ -811,13 +838,17 @@ static func _upper_floor(c: Node3D, body: StaticBody3D, w: float, d: float, up: 
 			if float(k[2]) - float(k[0]) > 0.05 and float(k[3]) - float(k[1]) > 0.05:
 				_box(planta, Vector3(float(k[2]) - float(k[0]) - 0.04, 0.02, float(k[3]) - float(k[1]) - 0.04),
 					Vector3((float(k[0]) + float(k[2])) / 2.0, 0.01, (float(k[1]) + float(k[3])) / 2.0), Color(str(f[0])))
-	# paredes de arriba (sin puerta) y tabiques
-	_wall(planta, alto2, body2, Vector2(-hw, -hd), Vector2(hw, -hd), [], wall, false)
+	# paredes de arriba (sin puerta; "windows" = huecos de disparo con antepecho en la fachada) y tabiques
+	var wins: Array = up.get("windows", [])
+	if wins.is_empty():
+		_wall(planta, alto2, body2, Vector2(-hw, -hd), Vector2(hw, -hd), [], wall, false)
+	else:
+		_window_wall(planta, alto2, body2, w, hd, wins, wall)
 	_wall(planta, alto2, body2, Vector2(-hw, hd), Vector2(hw, hd), [], wall, false)
 	_wall(planta, alto2, body2, Vector2(-hw, -hd), Vector2(-hw, hd), [], wall, false)
 	_wall(planta, alto2, body2, Vector2(hw, -hd), Vector2(hw, hd), [], wall, false)
 	for t in up.get("walls", []):
-		_wall(planta, alto2, body2, Vector2(float(t[0]), float(t[1])), Vector2(float(t[2]), float(t[3])), [t[4]], wall.lightened(0.12), false)
+		_wall(planta, alto2, body2, Vector2(float(t[0]), float(t[1])), Vector2(float(t[2]), float(t[3])), [t[4]] if (t[4] as Array).size() == 2 else [], wall.lightened(0.12), false)
 	if wood:
 		_wood_trim(planta, alto2, w, d, [0.0, 0.0], wall)
 	for k in [-1.0, 1.0]:   # ventanas arriba, delante y detrás
@@ -868,6 +899,29 @@ static func _upper_floor(c: Node3D, body: StaticBody3D, w: float, d: float, up: 
 	Builder.merge(alto2)
 	alto2.set_meta("no_merge", true)
 	planta.set_meta("no_merge", true)
+
+
+## Fachada de arriba con huecos de disparo: tramos de pared entre ventanas y, en cada hueco, antepecho de 1 m
+## (el choque solo llega a esa altura: se dispara por encima) y dintel.
+static func _window_wall(planta: Node3D, alto2: Node3D, body2: StaticBody3D, w: float, hd: float, wins: Array, wall: Color) -> void:
+	var hw := w / 2.0
+	var cuts: Array = [-hw]
+	for g in wins:
+		cuts.append(float(g[0]))
+		cuts.append(float(g[1]))
+	cuts.append(hw)
+	for i in range(0, cuts.size(), 2):
+		var a := float(cuts[i])
+		var b := float(cuts[i + 1])
+		if b - a > 0.05:
+			_wall(planta, alto2, body2, Vector2(a, -hd), Vector2(b, -hd), [], wall, false)
+	for g in wins:
+		var a := float(g[0])
+		var b := float(g[1])
+		_box(planta, Vector3(b - a, 1.0, WALL_T), Vector3((a + b) / 2.0, 0.5, -hd), wall.darkened(0.05))
+		_box(planta, Vector3(b - a + 0.1, 0.08, WALL_T + 0.1), Vector3((a + b) / 2.0, 1.02, -hd), wall.darkened(0.25))
+		_box(alto2, Vector3(b - a, 0.6, WALL_T), Vector3((a + b) / 2.0, WALL_H - 0.3, -hd), wall)
+		_coll(body2, Vector3(b - a, 1.0, WALL_T + 0.1), Vector3((a + b) / 2.0, 0.5, -hd))
 
 
 ## Altura del suelo para el jugador en una casa con segunda planta (o -1 si no está dentro).

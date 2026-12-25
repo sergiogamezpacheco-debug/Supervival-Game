@@ -285,6 +285,46 @@ func _anim_now(dist: float) -> bool:
 
 
 var _hit_by_me := 0
+var _w: Node = null
+var _nav_t := 0.0
+var _nav_wp := Vector3.INF
+
+
+func _world() -> Node:
+	if _w == null or not is_instance_valid(_w):
+		_w = get_tree().get_first_node_in_group("world")
+	return _w
+
+
+## Suelo bajo los pies: 0 fuera; en las casas de dos plantas, el piso de arriba o el peldaño de la escalera.
+func _floor_y() -> float:
+	var w := _world()
+	if w == null or (w.get("_upper_houses") as Array).is_empty():
+		return 0.0
+	return w.floor_y_for(global_position)
+
+
+## Dentro de un edificio con habitaciones (pabellón del penal) va por puertas y escalera hasta ti.
+func _nav_detour(speed: float, delta: float) -> bool:
+	var w := _world()
+	if w == null or (w.get("_nav") as Array).is_empty():
+		return false
+	var tgt: Node3D = _target if _target != null and is_instance_valid(_target) else _player
+	if tgt == null:
+		return false
+	_nav_t -= delta
+	if _nav_t <= 0.0:
+		_nav_t = 0.3
+		_nav_wp = w.nav_goal(global_position, tgt.global_position)
+	if _nav_wp == Vector3.INF:
+		return absf(tgt.global_position.y - global_position.y) > 1.4   # no te alcanza (arriba y él abajo): espera
+	var d := _nav_wp - global_position
+	d.y = 0.0
+	if d.length() < 0.45:
+		_nav_t = 0.0
+	_special_move = d.normalized() * speed
+	_face(d)
+	return true
 var slow_t := 0.0
 var slow_mult := 1.0
 
@@ -330,6 +370,7 @@ func _puppet_update(delta: float) -> void:
 		else:
 			global_position += to * minf(delta * 9.0, 1.0)
 			move = to * 6.0
+	global_position.y = _floor_y()
 	if _visual:
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, _net_ry, minf(delta * 10.0, 1.0))
 	_attack_t = maxf(_attack_t - delta / 0.4, 0.0) if not _model or not data.has("human") else _attack_t
@@ -475,6 +516,8 @@ func _physics_process(delta: float) -> void:
 			pass   # se para y dispara (o se queda quieto en su torre)
 		elif data.get("static", false):
 			_face(to_player)
+		elif _nav_detour(speed, delta):
+			pass   # dentro del pabellón: por puertas y escalera (o no llega: estás arriba)
 		elif dist > stat("attack_range", 1.4):
 			move = to_player.normalized() * speed
 		elif _attack_cd <= 0.0:
@@ -501,7 +544,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity = move
 		move_and_slide()
-		position.y = 0.0
+		position.y = _floor_y()
 		if data.get("climb", false) and move.length() > 0.1:
 			_try_climb(move)
 		elif breaker and _wall == null and move.length() > 0.1:

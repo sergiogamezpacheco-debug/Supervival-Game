@@ -95,8 +95,8 @@ func burn(dmg: float) -> int:
 	var n := 0
 	for c in get_tree().get_nodes_in_group("creature"):
 		var node := c as Node3D
-		if node == null or not node.visible or float(node.get("hp")) <= 0.0:
-			continue
+		if node == null or not node.visible or float(node.get("hp")) <= 0.0 or node.get("puppet") == true:
+			continue   # (las copias de las criaturas del anfitrión ya se queman en su partida)
 		var d := Vector2(node.global_position.x - global_position.x, node.global_position.z - global_position.z).length()
 		if d <= radius:
 			node.take_damage(dmg, false, false, "")
