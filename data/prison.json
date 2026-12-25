@@ -1,0 +1,43 @@
+{
+ "_doc": "Motín en el Penal (mega evento cooperativo, scripts/world/prison_event.gd). prep = segundos para armarse (máximo); waves = oleadas: spawn [tipo, n] para 2 jugadores, se multiplica por players_mult; boss = jefes al azar que trae la oleada; final = jefe fijo de la última; sewer = también salen por la alcantarilla; task = 'generator' (se estropea el generador) o 'rescue' (preso atrincherado); no_drop = sin caja en el descanso de antes. cap = vivos a la vez (el resto va entrando). Ver docs/eventos.md.",
+ "zone": "penal",
+ "prep": 180,
+ "break": 35,
+ "wave_time": 170,
+ "cap": 34,
+ "trickle": 2.5,
+ "players_mult": {"1": 0.6, "2": 1.0, "3": 1.35, "4": 1.7},
+ "boss_hp_per_player": 0.5,
+ "down_time": 25,
+ "revive_time": 3.0,
+ "revive_hp": 35,
+ "gate_damage": 6,
+ "generator_cost": {"chatarra": 3},
+ "from": [[0, 40], [-12, 38], [12, 38]],
+ "sewer": [-24, -25],
+ "waves": [
+  {"spawn": [["infectado", 5]], "msg": "Oleada 1: unos pocos curiosos. Probad las defensas."},
+  {"spawn": [["infectado", 12], ["acechador", 2], ["purulento", 2]], "msg": "Oleada 2: más infectados… y saltan y apestan."},
+  {"spawn": [["infectado", 24], ["corredora", 6], ["acechador", 3], ["purulento", 3], ["trepador", 2]], "msg": "Oleada 3: ¡llega la horda de verdad!"},
+  {"spawn": [["infectado", 22], ["corredora", 6], ["purulento", 4]], "boss": 1, "msg": "Oleada 4: algo grande viene con ellos."},
+  {"spawn": [["infectado", 28], ["gritona", 3], ["acorazado", 3], ["trepador", 4], ["acechador", 4]], "task": "generator", "msg": "Oleada 5: gritonas y hinchados. ¡Se ha ido la luz!"},
+  {"spawn": [["infectado", 30], ["corredora", 8], ["acorazado", 4], ["purulento", 5], ["gritona", 2]], "msg": "Oleada 6: no paran de llegar."},
+  {"spawn": [["infectado", 26], ["blindado", 2], ["trepador", 5]], "boss": 1, "task": "rescue", "msg": "Oleada 7: otro jefe. Hay un preso atrincherado en el Módulo B."},
+  {"spawn": [["infectado", 34], ["corredora", 10], ["blindado", 3], ["acechador", 6]], "sewer": true, "msg": "Oleada 8: ¡también salen por la alcantarilla!"},
+  {"spawn": [["infectado", 36], ["acorazado", 6], ["purulento", 6], ["blindado", 3], ["gritona", 3], ["trepador", 5]], "sewer": true, "task": "generator", "msg": "Oleada 9: el generador ha vuelto a caer."},
+  {"spawn": [["infectado", 30], ["corredora", 8], ["chatarrero", 5], ["chatarrero_tirador", 3], ["chatarrero_escopeta", 2]], "boss": 1, "sewer": true, "msg": "Oleada 10: los Chatarreros se aprovechan del caos."},
+  {"spawn": [["infectado", 50], ["corredora", 14], ["acorazado", 6], ["blindado", 4], ["purulento", 8]], "sewer": true, "no_drop": true, "msg": "Oleada 11: agotamiento. No hay caja: aguantad con lo que tengáis."},
+  {"spawn": [["infectado", 36], ["corredora", 10], ["blindado", 4]], "boss": 1, "final": "recluso_1", "sewer": true, "msg": "Oleada 12: ¡ha salido el Recluso 1 de aislamiento!"}
+ ],
+ "bosses": ["alcaide", "antidisturbios", "reclusa", "perro_presa", "coloso", "capataz", "sargento", "jefe_chatarrero", "mutante_alfa", "capitan_ahogado"],
+ "affixes": {
+  "rabioso": {"name": "Rabioso", "desc": "más rápido con poca vida"},
+  "acorazado": {"name": "Acorazado", "desc": "las balas le hacen la mitad"},
+  "invocador": {"name": "Invocador", "desc": "llama a infectados cada 20 s"},
+  "incendiario": {"name": "Incendiario", "desc": "deja fuego al pasar"},
+  "regenerador": {"name": "Regenerador", "desc": "se cura si no le dais"}
+ },
+ "build": ["sacos_terreros", "alambre_espino", "valla_pinchos", "cimiento", "pared", "puerta"],
+ "rewards": {"xp_wave": 60, "coins_wave": 2, "coins_boss": 5, "chest": [[12, "cofre_penal_oro"], [8, "cofre_penal_plata"], [4, "cofre_penal_bronce"]]},
+ "coin": "ficha_penal"
+}

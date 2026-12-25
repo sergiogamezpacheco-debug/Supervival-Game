@@ -1010,5 +1010,28 @@
       }
     ],
     "unlock": 1
+  },
+  "economato": {
+    "name": "Economato del penal",
+    "desc": "Al acabar el motín abre su ventanilla: cambia fichas del economato por ropa, accesorios, planos y munición.",
+    "trader": true,
+    "town": "",
+    "levels": [
+      {
+        "cost": {}
+      }
+    ],
+    "unlock": 1
+  },
+  "reserva_penal": {
+    "name": "Reserva común",
+    "levels": [
+      {
+        "cost": {}
+      }
+    ],
+    "desc": "Cajón del patio: lo que dejáis aquí lo puede coger cualquiera de la sala durante el motín.",
+    "storage": 24,
+    "nobuild": true
   }
 }

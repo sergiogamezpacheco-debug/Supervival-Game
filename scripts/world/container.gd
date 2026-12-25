@@ -36,9 +36,9 @@ func setup(p_id: String, rng: RandomNumberGenerator, saved: Variant = null) -> v
 	shape.shape = b
 	shape.position.y = b.size.y / 2.0 + float(data.get("y", 0.0))
 	add_child(shape)
-	_visual = Builder.container_mesh(id)
+	_visual = Builder.container_mesh(str(data.get("mesh", id)))
 	add_child(_visual)
-	if data.has("fixed") or id == "mision":
+	if bool(data.get("flare", data.has("fixed"))) or id == "mision":
 		_build_flare()
 	else:
 		set_process(false)
@@ -102,6 +102,7 @@ func _roll_loot(rng: RandomNumberGenerator) -> void:
 			slot += 1
 	var table: Array = data.get("loot", [])
 	if table.is_empty():
+		_mark_loan()
 		return
 	var total := 0.0
 	for e in table:
@@ -119,6 +120,16 @@ func _roll_loot(rng: RandomNumberGenerator) -> void:
 				storage[slot] = GS.make_item(str(e["id"]), rng.randi_range(int(q[0]), int(q[1])))
 				slot += 1
 				break
+	_mark_loan()
+
+
+## Armería del Penal ("loan"): las armas son prestadas y se devuelven al acabar el motín (PrisonEvent.strip_loans).
+func _mark_loan() -> void:
+	if not bool(data.get("loan", false)):
+		return
+	for it in storage:
+		if it != null and str(DB.item(str(it["id"])).get("type", "")) == "weapon" and int(DB.item(str(it["id"])).get("stack", 1)) <= 1:
+			it["loan"] = true
 
 
 func is_chest() -> bool:
@@ -148,6 +159,10 @@ var _xp_given := false
 
 
 func interact(_by: Node3D) -> void:
+	if data.has("needs") and GS.count(str(data["needs"])) <= 0:   # armero blindado del Penal: con la tarjeta del alcaide
+		GS.message.emit("Está cerrado: necesitas la %s" % DB.item_name(str(data["needs"])).to_lower())
+		SFX.play("error")
+		return
 	var piece := _new_map_piece()
 	if piece > 0 and not has_meta("scene_done"):
 		# el superviviente muerto con el trozo del mapa: se agacha, lo mira y lo dice antes de abrirlo

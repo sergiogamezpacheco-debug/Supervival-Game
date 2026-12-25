@@ -679,6 +679,7 @@ func _fill_list() -> void:
 			_trust_row()
 			_trust_row("villamuralla")
 			_raid_row()
+			_prison_row()
 			_spawn_row()
 			_log_row()
 			_toggle_row("Mostrar FPS", "show_fps")
@@ -712,6 +713,25 @@ func _raid_row() -> void:
 		)
 		h.add_child(b)
 		controls["raid_%s" % ("noche" if night == 1 else "dia")] = b
+
+
+## Motín en el Penal sin sala (para probarlo solo): te lleva al penal con las oleadas para 1 jugador.
+func _prison_row() -> void:
+	var h := _hrow("Motín en el Penal")
+	var b := _btn("PROBAR SOLO", 21, 200, 46)
+	b.pressed.connect(func():
+		var w: Node = world if world and is_instance_valid(world) else get_tree().get_first_node_in_group("world")
+		if w == null:
+			return
+		GS.dev_prison_solo = true
+		var why: String = w.travel_now("penal")
+		if why != "":
+			GS.message.emit(why)
+		else:
+			visible = false
+	)
+	h.add_child(b)
+	controls["prison_solo"] = b
 
 
 ## Para probar sin depender de la suerte: el perro herido o la caravana en el próximo camino que recorras andando.

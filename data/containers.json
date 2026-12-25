@@ -4088,5 +4088,853 @@
         "weight": 1
       }
     ]
+  },
+  "estanteria_cuerpo_penal": {
+    "name": "Estantería de armas blancas",
+    "size": [
+      1.25,
+      1.75,
+      0.5
+    ],
+    "slots": 8,
+    "rolls": [
+      2,
+      3
+    ],
+    "loan": true,
+    "fixed": [
+      {
+        "id": "machete",
+        "qty": 1
+      }
+    ],
+    "loot": [
+      {
+        "id": "maza_pinchos",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 3
+      },
+      {
+        "id": "hacha_guerra",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 3
+      },
+      {
+        "id": "lanza_acero",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 3
+      },
+      {
+        "id": "espada",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 2
+      },
+      {
+        "id": "cuchillo_combate",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 2
+      },
+      {
+        "id": "molotov",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 2
+      }
+    ],
+    "mesh": "armero_militar",
+    "flare": false
+  },
+  "estanteria_fuego_penal": {
+    "name": "Estantería de armas de fuego",
+    "size": [
+      1.25,
+      1.75,
+      0.5
+    ],
+    "slots": 8,
+    "rolls": [
+      2,
+      3
+    ],
+    "loan": true,
+    "fixed": [
+      {
+        "id": "pistola",
+        "qty": 1
+      },
+      {
+        "id": "bala_9mm",
+        "qty": 30
+      }
+    ],
+    "loot": [
+      {
+        "id": "revolver",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 3
+      },
+      {
+        "id": "escopeta_recortada",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 3
+      },
+      {
+        "id": "ballesta",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 2
+      },
+      {
+        "id": "arco_compuesto",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 2
+      },
+      {
+        "id": "cartucho",
+        "qty": [
+          8,
+          16
+        ],
+        "weight": 3
+      },
+      {
+        "id": "virote",
+        "qty": [
+          10,
+          20
+        ],
+        "weight": 2
+      },
+      {
+        "id": "flecha",
+        "qty": [
+          12,
+          24
+        ],
+        "weight": 2
+      }
+    ],
+    "mesh": "armero_militar",
+    "flare": false
+  },
+  "estanteria_municion_penal": {
+    "name": "Estantería de munición",
+    "size": [
+      1.8,
+      1.7,
+      0.55
+    ],
+    "slots": 8,
+    "rolls": [
+      3,
+      5
+    ],
+    "loot": [
+      {
+        "id": "bala_9mm",
+        "qty": [
+          15,
+          30
+        ],
+        "weight": 4
+      },
+      {
+        "id": "cartucho",
+        "qty": [
+          8,
+          16
+        ],
+        "weight": 3
+      },
+      {
+        "id": "bala_fusil",
+        "qty": [
+          12,
+          24
+        ],
+        "weight": 3
+      },
+      {
+        "id": "bala_rifle",
+        "qty": [
+          6,
+          12
+        ],
+        "weight": 2
+      },
+      {
+        "id": "flecha",
+        "qty": [
+          10,
+          20
+        ],
+        "weight": 2
+      },
+      {
+        "id": "virote",
+        "qty": [
+          8,
+          16
+        ],
+        "weight": 2
+      },
+      {
+        "id": "molotov",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 2
+      }
+    ],
+    "mesh": "estanteria_tienda",
+    "flare": false
+  },
+  "armero_blindado_penal": {
+    "name": "Armero blindado",
+    "size": [
+      1.25,
+      1.75,
+      0.5
+    ],
+    "slots": 10,
+    "rolls": [
+      3,
+      4
+    ],
+    "loan": true,
+    "needs": "tarjeta_alcaide",
+    "fixed": [
+      {
+        "id": "escopeta",
+        "qty": 1
+      },
+      {
+        "id": "cartucho",
+        "qty": 20
+      }
+    ],
+    "loot": [
+      {
+        "id": "subfusil",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 3
+      },
+      {
+        "id": "fusil_asalto",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 3
+      },
+      {
+        "id": "rifle_cerrojo",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 2
+      },
+      {
+        "id": "bala_fusil",
+        "qty": [
+          20,
+          40
+        ],
+        "weight": 3
+      },
+      {
+        "id": "bala_rifle",
+        "qty": [
+          8,
+          16
+        ],
+        "weight": 2
+      },
+      {
+        "id": "silenciador",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 2
+      },
+      {
+        "id": "mira",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 2
+      },
+      {
+        "id": "cargador_ampliado",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 2
+      },
+      {
+        "id": "bala_perforante",
+        "qty": [
+          10,
+          20
+        ],
+        "weight": 1
+      },
+      {
+        "id": "cartucho_incendiario",
+        "qty": [
+          6,
+          12
+        ],
+        "weight": 1
+      }
+    ],
+    "mesh": "arsenal_centinela",
+    "flare": false
+  },
+  "botiquin_penal": {
+    "name": "Armario de la enfermería",
+    "slots": 8,
+    "rolls": [
+      3,
+      4
+    ],
+    "fixed": [
+      {
+        "id": "vendas_avanzadas",
+        "qty": 3
+      }
+    ],
+    "loot": [
+      {
+        "id": "botiquin",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 3
+      },
+      {
+        "id": "venda",
+        "qty": [
+          3,
+          6
+        ],
+        "weight": 4
+      },
+      {
+        "id": "estimulante",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 2
+      },
+      {
+        "id": "antidoto",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 3
+      },
+      {
+        "id": "conserva_carne",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 2
+      },
+      {
+        "id": "agua_purificada",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 2
+      }
+    ],
+    "mesh": "taquilla",
+    "flare": false
+  },
+  "cajas_material_penal": {
+    "name": "Material de obra del penal",
+    "size": [
+      1.4,
+      1.1,
+      0.9
+    ],
+    "slots": 10,
+    "rolls": [
+      1,
+      2
+    ],
+    "fixed": [
+      {
+        "id": "piedra",
+        "qty": 30
+      },
+      {
+        "id": "tela",
+        "qty": 8
+      },
+      {
+        "id": "madera",
+        "qty": 30
+      },
+      {
+        "id": "chatarra",
+        "qty": 12
+      },
+      {
+        "id": "clavos",
+        "qty": 16
+      },
+      {
+        "id": "cuerda",
+        "qty": 6
+      }
+    ],
+    "loot": [
+      {
+        "id": "componentes",
+        "qty": [
+          2,
+          4
+        ],
+        "weight": 3
+      },
+      {
+        "id": "tornillos",
+        "qty": [
+          4,
+          8
+        ],
+        "weight": 3
+      },
+      {
+        "id": "acero",
+        "qty": [
+          2,
+          4
+        ],
+        "weight": 2
+      },
+      {
+        "id": "placa_metal",
+        "qty": [
+          2,
+          3
+        ],
+        "weight": 2
+      }
+    ],
+    "mesh": "cajas_almacen",
+    "flare": false
+  },
+  "escritorio_alcaide": {
+    "name": "Escritorio del alcaide",
+    "size": [
+      1.7,
+      0.9,
+      0.85
+    ],
+    "slots": 6,
+    "rolls": [
+      1,
+      2
+    ],
+    "fixed": [
+      {
+        "id": "tarjeta_alcaide",
+        "qty": 1
+      }
+    ],
+    "loot": [
+      {
+        "id": "bala_9mm",
+        "qty": [
+          6,
+          12
+        ],
+        "weight": 3
+      },
+      {
+        "id": "estimulante",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 1
+      },
+      {
+        "id": "componentes",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 2
+      }
+    ],
+    "mesh": "mesa_mando",
+    "flare": true
+  },
+  "taquilla_celda": {
+    "name": "Taquilla de la celda",
+    "slots": 4,
+    "rolls": [
+      1,
+      2
+    ],
+    "loot": [
+      {
+        "id": "venda",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 3
+      },
+      {
+        "id": "tela",
+        "qty": [
+          1,
+          3
+        ],
+        "weight": 3
+      },
+      {
+        "id": "cuchillo_combate",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 1
+      },
+      {
+        "id": "conserva_bayas",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 2
+      }
+    ],
+    "mesh": "taquilla",
+    "flare": false
+  },
+  "caja_suministros_penal": {
+    "name": "Caja de suministros",
+    "size": [
+      1.2,
+      0.65,
+      0.65
+    ],
+    "slots": 8,
+    "rolls": [
+      3,
+      4
+    ],
+    "loot": [
+      {
+        "id": "bala_9mm",
+        "qty": [
+          15,
+          30
+        ],
+        "weight": 4
+      },
+      {
+        "id": "cartucho",
+        "qty": [
+          8,
+          14
+        ],
+        "weight": 3
+      },
+      {
+        "id": "bala_fusil",
+        "qty": [
+          12,
+          24
+        ],
+        "weight": 3
+      },
+      {
+        "id": "vendas_avanzadas",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 3
+      },
+      {
+        "id": "botiquin",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 2
+      },
+      {
+        "id": "molotov",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 2
+      },
+      {
+        "id": "chatarra",
+        "qty": [
+          3,
+          6
+        ],
+        "weight": 2
+      }
+    ],
+    "mesh": "caja_militar",
+    "flare": true
+  },
+  "cofre_penal_bronce": {
+    "name": "Cofre del motín (bronce)",
+    "size": [
+      1.2,
+      0.65,
+      0.65
+    ],
+    "slots": 8,
+    "rolls": [
+      2,
+      3
+    ],
+    "fixed": [
+      {
+        "id": "ficha_penal",
+        "qty": 5
+      }
+    ],
+    "loot": [
+      {
+        "id": "bala_9mm",
+        "qty": [
+          20,
+          40
+        ],
+        "weight": 3
+      },
+      {
+        "id": "vendas_avanzadas",
+        "qty": [
+          2,
+          3
+        ],
+        "weight": 3
+      },
+      {
+        "id": "componentes",
+        "qty": [
+          3,
+          6
+        ],
+        "weight": 3
+      },
+      {
+        "id": "acero",
+        "qty": [
+          2,
+          4
+        ],
+        "weight": 2
+      }
+    ],
+    "mesh": "caja_militar",
+    "flare": true
+  },
+  "cofre_penal_plata": {
+    "name": "Cofre del motín (plata)",
+    "size": [
+      1.0,
+      1.3,
+      0.9
+    ],
+    "slots": 8,
+    "rolls": [
+      3,
+      4
+    ],
+    "fixed": [
+      {
+        "id": "ficha_penal",
+        "qty": 12
+      }
+    ],
+    "loot": [
+      {
+        "id": "bala_fusil",
+        "qty": [
+          20,
+          40
+        ],
+        "weight": 3
+      },
+      {
+        "id": "estimulante",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 3
+      },
+      {
+        "id": "circuito",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 2
+      },
+      {
+        "id": "silenciador",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 1
+      },
+      {
+        "id": "mira",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 1
+      },
+      {
+        "id": "casco_antidisturbios",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 1
+      }
+    ],
+    "mesh": "caja_fuerte",
+    "flare": true
+  },
+  "cofre_penal_oro": {
+    "name": "Cofre del motín (oro)",
+    "size": [
+      1.1,
+      0.7,
+      0.7
+    ],
+    "slots": 8,
+    "rolls": [
+      3,
+      5
+    ],
+    "fixed": [
+      {
+        "id": "ficha_penal",
+        "qty": 25
+      }
+    ],
+    "loot": [
+      {
+        "id": "fusil_asalto",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 2
+      },
+      {
+        "id": "subfusil",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 2
+      },
+      {
+        "id": "chaleco_antidisturbios",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 2
+      },
+      {
+        "id": "plano_accesorios",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 1
+      },
+      {
+        "id": "plano_municion_especial",
+        "qty": [
+          1,
+          1
+        ],
+        "weight": 1
+      },
+      {
+        "id": "circuito_avanzado",
+        "qty": [
+          1,
+          2
+        ],
+        "weight": 2
+      },
+      {
+        "id": "bala_perforante",
+        "qty": [
+          15,
+          30
+        ],
+        "weight": 2
+      }
+    ],
+    "mesh": "cofre_capitan",
+    "flare": true
   }
 }

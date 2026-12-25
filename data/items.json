@@ -1891,5 +1891,78 @@
     "stack": 1,
     "desc": "A tu perro le hacen menos daño.",
     "weight": 0.1
+  },
+  "ficha_penal": {
+    "name": "Ficha del economato",
+    "type": "material",
+    "stack": 500,
+    "weight": 0.001,
+    "desc": "Ficha de plástico del economato del Penal de Sierra Quebrada. Solo se gana en el Motín en el Penal y se gasta en su economato.",
+    "source": "Motín en el Penal: por cada oleada y cada jefe."
+  },
+  "tarjeta_alcaide": {
+    "name": "Tarjeta del alcaide",
+    "type": "quest",
+    "stack": 1,
+    "color": "c9342c",
+    "weight": 0.05,
+    "desc": "Abre el armero blindado de la armería del Penal. Solo sirve durante el motín.",
+    "source": "En el escritorio del despacho del alcaide."
+  },
+  "camiseta_preso": {
+    "name": "Camiseta de preso",
+    "type": "wear",
+    "stack": 1,
+    "slot": "torso",
+    "model": "camiseta",
+    "tint": "d9702a",
+    "armor": 3,
+    "durability": 100,
+    "weight": 0.2,
+    "cool": 2,
+    "desc": "Naranja chillón con un número a la espalda. Recuerdo del Motín en el Penal.",
+    "source": "Economato del Penal."
+  },
+  "pantalon_preso": {
+    "name": "Pantalón de preso",
+    "type": "wear",
+    "stack": 1,
+    "slot": "piernas",
+    "model": "pantalon_tela",
+    "tint": "d9702a",
+    "armor": 3,
+    "durability": 100,
+    "weight": 0.4,
+    "warm": 1,
+    "desc": "A juego con la camiseta. Cómodo, aunque llama la atención.",
+    "source": "Economato del Penal."
+  },
+  "casco_antidisturbios": {
+    "name": "Casco antidisturbios",
+    "type": "wear",
+    "stack": 1,
+    "slot": "cabeza",
+    "model": "casco_obra",
+    "tint": "23272b",
+    "armor": 13,
+    "durability": 240,
+    "weight": 0.9,
+    "warm": 1,
+    "desc": "Casco negro con visera de los guardias del penal. Aguanta más que el de obra.",
+    "source": "Economato del Penal o el jefe Antidisturbios."
+  },
+  "chaleco_antidisturbios": {
+    "name": "Chaleco antidisturbios",
+    "type": "wear",
+    "stack": 1,
+    "slot": "torso",
+    "model": "chaleco",
+    "tint": "2b3034",
+    "armor": 20,
+    "durability": 320,
+    "weight": 3.0,
+    "warm": 2,
+    "desc": "Placas de verdad y espalda reforzada. El mejor chaleco que vas a encontrar.",
+    "source": "Economato del Penal o el jefe Antidisturbios."
   }
 }

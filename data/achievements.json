@@ -347,6 +347,54 @@
         }
       ],
       "title": "Buscatesoros"
+    },
+    "motin": {
+      "name": "Motín en el Penal",
+      "icon": "ficha_penal",
+      "desc": [
+        "Aguanta hasta la oleada 6 del motín",
+        "Aguanta las 12 oleadas del motín",
+        "Aguanta las 12 oleadas sin que nadie caiga"
+      ],
+      "tiers": [
+        {
+          "stat": "penal_wave",
+          "n": 6
+        },
+        {
+          "stat": "penal_wave",
+          "n": 12
+        },
+        {
+          "stat": "penal_flawless",
+          "n": 1
+        }
+      ],
+      "title": "Superviviente del Penal"
+    },
+    "carcelero": {
+      "name": "Domador del Penal",
+      "icon": "tarjeta_alcaide",
+      "desc": [
+        "Derrota a un jefe del motín",
+        "Derrota a tres jefes distintos del motín",
+        "Derrota a cinco jefes distintos del motín"
+      ],
+      "tiers": [
+        {
+          "stat": "penal_bosses",
+          "n": 1
+        },
+        {
+          "stat": "penal_bosses",
+          "n": 3
+        },
+        {
+          "stat": "penal_bosses",
+          "n": 5
+        }
+      ],
+      "title": "Domador del Penal"
     }
   },
   "bosses": [
@@ -394,6 +442,13 @@
       "name": "Marco de leyenda",
       "medals": 42,
       "color": "9f6bff"
+    },
+    {
+      "id": "barrotes",
+      "name": "Marco de barrotes",
+      "ach": "motin",
+      "tier": 2,
+      "color": "6d7378"
     }
   ]
 }

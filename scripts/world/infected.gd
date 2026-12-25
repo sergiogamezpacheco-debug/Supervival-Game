@@ -52,6 +52,20 @@ const KINDS := {
 		"outfit": {"cabeza": "casco_obra", "torso": "chaleco", "piernas": "pantalon_cargo", "pies": "botas", "manos": "guantes"},
 		"tint": {"casco_obra": Color("2b2f2a"), "chaleco": Color("33382f"), "pantalon_cargo": Color("3a3f33"), "botas": Color("1f1c18"), "guantes": Color("1f1c18")},
 		"scale": Vector3(1.32, 1.24, 1.32), "top": 2.45},
+	# Penal de Sierra Quebrada: el antidisturbios (uniforme negro, casco, peto y escudo), la Reclusa (flaca, naranja) y el Recluso 1
+	"antidisturbios": {"body": {"build": "musculado", "torn": 0.1},
+		"look": {"sex": "m", "hair": 0, "hair_color": 0, "eyes": 2, "mouth": 4, "skin_color": Color("7d8a72")}, "phys": {"fuerza": 1.0},
+		"outfit": {"cabeza": "casco_obra", "torso": "chaleco", "piernas": "pantalon_cargo", "pies": "botas", "manos": "guantes"},
+		"tint": {"casco_obra": Color("1d2023"), "chaleco": Color("23282c"), "pantalon_cargo": Color("2a2e31"), "botas": Color("151412"), "guantes": Color("151412")},
+		"scale": Vector3(1.3, 1.22, 1.3), "top": 2.4},
+	"reclusa": {"body": {"build": "delgado", "torn": 0.55, "blood": 0.5, "wounds": 0.6, "eye": Color("f0e08a")},
+		"look": {"sex": "f", "hair": 2, "hair_color": 0, "eyes": 3, "mouth": 3, "skin_color": Color("a3a894")}, "phys": {},
+		"outfit": {"torso": "camiseta", "piernas": "pantalon_tela"}, "tint": {"camiseta": Color("d9702a"), "pantalon_tela": Color("c4642a")},
+		"scale": Vector3(1.0, 1.08, 1.0), "top": 1.9},
+	"recluso_1": {"body": {"build": "musculado", "torn": 0.7, "blood": 0.5, "wounds": 1.0, "relief": 1.0, "bald": true},
+		"look": {"sex": "m", "hair": 0, "hair_color": 0, "eyes": 2, "mouth": 4, "skin_color": Color("8a927c")}, "phys": {"fuerza": 1.0},
+		"outfit": {"piernas": "pantalon_tela"}, "tint": {"pantalon_tela": Color("d06a28")},
+		"scale": Vector3(1.6, 1.45, 1.6), "top": 2.9},
 	# Ahogado: hinchado, piel verdosa y empapada, ropa de faena rota y oscura
 	"ahogado": {"body": {"build": "normal", "torn": 0.5, "belly": 0.06, "blood": 0.35, "wet": 1.0},
 		"look": {"sex": "m", "hair": 1, "hair_color": 0, "eyes": 4, "mouth": 2, "skin_color": Color("6f8a74")}, "phys": {"fuerza": 0.3},
@@ -266,6 +280,23 @@ static func dress(c: CharacterModel) -> void:
 			_plate(sp, Color("6a4a2a"), Vector3(0, 0.12, f.z - 0.016), Vector3(0.3, 0.03, 0.012))
 			_blob(sp, 44, BLOOD, Vector3(-0.08, 0.36, f.z - 0.016), Vector3(0.03, 0.045, 0.006))
 			_blob(sp, 45, BLOOD, Vector3(0.05, 0.22, f.z - 0.012), Vector3(0.022, 0.03, 0.006))
+		"antidisturbios":
+			# escudo rectangular en el brazo izquierdo con visor y franja amarilla, y peto
+			var f2: Vector3 = chest.call(0.06, 0.3, 0.03)
+			_plate(sp, METAL.darkened(0.25), Vector3(0, 0.27, f2.z), Vector3(0.3, 0.3, 0.025))
+			var sh := c.j["elbow_l"] as Node3D
+			_plate(sh, Color("3a4248"), Vector3(-0.02, -0.12, -0.16), Vector3(0.48, 0.82, 0.035))
+			_plate(sh, Color("9fb4c0"), Vector3(-0.02, 0.08, -0.18), Vector3(0.3, 0.12, 0.01))
+			_plate(sh, Color("d9b21f"), Vector3(-0.02, -0.38, -0.18), Vector3(0.44, 0.05, 0.01))
+		"recluso_1":
+			# grilletes y cadenas rotas en muñecas y tobillos
+			for side in [-1.0, 1.0]:
+				var tag := "l" if side < 0.0 else "r"
+				_plate(c.j["elbow_" + tag], METAL, Vector3(0, -0.22, 0), Vector3(0.11, 0.05, 0.11))
+				_plate(c.j["knee_" + tag], METAL, Vector3(0, -0.36, 0), Vector3(0.12, 0.05, 0.12))
+				for k in 3:
+					_plate(c.j["elbow_" + tag], METAL.darkened(0.2), Vector3(side * 0.02, -0.27 - k * 0.05, 0.02), Vector3(0.03, 0.04, 0.015), Vector3(0, 0, k * 0.6))
+			_blob(sp, 46, BLOOD, chest.call(0.03, 0.3), Vector3(0.04, 0.05, 0.008))
 		"coloso":
 			for side in [-1.0, 1.0]:
 				_pauldron(c.j["arm_l" if side < 0.0 else "arm_r"], side, Color("70777e"), 1.35)

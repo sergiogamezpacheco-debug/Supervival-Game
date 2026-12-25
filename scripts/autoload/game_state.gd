@@ -10,6 +10,7 @@ signal xp_gained(amount: int)
 signal leveled_up(new_level: int, unlocks: Array, reward: Dictionary)
 signal mission_done(id: String)   # misión entregada (escenas de data/escenas.json)
 signal item_used(id: String)      # comida, bebida, vendas… (gesto del personaje)
+signal went_down                  # Motín en el Penal: con 0 de vida quedas en el suelo (no mueres)
 
 var save_path := "user://save.json"
 
@@ -54,6 +55,10 @@ var xp := 0                    # experiencia dentro del nivel actual
 var visited: Dictionary = {}   # zonas ya visitadas (dan XP la primera vez)
 var visit_base := ""             # cooperativo: uid del dueño del refugio que visitas ("" = el tuyo)
 var visit_pos = null              # dónde apareces en ese refugio ([x, z]; null = la entrada)
+var prison: Dictionary = {}       # Motín en el Penal: {day, runs, best}
+var downable := false             # en el motín: con 0 de vida se queda caído en vez de morir
+var downed := false
+var dev_prison_solo := false      # DESARROLLO: probar el motín sin sala
 var remote_apply := false         # aplicando una obra que ha hecho (y pagado) otro de la sala: gratis y sin devolver nada
 var map_pieces := 1             # trozos del mapa cosidos (1 al empezar, 2 y 3 se encuentran)
 var map_marks: Array = []       # marcas propias en el mapa en papel: [[x, y], ...] (0-1 del mapa entero)
@@ -525,7 +530,7 @@ func ach_value(stat: String) -> float:
 			return blueprints.size()
 		"friends":
 			return friends
-		"bosses", "secrets", "days":
+		"bosses", "secrets", "days", "penal_bosses":
 			return (stats.get(stat, {}) as Dictionary).size() if stats.get(stat) is Dictionary else 0.0
 	return float(stats.get(stat, 0))
 
@@ -588,7 +593,10 @@ func title_name(id := title_id) -> String:
 func frames_unlocked() -> Array:
 	var out: Array = []
 	for f in DB.achievements.get("frames", []):
-		if medal_count() >= int(f.get("medals", 0)):
+		if f.has("ach"):   # marco de un logro concreto (barrotes: las 12 oleadas del motín)
+			if int(ach.get(str(f["ach"]), 0)) >= int(f.get("tier", 3)):
+				out.append(f)
+		elif medal_count() >= int(f.get("medals", 0)):
 			out.append(f)
 	return out
 
@@ -645,8 +653,20 @@ func add_credits(n: int) -> void:
 var test_blueprints := false
 
 
+## Prendas teñidas que llevas puestas (ropa de preso, antidisturbios): {modelo: color}.
+func outfit_tints() -> Dictionary:
+	var out := {}
+	for k in worn:
+		var it = worn[k]
+		if it != null:
+			var d := DB.item(str(it["id"]))
+			if d.has("tint"):
+				out[str(d.get("model", it["id"]))] = Color(str(d["tint"]))
+	return out
+
+
 func has_blueprint(id: String) -> bool:
-	if id == "":
+	if id == "" or current_map == "penal":   # el banco de armas del penal deja hacer de todo durante el motín
 		return true
 	if testing and not test_blueprints:
 		return true
@@ -1040,11 +1060,15 @@ func tick(delta: float) -> void:
 
 
 func damage(amount: float) -> void:
-	if dead:
+	if dead or downed:
 		return
 	health = maxf(health - amount, 0.0)
 	stats_changed.emit()
 	if health <= 0.0:
+		if downable:   # motín del penal: al suelo, a esperar a que te levanten
+			downed = true
+			went_down.emit()
+			return
 		dead = true
 		died.emit()
 
@@ -1185,7 +1209,7 @@ static func matches_filter(it: Variant, filter: String) -> bool:
 
 
 func add_stack(it: Dictionary) -> int:
-	if DB.stack_size(str(it["id"])) <= 1 and (it.has("mods") or it.has("mag") or it.has("ammo") or it.has("spent")):
+	if DB.stack_size(str(it["id"])) <= 1 and (it.has("mods") or it.has("mag") or it.has("ammo") or it.has("spent") or it.has("loan")):
 		# arma con accesorios o balas metidas: se guarda tal cual (add_item la dejaría como nueva)
 		for i in slots.size():
 			if slots[i] == null:
@@ -1902,7 +1926,7 @@ func wear_bonus(key: String) -> float:
 
 ## Golpe de un enemigo: la ropa reduce el daño y se desgasta.
 func hit(amount: float) -> void:
-	if dead or invulnerable > 0.0:
+	if dead or downed or invulnerable > 0.0:
 		return
 	var reduced := amount * (1.0 - armor() / 100.0)
 	var broke := false
@@ -2277,6 +2301,7 @@ func to_dict() -> Dictionary:
 		"buffs": buffs,
 		"skills": skill_ranks,
 		"credits": credits,
+		"prison": prison,
 		"stats": stats,
 		"ach": ach,
 		"title": title_id,
@@ -2368,6 +2393,7 @@ func from_dict(d: Dictionary) -> void:
 	buffs = d.get("buffs", {})
 	skill_ranks = d.get("skills", {})
 	credits = int(d.get("credits", 0))
+	prison = d.get("prison", {}) if d.get("prison") is Dictionary else {}
 	stats = d.get("stats", {})
 	ach = d.get("ach", {})
 	title_id = str(d.get("title", ""))

@@ -4263,5 +4263,181 @@
       64800
     ],
     "creatures": []
+  },
+  "penal": {
+    "name": "Penal de Sierra Quebrada",
+    "size": 100,
+    "seed": 4471,
+    "spawn": [
+      0,
+      16
+    ],
+    "ground": "6f6c60",
+    "fog": 0.012,
+    "event": "prison",
+    "defense_half": 26,
+    "no_travel": true,
+    "music": "tension",
+    "prison": {
+      "name": "PENAL DE SIERRA QUEBRADA",
+      "rect": [
+        -30,
+        -30,
+        30,
+        24
+      ],
+      "gate": [
+        -4,
+        4
+      ],
+      "sewer": [
+        -24,
+        -25
+      ],
+      "lights": [
+        [
+          -16,
+          -6
+        ],
+        [
+          16,
+          -6
+        ],
+        [
+          -16,
+          16
+        ],
+        [
+          16,
+          16
+        ]
+      ],
+      "generator": [
+        -14,
+        -17
+      ]
+    },
+    "houses": [
+      [
+        "armeria_penal",
+        0,
+        -24,
+        2,
+        "8f8b82",
+        "4a4d50"
+      ],
+      [
+        "modulo_celdas",
+        -21,
+        -8,
+        3,
+        "8f8b82",
+        "4a4d50"
+      ],
+      [
+        "modulo_celdas",
+        21,
+        -8,
+        1,
+        "8f8b82",
+        "4a4d50"
+      ],
+      [
+        "despacho_alcaide",
+        23,
+        13,
+        1,
+        "8f8b82",
+        "4a4d50"
+      ],
+      [
+        "almacen_penal",
+        -22,
+        13,
+        3,
+        "8f8b82",
+        "4a4d50"
+      ]
+    ],
+    "stations": [
+      {
+        "id": "banco_armas",
+        "level": 3,
+        "pos": [
+          -8,
+          -17.5
+        ],
+        "rot": 2
+      },
+      {
+        "id": "reserva_penal",
+        "pos": [
+          5,
+          2
+        ],
+        "rot": 2
+      }
+    ],
+    "resources": {},
+    "creatures": [
+      {
+        "type": "infectado",
+        "groups": 1,
+        "size": [
+          3,
+          3
+        ],
+        "area": [
+          19,
+          9,
+          27,
+          17
+        ],
+        "respawn": [
+          999999,
+          999999
+        ]
+      },
+      {
+        "type": "corredora",
+        "groups": 1,
+        "size": [
+          1,
+          1
+        ],
+        "area": [
+          19,
+          9,
+          27,
+          17
+        ],
+        "respawn": [
+          999999,
+          999999
+        ]
+      },
+      {
+        "type": "infectado",
+        "groups": 2,
+        "size": [
+          1,
+          2
+        ],
+        "area": [
+          -27,
+          -12,
+          -15,
+          -4
+        ],
+        "respawn": [
+          999999,
+          999999
+        ]
+      }
+    ],
+    "night": {
+      "type": "infectado",
+      "count": 0
+    }
   }
 }

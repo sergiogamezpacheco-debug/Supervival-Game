@@ -922,5 +922,185 @@
       ]
     },
     "ability": "Jefe de la mina: golpea con el pico y llama a su cuadrilla."
+  },
+  "alcaide": {
+    "name": "El Alcaide",
+    "behavior": "aggressive",
+    "health": 650,
+    "xp": 220,
+    "speed": 2.0,
+    "aggro_range": 16.0,
+    "attack_range": 1.5,
+    "attack_damage": 18,
+    "attack_interval": 1.4,
+    "boss": true,
+    "human": {
+      "role": "carcelero",
+      "weapon": "escopeta",
+      "scale": 1.15
+    },
+    "shoot": {
+      "range": 9.0,
+      "damage": 22,
+      "interval": 2.4,
+      "acc": 0.75,
+      "sound": "disparo_escopeta"
+    },
+    "summon": {
+      "kind": "infectado",
+      "n": 3,
+      "every": 18
+    },
+    "respawn": 999999,
+    "loot": {
+      "ficha_penal": [
+        4,
+        6
+      ],
+      "cartucho": [
+        8,
+        14
+      ],
+      "bala_9mm": [
+        10,
+        20
+      ]
+    },
+    "ability": "Dispara con escopeta y abre celdas: cada poco suelta a tres infectados."
+  },
+  "antidisturbios": {
+    "name": "Antidisturbios",
+    "behavior": "aggressive",
+    "health": 800,
+    "xp": 230,
+    "speed": 1.8,
+    "aggro_range": 14.0,
+    "attack_range": 1.6,
+    "attack_damage": 24,
+    "attack_interval": 1.5,
+    "boss": true,
+    "front_armor": 0.9,
+    "knockback": 6.0,
+    "respawn": 999999,
+    "loot": {
+      "ficha_penal": [
+        4,
+        6
+      ],
+      "casco_antidisturbios": [
+        0,
+        1
+      ],
+      "chaleco_antidisturbios": [
+        0,
+        1
+      ],
+      "placa_metal": [
+        2,
+        4
+      ]
+    },
+    "ability": "Escudo por delante: de frente casi no le haces nada. Rodéalo y dale por la espalda."
+  },
+  "reclusa": {
+    "name": "La Reclusa de la celda 0",
+    "behavior": "aggressive",
+    "health": 560,
+    "xp": 220,
+    "speed": 4.4,
+    "aggro_range": 16.0,
+    "attack_range": 1.4,
+    "attack_damage": 16,
+    "attack_interval": 0.8,
+    "boss": true,
+    "climb": true,
+    "climb_time": 0.8,
+    "pounce_range": 6.0,
+    "pounce_cd": 4.0,
+    "pounce_mult": 1.8,
+    "respawn": 999999,
+    "loot": {
+      "ficha_penal": [
+        4,
+        6
+      ],
+      "estimulante": [
+        1,
+        2
+      ],
+      "camiseta_preso": [
+        0,
+        1
+      ]
+    },
+    "ability": "Rapidísima, trepa las paredes y salta encima desde 6 m. No la pierdas de vista."
+  },
+  "perro_presa": {
+    "name": "Perro de presa",
+    "behavior": "aggressive",
+    "health": 600,
+    "xp": 210,
+    "speed": 4.0,
+    "aggro_range": 16.0,
+    "attack_range": 1.6,
+    "attack_damage": 20,
+    "attack_interval": 1.0,
+    "boss": true,
+    "mesh": "perro_salvaje",
+    "size": 1.8,
+    "pack": {
+      "kind": "perro_salvaje",
+      "n": 5
+    },
+    "respawn": 999999,
+    "loot": {
+      "ficha_penal": [
+        4,
+        6
+      ],
+      "piel": [
+        3,
+        5
+      ],
+      "carne_cruda": [
+        3,
+        5
+      ]
+    },
+    "ability": "Viene con su jauría. Si matas a sus perros, se enfurece y muerde el doble."
+  },
+  "recluso_1": {
+    "name": "El Recluso 1",
+    "behavior": "aggressive",
+    "health": 1800,
+    "xp": 400,
+    "speed": 1.7,
+    "aggro_range": 18.0,
+    "attack_range": 2.2,
+    "attack_damage": 30,
+    "attack_interval": 1.8,
+    "boss": true,
+    "knockback": 9.0,
+    "phase2": {
+      "at": 0.5,
+      "speed": 1.6,
+      "damage": 1.4
+    },
+    "respawn": 999999,
+    "loot": {
+      "ficha_penal": [
+        10,
+        14
+      ],
+      "circuito_avanzado": [
+        1,
+        2
+      ],
+      "acero": [
+        4,
+        6
+      ]
+    },
+    "ability": "Sale de aislamiento con cadenas. A media vida las rompe: corre, embiste y derriba barricadas."
   }
 }

@@ -17,6 +17,7 @@ var levels: Dictionary = {}
 var info: Dictionary = {}
 var missions: Dictionary = {}   # misiones de los poblados (data/missions.json)
 var market: Dictionary = {}        # gran mercado (data/market.json, Market)
+var prison: Dictionary = {}     # Motín en el Penal (data/prison.json)
 var calendar: Dictionary = {}      # eventos por fecha (data/calendar.json, Calendar)
 var tutorial: Dictionary = {}      # tutorial guiado y consejos (data/tutorial.json)
 var novedades: Dictionary = {}     # novedades de la beta (data/novedades.json)
@@ -56,6 +57,7 @@ func reload() -> void:
 	tutorial = _load_json("res://data/tutorial.json", {})
 	calendar = _load_json("res://data/calendar.json", {})
 	market = _load_json("res://data/market.json", {})
+	prison = _load_json("res://data/prison.json", {})
 	events.erase("_doc")
 	missions.erase("_doc")
 
@@ -313,6 +315,8 @@ func map_piece(id: String) -> int:
 
 ## Energía de viaje rápido entre dos zonas (según la distancia en el mapa).
 func travel_energy_cost(from_id: String, to_id: String) -> int:
+	if to_id == "penal" or from_id == "penal":   # el motín no gasta energía de viaje
+		return 0
 	var a: Array = world_map.get(from_id, {}).get("pos", [0.5, 0.5])
 	var b: Array = world_map.get(to_id, {}).get("pos", [0.5, 0.5])
 	var d := Vector2(float(a[0]), float(a[1])).distance_to(Vector2(float(b[0]), float(b[1])))

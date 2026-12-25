@@ -3728,5 +3728,213 @@
     "unlock": 1,
     "cat": "Pescado",
     "trust_gain": 0
+  },
+  {
+    "id": "eco_chaleco_antidisturbios",
+    "result": "chaleco_antidisturbios",
+    "qty": 1,
+    "station": "economato",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_penal": 40
+    },
+    "unlock": 1,
+    "cat": "Ropa"
+  },
+  {
+    "id": "eco_casco_antidisturbios",
+    "result": "casco_antidisturbios",
+    "qty": 1,
+    "station": "economato",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_penal": 30
+    },
+    "unlock": 1,
+    "cat": "Ropa"
+  },
+  {
+    "id": "eco_camiseta_preso",
+    "result": "camiseta_preso",
+    "qty": 1,
+    "station": "economato",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_penal": 10
+    },
+    "unlock": 1,
+    "cat": "Ropa"
+  },
+  {
+    "id": "eco_pantalon_preso",
+    "result": "pantalon_preso",
+    "qty": 1,
+    "station": "economato",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_penal": 10
+    },
+    "unlock": 1,
+    "cat": "Ropa"
+  },
+  {
+    "id": "eco_silenciador",
+    "result": "silenciador",
+    "qty": 1,
+    "station": "economato",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_penal": 25
+    },
+    "unlock": 1,
+    "cat": "Accesorios"
+  },
+  {
+    "id": "eco_mira",
+    "result": "mira",
+    "qty": 1,
+    "station": "economato",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_penal": 25
+    },
+    "unlock": 1,
+    "cat": "Accesorios"
+  },
+  {
+    "id": "eco_cargador_ampliado",
+    "result": "cargador_ampliado",
+    "qty": 1,
+    "station": "economato",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_penal": 25
+    },
+    "unlock": 1,
+    "cat": "Accesorios"
+  },
+  {
+    "id": "eco_plano_accesorios",
+    "result": "plano_accesorios",
+    "qty": 1,
+    "station": "economato",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_penal": 60
+    },
+    "unlock": 1,
+    "cat": "Planos"
+  },
+  {
+    "id": "eco_plano_municion_especial",
+    "result": "plano_municion_especial",
+    "qty": 1,
+    "station": "economato",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_penal": 60
+    },
+    "unlock": 1,
+    "cat": "Planos"
+  },
+  {
+    "id": "eco_plano_armas_fuego",
+    "result": "plano_armas_fuego",
+    "qty": 1,
+    "station": "economato",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_penal": 80
+    },
+    "unlock": 1,
+    "cat": "Planos"
+  },
+  {
+    "id": "eco_bala_9mm",
+    "result": "bala_9mm",
+    "qty": 20,
+    "station": "economato",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_penal": 6
+    },
+    "unlock": 1,
+    "cat": "Suministros"
+  },
+  {
+    "id": "eco_cartucho",
+    "result": "cartucho",
+    "qty": 10,
+    "station": "economato",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_penal": 6
+    },
+    "unlock": 1,
+    "cat": "Suministros"
+  },
+  {
+    "id": "eco_bala_fusil",
+    "result": "bala_fusil",
+    "qty": 20,
+    "station": "economato",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_penal": 8
+    },
+    "unlock": 1,
+    "cat": "Suministros"
+  },
+  {
+    "id": "eco_vendas_avanzadas",
+    "result": "vendas_avanzadas",
+    "qty": 3,
+    "station": "economato",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_penal": 5
+    },
+    "unlock": 1,
+    "cat": "Suministros"
+  },
+  {
+    "id": "eco_estimulante",
+    "result": "estimulante",
+    "qty": 1,
+    "station": "economato",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_penal": 6
+    },
+    "unlock": 1,
+    "cat": "Suministros"
+  },
+  {
+    "id": "eco_molotov",
+    "result": "molotov",
+    "qty": 2,
+    "station": "economato",
+    "level": 1,
+    "time": 0,
+    "cost": {
+      "ficha_penal": 5
+    },
+    "unlock": 1,
+    "cat": "Suministros"
   }
 ]

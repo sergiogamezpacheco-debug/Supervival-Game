@@ -57,6 +57,9 @@ func load_town_mask(zone: String) -> void:
 func town_open() -> String:
 	if town == "":
 		return ""
+	if town == "penal":
+		var w := get_tree().get_first_node_in_group("world") if is_inside_tree() else null
+		return w.prison.build_open() if w and w.prison else "Aquí no se puede construir"
 	if Calendar.siege_town() != town or Calendar.siege_phase() != "prep":
 		return "Las defensas del pueblo se construyen el jueves y el viernes antes de la mega horda"
 	return ""
@@ -172,7 +175,9 @@ static func unlock_level(id: String) -> int:
 
 ## `rot` = giro del objeto (pasos de 90º); `ignore` = el objeto que se está moviendo (no se estorba a sí mismo).
 func check_place(id: String, c: Vector2i, side: int, player_pos: Vector3, rot := 0, ignore: Node3D = null) -> String:
-	if GS.level < unlock_level(id):
+	if town == "penal" and not id in DB.prison.get("build", []):
+		return "En el penal solo se levantan defensas"
+	if GS.level < unlock_level(id) and town != "penal":
 		return "Se desbloquea en el nivel %d" % unlock_level(id)
 	if not in_base(c):
 		return "Fuera de la zona del refugio" if town == "" else "Fuera de la zona de defensas"

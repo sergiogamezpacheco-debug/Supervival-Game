@@ -69,6 +69,8 @@ var _lobby_t := 0.0
 var _prog_t := 0.0
 var _snap_sent := ""
 var _snap_going := ""
+var _penal_sent := ""             # versión de las defensas del penal subidas (anfitrión)
+var _penal_loaded := ""
 var say_msg := ""
 var say_t := 0.0
 var _send_t := 0.0
@@ -264,6 +266,15 @@ func my_state() -> Dictionary:
 		st["bv"] = _snap_sent
 	if is_host and w and w.has_method("mob_states") and _someone_here():   # las criaturas son las del anfitrión
 		st["mb"] = w.mob_states()
+	if GS.downed:
+		st["dn"] = 1
+	if is_host and w and w.get("prison") != null and w.prison != null:
+		st["pe"] = w.prison.net()
+		var rs = w.prison.reserve_list()
+		if rs != null:
+			st["rs"] = rs
+	if _penal_sent != "":
+		st["pv"] = _penal_sent
 	return st
 
 
@@ -309,6 +320,7 @@ func apply_players(d: Dictionary) -> Array:
 			continue
 		if not players.has(u):
 			GS.message.emit("%s se ha unido a la sala" % str(st.get("n", "Tu amigo")))
+			_join_notice(str(st.get("n", "Tu amigo")))
 		if u == host_uid and not _met_host:
 			_met_host = true
 			host_seen.emit(st)
@@ -323,6 +335,12 @@ func apply_players(d: Dictionary) -> Array:
 					q2["from"] = u
 					q2["name"] = str(st.get("n", "Amigo"))
 					handle_req(q2)
+		if u == host_uid and st.has("pe"):   # motín en el penal: el invitado sigue al anfitrión
+			var wp := get_tree().get_first_node_in_group("world") if is_inside_tree() else null
+			if wp and wp.prison and str(st.get("z", "")) == zone_key():
+				wp.prison.net_apply(st["pe"])
+				if st.has("rs"):
+					wp.prison.reserve_apply(st["rs"])
 		if u == host_uid and st.has("mb") and mobs_from_host():
 			var w := get_tree().get_first_node_in_group("world") if is_inside_tree() else null
 			if w and w.has_method("sync_mobs"):
@@ -335,6 +353,17 @@ func apply_players(d: Dictionary) -> Array:
 			GS.message.emit("%s se ha ido" % str(players[u].get("n", "Tu amigo")))
 			players.erase(u)
 	return present
+
+
+## Aviso grande cuando entra alguien en la sala (y, si se puede, el motín del penal).
+func _join_notice(nm: String) -> void:
+	SFX.play("nivel", -8.0)
+	var w := get_tree().get_first_node_in_group("world") if is_inside_tree() else null
+	if w and w.hud and w.hud.has_method("show_join"):
+		var sub := ""
+		if is_host and PrisonEvent.can_start() == "":
+			sub = "Motín en el Penal disponible: JUGAR CON AMIGO > MOTÍN EN EL PENAL"
+		w.hud.show_join("%s HA ENTRADO EN LA SALA" % nm.to_upper(), sub)
 
 
 func say(i: int) -> void:
@@ -424,6 +453,8 @@ func _process(delta: float) -> void:
 		_snap_t = SNAP_EVERY
 		push_snapshot()
 		_check_visit_base()
+		push_penal()
+		_check_penal()
 	if is_host:
 		_prog_t -= delta
 		if _prog_t <= 0.0:
@@ -735,6 +766,12 @@ func handle_req(q: Dictionary) -> void:
 		"hit":
 			if bool(cfg.get("ff", false)) and w and not GS.dead:
 				w.hurt_player(float(q.get("dmg", 0.0)), "%s te ha dado" % str(q.get("name", "")))
+		"revive":   # un compañero te levanta (motín del penal)
+			if w and w.get("prison") != null and w.prison != null:
+				w.prison.revived_by(str(q.get("name", "Tu compañero")))
+		"gen":   # un invitado ha reparado el generador del penal
+			if is_host and w and w.get("prison") != null and w.prison != null:
+				w.prison._set_gen(true)
 		"mob":   # te ha golpeado una criatura del anfitrión
 			if w and not GS.dead:
 				GS.hit(float(q.get("dmg", 0.0)))
@@ -766,7 +803,10 @@ func handle_req(q: Dictionary) -> void:
 			if left > 0:   # no cabía: se le devuelve
 				send_req(str(q["from"]), {"t": "give", "id": str(q["id"]), "qty": left})
 		"build", "bop":
-			if w and w.map_id == "refugio" and GS.visit_base == "" and w.base:
+			if w and w.map_id == "penal" and str(q.get("z", "")) == "penal" and is_host and w.base:   # defensas del penal
+				apply_bop(w, q)
+				push_penal.call_deferred()
+			elif w and w.map_id == "refugio" and GS.visit_base == "" and w.base:
 				apply_bop(w, q)
 				push_snapshot.call_deferred()
 			else:
@@ -801,6 +841,41 @@ func apply_bop(w: Node, q: Dictionary) -> void:
 	GS.message.emit("%s ha hecho obra en tu refugio" % str(q.get("name", "")))
 
 
+## Anfitrión en el penal: sube las defensas cuando cambian (los invitados las montan con su versión, "pv").
+func push_penal() -> void:
+	var w := get_tree().get_first_node_in_group("world") if is_inside_tree() else null
+	if not is_host or players.is_empty() or w == null or w.map_id != "penal" or w.base == null:
+		return
+	var lst: Array = w.base.to_list()
+	var h := str(hash(JSON.stringify(lst)))
+	if h == _penal_sent or h == _snap_going:
+		return
+	_snap_going = h
+	var r: Array = await _req(HTTPClient.METHOD_PUT, "basesnap/%s/penal" % room, {"n": "penal", "base": lst})
+	if int(r[0]) == 200:
+		_penal_sent = h
+	_snap_going = ""
+
+
+## Invitado en el penal: si cambian las defensas del anfitrión, se vuelven a montar.
+func _check_penal() -> void:
+	var w := get_tree().get_first_node_in_group("world") if is_inside_tree() else null
+	if not is_guest() or _fetching or w == null or w.map_id != "penal" or not players.has(host_uid):
+		return
+	var pv := str(players[host_uid].get("pv", ""))
+	if pv == "" or pv == _penal_loaded:
+		return
+	_fetching = true
+	var r: Array = await _req(HTTPClient.METHOD_GET, "basesnap/%s/penal" % room)
+	_fetching = false
+	if int(r[0]) != 200:
+		return
+	var d = JSON.parse_string(str(r[1]))
+	if d is Dictionary and w.map_id == "penal":
+		_penal_loaded = pv
+		w.load_shared_base(d.get("base", []))
+
+
 ## Visitando el refugio de otro: si su foto ha cambiado (ha construido alguien), se vuelve a montar.
 func _check_visit_base() -> void:
 	if GS.visit_base == "" or _fetching or not players.has(GS.visit_base):
@@ -825,6 +900,9 @@ func _send_gift(to: String, id: String, qty: int, from_name: String) -> void:
 
 ## El cofre de mi refugio con esa clave: la estación si estoy en él, o su copia guardada.
 func _chest_storage(key: String) -> Array:
+	for st in get_tree().get_nodes_in_group("station"):   # cajón de la reserva del penal (no va en el refugio)
+		if str(st.get("key")) == key and not str(key).contains(","):
+			return st.storage
 	var w := get_tree().get_first_node_in_group("world")
 	if w and w.map_id == "refugio" and GS.visit_base == "" and w.base and w.base.objects.has(key):
 		return w.base.objects[key].storage

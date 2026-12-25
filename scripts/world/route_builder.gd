@@ -588,6 +588,30 @@ const LAYOUTS := {
 		"furniture": [["caja_militar", -7.2, 4.2, 0], ["armero_militar", -7.62, 0.5, -90], ["cajas_almacen", -4.8, 4.3, 0],
 			["mesa_mando", 5.6, 4.3, 0], ["taquilla_militar", 7.6, 2.4, 90]],
 		"props": [["trono", -1.2, 3.3, 0], ["armero_fusiles", 0.8, 4.85, 0], ["mesa", -4.5, -1.5, 0], ["banco", -4.5, -2.3, 0]]},
+	# Penal de Sierra Quebrada: módulo de celdas (14 x 9): pasillo delante y cuatro celdas de barrotes al fondo
+	"modulo_celdas": {"size": [14.0, 9.0], "door": [-0.9, 0.9],
+		"walls": [[-3.5, 0.5, -3.5, 4.5, []], [0.0, 0.5, 0.0, 4.5, []], [3.5, 0.5, 3.5, 4.5, []]],
+		"floor": [["7d7b74", -7.0, -4.5, 7.0, 0.5], ["6a6862", -7.0, 0.5, 7.0, 4.5]],
+		"furniture": [["taquilla_celda", -6.5, 4.0, 0], ["taquilla_celda", 3.9, 4.0, 0]],
+		"props": [["barrotes", -5.25, 0.5, 0], ["barrotes", -1.75, 0.5, 0], ["barrotes", 1.75, 0.5, 0], ["barrotes", 5.25, 0.5, 0],
+			["litera", -5.0, 3.9, 0], ["litera", -1.75, 3.9, 0], ["litera", 1.75, 3.9, 0], ["litera", 5.6, 3.9, 0], ["banco", -3.0, -3.6, 0], ["banco", 3.0, -3.6, 0]]},
+	# armería del penal (14 x 8): estanterías de armas, munición, armero blindado (tarjeta del alcaide) y la enfermería
+	"armeria_penal": {"size": [14.0, 8.0], "door": [-1.0, 1.0],
+		"walls": [[3.8, -4.0, 3.8, 4.0, [-1.8, -0.6]]],
+		"floor": [["6a6458", -7.0, -4.0, 3.8, 4.0], ["5a5650", 3.8, -4.0, 7.0, 4.0]],
+		"furniture": [["estanteria_cuerpo_penal", -5.0, 3.62, 0], ["estanteria_fuego_penal", -2.2, 3.62, 0], ["estanteria_municion_penal", 0.8, 3.55, 0],
+			["armero_blindado_penal", 6.55, 1.6, 90], ["botiquin_penal", -6.6, -1.6, -90]],
+		"props": [["armero_fusiles", 6.85, -2.2, 90], ["mesa", -1.0, -1.2, 0], ["mostrador", 5.4, -3.2, 0]]},
+	# despacho del alcaide (8 x 6): escritorio con la tarjeta, archivadores y alfombra
+	"despacho_alcaide": {"size": [8.0, 6.0], "door": [-0.6, 0.6], "walls": [],
+		"floor": [["6e4b2e", -4.0, -3.0, 4.0, 3.0]],
+		"furniture": [["escritorio_alcaide", 0.0, 2.2, 0]],
+		"props": [["alfombra", 0.0, 0.2, 0], ["armero_fusiles", -3.85, 1.0, 90]]},
+	# almacén y comedor del penal (10 x 7): material de obra para las defensas
+	"almacen_penal": {"size": [10.0, 7.0], "door": [-0.8, 0.8], "walls": [],
+		"floor": [["7a766c", -5.0, -3.5, 5.0, 3.5]],
+		"furniture": [["cajas_material_penal", -3.4, 2.7, 0], ["botiquin_penal", 4.55, 1.2, 90]],
+		"props": [["mesa", 0.5, -0.6, 0], ["banco", 0.5, -1.4, 0], ["banco", 0.5, 0.2, 0]]},
 	# farmacia (8 x 6): mostrador, estanterías detrás y la cruz verde en la fachada
 	"farmacia": {"door": [-0.6, 0.6], "walls": [],
 		"floor": [["d8d4c8", -4.0, -3.0, 4.0, 3.0]],

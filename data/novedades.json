@@ -2,6 +2,18 @@
  "_doc": "Novedades que ve el jugador (ventana BETA > NOVEDADES). La primera es la más nueva; se abre sola una vez cuando cambia su 'id'. Añadir una entrada con cada tanda de cambios (hay test).",
  "list": [
   {
+   "id": "2026-12-25-penal",
+   "title": "Mega evento: Motín en el Penal",
+   "items": [
+    "Nuevo evento para 2 a 4 jugadores: el anfitrión lo empieza desde JUGAR CON AMIGO > MOTÍN EN EL PENAL (una vez al día).",
+    "3 minutos para armarse: estanterías llenas en la armería, armero blindado con la tarjeta del alcaide, banco de armas para montar accesorios y material para levantar sacos terreros, alambre de espino y vallas en el patio.",
+    "12 oleadas: la 1 es un paseo, la 2 trae saltadores y tóxicos y desde la 3 vienen hordas grandes. Jefes al azar en las oleadas 4, 7, 10 y 12 (Alcaide, Antidisturbios, la Reclusa, el Perro de presa y otros) con un rasgo distinto cada vez; al final, el Recluso 1.",
+    "Generador que se estropea, valla eléctrica en la cancela, preso que pide ayuda, cajas de suministros entre oleadas y reserva común.",
+    "Si te quedas sin vida caes al suelo y un compañero te levanta. Al acabar: fichas, cofre según la oleada y el economato. Las armas de la armería son prestadas.",
+    "Aviso grande cuando alguien entra en la sala."
+   ]
+  },
+  {
    "id": "2026-12-25-dev",
    "title": "Desarrollo: desbloquear todo",
    "items": [

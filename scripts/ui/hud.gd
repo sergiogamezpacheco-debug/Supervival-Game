@@ -2141,6 +2141,53 @@ func show_boss_title(title: String, sub: String, seconds: float) -> void:
 
 
 ## Tinte de pantalla un momento (verde de radiación, negro al dormir, blanco del relámpago…).
+var _join_box: PanelContainer
+
+
+## Aviso de la sala: «LUCÍA HA ENTRADO EN LA SALA» (y debajo, si se puede, el motín del penal).
+func show_join(title: String, sub: String) -> void:
+	if _join_box == null:
+		_join_box = PanelContainer.new()
+		_join_box.name = "AvisoSala"
+		_join_box.anchor_left = 0.5
+		_join_box.anchor_right = 0.5
+		_join_box.offset_left = -360
+		_join_box.offset_right = 360
+		_join_box.offset_top = 150
+		_join_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.1, 0.08, 0.05, 0.86)
+		sb.border_color = Color("f3d27a")
+		sb.set_border_width_all(3)
+		sb.set_corner_radius_all(12)
+		sb.content_margin_left = 18
+		sb.content_margin_right = 18
+		sb.content_margin_top = 10
+		sb.content_margin_bottom = 10
+		_join_box.add_theme_stylebox_override("panel", sb)
+		var vb := VBoxContainer.new()
+		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_join_box.add_child(vb)
+		for k in 2:
+			var l := Label.new()
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD
+			l.add_theme_font_size_override("font_size", 30 if k == 0 else 19)
+			l.add_theme_color_override("font_color", Color("f3d27a") if k == 0 else Color("f1e2bc"))
+			vb.add_child(l)
+		add_child(_join_box)
+	var vb2 := _join_box.get_child(0)
+	(vb2.get_child(0) as Label).text = title
+	(vb2.get_child(1) as Label).text = sub
+	(vb2.get_child(1) as Label).visible = sub != ""
+	_join_box.visible = true
+	_join_box.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(_join_box, "modulate:a", 1.0, 0.3)
+	tw.tween_interval(4.0)
+	tw.tween_property(_join_box, "modulate:a", 0.0, 0.5)
+
+
 func flash_tint(c: Color, seconds: float) -> void:
 	if _tint == null:
 		_tint = ColorRect.new()

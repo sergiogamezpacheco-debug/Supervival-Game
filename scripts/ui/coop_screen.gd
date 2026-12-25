@@ -9,6 +9,7 @@ var _code_in: LineEdit
 var _create: Button
 var _join: Button
 var _leave: Button
+var _penal: Button
 var _quick: Array = []
 var _busy := false
 var _right_title: Label
@@ -65,6 +66,8 @@ func _ready() -> void:
 	_content.add_child(_code_in)
 	_join = _btn("UNIRSE", Rect2(396, 410, 208, 64), false, 24)
 	_join.pressed.connect(_on_join)
+	_penal = _btn("MOTÍN EN EL PENAL", Rect2(52, 330, 552, 64), true, 24)
+	_penal.pressed.connect(_start_penal)
 	_leave = _btn("SALIR DE LA SALA", Rect2(52, 410, 552, 64), false, 22)
 	_leave.pressed.connect(func():
 		await Coop.leave_room()
@@ -147,6 +150,18 @@ func _load_lobby() -> void:
 	refresh()
 
 
+## Mega evento de la sala: el anfitrión lo propone y van todos al Penal cuando aceptan.
+func _start_penal() -> void:
+	var why := PrisonEvent.can_start()
+	if why != "":
+		GS.message.emit(why)
+		return
+	var w := get_tree().get_first_node_in_group("world")
+	if w:
+		visible = false
+		w.travel_to("penal")
+
+
 func _join_public(i: int) -> void:
 	if i >= _lobby.size():
 		return
@@ -160,6 +175,8 @@ func refresh() -> void:
 	_code_in.visible = not inside
 	_join.visible = not inside
 	_leave.visible = inside
+	_penal.visible = inside and Coop.is_host
+	_penal.disabled = PrisonEvent.can_start() != ""
 	_code_lbl.text = Coop.room if inside else "—"
 	if not Coop.online():
 		_info.text = "Sin conexión con la nube: hace falta internet (y Firebase configurado) para jugar con un amigo."

@@ -109,7 +109,9 @@ func _ready() -> void:
 			_model.ready.connect(func(): _model.hand.add_child(Builder.tool_mesh(w)))
 		_visual.add_child(_model)
 	else:
-		_visual = Builder.creature_mesh(kind)
+		_visual = Builder.creature_mesh(str(data.get("mesh", kind)))
+		if data.has("mesh"):   # otro animal más grande (perro de presa = perro asilvestrado enorme)
+			_visual.scale = Vector3.ONE * stat("size", 1.0)
 	add_child(_visual)
 	_wander_target = home
 	_layer_alive = collision_layer
@@ -196,6 +198,7 @@ func interact(by: Node3D) -> void:
 func hit_by_shot(dmg: float, from: Vector3) -> void:
 	if hp <= 0.0:
 		return
+	dmg *= stat("shot_mult", 1.0)   # rasgo «acorazado» de los jefes del Penal
 	var blocked := false
 	if data.has("front_armor"):
 		var to_by := from - global_position
@@ -282,6 +285,8 @@ func _anim_now(dist: float) -> bool:
 
 
 var _hit_by_me := 0
+var slow_t := 0.0
+var slow_mult := 1.0
 
 
 ## Estado para la sala: [tipo, x, z, giro (grados), vida (0-100), señales: 1 ataca, 2 muerto, 4 corre].
@@ -397,6 +402,9 @@ func _physics_process(delta: float) -> void:
 		to_player.y = 0.0
 	var dist := to_player.length() if to_player != Vector3.INF else INF
 	var speed := stat("speed", 2.3)
+	if slow_t > 0.0:   # enganchado en el alambre de espino
+		slow_t -= delta
+		speed *= slow_mult
 	var move := Vector3.ZERO
 
 	# ¿Te ve o te oye? Agachado y con lluvia te ve menos; correr y golpear hace ruido.

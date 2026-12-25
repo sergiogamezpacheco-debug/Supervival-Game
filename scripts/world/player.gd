@@ -60,6 +60,7 @@ func _ready() -> void:
 	shape.position.y = 0.8
 	add_child(shape)
 	_visual = CharacterModel.new(GS.look, GS.physique, GS.outfit)
+	_visual.tint = GS.outfit_tints()
 	add_child(_visual)
 	_hand = _visual.hand
 	GS.inventory_changed.connect(_refresh_hand)
@@ -74,6 +75,16 @@ func _physics_process(delta: float) -> void:
 		_dead_t += delta   # cae al suelo (clip de muerte de la librería) y se queda tumbado
 		_visual.animate_walk(0.0, 0.0)
 		_visual.pose("Death01", minf(_dead_t, 1.4) / 1.4 * CharacterModel.clip_length("Death01") * 0.97, 1.0, [], false)
+		return
+	if GS.downed:   # motín del penal: en el suelo, arrastrándose despacio
+		_dead_t += delta
+		var dd := move_input
+		velocity = Vector3(dd.x, 0, dd.y) * 0.9
+		if dd.length() > 0.1:
+			_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(-dd.x, -dd.y), minf(delta * 4.0, 1.0))
+		_visual.animate_walk(0.0, 0.0)
+		_visual.pose("Death01", minf(_dead_t, 1.0) / 1.0 * CharacterModel.clip_length("Death01") * 0.9, 1.0, [], false)
+		move_and_slide()
 		return
 	_dead_t = 0.0
 	var dir := move_input
@@ -573,6 +584,7 @@ func refresh_look() -> void:
 	_visual.look = GS.look.duplicate()
 	_visual.physique = GS.physique.duplicate()
 	_visual.outfit = GS.outfit.duplicate()
+	_visual.tint = GS.outfit_tints()
 	_visual.rebuild()
 	_hand = _visual.hand
 	_hand_item = "-"

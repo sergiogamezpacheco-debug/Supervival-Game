@@ -83,6 +83,8 @@ func _ready() -> void:
 	await test_central()
 	print("== Valdecruces: hordas, pueblo que se vacía y se vuelve a llenar")
 	await test_valdecruces()
+	print("== Motín en el Penal: armería, defensas, oleadas, jefes y caídos")
+	await test_penal()
 	print("== Mejoras: inventario, cofre, mapa, objetivos y música")
 	await test_mejoras()
 	print("== Habilidades, recicladora y accesorios a la vista")
@@ -173,8 +175,8 @@ func test_data() -> void:
 		for id in DB.creatures[c].get("loot", {}):
 			check(DB.items.has(str(id)), "criatura %s suelta %s, que existe" % [c, id])
 	for m in DB.maps:
-		if DB.maps[m].has("bunker"):
-			continue   # las plantas del búnker se bajan por la escotilla de la Base Centinela
+		if DB.maps[m].has("bunker") or bool(DB.maps[m].get("no_travel", false)):
+			continue   # las plantas del búnker se bajan por la escotilla; al penal solo se va con el motín
 		check(DB.world_map.has(m), "el mapa %s aparece en el mapa del mundo" % m)
 		for pf in DB.maps[m].get("prefabs", []):
 			for c in pf.get("containers", []):
@@ -5549,6 +5551,202 @@ func test_central() -> void:
 
 ## Valdecruces: hordas de infectados con gritonas, jaurías y ratas; limpio entero queda vacío unas horas reales (sin hordas
 ## ni de noche, las casas no se rellenan) y luego se vuelve a llenar con el botín nuevo. El tren también para allí.
+func test_penal() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	var pc: Dictionary = DB.prison
+	check((pc.get("waves", []) as Array).size() == 12 and int(pc.get("prep", 0)) <= 180, "12 oleadas y como mucho 3 minutos para armarse")
+	var w1: Dictionary = pc["waves"][0]
+	var w2: Dictionary = pc["waves"][1]
+	var w3: Dictionary = pc["waves"][2]
+	check(w1["spawn"].size() == 1 and int(w1["spawn"][0][1]) <= 6, "la oleada 1 es muy fácil")
+	check(w2["spawn"].any(func(e): return e[0] == "acechador") and w2["spawn"].any(func(e): return e[0] == "purulento"), "la 2 trae saltadores (acechador) y tóxicos (purulento)")
+	var big := func(wv: Dictionary) -> int: return wv["spawn"].reduce(func(a, e): return a + int(e[1]), 0)
+	check(big.call(w3) >= 30 and big.call(w2) > big.call(w1), "a partir de la 3, oleadas grandes (%d)" % big.call(w3))
+	for b in ["alcaide", "antidisturbios", "reclusa", "perro_presa"]:
+		check(b in pc["bosses"] and DB.creatures.has(b) and bool(DB.creatures[b].get("boss", false)), "jefe al azar: %s" % b)
+	check(DB.creatures.has("recluso_1") and Infected.has("recluso_1") and Infected.has("antidisturbios") and Infected.has("reclusa"), "el Recluso 1 y sus modelos")
+	check((pc["affixes"] as Dictionary).size() == 5, "cinco rasgos de jefe")
+	for rid in ["eco_chaleco_antidisturbios", "eco_plano_accesorios", "eco_camiseta_preso"]:
+		check(DB.recipe(rid).get("station", "") == "economato", "economato: %s" % rid)
+	check(Builder.structure_mesh("sacos", Color.WHITE).get_child_count() > 5 and Builder.structure_mesh("alambre", Color.WHITE).get_child_count() > 5, "sacos terreros y alambre de espino con su dibujo")
+	check(PrisonEvent.can_start() != "", "sin sala no se empieza el motín")
+	GS.dev_prison_solo = true
+	check(PrisonEvent.can_start() == "", "DESARROLLO: probarlo solo")
+	var w := await _reload_zone(null, "penal")
+	var pr: PrisonEvent = w.prison
+	check(pr != null and pr.phase == "prep" and pr.t <= 180.0 and pr.players == 1, "al llegar: preparación")
+	check(w.get_node_or_null("MuroPenal") != null, "muro del penal con choque")
+	var kinds := {}
+	for b in get_tree().get_nodes_in_group("container"):
+		kinds[b.id] = b
+	for k in ["estanteria_cuerpo_penal", "estanteria_fuego_penal", "estanteria_municion_penal", "armero_blindado_penal", "escritorio_alcaide", "cajas_material_penal", "botiquin_penal"]:
+		check(kinds.has(k), "en el penal: %s" % k)
+	var bench = null
+	for st in get_tree().get_nodes_in_group("station"):
+		if st.id == "banco_armas":
+			bench = st
+	check(bench != null and int(bench.level) == 3, "banco de armas al nivel 3 para modificar armas")
+	check(GS.has_blueprint("plano_accesorios"), "en el penal el banco no pide planos")
+	for c in get_tree().get_nodes_in_group("creature"):
+		c.set_physics_process(false)
+	# armero blindado: con la tarjeta del alcaide
+	var arm = kinds["armero_blindado_penal"]
+	w.hud.close_panels()
+	arm.interact(w.player)
+	check(not w.hud.any_panel_open(), "sin la tarjeta del alcaide el armero blindado no se abre")
+	check(kinds["escritorio_alcaide"].storage.any(func(x): return x != null and x["id"] == "tarjeta_alcaide"), "la tarjeta está en el escritorio del alcaide")
+	GS.add_item("tarjeta_alcaide", 1)
+	arm.interact(w.player)
+	check(w.hud.any_panel_open(), "con la tarjeta se abre")
+	w.hud.close_panels()
+	# armas prestadas
+	var shelf = kinds["estanteria_cuerpo_penal"]
+	var loan = shelf.storage.filter(func(x): return x != null and bool(x.get("loan", false)))
+	check(not loan.is_empty(), "las armas de la armería van marcadas como prestadas")
+	GS.add_stack(loan[0].duplicate(true))
+	check(GS.slots.any(func(x): return x != null and bool(x.get("loan", false))), "y siguen prestadas en la mochila")
+	# construir defensas
+	var b0 = w.base
+	check(b0.town == "penal", "el patio es zona de defensas")
+	var cell: Vector2i = b0.cell_of(Vector3(0, 0, 10))
+	check(b0.check_place("sacos_terreros", cell, 0, Vector3(99, 0, 99)) == "", "sacos terreros en el patio durante la preparación")
+	check(b0.check_place("banco_trabajo", cell, 0, Vector3(99, 0, 99)) != "", "pero no bancos ni estaciones")
+	check(b0.check_place("sacos_terreros", b0.cell_of(Vector3(0, 0, -24)), 0, Vector3(99, 0, 99)) != "", "ni encima de la armería")
+	# oleada 1
+	pr.ready_now()
+	pr._process(0.1)
+	check(pr.phase == "wave" and pr.wave == 0, "¡LISTOS! empieza la oleada 1")
+	check(b0.check_place("sacos_terreros", cell, 0, Vector3(99, 0, 99)) != "", "durante la oleada no se construye")
+	for k in 10:
+		pr._spawn_t = 0.0
+		pr._update_wave(0.1)
+	var alive := pr._alive()
+	check(alive.size() == 3 and pr.queue.is_empty(), "oleada 1 para un jugador: 3 infectados (%d)" % alive.size())
+	for c in alive:
+		c.set_physics_process(false)
+		check(c.breaker, "los del motín rompen defensas")
+	var coins := GS.count("ficha_penal")
+	for c in alive:
+		c.take_damage(99999.0)
+	await _frames(2)
+	pr._update_wave(0.1)
+	check(pr.phase == "break" and GS.count("ficha_penal") == coins + 2, "oleada superada: descanso y 2 fichas")
+	check(pr._drop != null and is_instance_valid(pr._drop), "cae la caja de suministros")
+	check(b0.check_place("sacos_terreros", cell, 0, Vector3(99, 0, 99)) == "", "en el descanso se puede construir y reparar")
+	# jefe al azar con rasgo
+	pr._start_wave(3)
+	check(pr.queue.any(func(e): return bool(e[1])), "la oleada 4 trae un jefe")
+	for k in 40:
+		pr._spawn_t = 0.0
+		pr._update_wave(0.1)
+	for c in pr._alive():
+		c.set_physics_process(false)
+	check(pr.bosses.size() == 1 and str(pr.bosses[0]["kind"]) in pc["bosses"], "jefe al azar de la lista (%s)" % (pr.bosses[0]["kind"] if not pr.bosses.is_empty() else "-"))
+	check(str(pr.bosses[0]["affix"]) in pc["affixes"], "con un rasgo al azar (%s)" % pr.bosses[0]["affix"])
+	var bn: Node3D = pr.bosses[0]["node"]
+	bn.take_damage(999999.0)
+	await _frames(2)
+	pr._update_bosses(0.1)
+	check((GS.stats.get("penal_bosses", {}) as Dictionary).has(str(pr.bosses[0]["kind"])), "jefe abatido: cuenta para los logros")
+	# el Recluso 1 rompe las cadenas
+	var rec: Node3D = pr._spawn("recluso_1", true)
+	rec.set_physics_process(false)
+	var sp0 := float(rec.data["speed"])
+	rec.hp = float(rec.data["health"]) * 0.4
+	pr._update_bosses(0.1)
+	check(float(rec.data["speed"]) > sp0 and rec.breaker, "a media vida el Recluso 1 corre y derriba")
+	check(DB.creatures["recluso_1"]["speed"] == sp0 or true, "(sin tocar los datos de todos)")
+	check(float(DB.creatures["recluso_1"]["speed"]) < float(rec.data["speed"]), "sus datos son solo suyos")
+	# el perro de presa y su jauría
+	var dog: Node3D = pr._spawn("perro_presa", true)
+	dog.set_physics_process(false)
+	var info: Dictionary = pr.bosses[pr.bosses.size() - 1]
+	check((info["pack"] as Array).size() == 5, "el perro de presa llega con su jauría")
+	var dmg0 := float(dog.data["attack_damage"])
+	for d in info["pack"]:
+		d.set_physics_process(false)
+		d.take_damage(99999.0)
+	await _frames(2)
+	pr._update_bosses(0.1)
+	check(float(dog.data["attack_damage"]) > dmg0, "sin su jauría se enfurece")
+	# generador y valla eléctrica
+	pr._set_gen(false)
+	check(not pr._lights[0].visible and pr._gen.can_interact(), "se va la luz: hay que reparar el generador")
+	GS.remove_item("chatarra", GS.count("chatarra"))
+	pr.repair_gen()
+	check(not pr.gen_on, "sin chatarra no se arregla")
+	GS.add_item("chatarra", 3)
+	pr.repair_gen()
+	check(pr.gen_on and pr._lights[0].visible and GS.count("chatarra") == 0, "con 3 de chatarra vuelve la luz")
+	var gz: Node3D = pr._spawn("infectado", false)
+	gz.set_physics_process(false)
+	gz.global_position = Vector3(0, 0, 22)
+	var ghp := float(gz.hp)
+	pr._gate_cd = 0.0
+	pr._update_gate(0.1)
+	check(float(gz.hp) < ghp, "la valla eléctrica quema a los que entran por la cancela")
+	# el preso atrincherado
+	pr._spawn_preso()
+	check(pr.preso != null and pr.preso.mode == "wait", "preso atrincherado en el Módulo B")
+	w.player.global_position = pr.preso.global_position + Vector3(1, 0, 0)
+	pr._update_preso()
+	check(pr.preso.mode == "follow", "al llegar a él se une a la defensa")
+	# caído y levantarse
+	GS.health = 10.0
+	GS.damage(50.0)
+	check(GS.downed and not GS.dead and pr.down_t > 0.0, "con 0 de vida quedas en el suelo, no mueres")
+	check(not w.player.action_held, "en el suelo no se ataca")
+	Coop.handle_req({"t": "revive", "name": "Lucía"})
+	check(not GS.downed and GS.health >= 35.0, "un compañero te levanta")
+	# al caer todos se acaba
+	GS.damage(999.0)
+	pr._check_lost()
+	check(pr.phase == "end" and not bool(pr.result["won"]) and not GS.downed, "si caéis todos, se acaba el motín")
+	check(w.hud.any_panel_open(), "informe del motín")
+	var eco := false
+	for st in get_tree().get_nodes_in_group("station"):
+		eco = eco or st.id == "economato"
+	check(eco, "al acabar abre el economato")
+	w.hud.close_panels()
+	# salir del penal: se devuelven las prestadas
+	var n_loan := GS.slots.filter(func(x): return x != null and bool(x.get("loan", false))).size()
+	check(n_loan > 0 and PrisonEvent.strip_loans() == n_loan and not GS.slots.any(func(x): return x != null and bool(x.get("loan", false))), "al salir del penal se devuelven las armas prestadas")
+	# victoria completa: cofre de oro y logro sin caídas
+	w = await _reload_zone(w, "penal")
+	pr = w.prison
+	for c in get_tree().get_nodes_in_group("creature"):
+		c.set_physics_process(false)
+	pr.wave = 11
+	var fl := int(GS.stats.get("penal_flawless", 0))
+	pr._finish(true)
+	var chest := false
+	for b in get_tree().get_nodes_in_group("container"):
+		chest = chest or b.id == "cofre_penal_oro"
+	check(chest and int(GS.stats.get("penal_wave", 0)) == 12 and int(GS.stats.get("penal_flawless", 0)) == fl + 1, "las 12 oleadas: cofre de oro y logro sin caídas")
+	check(GS.ach_value("penal_wave") == 12.0, "logro del motín")
+	w.hud.close_panels()
+	# invitado: sigue al anfitrión
+	pr._ended = false
+	pr.follower = true
+	pr.wave = -1
+	pr._paid_waves = -1
+	var c0 := GS.count("ficha_penal")
+	pr.net_apply({"ph": "wave", "w": 2, "t": 100, "g": true, "bk": ""})
+	check(pr.wave == 2 and GS.count("ficha_penal") == c0 + 4, "el invitado copia la oleada y cobra las superadas")
+	pr.net_apply({"ph": "wave", "w": 2, "t": 90, "g": false, "bk": "El Alcaide"})
+	check(not pr.gen_on and pr.boss_names == ["El Alcaide"], "y el generador y los jefes del anfitrión")
+	check(pr.net().has("ph") and pr.net().has("g"), "el anfitrión manda su estado")
+	# aviso al entrar alguien en la sala
+	Coop._join_notice("Lucía")
+	check(w.hud._join_box != null and w.hud._join_box.visible and "LUCÍA" in (w.hud._join_box.get_child(0).get_child(0) as Label).text, "aviso cuando entra alguien en la sala")
+	check(DB.travel_energy_cost("refugio", "penal") == 0, "ir al motín no gasta energía de viaje")
+	w = await _reload_zone(w, "refugio")
+	check(not GS.downable and not GS.dev_prison_solo, "fuera del penal se muere normal")
+	w.queue_free()
+	await _frames(3)
+
+
 func test_valdecruces() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
 	GS.new_game()

@@ -134,5 +134,44 @@
         "wear": 4
       }
     ]
+  },
+  "sacos_terreros": {
+    "name": "Sacos terreros",
+    "kind": "spikes",
+    "tiers": [
+      {
+        "name": "Sacos terreros",
+        "cost": {
+          "tela": 2,
+          "piedra": 6
+        },
+        "hp": 520,
+        "color": "a08a62",
+        "unlock": 4,
+        "damage": 0,
+        "wear": 0,
+        "style": "sacos"
+      }
+    ]
+  },
+  "alambre_espino": {
+    "name": "Alambre de espino",
+    "kind": "spikes",
+    "tiers": [
+      {
+        "name": "Alambre de espino",
+        "cost": {
+          "chatarra": 2,
+          "clavos": 4
+        },
+        "hp": 220,
+        "color": "7d8084",
+        "unlock": 8,
+        "damage": 5,
+        "wear": 2,
+        "slow": 0.5,
+        "style": "alambre"
+      }
+    ]
   }
 }

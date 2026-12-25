@@ -1224,6 +1224,26 @@ static func structure_mesh(kind: String, color: Color, mirror := false) -> Node3
 					root.add_child(st)
 			for x in [-0.95, 0.95]:   # patas
 				root.add_child(part(box(Vector3(0.12, 0.62, 0.12)), dark, Vector3(x, 0.31, 0)))
+		"sacos":
+			# parapeto de sacos terreros: tres hileras al tresbolillo, cada saco un bulto aplastado
+			for row in 3:
+				var n := 5 - (row % 2)
+				for i in n:
+					var x := -0.8 + 0.4 * float(i) + (0.2 if row % 2 == 1 else 0.0)
+					var sk := part(sphere(0.23, 0.5), color.darkened(0.04 * float((i + row) % 3)), Vector3(x, 0.14 + 0.24 * row, 0))
+					sk.scale = Vector3(1.0, 0.55, 0.95)
+					root.add_child(sk)
+		"alambre":
+			# alambre de espino: postes de hierro con rollos en espiral entre ellos
+			var post_c := color.darkened(0.3)
+			for x in [-0.95, 0.0, 0.95]:
+				root.add_child(part(box(Vector3(0.06, 1.1, 0.06)), post_c, Vector3(x, 0.55, 0)))
+			for h in [0.35, 0.8]:
+				for k in 14:
+					var a := float(k) * 0.9
+					var ring := part(box(Vector3(0.14, 0.02, 0.02)), color, Vector3(-0.95 + float(k) * 0.146, h + sin(a) * 0.16, cos(a) * 0.16))
+					ring.rotation.x = a
+					root.add_child(ring)
 	return root
 
 

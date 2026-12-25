@@ -77,7 +77,8 @@ const TrapScript := preload("res://scripts/world/trap.gd")
 
 # ------------------------------------------------------------- escenas (data/escenas.json)
 var cine: Cutscene = null
-var _visiting := ""   # dueño del refugio que se cargó (GS.visit_base al llegar)
+var _visiting := ""
+var prison: PrisonEvent = null   # Motín en el Penal (solo en la zona "penal")   # dueño del refugio que se cargó (GS.visit_base al llegar)
 var cine_focus: Variant = null   # la cámara mira aquí en vez de al jugador
 var cine_zoom := 1.0
 var _boss_said := {}             # jefes ya presentados en esta visita (la segunda vez solo una frase)
@@ -383,6 +384,18 @@ func _check_puppets() -> void:
 		for c in get_children():
 			if c.get("parked") == true:
 				c.unpark()
+
+
+## Invitado en el penal: monta las defensas del anfitrión.
+func load_shared_base(list: Array) -> void:
+	if base == null:
+		return
+	if build_mode != "":
+		exit_build()
+	base.clear_all()
+	GS.remote_apply = true
+	base.load_list(list)
+	GS.remote_apply = false
 
 
 ## Monta (o vuelve a montar al cambiar) la foto del refugio de un amigo de la sala.
@@ -1054,6 +1067,8 @@ func _spawn_prefabs() -> void:
 			_zone_container("baul_atalaya", tf, "%s|baul" % map_id, rng)
 	if map.has("raider_town"):   # El Desguace: el pueblo de los Chatarreros
 		_keepout.append_array(RaiderTown.build(self, map["raider_town"]))
+	if map.has("prison"):   # Penal de Sierra Quebrada (Motín en el Penal)
+		_keepout.append_array(Prison.build(self, map["prison"]))
 	if map.has("camp"):   # Base Centinela: valla con un tramo caído, puerta cerrada y torres
 		Settlement.build_camp(self, map["camp"])
 		var sv: Dictionary = map["camp"].get("survivors", {})
@@ -1097,7 +1112,7 @@ func _spawn_prefabs() -> void:
 		var sp: Array = st.get("pos", [0, 0])
 		var node := StationScript.new()
 		node.stage = DB.station_phases(str(st["id"])).size()
-		node.setup(str(st["id"]), 1, "z|%s" % st["id"], int(st.get("rot", 0)))
+		node.setup(str(st["id"]), int(st.get("level", 1)), "z|%s" % st["id"], int(st.get("rot", 0)))
 		node.position = Vector3(float(sp[0]), 0, float(sp[1]))
 		add_child(node)
 		_keepout.append([node.position, 3.0])
@@ -1305,8 +1320,8 @@ func _process(delta: float) -> void:
 			_respawn_player()
 	else:
 		player.move_input = hud.joystick.value
-		player.action_held = hud.action_button.held and not hud.any_panel_open()
-		player.grab_held = hud.grab_button != null and hud.grab_button.held and hud.grab_button.visible and not hud.any_panel_open()
+		player.action_held = hud.action_button.held and not hud.any_panel_open() and not GS.downed
+		player.grab_held = hud.grab_button != null and hud.grab_button.held and hud.grab_button.visible and not hud.any_panel_open() and not GS.downed
 		hud.action_button.set_charge(player.draw_progress())   # arco tensándose: línea roja en el borde
 		player.position.x = clampf(player.position.x, -_half, _half)
 		player.position.z = clampf(player.position.z, -_half, _half)
@@ -1353,7 +1368,7 @@ func _process(delta: float) -> void:
 			rs = "Adrenalina %d:%02d" % [int(bl / 60.0), int(fmod(bl, 60.0))]
 		if rs == "":
 			rs = weather_status()
-		hud.set_status("Envenenado" if GS.poison > 0.0 else (rs if rs != "" else (raid_status() if not _raid.is_empty() else (mega_status() if not _mega.is_empty() else fish_status()))))
+		hud.set_status("En el suelo" if GS.downed else "Envenenado" if GS.poison > 0.0 else (rs if rs != "" else (raid_status() if not _raid.is_empty() else (mega_status() if not _mega.is_empty() else fish_status()))))
 
 	if build_mode != "":
 		_update_build()
@@ -2153,7 +2168,10 @@ func _update_ghost(mesh_key: String, pos: Vector3, rot_y: float) -> void:
 			_ghost = _upgrade_all_marks(base.damaged_list(), Color(0.35, 0.95, 0.45, 0.35))
 		elif build_mode == "place" or build_mode == "moving":
 			if DB.structures.has(build_id):
-				_ghost = Builder.structure_mesh(str(DB.structures[build_id]["kind"]), Color.WHITE, _is_door(build_id) and build_rot & 1 == 1)
+				var gk := str(DB.structures[build_id]["kind"])
+				if gk == "spikes":
+					gk = str(DB.structure_tier(build_id, 0).get("style", gk))
+				_ghost = Builder.structure_mesh(gk, Color.WHITE, _is_door(build_id) and build_rot & 1 == 1)
 			else:
 				_ghost = Builder.station_mesh(build_id, 1)
 			Builder.tint(_ghost, Builder.ghost_mat(_build_ok))
@@ -2187,8 +2205,9 @@ func confirm_build() -> bool:
 	var c: Vector2i = tgt[0]
 	var side: int = tgt[1]
 	var done := false
-	if GS.visit_base != "" and map_id == "refugio":   # refugio de otro de la sala: se hace aquí (lo pagas tú) y se le manda
-		if not Coop.can_build_here():
+	var remote := GS.visit_base if (GS.visit_base != "" and map_id == "refugio") else (Coop.host_uid if map_id == "penal" and Coop.is_guest() and Coop.players.has(Coop.host_uid) else "")
+	if remote != "":   # refugio de otro de la sala (o defensas del penal del anfitrión): se hace aquí (lo pagas tú) y se le manda
+		if map_id == "refugio" and not Coop.can_build_here():
 			GS.message.emit("El anfitrión no deja construir en refugios ajenos")
 			return false
 		var tn: Node3D = null
@@ -2215,7 +2234,7 @@ func confirm_build() -> bool:
 				GS.message.emit("En un refugio ajeno no se pueden mover muebles")
 				return false
 		if done:
-			Coop.send_req(GS.visit_base, {"t": "bop", "m": build_mode, "id": build_id, "c": [c.x, c.y], "side": side, "rot": build_rot})
+			Coop.send_req(remote, {"t": "bop", "m": build_mode, "id": build_id, "c": [c.x, c.y], "side": side, "rot": build_rot, "z": map_id})
 		_ghost_key = ""
 		return done
 	match build_mode:
@@ -2295,6 +2314,13 @@ func here_id() -> String:
 func _travel_block(id: String) -> String:
 	if id == map_id:
 		return "Ya estás aquí"
+	if bool(DB.maps.get(id, {}).get("no_travel", false)):   # al Penal solo se va con el motín
+		var pw := PrisonEvent.can_start() if id == "penal" else "Aún no se puede ir a ese lugar"
+		if pw != "":
+			return pw
+		if GS.dead:
+			return "Estás muerto"
+		return ""
 	if not DB.maps.has(id):
 		return "Aún no se puede ir a ese lugar"
 	if GS.dead:
@@ -2450,6 +2476,8 @@ func travel_to(id: String) -> String:
 ## Viaja ya (sin votación): lo usan el viaje en solitario y la salida de una votación aceptada por todos.
 ## "refugio@<uid>" = el refugio de alguien de la sala (su foto, con los permisos del anfitrión).
 func travel_now(id: String) -> String:
+	if map_id == "penal" and id != "penal":
+		PrisonEvent.strip_loans()
 	var new_visit := ""
 	if id.begins_with("refugio@"):
 		var owner := id.trim_prefix("refugio@")
@@ -2473,6 +2501,11 @@ func travel_now(id: String) -> String:
 	GS.route_from = ""
 	GS.visit_base = new_visit if id == "refugio" else ""   # (después de guardar: si no, tu refugio no se guardaría)
 	GS.visit_pos = null
+	if id == "penal":   # cada motín empieza de cero: estanterías llenas y sin defensas
+		GS.maps_state.erase("penal")
+		for k in GS.route_loot.keys():
+			if str(k).begins_with("penal|"):
+				GS.route_loot.erase(k)
 	var dest: Dictionary = GS.maps_state.get(id, {})
 	if GS.visit_base == "":
 		dest.erase("player")   # al llegar apareces en la entrada de la zona
@@ -3499,6 +3532,9 @@ func _on_missions_changed() -> void:
 	_mega_setup()
 	_market_setup()
 	_spawn_ambushes()
+	if str(map.get("event", "")) == "prison" and prison == null:
+		prison = PrisonEvent.new()
+		add_child(prison)
 	# escoltas de misiones ya entregadas: se despiden y se van
 	for a in get_tree().get_nodes_in_group("ally"):
 		var mid := str(a.info.get("mission", ""))

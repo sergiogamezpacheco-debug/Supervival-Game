@@ -71,7 +71,8 @@ func damaged() -> bool:
 func _rebuild() -> void:
 	if _visual:
 		_visual.queue_free()
-	_visual = Builder.merge(Builder.structure_mesh(kind, Color(str(tier_data().get("color", "888888"))), flip & 1 == 1))
+	var mk := str(tier_data().get("style", kind)) if kind == "spikes" else kind   # sacos terreros y alambre: su propio dibujo
+	_visual = Builder.merge(Builder.structure_mesh(mk, Color(str(tier_data().get("color", "888888"))), flip & 1 == 1))
 	if str(tier_data().get("style", "")) == "ladrillo":   # hormigón armado: gris cemento con ladrillos
 		for mi in _visual.find_children("*", "MeshInstance3D", true, false):
 			if not (mi as Node).get_parent().has_meta("no_merge"):
@@ -187,7 +188,7 @@ func prick() -> int:
 	var along := global_basis.x.normalized()
 	for c in get_tree().get_nodes_in_group("creature"):
 		var node := c as Node3D
-		if node == null or not node.visible or float(node.get("hp")) <= 0.0 or node.is_in_group("vehicle") or _cd.has(node.get_instance_id()):
+		if node == null or not node.visible or float(node.get("hp")) <= 0.0 or node.is_in_group("vehicle") or _cd.has(node.get_instance_id()) or node.get("puppet") == true:
 			continue
 		var d := node.global_position - global_position
 		d.y = 0.0
@@ -197,6 +198,11 @@ func prick() -> int:
 		if (d - along * a).length() > reach:
 			continue
 		_cd[node.get_instance_id()] = float(DB.bal("spike_cooldown", 1.2))
+		if tier_data().has("slow"):   # alambre de espino: los frena un rato
+			node.slow_t = 1.6
+			node.slow_mult = float(tier_data()["slow"])
+		if float(tier_data().get("damage", 12)) <= 0.0:   # sacos terreros: solo cortan el paso
+			continue
 		node.take_damage(float(tier_data().get("damage", 12)), false, false, "picar")
 		n += 1
 		take_hit(float(tier_data().get("wear", 6)), null)

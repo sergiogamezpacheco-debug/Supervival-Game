@@ -108,6 +108,7 @@ lee quien sabe su código.
 - Peticiones (`hit` fuego amigo, `mob` golpe de criatura del anfitrión, `mhit` golpe a una de sus criaturas, `kill` baja para su
   misión, `take`/`put`/`give` cofres, `bop` obras en su refugio): van dentro del estado del jugador (`rq`, 5 s) y no tienen ruta propia.
   El estado del anfitrión lleva también sus criaturas (`mb`) y cada uno la versión de la foto de su refugio (`bv`).
+- `/basesnap/<sala>/penal`: defensas del penal del anfitrión durante el motín (las escribe el anfitrión).
 - `/lobby/<sala>`: salas públicas (nombre y nivel del anfitrión, jugadores, hora). `/basesnap/<sala>/<uid>`: foto del refugio de
   cada uno para que los demás lo visiten.
 - Validar amigo: el invitado, tras 10 min en la misma sala que quien le invitó, escribe a la vez `/invites/<código>/<uid>` y

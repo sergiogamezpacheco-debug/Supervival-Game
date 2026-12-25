@@ -23,7 +23,7 @@ const IDS := ["hacha_hierro", "pico_hierro", "machete", "casco_obra", "chaqueta_
 	"motor_pequeno", "alternador", "tubo_escape", "deposito_combustible",
 	"gallina", "enjambre", "huevo", "huevos_fritos", "pluma", "miel", "cera",
 	"silenciador", "mira", "cargador_ampliado", "cartucho_incendiario", "bala_perforante",
-	"abrigo_invierno", "gorro_lana", "sombrero_paja"]
+	"abrigo_invierno", "gorro_lana", "sombrero_paja", "ficha_penal", "tarjeta_alcaide"]
 
 var vp: SubViewport
 var cam: Camera3D
@@ -162,6 +162,8 @@ func _wear_model(id: String) -> String:
 func _garment(id: String) -> float:
 	var it: Dictionary = DB.items[id]
 	var c := CharacterModel.new({"sex": "m", "hair": 0}, {}, {str(it["slot"]): str(it["model"])})
+	if it.has("tint"):   # prenda teñida (ropa de preso, antidisturbios)
+		c.tint = {str(it["model"]): Color(str(it["tint"]))}
 	stage.add_child(c)
 	await get_tree().process_frame
 	if str(it["slot"]) != "pies":   # el calzado, con las piernas rectas: el par va junto
@@ -695,6 +697,22 @@ func _llave_maquinas() -> float:
 	_p(_box(Vector3(0.36, 0.22, 0.03)), Color("b8b8ae"), Vector3(-0.72, -0.34, 0.04), Vector3(0, 0, 18), Vector3.ONE, g)
 	_p(_box(Vector3(0.26, 0.04, 0.035)), Color("2b2b2b"), Vector3(-0.72, -0.32, 0.05), Vector3(0, 0, 18), Vector3.ONE, g)
 	return 1.8
+
+
+func _ficha_penal() -> float:
+	# fichas de plástico naranja del economato del penal, una encima de otra
+	var orange := Color("d9702a")
+	var back := _group(Vector3(-0.42, 0.42, -0.35), Vector3(70, 30, 0))
+	_token(back, orange.darkened(0.1), false)
+	var g := _group(Vector3(0.08, 0.0, 0.1), Vector3(58, 0, 0))
+	_token(g, orange, false)
+	_p(_box(Vector3(0.5, 0.03, 0.08)), Color("2b2b2b"), Vector3(0, 0.09, 0), Vector3.ZERO, Vector3.ONE, g)
+	_p(_box(Vector3(0.08, 0.03, 0.5)), Color("2b2b2b"), Vector3(0, 0.09, 0), Vector3.ZERO, Vector3.ONE, g)
+	return 2.1
+
+
+func _tarjeta_alcaide() -> float:
+	return _tarjeta(Color("8e1f1a"))
 
 
 func _tarjeta_verde() -> float:

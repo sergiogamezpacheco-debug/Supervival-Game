@@ -19,6 +19,7 @@ var _name: Label3D
 var _bubble: Label3D
 var _bubble_t := 0.0
 var hp := 100.0
+var downed := false         # motín del penal: está en el suelo (se le levanta tocándolo)
 var _vel := Vector3.ZERO    # velocidad que manda: se adelanta un poco entre mensajes (menos retraso)
 var _since := 0.0
 
@@ -67,7 +68,7 @@ func _build(st: Dictionary) -> void:
 
 
 func alive() -> bool:
-	return hp > 0.0 and is_inside_tree()
+	return hp > 0.0 and not downed and is_inside_tree()
 
 
 ## Una criatura del anfitrión le golpea: se le manda (cada uno lleva su vida).
@@ -83,15 +84,20 @@ func take_hit(dmg: float, from: Node3D = null) -> void:
 
 
 func can_interact() -> bool:
-	return bool(Coop.cfg.get("ff", false)) and not GS.dead
+	return (downed or bool(Coop.cfg.get("ff", false))) and not GS.dead and not GS.downed
 
 
 func action_label() -> String:
-	return "Golpear"
+	return "Levantar" if downed else "Golpear"
 
 
-## Fuego amigo: el golpe se le manda y se lo resta él (cada uno lleva su vida).
+## Fuego amigo: el golpe se le manda y se lo resta él (cada uno lleva su vida). Caído: se le levanta.
 func interact(_by: Node3D) -> void:
+	if downed:
+		var w := get_tree().get_first_node_in_group("world")
+		if w and w.get("prison") != null and w.prison != null:
+			w.prison.start_revive(self)
+		return
 	var dmg := GS.hand_damage()
 	GS.wear_hand()
 	Coop.hit(uid, dmg)
@@ -112,6 +118,7 @@ func apply(st: Dictionary) -> void:
 	_vel = Vector3(float(v[0]), 0, float(v[1])) if v.size() > 1 else Vector3.ZERO
 	_since = 0.0
 	hp = float(st.get("hp", 100))
+	downed = int(st.get("dn", 0)) == 1
 	if int(st.get("a", 0)) == 1 and _swing < 0.0:
 		_swing = 0.0
 	var tt := str(st.get("tt", ""))
@@ -148,6 +155,8 @@ func _process(delta: float) -> void:
 	_walk_ph += delta * maxf(_speed, 1.0) / 1.3 * PI * (1.0 if _walk > 0.05 else 0.0)
 	model.animate_walk(_walk_ph, _walk, 1.0 if _speed > 3.2 else 0.0)
 	model.animate_idle(_t, 1.0 - _walk)
+	if downed:   # en el suelo (motín del penal)
+		model.pose("Death01", CharacterModel.clip_length("Death01") * 0.9, 1.0, [], false)
 	if _swing >= 0.0:
 		_swing += delta / 0.5
 		if _swing >= 1.0:

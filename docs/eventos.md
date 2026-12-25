@@ -32,3 +32,30 @@ Desde el viernes a las `from_hour`: con un amigo en la partida ×`xp_mult` de ex
   al acabar vuelve lo no vendido y se cobra lo pendiente (`Market.settle`). Estado en `GS.market`.
 
 Tests: `SOLO=test_eventos`, `SOLO=test_mercado`.
+
+## Motín en el Penal (`PrisonEvent`, `scripts/world/prison_event.gd`; datos `data/prison.json`)
+- Mega evento solo para la sala (2 a 4 jugadores; DESARROLLO «Probar el Penal» = solo). El anfitrión lo empieza desde JUGAR CON
+  AMIGO > MOTÍN EN EL PENAL (votación del viaje, sin energía), una vez al día (`GS.prison`); un invitado que ya lo hizo ayuda sin premio.
+- Zona `penal` (`"no_travel"`, no sale en el mapa): `Prison.build` (muro con concertina, torres, cancela arrancada, alcantarilla,
+  focos) + casas `armeria_penal`, `modulo_celdas` x2, `despacho_alcaide`, `almacen_penal`; banco de armas nivel 3 (sin planos en el
+  penal) y `reserva_penal` (cajón común: el del anfitrión, los invitados cogen/dejan por req). Cada motín empieza de cero
+  (`maps_state.penal` y `route_loot` `penal|…` se borran al ir).
+- Preparación (`prep`, 180 s máx., ¡LISTOS!): estanterías con armas prestadas (`"loan"` en el contenedor → `stack.loan`;
+  `PrisonEvent.strip_loans()` al salir), armero blindado con `"needs": "tarjeta_alcaide"` (en el escritorio del despacho), material
+  de obra. Construir en el patio (`base.town = "penal"`, solo `build` de prison.json, sin nivel; casillas tapadas por edificios en
+  `_block_cells`) en la preparación y en los descansos. Defensas nuevas: `sacos_terreros` (spikes sin daño) y `alambre_espino`
+  (frena: `creature.slow_t`).
+- 12 oleadas (`waves`; para 2 jugadores, `players_mult` según los que hay; `cap` vivos a la vez, el resto va entrando cada
+  `trickle` s; `sewer` también por la alcantarilla). Jefes al azar (`bosses`, sin repetir) en 4, 7, 10 y 12 (+ `final` recluso_1),
+  vida ×(1 + 0,5 por jugador extra) y un rasgo (`affixes`: rabioso, acorazado = `shot_mult`, invocador, incendiario,
+  regenerador). Jefes nuevos: alcaide (escopeta, `summon`), antidisturbios (`front_armor` 0,9), reclusa (trepa y salta),
+  perro_presa (`mesh` perro_salvaje, `pack`; se enfurece sin jauría), recluso_1 (`phase2`).
+- Tareas: `generator` (se va la luz: `Gen` se repara con 3 chatarra; con luz, la valla eléctrica de la cancela quema), `rescue`
+  (preso en el Módulo B: `Ally` que se une al llegar). Descanso `break` con caja de suministros (`no_drop` en la 11).
+- Caído (`GS.downable/downed`, señal `went_down`): te arrastras `down_time` s; un compañero te levanta tocándote 3 s
+  (`Companion.downed` ← `"dn"`, req `revive`); si no, fuera hasta el siguiente descanso. Todos en el suelo = se acaba.
+- Final: fichas por oleada y por jefe (`ficha_penal`), cofre según la oleada (`rewards.chest`), estación `economato` (ropa
+  antidisturbios y de preso con `"tint"`, accesorios, planos, munición), informe y logros `motin`/`carcelero` (marco `barrotes`).
+- Cooperativo: el anfitrión manda `pe` (`net()`: fase, oleada, tiempo, generador, jefes, caja, resultado), `rs` (reserva) y `pv`
+  (defensas subidas a `basesnap/<sala>/penal`); los invitados `net_apply`, `reserve_apply`, `world.load_shared_base`, y sus obras
+  van por req `bop` con `"z": "penal"`. Test `SOLO=test_penal`.
