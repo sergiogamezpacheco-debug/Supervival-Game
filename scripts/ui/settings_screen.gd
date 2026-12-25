@@ -675,6 +675,7 @@ func _fill_list() -> void:
 		"dev":
 			# Para probar el juego: desbloqueos, nivel y detección de fallos
 			_toggle_row("Desbloquear todo: sin materiales ni planos", "dev_free_build")
+			_toggle_row("Motín en el Penal con un solo jugador en la sala", "dev_prison_any")
 			_level_row()
 			_trust_row()
 			_trust_row("villamuralla")

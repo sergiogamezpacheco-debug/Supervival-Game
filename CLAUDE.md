@@ -399,7 +399,7 @@
   `hud.mission_label` ya no se ve (repetía OBJETIVOS y pisaba el estado verde); se sigue rellenando.
 - Motín en el Penal (`docs/eventos.md`): `PrisonEvent` (`world.prison`, `data/prison.json`), zona `penal` (`Prison.build`, casas
   `armeria_penal/modulo_celdas/despacho_alcaide/almacen_penal`, `"no_travel"`), contenedores `"loan"`/`"needs"`/`"mesh"`/`"flare"`,
-  `GS.downable/downed/went_down`, `GS.prison`, `GS.dev_prison_solo`, `GS.outfit_tints()` (prendas con `"tint"`), estaciones de mapa con
+  `GS.downable/downed/went_down`, `GS.prison`, `GS.dev_prison_solo`, ajuste DESARROLLO `dev_prison_any` (motín con un solo jugador en la sala, sin límite diario), `GS.outfit_tints()` (prendas con `"tint"`), estaciones de mapa con
   `"level"`, `creature.shot_mult/slow_t/mesh`, `hud.show_join` (aviso al entrar alguien en la sala, `Coop._join_notice`). Test `SOLO=test_penal`.
   Pabellón de dos plantas: layout con `"side_doors"`, `"upper"."windows"`, `"rooms"`/`"links"` (`NavRooms`, `world.nav_goal`,
   `creature._nav_detour/_floor_y`, `world.floor_y_for`; el estado del jugador lleva la altura en `p[3]`) y `"barricades"`

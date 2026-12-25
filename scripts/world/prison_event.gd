@@ -58,6 +58,8 @@ static func cfg() -> Dictionary:
 static func can_start() -> String:
 	if GS.dev_prison_solo:
 		return ""
+	if bool(SFX.settings.get("dev_prison_any", false)):   # DESARROLLO: también solo en la sala (y sin límite diario)
+		return ""
 	if not Coop.in_room() or Coop.players.is_empty():
 		return "El Motín en el Penal es para 2 a 4 jugadores: entra en una sala con amigos"
 	if not Coop.is_host:
@@ -96,7 +98,7 @@ func _ready() -> void:
 	if int(GS.prison.get("day", -1)) != day:
 		GS.prison["day"] = day
 		GS.prison["runs"] = 0
-	if follower and int(GS.prison.get("runs", 0)) >= 1 and not GS.dev_prison_solo:
+	if follower and int(GS.prison.get("runs", 0)) >= 1 and not GS.dev_prison_solo and not bool(SFX.settings.get("dev_prison_any", false)):
 		set_meta("no_rewards", true)   # ya lo hizo hoy: ayuda, pero sin premio
 	GS.prison["runs"] = int(GS.prison.get("runs", 0)) + 1
 	_block_cells.call_deferred()

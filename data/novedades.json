@@ -2,6 +2,13 @@
  "_doc": "Novedades que ve el jugador (ventana BETA > NOVEDADES). La primera es la más nueva; se abre sola una vez cuando cambia su 'id'. Añadir una entrada con cada tanda de cambios (hay test).",
  "list": [
   {
+   "id": "2026-12-25-penal-dev",
+   "title": "Desarrollo: motín con un solo jugador",
+   "items": [
+    "Ajustes > DESARROLLO > «Motín en el Penal con un solo jugador en la sala»: con él activado, el anfitrión puede empezar el motín desde JUGAR CON AMIGO aunque esté solo en la sala (y sin el límite de una vez al día)."
+   ]
+  },
+  {
    "id": "2026-12-25-pabellon",
    "title": "Motín en el Penal: el pabellón central",
    "items": [

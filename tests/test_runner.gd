@@ -5572,6 +5572,9 @@ func test_penal() -> void:
 		check(DB.recipe(rid).get("station", "") == "economato", "economato: %s" % rid)
 	check(Builder.structure_mesh("sacos", Color.WHITE).get_child_count() > 5 and Builder.structure_mesh("alambre", Color.WHITE).get_child_count() > 5, "sacos terreros y alambre de espino con su dibujo")
 	check(PrisonEvent.can_start() != "", "sin sala no se empieza el motín")
+	SFX.settings["dev_prison_any"] = true
+	check(PrisonEvent.can_start() == "", "DESARROLLO: con un solo jugador (en la sala o sin ella)")
+	SFX.settings["dev_prison_any"] = false
 	GS.dev_prison_solo = true
 	check(PrisonEvent.can_start() == "", "DESARROLLO: probarlo solo")
 	var w := await _reload_zone(null, "penal")
