@@ -891,9 +891,17 @@ func _build_ui() -> void:
 	_sub.add_theme_constant_override("outline_size", 8)
 	box.add_child(_sub)
 	_ready_btn = Button.new()
-	_ready_btn.text = "¡LISTOS! EMPEZAR YA"
-	_ready_btn.custom_minimum_size = Vector2(260, 50)
-	_ready_btn.add_theme_font_size_override("font_size", 20)
+	_ready_btn.text = "¡LISTOS! EMPEZAR"
+	# Abajo a la izquierda, pegado a la esquina: no tapa los avisos ni el centro de la pantalla.
+	# El joystick no coge los toques que caen encima (grupo "joy_block").
+	_ready_btn.anchor_top = 1.0
+	_ready_btn.anchor_bottom = 1.0
+	_ready_btn.offset_left = 14
+	_ready_btn.offset_right = 214
+	_ready_btn.offset_top = -58
+	_ready_btn.offset_bottom = -14
+	_ready_btn.add_theme_font_size_override("font_size", 17)
+	_ready_btn.add_to_group("joy_block")
 	_ready_btn.focus_mode = Control.FOCUS_NONE
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color("8c1c12")
@@ -901,8 +909,7 @@ func _build_ui() -> void:
 	for st in ["normal", "hover", "pressed", "focus"]:
 		_ready_btn.add_theme_stylebox_override(st, sb)
 	_ready_btn.pressed.connect(ready_now)
-	box.add_child(_ready_btn)
-	_ready_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_ui.add_child(_ready_btn)
 	_down_box = ColorRect.new()
 	_down_box.color = Color(0.5, 0.0, 0.0, 0.28)
 	_down_box.set_anchors_preset(Control.PRESET_FULL_RECT)

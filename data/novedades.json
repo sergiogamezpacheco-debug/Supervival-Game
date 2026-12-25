@@ -2,6 +2,13 @@
  "_doc": "Novedades que ve el jugador (ventana BETA > NOVEDADES). La primera es la más nueva; se abre sola una vez cuando cambia su 'id'. Añadir una entrada con cada tanda de cambios (hay test).",
  "list": [
   {
+   "id": "2026-12-25-penal-boton",
+   "title": "Motín: botón ¡LISTOS! en la esquina",
+   "items": [
+    "El botón ¡LISTOS! de la preparación del motín pasa a la esquina de abajo a la izquierda: ya no tapa los avisos ni el centro de la pantalla, y tocarlo no mueve al personaje."
+   ]
+  },
+  {
    "id": "2026-12-25-penal-dev",
    "title": "Desarrollo: motín con un solo jugador",
    "items": [

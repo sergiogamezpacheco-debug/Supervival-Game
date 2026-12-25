@@ -5658,6 +5658,14 @@ func test_penal() -> void:
 	check(b0.check_place("sacos_terreros", cell, 0, Vector3(99, 0, 99)) == "", "sacos terreros en el patio durante la preparación")
 	check(b0.check_place("banco_trabajo", cell, 0, Vector3(99, 0, 99)) != "", "pero no bancos ni estaciones")
 	check(b0.check_place("sacos_terreros", b0.cell_of(Vector3(0, 0, -24)), 0, Vector3(99, 0, 99)) != "", "ni encima de la armería")
+	# botón ¡LISTOS! abajo a la izquierda y el joystick no se mueve al tocarlo
+	var rb: Control = pr._ready_btn
+	var vs: Vector2 = rb.get_viewport_rect().size
+	var rr: Rect2 = rb.get_global_rect()
+	check(rb.visible and rr.position.x < vs.x * 0.25 and rr.end.y > vs.y * 0.85, "¡LISTOS! va abajo a la izquierda")
+	var joy = w.hud.joystick
+	var tp: Vector2 = rb.get_global_transform_with_canvas() * (rb.size * 0.5)
+	check(joy._blocked(tp), "tocar ¡LISTOS! no mueve el joystick")
 	# oleada 1
 	pr.ready_now()
 	pr._process(0.1)
