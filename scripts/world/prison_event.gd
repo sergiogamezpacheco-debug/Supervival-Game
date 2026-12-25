@@ -179,6 +179,7 @@ func _process(delta: float) -> void:
 		_update_down(delta)
 	_update_revive(delta)
 	_update_work(delta)
+	_update_windows(delta)
 	_refresh_ui()
 	if follower:
 		if not Coop.players.has(Coop.host_uid) and phase != "end":   # el anfitrión se ha ido: se acaba para ti
@@ -689,6 +690,49 @@ func _update_work(delta: float) -> void:
 		Coop.send_req(Coop.host_uid, {"t": "barr", "i": i, "op": op})
 
 
+var _win_t := 0.0
+
+
+## Ventanas bajas sin tapiar: el antepecho no deja pasar andando; se saltan. El jugador salta solo al empujar contra
+## una; los infectados (en el anfitrión) la saltan si a quien persiguen está al otro lado.
+func _update_windows(delta: float) -> void:
+	var p: Node3D = w.player
+	if p and not GS.downed and not p.vaulting() and p.move_input.length() > 0.3:
+		var mv := Vector3(p.move_input.x, 0, p.move_input.y).normalized()
+		for b in barricades:
+			if b.style != "ventana" or b.built:
+				continue
+			var lp: Vector3 = b.to_local(p.global_position)
+			if absf(lp.z) < 0.95 and absf(lp.x) < b.width / 2.0 - 0.1 and absf(lp.y) < 0.6:
+				var side := -signf(lp.z) if lp.z != 0.0 else 1.0
+				if mv.dot(b.global_basis.z * side) > 0.55:
+					p.vault(b.to_global(Vector3(lp.x, 0, side * 1.0)))
+					break
+	if follower:
+		return
+	_win_t -= delta
+	if _win_t > 0.0:
+		return
+	_win_t = 0.15
+	for b in barricades:
+		if b.style != "ventana" or b.built:
+			continue
+		for c in get_tree().get_nodes_in_group("creature"):
+			if c.get("puppet") or float(c.get("hp")) <= 0.0 or c.climbing():
+				continue
+			var lp: Vector3 = b.to_local(c.global_position)
+			if absf(lp.z) > 1.15 or absf(lp.x) > b.width / 2.0 or absf(lp.y) > 0.6:
+				continue
+			var tgt = c.get("_target")
+			if tgt == null or not is_instance_valid(tgt):
+				tgt = c.get("_player")
+			if tgt == null or not is_instance_valid(tgt) or not c.get("aware"):
+				continue
+			var tz: float = b.to_local(tgt.global_position).z
+			if signf(tz) != signf(lp.z):
+				c.vault(b.to_global(Vector3(clampf(lp.x, -0.3, 0.3), 0, -signf(lp.z) * 1.2)))
+
+
 ## Lo que se está tapiando (para el cartel): "Tapiando… 60 %" o "".
 func work_text() -> String:
 	if _work.is_empty():
@@ -1165,11 +1209,7 @@ class Barricade extends StaticBody3D:
 		if style == "verja":
 			add_to_group("prison_fence")
 		_cs = CollisionShape3D.new()
-		var b := BoxShape3D.new()
-		var hh := 2.7 if style == "verja" else 2.2
-		b.size = Vector3(width, hh, 0.35)
-		_cs.shape = b
-		_cs.position.y = hh / 2.0
+		_cs.shape = BoxShape3D.new()
 		add_child(_cs)
 		refresh()
 
@@ -1188,8 +1228,12 @@ class Barricade extends StaticBody3D:
 	func refresh() -> void:
 		if _cs == null:
 			return
-		collision_layer = 1 if built else 0
-		_cs.disabled = not built
+		var sill := style == "ventana" and not built   # ventana sin tapiar: el antepecho no deja pasar andando (se salta)
+		var hh := 2.7 if style == "verja" else (1.0 if sill else 2.2)
+		(_cs.shape as BoxShape3D).size = Vector3(width, hh, 0.35)
+		_cs.position.y = hh / 2.0
+		collision_layer = 1 if built or sill else 0
+		_cs.disabled = not (built or sill)
 		if _mesh:
 			_mesh.queue_free()
 			_mesh = null

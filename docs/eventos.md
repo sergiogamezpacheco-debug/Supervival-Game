@@ -53,7 +53,7 @@ Tests: `SOLO=test_eventos`, `SOLO=test_mercado`.
 - Pabellón central (`pabellon_penal`, 22 x 12, dos plantas): `"side_doors"` (puertas laterales), `"upper"` con `"windows"`
   (troneras con antepecho: `RouteBuilder._window_wall`), `"rooms"`/`"links"` = mapa de habitaciones (`NavRooms`,
   `world.nav_goal`: las criaturas van por puertas y escalera con `creature._nav_detour`; `creature._floor_y` = `world.floor_y_for`
-  para subir escaleras), `"low_windows"` (ventanas bajas rotas = huecos de paso con antepecho sin choque), `"barricades"`
+  para subir escaleras), `"low_windows"` (ventanas bajas rotas: la `Barricade` "ventana" sin tapiar choca hasta 1 m = antepecho; se saltan: `_update_windows` → `player.vault` (clip `ClimbUp_1m`, empujando contra ella) y `creature.vault` si a quien persigue está al otro lado), `"barricades"`
   [x, z, giro, ancho, planta, tipo] → `PrisonEvent.Barricade` (grupo "structure": los rompedores la golpean). Escalera ancha
   (1,6 m) que sube del fondo (z 5,5) al pasillo (z 2) y sale por un hueco de la pared de arriba (`"stairs_open"` = tramo abierto
   para entrar de lado; la escalera vale en los dos sentidos). Los demás edificios tapian su puerta (se crea sola).

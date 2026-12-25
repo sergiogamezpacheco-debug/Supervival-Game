@@ -2,6 +2,14 @@
  "_doc": "Novedades que ve el jugador (ventana BETA > NOVEDADES). La primera es la más nueva; se abre sola una vez cuando cambia su 'id'. Añadir una entrada con cada tanda de cambios (hay test).",
  "list": [
   {
+   "id": "2026-12-25-motin-ventanas",
+   "title": "Motín: las ventanas se saltan",
+   "items": [
+    "Por las ventanas bajas del pabellón ya no se pasa andando: al empujar contra una sin tapiar, el personaje la salta con su animación.",
+    "Los infectados también las saltan para entrar si estás al otro lado; tapiadas, tienen que romperlas antes."
+   ]
+  },
+  {
    "id": "2026-12-25-motin-verja",
    "title": "Motín: verja, tapiar, taller y sirena",
    "items": [

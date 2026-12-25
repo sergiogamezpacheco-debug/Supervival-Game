@@ -60,6 +60,8 @@ var _climb := -1.0                # trepador: progreso del salto por encima de u
 var _climb_from := Vector3.ZERO
 var _climb_to := Vector3.ZERO
 var _climb_mask := 0
+var _climb_h := -1.0              # salto de ventana: altura y tiempo propios (si no, los del trepador)
+var _climb_len := -1.0
 var _rod_t := 0.0                 # guardián del reactor: cada medio segundo mira las barras de combustible
 var _rod_beams: Array = []
 var _wall_cd := 0.0
@@ -600,18 +602,36 @@ func _try_climb(move: Vector3) -> void:
 			return
 
 
+## Saltar por una ventana baja sin tapiar (motín del penal): un arco corto por encima del antepecho, sin choque.
+func vault(to: Vector3) -> void:
+	if _climb >= 0.0:
+		return
+	_climb_from = global_position
+	_climb_to = Vector3(to.x, global_position.y, to.z)
+	_climb = 0.0
+	_climb_h = 1.0
+	_climb_len = 0.8
+	_climb_mask = collision_mask
+	collision_mask = 0
+	_face(_climb_to - global_position)
+
+
 func _update_climb(delta: float) -> void:
-	_climb = minf(_climb + delta / stat("climb_time", 1.1), 1.0)
+	if _climb < 0.0:
+		return
+	_climb = minf(_climb + delta / (_climb_len if _climb_len > 0.0 else stat("climb_time", 1.1)), 1.0)
 	var t := _climb
 	var p := _climb_from.lerp(_climb_to, smoothstep(0.0, 1.0, t))
-	p.y = sin(t * PI) * float(DB.bal("climb_height", 2.4))
+	p.y = _climb_from.y + sin(t * PI) * (_climb_h if _climb_h > 0.0 else float(DB.bal("climb_height", 2.4)))
 	global_position = p
 	if _model:
 		Infected.pose(_model, _t * 6.0, 1.0, 0.6, 1.0, _anim_seed)   # brazos arriba, agarrándose
 	_t += delta
 	if _climb >= 1.0:
 		_climb = -1.0
-		global_position.y = 0.0
+		global_position.y = _climb_from.y if _climb_h > 0.0 else 0.0
+		_climb_h = -1.0
+		_climb_len = -1.0
 		collision_mask = _climb_mask
 		reset_physics_interpolation()
 

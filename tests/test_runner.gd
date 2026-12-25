@@ -5680,6 +5680,36 @@ func test_penal() -> void:
 		pr._update_work(0.25)
 	check(bar.built and bar.collision_layer == 1, "puerta tapiada")
 	var win = pab_bars.filter(func(b): return b.style == "ventana")[0]
+	check(win.collision_layer == 1 and is_equal_approx((win._cs.shape as BoxShape3D).size.y, 1.0), "la ventana sin tapiar no deja pasar andando (antepecho)")
+	# saltar la ventana: el jugador empujando contra ella
+	var pl: Node3D = w.player
+	var outside: Vector3 = win.to_global(Vector3(0, 0, -0.7))
+	pl.global_position = outside
+	var into: Vector3 = win.global_basis.z
+	pl.move_input = Vector2(into.x, into.z)
+	pr._update_windows(0.016)
+	check(pl.vaulting() and pl.scene_clip == "ClimbUp_1m", "empujando contra la ventana, el personaje la salta (con su animación)")
+	for k in 70:
+		pl._update_vault(0.016)
+	pl.move_input = Vector2.ZERO
+	pl.scene_t = 0.0
+	check(not pl.vaulting() and win.to_local(pl.global_position).z > 0.7 and pl.collision_mask != 0, "y cae al otro lado (%s %s %d)" % [pl.vaulting(), win.to_local(pl.global_position), pl.collision_mask])
+	# y un infectado que te persigue también
+	var vz: Node3D = load("res://scripts/world/creature.gd").new()
+	vz.kind = "infectado"
+	w.add_child(vz)
+	vz.global_position = win.to_global(Vector3(0, 0, -0.9))
+	vz.aware = true
+	vz._player = pl
+	pr._win_t = 0.0
+	pr._update_windows(0.016)
+	check(vz.climbing(), "los infectados saltan la ventana si estás al otro lado (%s %s %s)" % [vz._player, win.to_local(vz.global_position), vz.hp])
+	for k in 60:
+		vz._update_climb(0.016)
+	check(not vz.climbing() and win.to_local(vz.global_position).z > 0.7, "y entran por ahí")
+	vz.queue_free()
+	await _frames(2)
+	pl.global_position = outside
 	win.interact(w.player)
 	check(float(pr._work["len"]) == 3.0, "una ventana se tapia en 3 s")
 	for k in 13:

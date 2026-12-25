@@ -190,6 +190,6 @@
     "estacion:taller_motin": "Taller del patio: aquí se fabrica lo de todos los bancos (trampas, armas, munición, medicinas…) al momento, sin esperar.",
     "estacion:economato": "El economato abre al acabar el motín: cambia tus fichas del economato por ropa antidisturbios, accesorios, planos y munición.",
     "estacion:reserva_penal": "Reserva común: lo que dejéis aquí lo puede coger cualquiera de la sala durante el motín.",
-    "sistema:motin": "Al sonar la sirena empieza una oleada. Tapiar una puerta tarda 5 s y una ventana 3 s; los infectados las rompen a golpes, igual que la verja. Si te quedas sin vida en el motín, caes al suelo: un compañero te levanta tocándote 3 segundos. Si caéis todos, se acaba. Las armas de la armería son prestadas."
+    "sistema:motin": "Al sonar la sirena empieza una oleada. Tapiar una puerta tarda 5 s y una ventana 3 s (sin tapiar, las ventanas se saltan empujando contra ellas); los infectados las rompen a golpes, igual que la verja. Si te quedas sin vida en el motín, caes al suelo: un compañero te levanta tocándote 3 segundos. Si caéis todos, se acaba. Las armas de la armería son prestadas."
   }
 }

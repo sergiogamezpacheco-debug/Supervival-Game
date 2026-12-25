@@ -37,6 +37,11 @@ var _reload_len := 0.0
 var _shot_t := -1.0                # 0..1 del retroceso del último disparo
 var scene_t := 0.0                 # escena corta: el personaje se queda quieto haciendo scene_clip (no se mueve)
 var scene_clip := ""
+var _vault_t := -1.0               # saltando una ventana (0..1; -1 = no)
+var _vault_from := Vector3.ZERO
+var _vault_to := Vector3.ZERO
+var _vault_mask := 0
+const VAULT_TIME := 0.9
 var grab_held := false            # botón de la mano (con arma): coger o abrir sin soltar el arma
 var gesture_t := 0.0               # gesto corto de cintura arriba (comer, abrir, fabricar): no te para
 var gesture_len := 0.0
@@ -137,6 +142,8 @@ func _physics_process(delta: float) -> void:
 		_visual.rotation.x = 0.0
 	move_and_slide()
 	position.y = floor_y
+	if _vault_t >= 0.0:
+		_update_vault(delta)
 	if aim_facing():   # apuntando: mira al objetivo aunque ande (de lado o hacia atrás)
 		_face(target.global_position - global_position)
 	elif dir.length() > 0.1:
@@ -344,6 +351,38 @@ var _hit_clip := "Hit_Chest"
 var _dead_t := 0.0
 var _combo := 0
 var _swing_clip := "Sword_Attack"
+
+
+## Saltar por una ventana (motín del penal): se agarra al antepecho, pasa las piernas por encima y cae al otro lado.
+func vault(to: Vector3) -> void:
+	if _vault_t >= 0.0:
+		return
+	_vault_from = global_position
+	_vault_to = Vector3(to.x, global_position.y, to.z)
+	_vault_t = 0.0
+	_vault_mask = collision_mask
+	collision_mask = 0
+	_face(_vault_to - _vault_from)
+	play_scene("ClimbUp_1m", VAULT_TIME)
+	SFX.play("paso", -4.0, 0.2)
+
+
+func vaulting() -> bool:
+	return _vault_t >= 0.0
+
+
+func _update_vault(delta: float) -> void:
+	if _vault_t < 0.0:
+		return
+	_vault_t = minf(_vault_t + delta / VAULT_TIME, 1.0)
+	var p := _vault_from.lerp(_vault_to, smoothstep(0.0, 1.0, _vault_t))
+	p.y = _vault_from.y + sin(_vault_t * PI) * 0.95
+	global_position = p
+	if _vault_t >= 1.0:
+		_vault_t = -1.0
+		global_position.y = _vault_from.y
+		collision_mask = _vault_mask
+		reset_physics_interpolation()
 
 
 func play_scene(clip: String, seconds: float) -> void:
