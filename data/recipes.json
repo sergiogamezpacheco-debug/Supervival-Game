@@ -1138,6 +1138,51 @@
     "cat": "Trampas"
   },
   {
+    "id": "mina_casera",
+    "result": "mina_casera",
+    "qty": 1,
+    "station": "banco_trabajo",
+    "level": 1,
+    "time": 40,
+    "cost": {
+      "lata_vacia": 1,
+      "clavos": 5,
+      "polvora": 2
+    },
+    "unlock": 20,
+    "cat": "Trampas"
+  },
+  {
+    "id": "mina_metralla",
+    "result": "mina_metralla",
+    "qty": 1,
+    "station": "banco_armas",
+    "level": 1,
+    "time": 60,
+    "cost": {
+      "chatarra": 4,
+      "clavos": 10,
+      "polvora": 3
+    },
+    "unlock": 22,
+    "cat": "Trampas"
+  },
+  {
+    "id": "carga_detonador",
+    "result": "carga_detonador",
+    "qty": 1,
+    "station": "banco_electronica",
+    "level": 1,
+    "time": 90,
+    "cost": {
+      "componentes": 2,
+      "polvora": 5,
+      "chatarra": 3
+    },
+    "unlock": 25,
+    "cat": "Trampas"
+  },
+  {
     "id": "placa_metal",
     "result": "placa_metal",
     "qty": 2,

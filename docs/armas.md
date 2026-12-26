@@ -106,3 +106,18 @@ mochila) y lo llena con la especial; cuando se acaba vuelve sola a la normal.
 
 - **Cartucho incendiario** (escopetas): daño ×0,8 y el suelo arde donde da (`"burn"`: radio 1,4 m, 4 s, 8/s).
 - **Bala perforante** (fusil y rifle): daño ×1,3 y atraviesa al primero para dar al de detrás (×0,6).
+
+## Minas
+
+Objetos `type: trap` con `"mine"` en items.json. Se colocan como en el refugio (modo construir `"trap"`: sombra 1,6 m
+delante, giro de 45° en 45°, Colocar) y tardan `arm` s en armarse (piloto verde fijo; luego parpadea).
+
+| Mina | Banco | Salta | Daño | Alcance |
+|---|---|---|---|---|
+| Mina casera | Banco de trabajo (nivel 20) | Al pisarla (`trigger` 0,8 m) | 90, aturde 1 s | 3 m alrededor |
+| Mina de metralla | Banco de armas (nivel 22) | Al pisarla | 60 | Cono de 90° y 6 m hacia la flecha |
+| Carga con detonador | Banco de electrónica (nivel 25) | Botón DETONAR (máx. 3 puestas) | 140 | 4 m alrededor |
+
+`world.explosion(pos, mine, fwd)`: el daño baja hacia el borde (`edge`), no pasa paredes (`shot_wall`) ni daña estructuras,
+a ti te hace `mine_self_mult` (0,5), los infectados agresivos a `mine_noise` m van al sitio, y las minas que pille saltan en
+cadena. Fogonazo, bola de fuego, humo, marca negra 25 s, sacudida y sonido `explosion`. También salen en el taller del patio.

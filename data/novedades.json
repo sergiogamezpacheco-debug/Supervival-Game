@@ -2,6 +2,15 @@
  "_doc": "Novedades que ve el jugador (ventana BETA > NOVEDADES). La primera es la más nueva; se abre sola una vez cuando cambia su 'id'. Añadir una entrada con cada tanda de cambios (hay test).",
  "list": [
   {
+   "id": "2026-12-26-minas",
+   "title": "Minas y colocar trampas donde quieras",
+   "items": [
+    "Tres minas nuevas: casera (banco de trabajo), de metralla (banco de armas, dispara en un cono hacia delante) y carga con detonador (banco de electrónica, estalla con el botón DETONAR, hasta 3 a la vez). También en el taller del patio del motín.",
+    "Las explosiones dañan a los enemigos y a ti (la mitad), no atraviesan paredes ni las rompen, atraen a los infectados de alrededor y hacen saltar las minas cercanas en cadena.",
+    "Las trampas y minas ya no se ponen solas: sale una sombra delante de ti, eliges el sitio, la giras y pulsas Colocar, como en el refugio."
+   ]
+  },
+  {
    "id": "2026-12-26-taller-pestanas",
    "title": "Taller del patio: pestañas que caben",
    "items": [

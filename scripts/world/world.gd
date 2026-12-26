@@ -1397,7 +1397,10 @@ func _process(delta: float) -> void:
 			rs = weather_status()
 		hud.set_status("En el suelo" if GS.downed else "Envenenado" if GS.poison > 0.0 else (rs if rs != "" else (raid_status() if not _raid.is_empty() else (mega_status() if not _mega.is_empty() else fish_status()))))
 
-	if build_mode != "":
+	hud.refresh_detonate(get_tree().get_nodes_in_group("mine").filter(func(m): return m.is_remote()).size() if get_tree().has_group("mine") else 0)
+	if build_mode == "trap":
+		_update_trap_place()
+	elif build_mode != "":
 		_update_build()
 
 	GS.mark(GS.STEP_NIGHT)
@@ -1909,9 +1912,10 @@ func _muzzle_flash(at: Vector3) -> void:
 	get_tree().create_timer(0.05).timeout.connect(l.queue_free)
 
 
-func spawn_trap(pos: Vector3, uses: int, rot_y := 0.0) -> Node3D:
+func spawn_trap(pos: Vector3, uses: int, rot_y := 0.0, item := "trampa_pinchos") -> Node3D:
 	var t := TrapScript.new()
 	t.uses = uses
+	t.item = item
 	add_child(t)
 	t.global_position = pos
 	t.rotation.y = rot_y
@@ -1932,26 +1936,252 @@ func place_furniture(station_id: String) -> String:
 
 func place_trap(i: int) -> String:
 	var s = GS.slots[i] if i >= 0 and i < GS.slots.size() else null
-	var why := ""
 	if s == null or str(DB.item(str(s["id"])).get("type", "")) != "trap":
-		why = "Eso no es una trampa"
-	var pos: Vector3 = player.global_position + player.facing() * 1.3
-	pos.y = base.floor_height(pos) if base else 0.0
+		GS.message.emit("Eso no es una trampa")
+		return "Eso no es una trampa"
+	hud.close_panels()
+	_cancel_move()
+	build_mode = "trap"   # como en el refugio: una sombra delante de ti, la giras y confirmas
+	build_id = str(s["id"])
+	build_rot = 0
+	_trap_slot = i
+	_ghost_key = ""
+	GS.message.emit("Elige dónde poner %s y confirma" % DB.item_name(build_id).to_lower())
+	if hud.tutorial and not DB.item(build_id).get("mine", {}).is_empty():
+		hud.tutorial.tip("sistema:minas")
+	return ""
+
+
+var _trap_slot := -1
+
+
+## Dónde quedaría la trampa o mina que estás colocando y si se puede: [pos, giro, motivo ("" = sí)].
+func trap_spot() -> Array:
+	var pos: Vector3 = player.global_position + player.facing() * 1.6
+	pos.y = base.floor_height(pos) if base else player.floor_y
+	var rot: float = player._visual.rotation.y + build_rot * PI / 4.0
+	var d := DB.item(build_id)
+	var md: Dictionary = d.get("mine", {})
+	var why := ""
+	var s = GS.slots[_trap_slot] if _trap_slot >= 0 and _trap_slot < GS.slots.size() else null
+	if s == null or str(s["id"]) != build_id:
+		why = "Ya no la llevas"
 	for t in get_tree().get_nodes_in_group("trap"):
-		if why == "" and (t as Node3D).global_position.distance_to(pos) < 1.4:
-			why = "Ya hay una trampa ahí"
-	if why != "":
-		GS.message.emit(why)
-		return why
-	var max_uses := int(DB.item(str(s["id"])).get("durability", 4))
-	spawn_trap(pos, int(s.get("dur", max_uses)), player._visual.rotation.y)
+		var gap := 2.0 if (not md.is_empty() or t.is_in_group("mine")) else 1.4
+		if why == "" and (t as Node3D).global_position.distance_to(pos) < gap:
+			why = "Muy cerca de otra trampa o mina"
+	if why == "" and bool(md.get("remote", false)):
+		var n := get_tree().get_nodes_in_group("mine").filter(func(m): return m.is_remote()).size()
+		if n >= int(md.get("max", 3)):
+			why = "Ya tienes %d cargas puestas" % n
+	if why == "":   # no dentro de una pared ni de un mueble
+		var q := PhysicsShapeQueryParameters3D.new()
+		var sp := SphereShape3D.new()
+		sp.radius = 0.25
+		q.shape = sp
+		q.transform = Transform3D(Basis(), pos + Vector3(0, 0.35, 0))
+		q.collision_mask = 1
+		q.exclude = [player.get_rid()]
+		for hit in get_world_3d().direct_space_state.intersect_shape(q, 4):
+			if hit["collider"] is StaticBody3D:
+				why = "Ahí no cabe"
+				break
+	return [pos, rot, why]
+
+
+func _update_trap_place() -> void:
+	var spot := trap_spot()
+	_build_ok = spot[2] == ""
+	var text := "%s — gírala y confirma" % DB.item_name(build_id)
+	if bool(DB.item(build_id).get("mine", {}).get("cone", 0.0)):
+		text = "%s — la flecha marca hacia dónde dispara" % DB.item_name(build_id)
+	if spot[2] != "":
+		text += "\n" + str(spot[2])
+	hud.set_build_info(true, "trap", text, _build_ok)
+	var key := "trap|%s|%s" % [build_id, _build_ok]
+	if key != _ghost_key:
+		_ghost_key = key
+		if _ghost:
+			_ghost.queue_free()
+		_ghost = MineModels.build(build_id) if MineModels.has(build_id) else StationModels.trap()
+		if MineModels.has(build_id):
+			_ghost.scale = Vector3.ONE * MineModels.WORLD_SCALE
+		if bool(DB.item(build_id).get("mine", {}).get("cone", 0.0)):   # abanico del cono en el suelo
+			var fan := Builder.part(Builder.box(Vector3(0.08, 0.02, 3.0)), Color.WHITE, Vector3(0, 0.03, -1.6))
+			_ghost.add_child(fan)
+		elif not DB.item(build_id).get("mine", {}).is_empty():   # radio de la explosión
+			var rr := float(DB.item(build_id)["mine"].get("radius", 3.0))
+			var ring := Builder.part(Builder.cyl(rr, rr, 0.02), Color.WHITE, Vector3(0, 0.02, 0))
+			_ghost.add_child(ring)
+		Builder.tint(_ghost, Builder.ghost_mat(_build_ok))
+		add_child(_ghost)
+	_ghost.global_position = spot[0]
+	_ghost.rotation.y = spot[1]
+
+
+func _confirm_trap() -> bool:
+	var spot := trap_spot()
+	if spot[2] != "":
+		GS.message.emit(str(spot[2]))
+		return false
+	var s = GS.slots[_trap_slot]
+	var d := DB.item(build_id)
+	var t := spawn_trap(spot[0], int(s.get("dur", int(d.get("durability", 4)))), spot[1], build_id)
+	if not d.get("mine", {}).is_empty():
+		t.armed = float(d["mine"].get("arm", 2.0))
+		player.gesture("Interact", 0.8)
+		SFX.play("golpe", -10.0)
 	s["qty"] = int(s["qty"]) - 1
 	if int(s["qty"]) <= 0:
-		GS.slots[i] = null
+		GS.slots[_trap_slot] = null
 	GS.inventory_changed.emit()
-	GS.message.emit("Trampa colocada")
-	hud.close_panels()
-	return ""
+	GS.message.emit("Mina colocada" if not d.get("mine", {}).is_empty() else "Trampa colocada")
+	exit_build()
+	return true
+
+
+## Explosión de una mina: daña a criaturas (y a ti, a medias) en su radio o en su cono, sin atravesar paredes y sin
+## romperlas; fogonazo, humo, marca en el suelo, sacudida y un ruido que atrae a los infectados de alrededor.
+## Las minas que pille saltan también (en cadena).
+func explosion(pos: Vector3, b: Dictionary, fwd := Vector3.FORWARD, src: Node3D = null) -> int:
+	var r := float(b.get("radius", 3.0))
+	var dmg := float(b.get("damage", 90.0))
+	var cone := deg_to_rad(float(b.get("cone", 0.0)))
+	var hit_n := 0
+	var center := pos + Vector3(0, 0.5, 0)
+	var reach := func(p: Vector3) -> float:   # 0 = fuera; si no, cuánto le llega (1 en el centro, menos al borde)
+		var to := p - pos
+		to.y = 0.0
+		var dd := to.length()
+		if dd > r or absf(p.y - pos.y) > 2.0:
+			return 0.0
+		if cone > 0.0 and dd > 0.3 and fwd.dot(to / dd) < cos(cone / 2.0):
+			return 0.0
+		var wall := shot_wall(center, p + Vector3(0, 1.0, 0)) if is_inside_tree() else Vector3.INF
+		if wall != Vector3.INF and wall.distance_to(center) < dd - 0.3:
+			return 0.0
+		return lerpf(1.0, float(b.get("edge", 0.4)), clampf(dd / r, 0.0, 1.0))
+	for c in get_tree().get_nodes_in_group("creature"):
+		var node := c as Node3D
+		if node == null or not node.visible or float(node.get("hp")) <= 0.0:
+			continue
+		var f: float = reach.call(node.global_position)
+		if f <= 0.0:
+			continue
+		node.take_damage(dmg * f, f > 0.8, false, "golpe")
+		hit_n += 1
+		if float(b.get("stun", 0.0)) > 0.0 and node.get("slow_t") != null:
+			node.slow_t = float(b["stun"])
+			node.slow_mult = 0.05
+	if not GS.dead and player:
+		var fp: float = reach.call(player.global_position)
+		if fp > 0.0:
+			hurt_player(dmg * fp * float(DB.bal("mine_self_mult", 0.5)), "¡Te ha alcanzado la explosión!")
+	# ruido: los de alrededor van a ver qué ha sido
+	for c in get_tree().get_nodes_in_group("creature"):
+		var node := c as Node3D
+		if node and float(node.get("hp")) > 0.0 and node.global_position.distance_to(pos) < float(DB.bal("mine_noise", 25.0)) \
+				and node.has_method("behavior") and node.behavior() == "aggressive":
+			node.aware = true
+			node.set("_last_known", pos)
+			node.set("_lost", 0.0)
+	# en cadena
+	for m in get_tree().get_nodes_in_group("mine"):
+		if m != src and is_instance_valid(m) and (m as Node3D).global_position.distance_to(pos) <= r:
+			get_tree().create_timer(0.15).timeout.connect(func():
+				if is_instance_valid(m):
+					m.explode())
+	_explosion_fx(pos, r, cone, fwd)
+	return hit_n
+
+
+func _explosion_fx(pos: Vector3, r: float, cone: float, fwd: Vector3) -> void:
+	SFX.play("explosion", 2.0, 0.08)
+	if player:
+		var dd := player.global_position.distance_to(pos)
+		player.shake = maxf(player.shake, clampf(0.6 - dd / 40.0, 0.0, 0.6))
+	var fx := Node3D.new()
+	add_child(fx)
+	fx.global_position = pos
+	var light := OmniLight3D.new()   # fogonazo
+	light.light_color = Color(1.0, 0.7, 0.35)
+	light.light_energy = 6.0
+	light.omni_range = r * 2.5
+	light.position.y = 1.0
+	fx.add_child(light)
+	var ball := Builder.part(_round_sphere(0.6), Color(1.0, 0.62, 0.2), Vector3(0, 0.6, 0))
+	var bm := StandardMaterial3D.new()
+	bm.albedo_color = Color(1.0, 0.65, 0.2, 0.95)
+	bm.emission_enabled = true
+	bm.emission = Color(1.0, 0.5, 0.15)
+	bm.emission_energy_multiplier = 3.0
+	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ball.material_override = bm
+	if cone > 0.0:   # metralla: la bola sale estirada hacia delante
+		ball.position = Vector3(fwd.x, 0.15, fwd.z) * 1.2 + Vector3(0, 0.5, 0)
+	fx.add_child(ball)
+	var smoke: Array = []
+	for k in 6:   # humo
+		var pf := Builder.part(_round_sphere(0.5), Color(0.25, 0.24, 0.23), Vector3(randf_range(-0.6, 0.6), 0.5 + randf() * 0.5, randf_range(-0.6, 0.6)))
+		var sm := StandardMaterial3D.new()
+		sm.albedo_color = Color(0.36, 0.34, 0.32, 0.55)
+		sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		pf.material_override = sm
+		fx.add_child(pf)
+		smoke.append(pf)
+	var tw := fx.create_tween().set_parallel(true)
+	tw.tween_property(light, "light_energy", 0.0, 0.35)
+	tw.tween_property(ball, "scale", Vector3.ONE * (r * 0.9), 0.25)
+	tw.tween_property(bm, "albedo_color:a", 0.0, 0.35)
+	for pf in smoke:
+		tw.tween_property(pf, "position", pf.position + Vector3(randf_range(-1, 1), 2.5 + randf() * 1.5, randf_range(-1, 1)), 2.2)
+		tw.tween_property(pf, "scale", Vector3.ONE * (2.0 + randf() * 1.5), 2.2)
+		tw.tween_property(pf.material_override, "albedo_color:a", 0.0, 2.2)
+	tw.chain().tween_callback(fx.queue_free)
+	var disc := CylinderMesh.new()   # marca negra en el suelo (redonda, no muy grande)
+	disc.top_radius = 1.0
+	disc.bottom_radius = 1.0
+	disc.height = 0.01
+	disc.radial_segments = 24
+	disc.rings = 1
+	var mark := Builder.part(disc, Color(0.08, 0.07, 0.06), pos + Vector3(0, 0.025, 0))
+	var mm := StandardMaterial3D.new()
+	mm.albedo_color = Color(0.06, 0.05, 0.04, 0.45)
+	mm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mark.material_override = mm
+	add_child(mark)
+	var tw2 := mark.create_tween()
+	tw2.tween_interval(20.0)
+	tw2.tween_property(mm, "albedo_color:a", 0.0, 5.0)
+	tw2.tween_callback(mark.queue_free)
+
+
+## Esfera redonda (la de Builder es de pocas caras: el humo se veía en hexágonos).
+static func _round_sphere(r: float) -> SphereMesh:
+	var sm := SphereMesh.new()
+	sm.radius = r
+	sm.height = r * 2.0
+	sm.radial_segments = 16
+	sm.rings = 8
+	return sm
+
+
+## Cargas con detonador puestas en esta zona.
+func remote_charges() -> Array:
+	return get_tree().get_nodes_in_group("mine").filter(func(m): return is_instance_valid(m) and m.is_remote())
+
+
+## Botón DETONAR: hace saltar todas las cargas a la vez (con un pitido antes).
+func detonate() -> int:
+	var list := remote_charges()
+	if list.is_empty():
+		return 0
+	SFX.play("clic", -2.0)
+	for m in list:
+		m.explode()
+	return list.size()
 
 
 ## Distancia de la cámara (1 = la de antes). Se cambia pellizcando con dos dedos o en Ajustes.
@@ -2084,7 +2314,7 @@ func _cancel_move() -> void:
 func _on_build_action(action: String) -> void:
 	match action:
 		"rotate":
-			build_rot = (build_rot + 1) % 4
+			build_rot = (build_rot + 1) % (8 if build_mode == "trap" else 4)
 			_ghost_key = ""
 		"confirm":
 			confirm_build()
@@ -2263,6 +2493,8 @@ func _upgrade_all_marks(list: Variant = null, col := Color(1.0, 0.85, 0.2, 0.35)
 
 
 func confirm_build() -> bool:
+	if build_mode == "trap":
+		return _confirm_trap()
 	if build_mode == "" or base == null:
 		return false
 	var tgt := build_target()
@@ -3558,7 +3790,7 @@ func _load_world(w: Dictionary) -> void:
 		var tp: Array = t.get("pos", [0, 0])
 		var tpos := Vector3(float(tp[0]), 0, float(tp[1]))
 		tpos.y = base.floor_height(tpos) if base else 0.0
-		spawn_trap(tpos, int(t.get("uses", 4)), float(t.get("rot", 0.0)))
+		spawn_trap(tpos, int(t.get("uses", 4)), float(t.get("rot", 0.0)), str(t.get("item", "trampa_pinchos")))
 
 
 # ------------------------------------------------------------- misiones

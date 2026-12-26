@@ -408,5 +408,10 @@
   tapiar con tiempo y gesto (`_work`, `work`/`work_cost`/`hp` en prison.json), ventanas bajas `"low_windows"` en LAYOUTS (antepecho que choca; se saltan: `PrisonEvent._update_windows`, `player.vault/vaulting`, `creature.vault`), taller
   `taller_motin` (`"all"`: `DB.recipes_for` + `station.is_workshop`, al momento; pestañas `station_screen.WORKSHOP_TABS/ORDER`; filas de pestañas sin límite: `_wrap_tabs`, `_tabs_more`), sirena `sirena`. Suelos de LAYOUTS: cada trozo 3 mm
   más alto (los solapes no parpadean). Apuntar: `player.aim_facing/_aim_hold` (mira al objetivo andando; el 1.er tiro espera `AIM_READY`). Paredes paran balas: `world.shot_wall(desde, hasta)` (en `shoot` y en el autoapuntado; la verja entera y lo pegado a ti no cuentan). Enemigos con ×1,5 de vida (infectado 70). Esquivar: `creature._steer/_blocked_dir/_check_stuck` (rayo a la cintura cada 0,2 s, abanico por el mismo lado; atascado = bordea 1,3 s). Tapiar = martillazos `gesture`, moverse corta, se paga al terminar. `fire.burn` no quema copias (`puppet`).
+- Minas (`docs/armas.md`): objetos `type: trap` con `"mine"` (damage, radius, cone, stun, trigger, arm, remote, max, edge) → `trap.gd`
+  (`item`, `armed`, `explode`, grupo "mine"), `MineModels` (`scripts/world/mine_models.gd`, también iconos en item_render), `world.explosion`
+  (radio/cono, `shot_wall` para no atravesar paredes, a ti `mine_self_mult`, ruido, cadena, `_explosion_fx`), `detonate/remote_charges` y
+  `hud.detonate_button`. Colocar trampas = modo construir `"trap"` (`world.place_trap` → sombra, `trap_spot/_update_trap_place/_confirm_trap`,
+  giro de 45°). Sonido `explosion` (generar.py). Test `SOLO=test_minas`.
 - Mapa: la capa de chinchetas (`hud._map_pins`) va con `MOUSE_FILTER_IGNORE` salvo con el botón «Marcas» (`hud.pin_button`,
   `set_pin_mode`, icono `ui/chincheta.svg`); si no, se comía los toques de las zonas. Chinchetas rojas en `_draw_pins`.

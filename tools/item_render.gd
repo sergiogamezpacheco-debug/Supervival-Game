@@ -82,6 +82,12 @@ func _ready() -> void:
 			size = await _garment(id)
 		elif WeaponModels.has(id):
 			size = _weapon(id)
+		elif MineModels.has(id):
+			var mm := MineModels.build(id)
+			mm.scale = Vector3.ONE * 3.0
+			mm.position.y = -0.4
+			stage.add_child(mm)
+			size = 1.5
 		elif has_method("_" + id):
 			size = call("_" + id) as float
 		else:

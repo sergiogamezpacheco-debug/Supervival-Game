@@ -208,3 +208,16 @@ def _sirena():
     echo = np.zeros_like(s); d = int(SR * 0.33); echo[d:] = s[:-d] * 0.35
     return lp(s + echo, 0.45) * np.minimum(x / 0.3, 1.0)
 save('sirena', _sirena(), 0.7)
+
+# Explosión de mina: golpe grave, crujido de metralla y cola de rumor con eco. Azar propio.
+def _explosion():
+    r2 = np.random.default_rng(2026)
+    x = t(2.6)
+    boom = np.sin(2 * np.pi * (55 * x - 18 * x * x)) * np.exp(-x * 3.2)
+    crack = r2.uniform(-1, 1, len(x)) * np.exp(-x * 14.0)
+    rumble = lp(r2.uniform(-1, 1, len(x)), 0.03) * np.exp(-x * 1.6) * 3.0
+    debris = r2.uniform(-1, 1, len(x)) * (r2.uniform(0, 1, len(x)) > 0.995) * np.exp(-x * 2.0) * 0.6
+    s = np.tanh(2.2 * (boom * 1.2 + lp(crack, 0.35) * 0.8 + rumble + debris))
+    echo = np.zeros_like(s); d = int(SR * 0.42); echo[d:] = s[:-d] * 0.3
+    return lp(s + echo, 0.5) * np.minimum(x / 0.004, 1.0)
+save('explosion', _explosion(), 0.9)

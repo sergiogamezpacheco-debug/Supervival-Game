@@ -85,6 +85,7 @@ func _ready() -> void:
 	await test_valdecruces()
 	print("== Motín en el Penal: armería, defensas, oleadas, jefes y caídos")
 	await test_penal()
+	await test_minas()
 	print("== Mejoras: inventario, cofre, mapa, objetivos y música")
 	await test_mejoras()
 	print("== Habilidades, recicladora y accesorios a la vista")
@@ -2248,7 +2249,11 @@ func test_new_stations() -> void:
 	var carp := _build_full(base, "carpinteria", pp)
 	check(_make(carp, "trampa_pinchos"), "trampa fabricada en la carpintería")
 	player.global_position = Vector3(-30, 0, -30)
-	check(world.place_trap(_slot_of("trampa_pinchos")) == "" and GS.count("trampa_pinchos") == 0, "Colocar: la trampa sale del inventario")
+	check(world.place_trap(_slot_of("trampa_pinchos")) == "" and world.build_mode == "trap" and GS.count("trampa_pinchos") == 1,
+		"Colocar: se elige dónde con la sombra, como en el refugio (aún no se ha puesto)")
+	world._update_trap_place()
+	check(world._ghost != null and world.hud._build_bar.visible and world._build_ok, "sale la sombra y la barra de colocar")
+	check(world.confirm_build() and GS.count("trampa_pinchos") == 0 and world.build_mode == "", "Colocar: la trampa sale del inventario")
 	var traps := get_tree().get_nodes_in_group("trap")
 	check(traps.size() == 1, "la trampa está en el suelo")
 	var trap: Node3D = traps[0]
@@ -8112,3 +8117,130 @@ func test_eventos() -> void:
 	await _frames(3)
 	GS.forced_date = {}
 	GS.new_game()
+
+
+func test_minas() -> void:
+	print("-- minas: casera, metralla y carga con detonador (no rompen paredes)")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	var w := await _new_world()
+	for c in get_tree().get_nodes_in_group("creature"):
+		c.queue_free()
+	await _frames(2)
+	var p: Node3D = w.player
+	p.global_position = Vector3(15, 0, 15)
+	p.reset_physics_interpolation()
+	var mk := func(pos: Vector3) -> Node3D:
+		var c: Node3D = w.CreatureScript.new()
+		c.setup("infectado")
+		c.data = c.data.duplicate()
+		c.data["speed"] = 0.0
+		w.add_child(c)
+		c.global_position = pos
+		c.set_physics_process(false)
+		return c
+	for id in ["mina_casera", "mina_metralla", "carga_detonador"]:
+		check(DB.items.has(id) and DB.item(id)["type"] == "trap" and FileAccess.file_exists("res://assets/icons/items/%s.png" % id), "%s existe con su icono" % id)
+		check(DB.recipes.any(func(r): return r["result"] == id and r.get("cat") == "Trampas"), "%s se fabrica (pestaña Trampas)" % id)
+	check(DB.recipes_for("taller_motin").any(func(r): return r["result"] == "mina_metralla"), "las minas también salen en el taller del patio")
+	# colocar con sombra
+	GS.add_item("mina_casera", 3)
+	check(w.place_trap(_slot_of("mina_casera")) == "" and w.build_mode == "trap", "la mina se coloca como en el refugio")
+	w._update_trap_place()
+	var spot: Array = w.trap_spot()
+	check(w.confirm_build() and GS.count("mina_casera") == 2, "colocada")
+	var m: Node3D = get_tree().get_nodes_in_group("mine")[0]
+	check(m.armed > 1.5 and m.item == "mina_casera" and m.global_position.distance_to(spot[0]) < 0.01, "tarda en armarse")
+	w.place_trap(_slot_of("mina_casera"))
+	w._update_trap_place()
+	check(not w._build_ok and str(w.trap_spot()[2]).begins_with("Muy cerca"), "no se ponen pegadas")
+	w.exit_build()
+	# salta al pisarla, daña en el radio y no atraviesa paredes ni las rompe
+	var near_z: Node3D = mk.call(m.global_position + Vector3(0.5, 0, 0))
+	var far_z: Node3D = mk.call(m.global_position + Vector3(0, 0, 2.2))
+	var hid_z: Node3D = mk.call(m.global_position + Vector3(-2.4, 0, 0))
+	var wall := StaticBody3D.new()
+	wall.add_to_group("structure")
+	wall.set("hp", 100.0)
+	var cs := CollisionShape3D.new()
+	var bx := BoxShape3D.new()
+	bx.size = Vector3(0.3, 3, 3)
+	cs.shape = bx
+	cs.position.y = 1.5
+	wall.add_child(cs)
+	w.add_child(wall)
+	wall.global_position = m.global_position + Vector3(-1.3, 0, 0)
+	await _pframes(2)
+	var hp0 := float(DB.creature("infectado")["health"])
+	m.armed = 1.0
+	m._update_mine(0.1)
+	check(is_instance_valid(m) and not m._gone, "armándose no salta")
+	m.armed = 0.0
+	p.global_position = Vector3(15, 0, 25)
+	var ph := GS.health
+	m._update_mine(0.1)
+	check(m._gone, "armada, salta al pisarla")
+	check(near_z.hp < hp0 - 60.0 and far_z.hp < hp0 and far_z.hp > near_z.hp, "daña más cerca del centro (%.0f / %.0f)" % [near_z.hp, far_z.hp])
+	check(is_equal_approx(hid_z.hp, hp0), "no daña a lo que hay detrás de una pared")
+	check(near_z.slow_t > 0.5, "aturde a los de alrededor")
+	check(GS.health == ph, "lejos de ella no te hace nada")
+	for c in [near_z, far_z, hid_z]:
+		c.queue_free()
+	wall.queue_free()
+	await _frames(2)
+	# a ti te hace la mitad
+	var self_m: Node3D = w.spawn_trap(p.global_position + Vector3(1, 0, 0), 1, 0.0, "mina_casera")
+	await _frames(1)
+	GS.health = 100.0
+	self_m.explode()
+	check(GS.health < 100.0 and GS.health > 100.0 - 90.0 * 0.5 - 0.1, "a ti te hace la mitad (%.0f)" % GS.health)
+	GS.health = 100.0
+	# metralla: solo hacia delante
+	var mm: Node3D = w.spawn_trap(Vector3(22, 0, 15), 1, 0.0, "mina_metralla")
+	await _frames(1)
+	var front: Node3D = mk.call(mm.global_position + mm.forward() * 4.0)
+	var back: Node3D = mk.call(mm.global_position - mm.forward() * 2.0)
+	await _pframes(1)
+	mm.explode()
+	check(front.hp < hp0 and is_equal_approx(back.hp, hp0), "la metralla da delante (a 4 m) y no detrás")
+	front.queue_free()
+	back.queue_free()
+	# en cadena
+	var c1: Node3D = w.spawn_trap(Vector3(10, 0, 22), 1, 0.0, "mina_casera")
+	var c2: Node3D = w.spawn_trap(Vector3(12, 0, 22), 1, 0.0, "mina_casera")
+	await _frames(1)
+	c1.explode()
+	await get_tree().create_timer(0.3).timeout
+	check(not is_instance_valid(c2) or c2._gone, "una explosión hace saltar las minas cercanas")
+	# carga con detonador
+	GS.add_item("carga_detonador", 3)
+	var dz: Node3D = mk.call(Vector3(8, 0, -17))
+	for k in 3:
+		p.global_position = Vector3(8 + k * 2.5, 0, -13)
+		p._visual.rotation.y = 0.0
+		w.place_trap(_slot_of("carga_detonador"))
+		w._update_trap_place()
+		check(w.confirm_build(), "carga %d puesta" % (k + 1))
+	GS.add_item("carga_detonador", 1)
+	p.global_position = Vector3(15, 0, -5)
+	w.place_trap(_slot_of("carga_detonador"))
+	check(str(w.trap_spot()[2]).begins_with("Ya tienes 3"), "como mucho 3 cargas a la vez")
+	w.exit_build()
+	var ch: Node3D = w.remote_charges()[0]
+	ch.armed = 0.0
+	ch.global_position = dz.global_position + Vector3(0.3, 0, 0)
+	ch._update_mine(0.1)
+	check(not ch._gone, "la carga no salta al pisarla")
+	for k in 3:
+		await get_tree().process_frame
+	check(w.hud.detonate_button.visible, "sale el botón DETONAR")
+	var saved: Array = w.world_dict().get("traps", [])
+	check(saved.filter(func(t): return t.get("item") == "carga_detonador").size() == 3, "las minas se guardan con su tipo")
+	check(w.detonate() == 3 and w.remote_charges().is_empty(), "DETONAR hace saltar las tres")
+	check(dz.hp < hp0 - 100.0, "y la carga pega fuerte (%.0f)" % dz.hp)
+	for k in 3:
+		await get_tree().process_frame
+	check(not w.hud.detonate_button.visible, "sin cargas, el botón se va")
+	dz.queue_free()
+	w.queue_free()
+	await _frames(3)

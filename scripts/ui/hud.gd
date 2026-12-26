@@ -26,6 +26,7 @@ const InventoryScript := preload("res://scripts/ui/inventory_screen.gd")
 
 var _open_seen := ""   # ventana abierta (para el registro del vigilante)
 var joystick: Control
+var detonate_button: Control   # botón DETONAR (cargas con detonador puestas en la zona)
 var reload_chip: Control   # botón de recargar (arma a distancia): el cargador en el borde
 var grab_button: Control   # botón de la mano: con un arma equipada, coger o abrir lo que tienes cerca
 var action_button: Control
@@ -594,6 +595,26 @@ func _build_controls() -> void:
 			reload_pressed())
 	_root.add_child(reload_chip)
 
+	# Detonador: sale si tienes cargas puestas en la zona; hace saltar todas a la vez
+	detonate_button = TouchButtonScript.new()
+	detonate_button.name = "Detonar"
+	detonate_button.anchor_left = 1.0
+	detonate_button.anchor_right = 1.0
+	detonate_button.anchor_top = 1.0
+	detonate_button.anchor_bottom = 1.0
+	detonate_button.offset_left = -480
+	detonate_button.offset_right = -370
+	detonate_button.offset_top = -262
+	detonate_button.offset_bottom = -152
+	detonate_button.base_color = Color(0.62, 0.22, 0.16)
+	detonate_button.set_text("Detonar")
+	detonate_button.set_icon(DB.ui_icon("detonar"))
+	detonate_button.visible = false
+	detonate_button.pressed_changed.connect(func(on: bool):
+		if on:
+			get_tree().call_group("world", "detonate"))
+	_root.add_child(detonate_button)
+
 	# La mano: con un arma en la mano el botón grande dispara; este coge, abre o habla con lo de al lado
 	grab_button = TouchButtonScript.new()
 	grab_button.name = "Mano"
@@ -794,9 +815,16 @@ func set_action(label: String, info: Dictionary = {}) -> void:
 
 
 ## El icono del arma a distancia (con el cargador y las balas que llevas) junto al botón de acción.
+## El botón DETONAR solo con cargas puestas en la zona (lo llama el mundo cada fotograma).
+func refresh_detonate(n_charges: int) -> void:
+	if detonate_button:
+		detonate_button.visible = n_charges > 0 and not any_panel_open()
+
+
 func _refresh_reload_chip() -> void:
 	if reload_chip == null:
 		return
+
 	var p := get_tree().get_first_node_in_group("player")
 	# las balas van en el botón de acción; este es solo para recargar (si cabe algo en el cargador)
 	var show: bool = GS.hand_ranged() and not any_panel_open() and GS.mag_size() > 0 and (GS.mag() < GS.mag_size() or (p != null and p.reload_progress() >= 0.0))
@@ -1426,10 +1454,10 @@ func set_build_info(visible_bar: bool, mode: String, text: String, ok: bool) -> 
 		return
 	_build_info.text = text
 	_build_info.add_theme_color_override("font_color", Color(0.75, 1.0, 0.75) if ok else Color(1.0, 0.6, 0.55))
-	_build_rotate.visible = mode == "place" or mode == "moving"
+	_build_rotate.visible = mode == "place" or mode == "moving" or mode == "trap"
 	_build_confirm.disabled = not ok
 	match mode:
-		"place": _build_confirm.text = "Colocar"
+		"place", "trap": _build_confirm.text = "Colocar"
 		"upgrade": _build_confirm.text = "Mejorar"
 		"upgrade_all": _build_confirm.text = "Mejorar todo"
 		"repair": _build_confirm.text = "Reparar"
