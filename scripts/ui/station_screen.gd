@@ -36,6 +36,7 @@ var _level_pill: PanelContainer
 var _level_label: Label
 var _tabs_box: HBoxContainer
 var _tabs_box2: HBoxContainer   # segunda fila de pestañas si no caben en una (banco de trabajo)
+var _tabs_more: Array = []      # más filas (taller del patio del penal: las pestañas de todos los bancos)
 var _close: Button
 var _list: VBoxContainer
 var _scroll: ScrollContainer
@@ -380,6 +381,17 @@ func _station_icon(id: String) -> Texture2D:
 
 
 ## Categoría de una receta: "cat" en recipes.json o según el tipo del resultado.
+## Taller del patio (penal): pestaña de cada categoría de receta. El orden de las pestañas sale del de las recetas;
+## lo que no esté aquí va a «Materiales».
+const WORKSHOP_TABS := {
+	"Trampas": "Trampas", "Armas": "Armas", "Distancia": "Armas", "De fuego": "Armas", "Munición": "Armas",
+	"Accesorios": "Armas", "Explosivos": "Armas", "Medicamentos": "Curas", "Medicinas": "Curas", "Alquimia": "Curas",
+	"Platos": "Comida", "Comida": "Comida", "Conservas": "Comida", "Líquidos": "Comida", "Agua": "Comida",
+	"Herramientas": "Equipo", "Ropa": "Equipo", "Mochilas": "Equipo", "Almacenamiento": "Equipo",
+}
+const WORKSHOP_ORDER := ["Trampas", "Armas", "Curas", "Comida", "Equipo", "Materiales"]
+
+
 static func recipe_cat(r: Dictionary) -> String:
 	if r.has("cat"):
 		return str(r["cat"])
@@ -470,7 +482,10 @@ func _all_entries() -> Array:
 	for r in DB.recipes_for(station.id):
 		if not station.offer_today(r):
 			continue   # caravana: hoy no trae esto
-		out.append({"kind": "recipe", "r": r, "tab": recipe_cat(r), "name": DB.item_name(str(r["result"])),
+		var rtab := recipe_cat(r)
+		if station.is_workshop():   # taller del patio: las de todos los bancos en pocas pestañas grandes
+			rtab = WORKSHOP_TABS.get(rtab, "Materiales")
+		out.append({"kind": "recipe", "r": r, "tab": rtab, "name": DB.item_name(str(r["result"])),
 			"cost": r.get("cost", {}), "desc": str(DB.item(str(r["result"])).get("desc", "")), "icon": str(r["result"])})
 	if station.burns():
 		_fuel_entries(out, "Fuego", "Cada unidad da %s de fuego. Lo que fabricas gasta el fuego que dura.")
@@ -519,7 +534,8 @@ func refresh() -> void:
 	for e in all:
 		if not tabs.has(e["tab"]):
 			tabs.append(e["tab"])
-	tabs.sort_custom(func(a, b): return TAB_ORDER.find(a) < TAB_ORDER.find(b))
+	var order: Array = WORKSHOP_ORDER if station.is_workshop() else TAB_ORDER
+	tabs.sort_custom(func(a, b): return order.find(a) < order.find(b))
 	if not tabs.has(tab):
 		tab = tabs[0] if not tabs.is_empty() else ""
 	entries = all.filter(func(e): return e["tab"] == tab)
@@ -540,78 +556,98 @@ func refresh() -> void:
 
 func _build_tabs() -> void:
 	GS.mark(GS.STEP_RECIPES)
-	for box in [_tabs_box, _tabs_box2]:
+	for box in [_tabs_box, _tabs_box2] + _tabs_more:
 		for c in box.get_children():
 			box.remove_child(c)   # fuera ya: si no, la caja sigue midiendo lo de antes y crece hasta tapar la X
 			c.queue_free()
 		box.size = Vector2.ZERO
+		box.visible = false
 	_tabs_box.visible = tabs.size() > 1
-	_tabs_box2.visible = false
-	var ws: Array = []
-	var widths := 0.0
-	for t in tabs:
-		var w := _cond.get_string_size(str(t).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 34.0
-		ws.append(w)
-		widths += w
-	widths += 6.0 * maxf(tabs.size() - 1, 0)
+	var widths: float = float(_tab_widths(21).reduce(func(a, x): return a + x, 0.0)) + 6.0 * maxf(tabs.size() - 1, 0)
 	var pill_end := _level_pill.position.x + _level_pill.get_combined_minimum_size().x + 16.0
 	var beside := 1172.0 - widths >= pill_end
-	# Si no caben junto al nombre van dentro del panel derecho; si tampoco caben en una fila, en dos
-	var row1 := tabs.size()
-	if not beside and widths > 584.0:
-		var acc := 0.0
-		for i in tabs.size():
-			acc += ws[i] + (6.0 if i > 0 else 0.0)
-			if acc > 584.0:
-				row1 = i
+	# Si no caben junto al nombre van dentro del panel derecho, en tantas filas como hagan falta; con muchas
+	# (el taller del patio, que tiene las de todos los bancos) la letra baja para que quepan sin salirse
+	var fs := 21
+	var rows: Array = [range(tabs.size())]
+	if not beside:
+		for f in [21, 18, 16, 14]:
+			fs = f
+			rows = _wrap_tabs(_tab_widths(f), 584.0)
+			if rows.size() <= (2 if f == 21 else (3 if f > 14 else 99)):
 				break
-	var h := 56 if row1 == tabs.size() else 48
-	for i in tabs.size():
-		var t = tabs[i]
-		var b := Button.new()
-		b.text = str(t).to_upper()
-		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(0, h)
-		b.add_theme_font_override("font", _cond)
-		b.add_theme_font_size_override("font_size", 21)
-		var on: bool = t == tab
-		var bg := ORANGE if on else Color(0.1, 0.095, 0.075, 0.95)
-		for st in ["normal", "hover", "pressed"]:
-			var sb := _box(bg, ORANGE.darkened(0.3) if on else ROW_LINE, 14, 2)
-			sb.content_margin_left = 14
-			sb.content_margin_right = 14
-			b.add_theme_stylebox_override(st, sb)
-		b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-		for k in ["font_color", "font_hover_color", "font_pressed_color"]:
-			b.add_theme_color_override(k, INK if on else GOLD)
-		var tid: String = t
-		b.pressed.connect(func():
-			tab = tid
-			selected = 0
-			qty = 1
-			refresh())
-		(_tabs_box if i < row1 else _tabs_box2).add_child(b)
+	var h := 56 if rows.size() == 1 else (48 if rows.size() == 2 else 40)
+	while _tabs_more.size() < rows.size() - 2:
+		var extra := HBoxContainer.new()
+		extra.add_theme_constant_override("separation", 6)
+		_content.add_child(extra)
+		_tabs_more.append(extra)
+	var boxes: Array = [_tabs_box, _tabs_box2] + _tabs_more
+	for ri in rows.size():
+		for i in rows[ri]:
+			var t = tabs[i]
+			var b := Button.new()
+			b.text = str(t).to_upper()
+			b.focus_mode = Control.FOCUS_NONE
+			b.custom_minimum_size = Vector2(0, h)
+			b.add_theme_font_override("font", _cond)
+			b.add_theme_font_size_override("font_size", fs)
+			var on: bool = t == tab
+			var bg := ORANGE if on else Color(0.1, 0.095, 0.075, 0.95)
+			for st in ["normal", "hover", "pressed"]:
+				var sb := _box(bg, ORANGE.darkened(0.3) if on else ROW_LINE, 14, 2)
+				sb.content_margin_left = 14 if fs >= 18 else 9
+				sb.content_margin_right = 14 if fs >= 18 else 9
+				b.add_theme_stylebox_override(st, sb)
+			b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+			for k in ["font_color", "font_hover_color", "font_pressed_color"]:
+				b.add_theme_color_override(k, INK if on else GOLD)
+			var tid: String = t
+			b.pressed.connect(func():
+				tab = tid
+				selected = 0
+				qty = 1
+				refresh())
+			boxes[ri].add_child(b)
 	# por encima del panel (si no se ven apagadas), pero sin tapar la X: la caja no recoge toques y la X va encima
-	_tabs_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_tabs_box2.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_content.move_child(_tabs_box, -1)
-	_content.move_child(_tabs_box2, -1)
+	for box in boxes:
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_content.move_child(box, -1)
 	if _close and _close.get_parent() == _content:
 		_content.move_child(_close, -1)
 	if beside:
 		_tabs_box.position = Vector2(1172 - widths, 18)
 		_scroll.position = Vector2(656, 104)
 		_scroll.size = Vector2(590, 486)
-	elif row1 == tabs.size():
-		_tabs_box.position = Vector2(656, 100)
-		_scroll.position = Vector2(656, 166)
-		_scroll.size = Vector2(590, 424)
-	else:
-		_tabs_box2.visible = true
-		_tabs_box.position = Vector2(656, 100)
-		_tabs_box2.position = Vector2(656, 154)
-		_scroll.position = Vector2(656, 212)
-		_scroll.size = Vector2(590, 378)
+		return
+	var y := 100.0
+	for ri in rows.size():
+		boxes[ri].visible = tabs.size() > 1
+		boxes[ri].position = Vector2(656, y)
+		y += h + 6.0
+	_scroll.position = Vector2(656, y + 6.0)
+	_scroll.size = Vector2(590, 590.0 - (y + 6.0))
+
+
+## Ancho de cada pestaña con esa letra.
+func _tab_widths(fs: int) -> Array:
+	var pad := 34.0 if fs >= 18 else 24.0
+	return tabs.map(func(t): return _cond.get_string_size(str(t).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + pad)
+
+
+## Reparte las pestañas en filas que no pasen de `maxw` (índices por fila).
+func _wrap_tabs(ws: Array, maxw: float) -> Array:
+	var rows: Array = [[]]
+	var acc := 0.0
+	for i in ws.size():
+		var add: float = ws[i] + (6.0 if not rows[-1].is_empty() else 0.0)
+		if acc + add > maxw and not rows[-1].is_empty():
+			rows.append([])
+			acc = 0.0
+			add = ws[i]
+		rows[-1].append(i)
+		acc += add
+	return rows
 
 
 func _locked_text(e: Dictionary) -> String:
@@ -730,7 +766,7 @@ func _select(i: int) -> void:
 	elif e["kind"] == "recipe" and GS.recipe_blueprint(e["r"]) != "":
 		_time.text = "Necesita: %s" % DB.item_name(GS.recipe_blueprint(e["r"]))
 	elif e["kind"] == "recipe":
-		_time.text = "Tiempo: %s" % _clock(station.cook_time(e["r"]))
+		_time.text = "Al momento" if station.is_workshop() else "Tiempo: %s" % _clock(station.cook_time(e["r"]))
 	else:
 		_time.text = ""
 	_show_preview(e)
@@ -871,7 +907,7 @@ func tick() -> void:
 		_prog_text.text = "0%"
 		_prog_time.text = "Libre"
 		if kind == "recipe" and str(DB.item(str(e["r"]["result"])).get("type", "")) == "storage":
-			_prog_time.text = "Tiempo: %s" % _clock(station.cook_time(e["r"]))
+			_prog_time.text = "Al momento" if station.is_workshop() else "Tiempo: %s" % _clock(station.cook_time(e["r"]))
 	else:
 		_prog_bar.value = station.progress()
 		_prog_text.text = "%d%%" % int(floor(station.progress() * 100.0))

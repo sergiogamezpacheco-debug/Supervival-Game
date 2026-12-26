@@ -2,6 +2,14 @@
  "_doc": "Novedades que ve el jugador (ventana BETA > NOVEDADES). La primera es la más nueva; se abre sola una vez cuando cambia su 'id'. Añadir una entrada con cada tanda de cambios (hay test).",
  "list": [
   {
+   "id": "2026-12-26-taller-pestanas",
+   "title": "Taller del patio: pestañas que caben",
+   "items": [
+    "El taller del patio agrupa sus recetas en seis pestañas grandes (Trampas, Armas, Curas, Comida, Equipo y Materiales) y pone «Al momento» en vez del tiempo.",
+    "Si un banco tiene muchas pestañas, se reparten en las filas que hagan falta y no se salen del recuadro."
+   ]
+  },
+  {
    "id": "2026-12-26-paredes-vida",
    "title": "Balas y paredes, más vida y enemigos que no se atascan",
    "items": [

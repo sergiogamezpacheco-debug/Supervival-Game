@@ -406,7 +406,7 @@
   (`PrisonEvent.Barricade`). Botón ¡LISTOS! a la izquierda del minimapa; botones sobre la zona del joystick van en el grupo `"joy_block"` (`joystick._blocked`).
   Verja perimetral con boquetes (`PrisonEvent._build_fence/fence_goal`, `Barricade.style` puerta|ventana|verja, `intact`, `gate`),
   tapiar con tiempo y gesto (`_work`, `work`/`work_cost`/`hp` en prison.json), ventanas bajas `"low_windows"` en LAYOUTS (antepecho que choca; se saltan: `PrisonEvent._update_windows`, `player.vault/vaulting`, `creature.vault`), taller
-  `taller_motin` (`"all"`: `DB.recipes_for` + `station.is_workshop`, al momento), sirena `sirena`. Suelos de LAYOUTS: cada trozo 3 mm
+  `taller_motin` (`"all"`: `DB.recipes_for` + `station.is_workshop`, al momento; pestañas `station_screen.WORKSHOP_TABS/ORDER`; filas de pestañas sin límite: `_wrap_tabs`, `_tabs_more`), sirena `sirena`. Suelos de LAYOUTS: cada trozo 3 mm
   más alto (los solapes no parpadean). Apuntar: `player.aim_facing/_aim_hold` (mira al objetivo andando; el 1.er tiro espera `AIM_READY`). Paredes paran balas: `world.shot_wall(desde, hasta)` (en `shoot` y en el autoapuntado; la verja entera y lo pegado a ti no cuentan). Enemigos con ×1,5 de vida (infectado 70). Esquivar: `creature._steer/_blocked_dir/_check_stuck` (rayo a la cintura cada 0,2 s, abanico por el mismo lado; atascado = bordea 1,3 s). Tapiar = martillazos `gesture`, moverse corta, se paga al terminar. `fire.burn` no quema copias (`puppet`).
 - Mapa: la capa de chinchetas (`hud._map_pins`) va con `MOUSE_FILTER_IGNORE` salvo con el botón «Marcas» (`hud.pin_button`,
   `set_pin_mode`, icono `ui/chincheta.svg`); si no, se comía los toques de las zonas. Chinchetas rojas en `_draw_pins`.

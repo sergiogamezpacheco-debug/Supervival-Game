@@ -5796,6 +5796,15 @@ func test_penal() -> void:
 	for k in {"tablon": 4, "clavos": 10, "cuerda": 2}:
 		GS.add_item(k, 10)
 	var traps0 := GS.count("trampa_pinchos")
+	var scr: Control = load("res://scripts/ui/station_screen.gd").new()
+	w.hud.add_child(scr)
+	scr.open(shop)
+	check(scr.tabs.size() <= 6 and scr.tabs[0] == "Trampas", "el taller agrupa sus recetas en pocas pestañas (%s)" % [scr.tabs])
+	var row_w := 0.0
+	for c in scr._tabs_box.get_children():
+		row_w += c.get_combined_minimum_size().x
+	check(row_w <= 600.0, "y las pestañas caben dentro del recuadro (%.0f px)" % row_w)
+	scr.queue_free()
 	check(shop.start("trampa_pinchos") == "" and GS.count("trampa_pinchos") == traps0 + 1 and shop.job.is_empty(), "se hacen trampas al momento")
 	var stair_z: Node3D = load("res://scripts/world/creature.gd").new()
 	stair_z.setup("infectado")
