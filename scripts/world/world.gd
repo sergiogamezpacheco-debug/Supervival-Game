@@ -1608,6 +1608,9 @@ func find_target() -> Node3D:
 			var d := Vector2(node.global_position.x - player.global_position.x,
 				node.global_position.z - player.global_position.z).length()
 			if d <= rng and d < best_enemy_d:
+				# con arma de fuego o arco, no se apunta a lo que está detrás de una pared
+				if GS.hand_ranged() and shot_wall(player.global_position + Vector3(0, 1.35, 0), node.global_position + Vector3(0, 1.0, 0)) != Vector3.INF:
+					continue
 				best_enemy_d = d
 				best_enemy = node
 	return best_enemy if best_enemy != null else best
@@ -1729,6 +1732,10 @@ func shoot(t: Node3D, dir := Vector3.ZERO) -> String:
 	fwd = fwd.normalized() if dist > 0.01 else Vector3.FORWARD
 	var from := player.global_position + Vector3(0, 1.35, 0) + fwd * 0.55
 	var to := (t.global_position + Vector3(0, 1.0, 0)) if t else player.global_position + Vector3(0, 1.1, 0) + fwd * rng
+	var wall := shot_wall(from, to)   # paredes y tablones paran la bala (la verja entera, no)
+	if wall != Vector3.INF:
+		to = wall
+		t = null
 	var dmg := GS.hand_damage() * float(d.get("pellets", 1)) * float(ad.get("dmg_mult", 1.0)) * GS.mod_mult("dmg_mult")
 	if bool(d.get("falloff", false)):   # perdigones: de cerca todo, de lejos poco
 		dmg *= lerpf(1.0, float(DB.bal("shot_falloff_min", 0.35)), clampf(dist / maxf(rng, 1.0), 0.0, 1.0))
@@ -1745,6 +1752,8 @@ func shoot(t: Node3D, dir := Vector3.ZERO) -> String:
 		tw.tween_callback(func():
 			fly.queue_free()
 			var hit_pos := Vector3(to.x, player.floor_y, to.z)
+			if wall != Vector3.INF:
+				SFX.play("golpe", -10.0)
 			if t != null and is_instance_valid(t):
 				hit_pos = t.global_position
 				_shot_hit(t, dmg)
@@ -1759,8 +1768,12 @@ func shoot(t: Node3D, dir := Vector3.ZERO) -> String:
 		get_tree().create_timer(0.06).timeout.connect(line.queue_free)
 		if not GS.hand_mods().has("silenciador"):
 			_muzzle_flash(from)
+		if wall != Vector3.INF:
+			SFX.play("golpe", -12.0, 0.3)
 		if t:
 			var behind: Node3D = _first_on_line(fwd, rng, t) if int(ad.get("pierce", 0)) > 0 else null
+			if behind and shot_wall(from, behind.global_position + Vector3(0, 1.0, 0)) != Vector3.INF:
+				behind = null
 			_shot_hit(t, dmg)
 			if behind:   # bala perforante: atraviesa y da al que va detrás (con algo menos de daño)
 				_shot_hit(behind, dmg * float(DB.bal("pierce_mult", 0.6)))
@@ -1781,6 +1794,30 @@ func ignite_at(pos: Vector3, b: Dictionary) -> Node3D:
 	f.dps = float(b.get("dps", 8.0))
 	add_child(f)
 	return f
+
+
+## ¿Hay una pared, un tablón o un mueble entre el arma y el blanco? Devuelve dónde da la bala (o Vector3.INF si pasa).
+## Lo que está pegado al que dispara (el antepecho de una tronera, menos de 1 m) no cuenta, y la verja entera tampoco
+## (es tela metálica: la bala pasa).
+func shot_wall(from: Vector3, to: Vector3) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var ex: Array[RID] = [player.get_rid()]
+	var a := from
+	for k in 4:
+		var q := PhysicsRayQueryParameters3D.create(a, to, 1)
+		q.exclude = ex
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			return Vector3.INF
+		var col: Object = hit["collider"]
+		var pos: Vector3 = hit["position"]
+		var see_through: bool = not (col is StaticBody3D) or (col as Node).is_in_group("creature") \
+			or ((col as Node).is_in_group("prison_fence") and col.get("intact") == true) \
+			or Vector2(pos.x - from.x, pos.z - from.z).length() < 1.0
+		if not see_through:
+			return pos
+		ex.append((col as CollisionObject3D).get_rid())
+	return Vector3.INF
 
 
 ## Primera criatura a lo largo de un tiro sin objetivo (a menos de 0,8 m de la línea).

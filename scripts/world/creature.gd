@@ -544,9 +544,11 @@ func _physics_process(delta: float) -> void:
 	if data.get("static", false):   # vigía en lo alto de una torre: no se mueve de su sitio
 		move = Vector3.ZERO
 	else:
+		move = _steer(move, delta)
 		velocity = move
 		move_and_slide()
 		position.y = _floor_y()
+		_check_stuck(move, delta)
 		if data.get("climb", false) and move.length() > 0.1:
 			_try_climb(move)
 		elif breaker and _wall == null and move.length() > 0.1:
@@ -580,6 +582,85 @@ func _animate(delta: float, move: Vector3, dist: float) -> void:
 		_attack_t = maxf(_attack_t - delta / 0.4, 0.0)
 		if (dist < 32.0 and _anim_now(dist)) or _attack_t > 0.0:   # lejos de la cámara no hace falta animar (y a medias, poco)
 			Infected.pose(_model, _walk_phase, _walk_amount, 1.0 - _attack_t if _attack_t > 0.0 else 0.0, _special_pose(), _anim_seed)
+
+
+# ------------------------------------------------------------------ esquivar paredes y no quedarse atascado
+var _steer_t := 0.0
+var _steer_ang := 0.0
+var _steer_side := 1.0
+var _stuck_t := 0.0
+var _follow_t := 0.0
+var _follow_dir := Vector3.ZERO
+
+
+## Si lo que tiene delante es una pared, un mueble o una valla que no va a romper, tuerce hacia el primer lado libre
+## (mira cada 0,2 s con un rayo a la altura de la cintura). Atascado de verdad: bordea la pared un rato.
+func _steer(move: Vector3, delta: float) -> Vector3:
+	if move.length() < 0.1 or _climb >= 0.0 or not is_inside_tree():
+		return move
+	if _follow_t > 0.0:
+		_follow_t -= delta
+		if not _blocked_dir(_follow_dir):
+			return _follow_dir * move.length()
+		_follow_t = 0.0
+	_steer_t -= delta
+	if _steer_t <= 0.0:
+		_steer_t = 0.2
+		_steer_ang = 0.0
+		var dir := Vector3(move.x, 0, move.z).normalized()
+		if _blocked_dir(dir):
+			# primero todo el abanico por el lado por el que ya iba (si no, se queda dudando entre los dos)
+			for sgn in [_steer_side, -_steer_side]:
+				for a in [0.55, 1.1, 1.65, 2.2, 2.8]:
+					if not _blocked_dir(dir.rotated(Vector3.UP, a * sgn)):
+						_steer_ang = a * sgn
+						_steer_side = sgn
+						break
+				if _steer_ang != 0.0:
+					break
+	return move.rotated(Vector3.UP, _steer_ang) if _steer_ang != 0.0 else move
+
+
+## ¿Hay algo que le corta el paso en esa dirección (a menos de 1,3 m)? Lo que va a romper (rompedores) o saltar
+## (trepadores) no cuenta, ni otras criaturas ni el jugador.
+func _blocked_dir(dir: Vector3) -> bool:
+	var from := global_position + Vector3(0, 0.6, 0)
+	var q := PhysicsRayQueryParameters3D.create(from, from + dir * 1.3, 1)
+	q.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return false
+	var col: Object = hit["collider"]
+	if not (col is StaticBody3D) or col.get("style") == "ventana":   # a las ventanas van a saltarlas
+		return false
+	if (col as Node).is_in_group("structure"):
+		if data.get("climb", false):   # el trepador la salta
+			return false
+		if breaker and float(col.get("hp") if col.get("hp") != null else 0.0) > 0.0:   # el rompedor la tira
+			return false
+	return true
+
+
+## Quiere andar pero apenas se mueve durante 0,7 s: bordea la pared hacia un lado (y la próxima vez, hacia el otro).
+func _check_stuck(move: Vector3, delta: float) -> void:
+	if move.length() < 0.5 or _wall != null or _climb >= 0.0 or _follow_t > 0.0:
+		_stuck_t = maxf(_stuck_t - delta * 2.0, 0.0)
+		return
+	var real := get_real_velocity()
+	real.y = 0.0
+	if real.length() < move.length() * 0.3:
+		_stuck_t += delta
+	else:
+		_stuck_t = maxf(_stuck_t - delta * 2.0, 0.0)
+	if _stuck_t > 0.7:
+		_stuck_t = 0.0
+		_steer_side = -_steer_side
+		var dir := Vector3(move.x, 0, move.z).normalized()
+		_follow_dir = dir.rotated(Vector3.UP, PI / 2.0 * _steer_side)
+		if _blocked_dir(_follow_dir):
+			_follow_dir = -_follow_dir
+			_steer_side = -_steer_side
+		_follow_t = 1.3
 
 
 ## Trepador: si una pared, puerta o valla del refugio le corta el paso, salta por encima en vez de romperla.

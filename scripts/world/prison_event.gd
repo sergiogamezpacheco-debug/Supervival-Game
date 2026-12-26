@@ -638,14 +638,13 @@ func barricade_action(i: int) -> void:
 			need.append("%d de %s" % [int(cost[k]), DB.item_name(str(k)).to_lower()])
 		GS.message.emit("Necesitas " + ", ".join(need))
 		return
-	GS.build_pay(cost)
 	var ln := float(cfg().get("work", {}).get("reforzar" if b.built else b.style, 5.0))
-	_work = {"i": i, "t": 0.0, "len": ln, "op": op}
+	_work = {"i": i, "t": 0.0, "len": ln, "op": op, "cost": cost, "n": 0}
 	_work_tick = 0.0
 	if w.player:
 		var to_b: Vector3 = b.global_position - w.player.global_position
 		w.player._face(to_b)
-		w.player.play_scene("TreeChopping_Loop", ln)
+		w.player.move_input = Vector2.ZERO
 	b.work = 0.0
 	b.refresh()
 
@@ -656,19 +655,26 @@ func _update_work(delta: float) -> void:
 		return
 	var i := int(_work["i"])
 	var b: Barricade = barricades[i]
-	if GS.downed or not is_instance_valid(b):
+	var moved: bool = w.player != null and (w.player.move_input.length() > 0.3 or w.player.vaulting())
+	if GS.downed or not is_instance_valid(b) or moved:   # moverse (o caer) corta el trabajo; no se ha pagado nada
 		_work = {}
 		if is_instance_valid(b):
 			b.work = -1.0
 			b.refresh()
 		if w.player:
-			w.player.scene_t = 0.0
+			w.player.gesture_t = 0.0
+		if moved:
+			GS.message.emit("Has dejado de tapiar")
 		return
 	_work["t"] = float(_work["t"]) + delta
 	_work_tick -= delta
-	if _work_tick <= 0.0:
-		_work_tick = 0.45
-		SFX.play("golpe", -7.0)
+	if _work_tick <= 0.0:   # martillazo: un golpe de brazo cada poco, como si pulsaras el botón una y otra vez
+		_work_tick = HAMMER_EVERY
+		_work["n"] = int(_work["n"]) + 1
+		if w.player:
+			w.player._face(b.global_position - w.player.global_position)
+			w.player.gesture(HAMMER_CLIPS[int(_work["n"]) % HAMMER_CLIPS.size()], HAMMER_EVERY)
+		get_tree().create_timer(HAMMER_EVERY * 0.45).timeout.connect(func(): SFX.play("golpe", -6.0, 0.15))
 	var pr := clampf(float(_work["t"]) / float(_work["len"]), 0.0, 1.0)
 	if not b.built and int(pr * 5.0) != int(b.work * 5.0):
 		b.work = pr
@@ -677,8 +683,13 @@ func _update_work(delta: float) -> void:
 	if pr < 1.0:
 		return
 	var op := str(_work["op"])
+	var cost: Dictionary = _work.get("cost", {})
 	_work = {}
 	b.work = -1.0
+	if not GS.build_pay(cost):   # se paga al terminar (si has gastado la madera mientras, no se hace)
+		b.refresh()
+		GS.message.emit("Te falta madera")
+		return
 	if op == "reforzar":
 		b.hp = b.hp_max()
 	else:
@@ -691,6 +702,8 @@ func _update_work(delta: float) -> void:
 
 
 var _win_t := 0.0
+const HAMMER_EVERY := 0.55
+const HAMMER_CLIPS := ["Sword_Regular_A", "Sword_Regular_B"]
 
 
 ## Ventanas bajas sin tapiar: el antepecho no deja pasar andando; se saltan. El jugador salta solo al empujar contra
@@ -1146,8 +1159,8 @@ func _refresh_ui() -> void:
 	if revive_target != null:
 		sub = "Levantando a %s… %d%%" % [Coop.name_of(str(revive_target.uid)), int(revive_t / float(cfg().get("revive_time", 3.0)) * 100.0)]
 	_sub.text = sub
-	_ready_btn.visible = phase == "prep" and not follower
 	var hid: bool = w.hud != null and w.hud.any_panel_open()
+	_ready_btn.visible = phase == "prep" and not follower and not hid   # con la mochila u otra ventana abierta no tapa su botón de salir
 	_banner.get_parent().visible = not hid
 	_down_box.visible = GS.downed
 	if GS.downed:

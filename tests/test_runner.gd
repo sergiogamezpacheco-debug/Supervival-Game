@@ -986,6 +986,54 @@ func test_apuntar() -> void:
 	p.target = null
 	aimz.queue_free()
 	await _frames(2)
+	# las balas no atraviesan paredes, y no se apunta a lo que hay detrás de una
+	var wallb := StaticBody3D.new()
+	var wcs := CollisionShape3D.new()
+	var wsh := BoxShape3D.new()
+	wsh.size = Vector3(6, 3, 0.3)
+	wcs.shape = wsh
+	wallb.add_child(wcs)
+	w.add_child(wallb)
+	wallb.global_position = p.global_position + Vector3(0, 1.5, -3)
+	var hidz: Node3D = mk.call("infectado", Vector3(0, 0, -6))
+	await _pframes(2)
+	check(w.find_target() != hidz, "no se apunta a un infectado detrás de una pared")
+	GS.hand["mag"] = 12
+	var hp_h: float = hidz.hp
+	check(w.shoot(hidz) == "" and is_equal_approx(hidz.hp, hp_h), "la bala da en la pared y no le hace nada (%.0f)" % hidz.hp)
+	wallb.queue_free()
+	await _pframes(2)
+	check(w.find_target() == hidz, "sin la pared, sí")
+	# más vida: un infectado común aguanta un tiro de fusil y cae con el segundo
+	check(float(DB.creatures["infectado"]["health"]) == 70.0, "infectado con 70 de vida")
+	GS.hand = GS.make_item("fusil_asalto")
+	GS.hand["mag"] = 30
+	w.shoot(hidz)
+	check(hidz.hp > 0.0, "un tiro de fusil no lo mata")
+	w.shoot(hidz)
+	check(hidz.hp <= 0.0, "dos sí")
+	# esquivar: un infectado detrás de una pared rodea la pared y llega
+	var wall2 := StaticBody3D.new()
+	var wcs2 := CollisionShape3D.new()
+	wcs2.shape = wsh
+	wall2.add_child(wcs2)
+	w.add_child(wall2)
+	wall2.global_position = p.global_position + Vector3(0, 1.5, -3)
+	var goz: Node3D = mk.call("infectado", Vector3(0.3, 0, -6))
+	goz.data["speed"] = 2.6
+	goz.aware = true
+	var hp_keep: float = GS.health
+	for k in 60:
+		await _pframes(6)
+		GS.health = hp_keep
+		if goz.global_position.distance_to(p.global_position) < 2.2:
+			break
+	check(goz.global_position.distance_to(p.global_position) < 2.2, "rodea la pared y llega hasta ti (%.1f m)" % goz.global_position.distance_to(p.global_position))
+	goz.queue_free()
+	wall2.queue_free()
+	await _frames(2)
+	GS.hand = GS.make_item("pistola")
+	GS.hand["mag"] = 6
 	await _pframes(2)
 	check(w.hud.reload_chip.visible and w.hud.action_button.badge == w.hud.ammo_text() and w.hud.action_icon == "pistola",
 		"con el cargador a medias sale el botón de recargar; el de acción enseña el arma con sus balas")
@@ -1115,7 +1163,7 @@ func test_accesorios() -> void:
 	z2.hp = 900.0
 	await _pframes(2)
 	w.shoot(z)
-	check(is_equal_approx(900.0 - z.hp, 30.0 * 1.3) and z2.hp < 900.0, "la perforante pega más y atraviesa al de detrás")
+	check(is_equal_approx(900.0 - z.hp, float(DB.item("fusil_asalto")["damage"]) * 1.3) and z2.hp < 900.0, "la perforante pega más y atraviesa al de detrás")
 	check(GS.load_ammo("cartucho_incendiario") != "", "los incendiarios no sirven en el fusil")
 	z.queue_free()
 	z2.queue_free()
@@ -5660,14 +5708,21 @@ func test_penal() -> void:
 	GS.add_item("madera", 20)
 	var wood0 := GS.count("madera")
 	check(panel.action_label().begins_with("Tapiar boquete"), "el boquete se tapia")
+	w.player.move_input = Vector2.ZERO
 	panel.interact(w.player)
-	check(not pr._work.is_empty() and w.player.scene_t > 4.5 and GS.count("madera") == wood0 - 4, "tapiar: cuesta 4 de madera, con su gesto")
+	pr._update_work(0.016)
+	check(not pr._work.is_empty() and w.player.gesture_t > 0.3 and w.player.gesture_clip.begins_with("Sword_Regular") and w.player.scene_t <= 0.0, "tapiar: martillazos sin quedarse clavado")
 	for k in 12:
 		pr._update_work(0.25)
-	check(not panel.built, "tarda: aún no está")
-	for k in 10:
+	check(not panel.built and GS.count("madera") == wood0, "tarda: aún no está (y se paga al terminar)")
+	w.player.move_input = Vector2(1, 0)
+	pr._update_work(0.016)
+	check(pr._work.is_empty() and not panel.built and GS.count("madera") == wood0, "moverse corta el trabajo y no gasta madera")
+	w.player.move_input = Vector2.ZERO
+	panel.interact(w.player)
+	for k in 22:
 		pr._update_work(0.25)
-	check(panel.built and not panel.intact and is_equal_approx(panel.hp, panel.hp_max()), "boquete tapiado en 5 s")
+	check(panel.built and not panel.intact and is_equal_approx(panel.hp, panel.hp_max()) and GS.count("madera") == wood0 - 4, "boquete tapiado en 5 s (4 de madera)")
 	# puertas y ventanas del pabellón
 	var pab_bars: Array = pr.barricades.slice(pr.fence.size(), pr.fence.size() + (lay["barricades"] as Array).size())
 	check(pab_bars.size() == 9 and pab_bars.filter(func(b): return b.style == "ventana").size() == 4, "pabellón: puertas, ventanas y la escalera se tapian")
@@ -5675,10 +5730,10 @@ func test_penal() -> void:
 	var bar = pab_bars[0]
 	wood0 = GS.count("madera")
 	bar.interact(w.player)
-	check(float(pr._work["len"]) == 5.0 and GS.count("madera") == wood0 - 4, "tapiar la puerta: 5 s y 4 de madera")
+	check(float(pr._work["len"]) == 5.0, "tapiar la puerta: 5 s")
 	for k in 21:
 		pr._update_work(0.25)
-	check(bar.built and bar.collision_layer == 1, "puerta tapiada")
+	check(bar.built and bar.collision_layer == 1 and GS.count("madera") == wood0 - 4, "puerta tapiada (4 de madera)")
 	var win = pab_bars.filter(func(b): return b.style == "ventana")[0]
 	check(win.collision_layer == 1 and is_equal_approx((win._cs.shape as BoxShape3D).size.y, 1.0), "la ventana sin tapiar no deja pasar andando (antepecho)")
 	# saltar la ventana: el jugador empujando contra ella
@@ -5778,6 +5833,12 @@ func test_penal() -> void:
 	var rr: Rect2 = rb.get_global_rect()
 	var mm: Rect2 = w.hud.minimap.get_global_rect()
 	check(rb.visible and rr.end.x <= mm.position.x + 1.0 and rr.position.y < vs.y * 0.15 and rr.end.y > mm.position.y, "¡LISTOS! va a la izquierda del minimapa (%s / %s)" % [rr, mm])
+	w.hud._toggle(w.hud._inv_panel)
+	pr._refresh_ui()
+	check(not rb.visible, "con la mochila abierta, ¡LISTOS! se esconde (no tapa el botón de salir)")
+	w.hud._toggle(w.hud._inv_panel)
+	pr._refresh_ui()
+	check(rb.visible, "y vuelve al cerrarla")
 	# oleada 1
 	pr.ready_now()
 	pr._process(0.1)

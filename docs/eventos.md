@@ -62,7 +62,7 @@ Tests: `SOLO=test_eventos`, `SOLO=test_mercado`.
   fuera (`from`, por los cuatro lados) y `world.nav_goal` → `fence_goal` los manda al boquete más a mano; si no hay, van
   derechos y tiran la verja (`creature._break_wall` usa la anchura del panel). Vida en `hp` (prison.json).
 - Tapiar (`barricade_action` → `_work`/`_update_work`): puerta 5 s, ventana 3 s, boquete 5 s, reforzar 1,5 s (`work`), con
-  `player.play_scene("TreeChopping_Loop")`, martillazos y tablones que van apareciendo; coste en `work_cost` (madera). Las puertas y
+  martillazos (`player.gesture` de `HAMMER_CLIPS` cada `HAMMER_EVERY` s; moverse lo corta) y tablones que van apareciendo; coste en `work_cost` (madera, se paga al terminar). Las puertas y
   ventanas llenas se pueden destapiar («Quitar tablones»). Estado al invitado en `pe.bc` (vida × 2 + 1 si está entera); obras
   por req `barr`.
 - Taller del patio (`taller_motin`, `"all": true` en stations.json): `DB.recipes_for` le da las recetas de todos los bancos (salvo

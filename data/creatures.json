@@ -2,7 +2,7 @@
   "infectado": {
     "name": "Infectado",
     "behavior": "aggressive",
-    "health": 45,
+    "health": 70,
     "xp": 12,
     "speed": 2.3,
     "aggro_range": 9.0,
@@ -22,7 +22,7 @@
   "corredora": {
     "name": "Corredora",
     "behavior": "aggressive",
-    "health": 28,
+    "health": 40,
     "xp": 12,
     "speed": 4.0,
     "aggro_range": 13.0,
@@ -43,7 +43,7 @@
   "lobo": {
     "name": "Lobo",
     "behavior": "aggressive",
-    "health": 35,
+    "health": 50,
     "xp": 10,
     "speed": 4.0,
     "aggro_range": 11.0,
@@ -65,7 +65,7 @@
   "jabali": {
     "name": "Jabalí",
     "behavior": "neutral",
-    "health": 55,
+    "health": 80,
     "xp": 12,
     "speed": 3.4,
     "aggro_range": 14.0,
@@ -125,7 +125,7 @@
   "minero": {
     "name": "Minero infectado",
     "behavior": "aggressive",
-    "health": 60,
+    "health": 90,
     "xp": 18,
     "speed": 2.2,
     "aggro_range": 9.0,
@@ -154,7 +154,7 @@
   "acorazado": {
     "name": "Hinchado",
     "behavior": "aggressive",
-    "health": 170,
+    "health": 255,
     "xp": 45,
     "speed": 1.6,
     "aggro_range": 8.0,
@@ -183,7 +183,7 @@
   "vibora": {
     "name": "Víbora",
     "behavior": "aggressive",
-    "health": 12,
+    "health": 20,
     "xp": 6,
     "speed": 1.6,
     "aggro_range": 3.5,
@@ -202,7 +202,7 @@
   "gritona": {
     "name": "Gritona",
     "behavior": "aggressive",
-    "health": 30,
+    "health": 45,
     "xp": 15,
     "speed": 3.2,
     "aggro_range": 12.0,
@@ -228,7 +228,7 @@
   "acechador": {
     "name": "Acechador",
     "behavior": "aggressive",
-    "health": 40,
+    "health": 60,
     "xp": 18,
     "speed": 3.6,
     "aggro_range": 8.0,
@@ -255,7 +255,7 @@
   "trepador": {
     "name": "Trepador",
     "behavior": "aggressive",
-    "health": 70,
+    "health": 105,
     "xp": 30,
     "speed": 3.2,
     "aggro_range": 10.0,
@@ -280,7 +280,7 @@
   "purulento": {
     "name": "Purulento",
     "behavior": "aggressive",
-    "health": 55,
+    "health": 80,
     "xp": 18,
     "speed": 1.9,
     "aggro_range": 8.0,
@@ -306,7 +306,7 @@
   "blindado": {
     "name": "Blindado",
     "behavior": "aggressive",
-    "health": 90,
+    "health": 135,
     "xp": 30,
     "speed": 2.0,
     "aggro_range": 9.0,
@@ -338,7 +338,7 @@
   "coloso": {
     "name": "Coloso",
     "behavior": "aggressive",
-    "health": 600,
+    "health": 900,
     "xp": 250,
     "speed": 1.5,
     "aggro_range": 14.0,
@@ -388,7 +388,7 @@
   "soldado": {
     "name": "Soldado infectado",
     "behavior": "aggressive",
-    "health": 75,
+    "health": 110,
     "xp": 24,
     "speed": 2.4,
     "aggro_range": 11.0,
@@ -428,7 +428,7 @@
   "ahogado": {
     "name": "Ahogado",
     "behavior": "aggressive",
-    "health": 80,
+    "health": 120,
     "xp": 26,
     "speed": 1.8,
     "aggro_range": 8.0,
@@ -455,7 +455,7 @@
   "sargento": {
     "name": "Sargento infectado",
     "behavior": "aggressive",
-    "health": 320,
+    "health": 480,
     "xp": 140,
     "speed": 2.2,
     "aggro_range": 13.0,
@@ -496,7 +496,7 @@
   "chatarrero": {
     "name": "Chatarrero",
     "behavior": "aggressive",
-    "health": 70,
+    "health": 105,
     "xp": 22,
     "speed": 2.7,
     "aggro_range": 12.0,
@@ -536,7 +536,7 @@
   "chatarrero_tirador": {
     "name": "Chatarrero con pistola",
     "behavior": "aggressive",
-    "health": 60,
+    "health": 90,
     "xp": 26,
     "speed": 2.5,
     "aggro_range": 15.0,
@@ -579,7 +579,7 @@
   "chatarrero_escopeta": {
     "name": "Chatarrero con escopeta",
     "behavior": "aggressive",
-    "health": 85,
+    "health": 130,
     "xp": 30,
     "speed": 2.4,
     "aggro_range": 14.0,
@@ -623,7 +623,7 @@
   "chatarrero_vigia": {
     "name": "Vigía chatarrero",
     "behavior": "aggressive",
-    "health": 70,
+    "health": 105,
     "xp": 32,
     "speed": 0.0,
     "aggro_range": 26.0,
@@ -659,7 +659,7 @@
   "jefe_chatarrero": {
     "name": "El Desguazador",
     "behavior": "aggressive",
-    "health": 650,
+    "health": 975,
     "xp": 260,
     "speed": 2.3,
     "aggro_range": 16.0,
@@ -708,7 +708,7 @@
   "coche_blindado": {
     "name": "Coche blindado",
     "behavior": "aggressive",
-    "health": 650,
+    "health": 975,
     "xp": 150,
     "speed": 4.5,
     "aggro_range": 30.0,
@@ -735,7 +735,7 @@
   "capitan_ahogado": {
     "name": "Capitán ahogado",
     "behavior": "aggressive",
-    "health": 360,
+    "health": 540,
     "xp": 160,
     "speed": 1.9,
     "aggro_range": 10.0,
@@ -762,7 +762,7 @@
   "mutante": {
     "name": "Mutante",
     "behavior": "aggressive",
-    "health": 150,
+    "health": 225,
     "xp": 34,
     "speed": 2.7,
     "aggro_range": 11.0,
@@ -792,7 +792,7 @@
   "mutante_alfa": {
     "name": "Mutante alfa",
     "behavior": "aggressive",
-    "health": 800,
+    "health": 1200,
     "xp": 320,
     "speed": 2.2,
     "aggro_range": 12.0,
@@ -823,7 +823,7 @@
   "guardian_reactor": {
     "name": "Guardián del reactor",
     "behavior": "aggressive",
-    "health": 1600,
+    "health": 2400,
     "xp": 700,
     "speed": 1.9,
     "aggro_range": 14.0,
@@ -858,7 +858,7 @@
   "perro_salvaje": {
     "name": "Perro asilvestrado",
     "behavior": "aggressive",
-    "health": 40,
+    "health": 60,
     "xp": 11,
     "speed": 4.4,
     "aggro_range": 10.0,
@@ -881,7 +881,7 @@
   "rata": {
     "name": "Rata",
     "behavior": "aggressive",
-    "health": 8,
+    "health": 10,
     "xp": 2,
     "speed": 3.6,
     "aggro_range": 6.0,
@@ -897,7 +897,7 @@
   "capataz": {
     "name": "Capataz infectado",
     "behavior": "aggressive",
-    "health": 900,
+    "health": 1350,
     "xp": 260,
     "speed": 2.3,
     "aggro_range": 12.0,
@@ -926,7 +926,7 @@
   "alcaide": {
     "name": "El Alcaide",
     "behavior": "aggressive",
-    "health": 650,
+    "health": 975,
     "xp": 220,
     "speed": 2.0,
     "aggro_range": 16.0,
@@ -971,7 +971,7 @@
   "antidisturbios": {
     "name": "Antidisturbios",
     "behavior": "aggressive",
-    "health": 800,
+    "health": 1200,
     "xp": 230,
     "speed": 1.8,
     "aggro_range": 14.0,
@@ -1005,7 +1005,7 @@
   "reclusa": {
     "name": "La Reclusa de la celda 0",
     "behavior": "aggressive",
-    "health": 560,
+    "health": 840,
     "xp": 220,
     "speed": 4.4,
     "aggro_range": 16.0,
@@ -1038,7 +1038,7 @@
   "perro_presa": {
     "name": "Perro de presa",
     "behavior": "aggressive",
-    "health": 600,
+    "health": 900,
     "xp": 210,
     "speed": 4.0,
     "aggro_range": 16.0,
@@ -1072,7 +1072,7 @@
   "recluso_1": {
     "name": "El Recluso 1",
     "behavior": "aggressive",
-    "health": 1800,
+    "health": 2700,
     "xp": 400,
     "speed": 1.7,
     "aggro_range": 18.0,

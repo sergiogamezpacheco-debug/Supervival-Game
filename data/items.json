@@ -1119,7 +1119,7 @@
     "name": "Fusil de asalto",
     "type": "weapon",
     "ranged": true,
-    "damage": 30,
+    "damage": 36,
     "durability": 600,
     "stack": 1,
     "desc": "30 balas de fusil en ráfaga y buen alcance. Mantén pulsado.",

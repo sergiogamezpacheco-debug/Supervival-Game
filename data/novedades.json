@@ -2,6 +2,17 @@
  "_doc": "Novedades que ve el jugador (ventana BETA > NOVEDADES). La primera es la más nueva; se abre sola una vez cuando cambia su 'id'. Añadir una entrada con cada tanda de cambios (hay test).",
  "list": [
   {
+   "id": "2026-12-26-paredes-vida",
+   "title": "Balas y paredes, más vida y enemigos que no se atascan",
+   "items": [
+    "Las balas y flechas ya no atraviesan paredes ni tablones: dan en la pared. Tampoco se apunta solo a lo que está detrás de una (la verja metálica sí deja pasar las balas).",
+    "Todos los enemigos tienen un 50 % más de vida; un infectado común cae con dos tiros de fusil de asalto (el fusil pega algo más: 36).",
+    "Tapiar ya no te deja clavado: das martillazos uno tras otro y, si te mueves, lo dejas (la madera se paga al terminar).",
+    "Los enemigos esquivan paredes y muebles y, si se atascan, bordean la pared para salir y llegar hasta ti.",
+    "El botón ¡LISTOS! se esconde con la mochila o cualquier ventana abierta, así no tapa el botón de salir."
+   ]
+  },
+  {
    "id": "2026-12-25-motin-ventanas",
    "title": "Motín: las ventanas se saltan",
    "items": [
