@@ -771,7 +771,16 @@ func handle_req(q: Dictionary) -> void:
 				w.prison.revived_by(str(q.get("name", "Tu compañero")))
 		"barr":   # un invitado ha atrancado, reforzado o quitado una barricada del pabellón
 			if is_host and w and w.get("prison") != null and w.prison != null:
-				w.prison.barricade_remote(int(q.get("i", -1)), str(q.get("op", "")))
+				w.prison.barricade_remote(int(q.get("b", -1)), str(q.get("op", "")))   # "i" es el id de la petición
+		"trap":   # un invitado pone una trampa o mina en el motín
+			if is_host and w and w.get("prison") != null and w.prison != null:
+				w.prison.trap_remote(q)
+		"untrap":   # un invitado recoge o desarma una
+			if is_host and w and w.get("prison") != null and w.prison != null:
+				w.prison.untrap_remote(int(q.get("id", 0)))
+		"det":   # un invitado toca DETONAR
+			if is_host and w and w.has_method("detonate_for"):
+				w.detonate_for(str(q.get("own", "")))
 		"gen":   # un invitado ha reparado el generador del penal
 			if is_host and w and w.get("prison") != null and w.prison != null:
 				w.prison._set_gen(true)

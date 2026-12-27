@@ -5935,6 +5935,11 @@ func test_penal() -> void:
 	w.player.global_position = pr.preso.global_position + Vector3(1, 0, 0)
 	pr._update_preso()
 	check(pr.preso.mode == "follow", "al llegar a él se une a la defensa")
+	# el penal empieza limpio: las bolsas guardadas de otra vez se quitan
+	var oldbag: Node3D = w.spawn_bag(Vector3(2, 0, 12), [{"id": "tela", "qty": 1}], false)
+	pr._clear_bags()
+	await _frames(2)
+	check(not is_instance_valid(oldbag), "las bolsas viejas del penal se quitan al entrar")
 	# en el motín los infectados no sueltan bolsas (se amontonaban)
 	var bags0: int = w.get_children().filter(func(n): return n.get_script() == w.BagScript).size()
 	var lz: Node3D = w.CreatureScript.new()
@@ -6015,6 +6020,53 @@ func test_penal() -> void:
 	old_bc[gi] = 400 * 2
 	pr.net_apply({"ph": "wave", "w": 2, "t": 80, "g": true, "bk": "El Alcaide", "bc": old_bc})
 	check(gb.built and not pr._pending.has(gi), "al confirmarlo el anfitrión, queda hecho")
+	# lo que manda el invitado lleva el número de la barricada en "b" (el "i" lo usa la petición para su id)
+	var rq_prev := Coop.room
+	Coop.room = "TEST"
+	Coop.host_uid = "anfi"
+	Coop._outbox.clear()
+	pr._update_pending(0.0)
+	var gb2 = pr.barricades.filter(func(b): return b.style == "puerta" and not b.built)[0]
+	var gi2: int = pr.barricades.find(gb2)
+	gb2.interact(w.player)
+	for k in 22:
+		pr._update_work(0.25)
+	var sent: Array = Coop._outbox.filter(func(q): return q.get("t") == "barr")
+	check(not sent.is_empty() and int(sent[-1].get("b", -1)) == gi2 and str(sent[-1].get("i", "")).contains("-"), "el aviso de tapiado lleva bien el número de la barricada")
+	pr.follower = false
+	gb2.set_built(false)
+	var hostq: Dictionary = sent[-1].duplicate()
+	var was_host := Coop.is_host
+	Coop.is_host = true
+	Coop.handle_req(hostq)
+	check(gb2.built, "y el anfitrión lo aplica (lo ve tapiado)")
+	# trampas y minas compartidas: el anfitrión las pone y las manda; el invitado las ve
+	Coop.handle_req({"t": "trap", "x": 3.0, "z": 12.0, "r": 0.0, "it": "mina_casera", "u": 1, "own": "invitado"})
+	var host_m = get_tree().get_nodes_in_group("mine").filter(func(m): return not m.replica and m.placed_by == "invitado")
+	check(host_m.size() == 1 and host_m[0].armed > 0.0, "la mina que pone un invitado la coloca el anfitrión")
+	Coop.handle_req({"t": "trap", "x": 6.0, "z": 12.0, "r": 0.0, "it": "carga_detonador", "u": 1, "own": "invitado"})
+	var hnet: Dictionary = pr.net()
+	check(hnet.has("tr") and (hnet["tr"] as Array).size() >= 2, "el anfitrión manda sus trampas y minas")
+	check(w.detonate_for("invitado") == 1, "el invitado detona sus cargas a través del anfitrión")
+	await _frames(2)
+	check(pr.net().has("bx"), "y manda la explosión para que la vean los demás")
+	# invitado: copia
+	for m in get_tree().get_nodes_in_group("trap"):
+		m.queue_free()
+	await _frames(2)
+	pr.follower = true
+	Coop.is_host = was_host
+	pr.net_apply({"ph": "wave", "w": 2, "t": 80, "g": true, "bk": "", "tr": [[7, 4.0, 12.0, 0.0, "mina_metralla", 0, "anfi"]], "bx": [[99, 8.0, 12.0, "mina_casera", 0.0, -1.0]]})
+	var reps = get_tree().get_nodes_in_group("trap").filter(func(m): return m.replica)
+	check(reps.size() == 1 and reps[0].item == "mina_metralla" and reps[0].net_id == 7, "el invitado ve las minas de los demás")
+	check(pr._seen_booms.has(99), "y sus explosiones")
+	reps[0]._update_mine(0.1)
+	check(is_instance_valid(reps[0]) and not reps[0]._gone, "la copia no estalla por su cuenta")
+	pr.net_apply({"ph": "wave", "w": 2, "t": 80, "g": true, "bk": "", "tr": []})
+	await _frames(2)
+	check(get_tree().get_nodes_in_group("trap").filter(func(m): return m.replica).is_empty(), "y desaparece cuando el anfitrión la quita")
+	Coop.room = rq_prev
+	Coop._outbox.clear()
 	# aviso al entrar alguien en la sala
 	Coop._join_notice("Lucía")
 	check(w.hud._join_box != null and w.hud._join_box.visible and "LUCÍA" in (w.hud._join_box.get_child(0).get_child(0) as Label).text, "aviso cuando entra alguien en la sala")

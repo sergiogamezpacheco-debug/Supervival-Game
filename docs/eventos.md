@@ -63,7 +63,7 @@ Tests: `SOLO=test_eventos`, `SOLO=test_mercado`.
   derechos y tiran la verja (`creature._break_wall` usa la anchura del panel). Vida en `hp` (prison.json).
 - Tapiar (`barricade_action` → `_work`/`_update_work`): puerta 5 s, ventana 3 s, boquete 5 s, reforzar 1,5 s (`work`), con
   martillazos (`player.gesture` de `HAMMER_CLIPS` cada `HAMMER_EVERY` s; moverse lo corta) y tablones que van apareciendo; coste en `work_cost` (madera, se paga al terminar). Las puertas y
-  ventanas llenas se pueden destapiar («Quitar tablones»). El invitado guarda lo que tapió en `_pending` (no deja que el estado viejo del anfitrión lo deshaga y reenvía el req cada 2,5 s, hasta 4 veces). En el penal los muertos no sueltan bolsas (`world._on_creature_killed`). Estado al invitado en `pe.bc` (vida × 2 + 1 si está entera); obras
+  ventanas llenas se pueden destapiar («Quitar tablones»). El invitado guarda lo que tapió en `_pending` (no deja que el estado viejo del anfitrión lo deshaga y reenvía el req cada 2,5 s, hasta 4 veces). En el penal los muertos no sueltan bolsas (`world._on_creature_killed`) y al entrar se quitan las viejas (`_clear_bags`). Trampas y minas en grupo: las pone el anfitrión (req `trap`), las manda en `pe.tr` y sus explosiones en `pe.bx`; el invitado ve copias (`replica`) y detona las suyas con req `det`. Estado al invitado en `pe.bc` (vida × 2 + 1 si está entera); obras
   por req `barr`.
 - Taller del patio (`taller_motin`, `"all": true` en stations.json): `DB.recipes_for` le da las recetas de todos los bancos (salvo
   comerciantes, granja y `"skip"`) y `station.is_workshop()` las hace al momento. Sirena antiaérea (`sirena`) al empezar cada oleada.

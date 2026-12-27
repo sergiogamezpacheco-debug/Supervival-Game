@@ -6,6 +6,9 @@ extends Node3D
 
 var item := "trampa_pinchos"
 var uses := 4
+var net_id := 0        # motín en grupo: número que le da el anfitrión
+var placed_by := ""    # uid de quien la puso (las cargas con detonador las detona su dueño)
+var replica := false   # invitado: copia de una trampa del anfitrión (solo se ve; la que hiere es la del anfitrión)
 var armed := 0.0       # minas: segundos hasta que queda armada (al colocarla)
 var _cd := {}          # criatura -> segundos hasta que puede volver a herirla
 var _visual: Node3D
@@ -57,6 +60,16 @@ func action_label() -> String:
 
 
 func interact(_by: Node3D) -> void:
+	if replica:   # copia: se la pides al anfitrión y te la quedas tú
+		if GS.add_item(item, 1, uses if not is_mine() else -1) > 0:
+			GS.message.emit("Inventario lleno")
+			return
+		Coop.send_req(Coop.host_uid, {"t": "untrap", "id": net_id})
+		GS.message.emit("Mina desarmada" if is_mine() else "Trampa recogida")
+		_gone = true
+		remove_from_group("interactable")
+		queue_free()
+		return
 	if GS.add_item(item, 1, uses if not is_mine() else -1) > 0:
 		GS.message.emit("Inventario lleno")
 		return
@@ -68,6 +81,11 @@ func interact(_by: Node3D) -> void:
 
 func _physics_process(delta: float) -> void:
 	if _gone:
+		return
+	if replica:   # solo el parpadeo del piloto
+		_blink += delta
+		if _light:
+			_light.visible = armed > 0.0 or fmod(_blink, 1.0) < 0.25
 		return
 	if is_mine():
 		_update_mine(delta)
@@ -147,3 +165,8 @@ func check_creatures() -> int:
 
 func to_dict() -> Dictionary:
 	return {"pos": [global_position.x, global_position.z], "uses": uses, "rot": rotation.y, "item": item}
+
+
+## ¿Es tuya? (para el botón DETONAR y el límite de cargas)
+func mine_mine() -> bool:
+	return placed_by == "" or placed_by == Coop.uid

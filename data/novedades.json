@@ -2,6 +2,15 @@
  "_doc": "Novedades que ve el jugador (ventana BETA > NOVEDADES). La primera es la más nueva; se abre sola una vez cuando cambia su 'id'. Añadir una entrada con cada tanda de cambios (hay test).",
  "list": [
   {
+   "id": "2026-12-27-motin-grupo",
+   "title": "Motín en grupo: tapiado, trampas y bolsas",
+   "items": [
+    "Lo que tapia un compañero ya lo ve todo el mundo (el aviso al anfitrión llegaba con el número de la barricada equivocado).",
+    "Las trampas y minas que pone cualquiera de la sala las ven todos y hieren a los infectados de todos; cada uno detona sus propias cargas.",
+    "El penal empieza limpio: se quitan las bolsas de infectados que hubieran quedado de otra partida."
+   ]
+  },
+  {
    "id": "2026-12-27-gritona",
    "title": "La gritona chilla (y no sin parar)",
    "items": [

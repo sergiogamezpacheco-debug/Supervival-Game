@@ -1397,7 +1397,7 @@ func _process(delta: float) -> void:
 			rs = weather_status()
 		hud.set_status("En el suelo" if GS.downed else "Envenenado" if GS.poison > 0.0 else (rs if rs != "" else (raid_status() if not _raid.is_empty() else (mega_status() if not _mega.is_empty() else fish_status()))))
 
-	hud.refresh_detonate(get_tree().get_nodes_in_group("mine").filter(func(m): return m.is_remote()).size() if get_tree().has_group("mine") else 0)
+	hud.refresh_detonate(get_tree().get_nodes_in_group("mine").filter(func(m): return m.is_remote() and m.mine_mine()).size() if get_tree().has_group("mine") else 0)
 	if build_mode == "trap":
 		_update_trap_place()
 	elif build_mode != "":
@@ -1971,7 +1971,7 @@ func trap_spot() -> Array:
 		if why == "" and (t as Node3D).global_position.distance_to(pos) < gap:
 			why = "Muy cerca de otra trampa o mina"
 	if why == "" and bool(md.get("remote", false)):
-		var n := get_tree().get_nodes_in_group("mine").filter(func(m): return m.is_remote()).size()
+		var n := get_tree().get_nodes_in_group("mine").filter(func(m): return m.is_remote() and m.mine_mine()).size()
 		if n >= int(md.get("max", 3)):
 			why = "Ya tienes %d cargas puestas" % n
 	if why == "":   # no dentro de una pared ni de un mueble
@@ -2026,9 +2026,15 @@ func _confirm_trap() -> bool:
 		return false
 	var s = GS.slots[_trap_slot]
 	var d := DB.item(build_id)
-	var t := spawn_trap(spot[0], int(s.get("dur", int(d.get("durability", 4)))), spot[1], build_id)
+	var uses := int(s.get("dur", int(d.get("durability", 4))))
+	if prison != null and prison.follower:   # motín en grupo: la pone el anfitrión (así la ven todos y hiere a sus criaturas)
+		Coop.send_req(Coop.host_uid, {"t": "trap", "x": spot[0].x, "z": spot[0].z, "r": spot[1], "it": build_id, "u": uses, "own": Coop.uid})
+	else:
+		var t := spawn_trap(spot[0], uses, spot[1], build_id)
+		t.placed_by = Coop.uid if Coop.room != "" else ""
+		if not d.get("mine", {}).is_empty():
+			t.armed = float(d["mine"].get("arm", 2.0))
 	if not d.get("mine", {}).is_empty():
-		t.armed = float(d["mine"].get("arm", 2.0))
 		player.gesture("Interact", 0.8)
 		SFX.play("golpe", -10.0)
 	s["qty"] = int(s["qty"]) - 1
@@ -2093,7 +2099,27 @@ func explosion(pos: Vector3, b: Dictionary, fwd := Vector3.FORWARD, src: Node3D 
 				if is_instance_valid(m):
 					m.explode())
 	_explosion_fx(pos, r, cone, fwd)
+	if prison != null and not prison.follower and src != null:
+		prison.note_boom(pos, str(src.get("item")), fwd)
 	return hit_n
+
+
+## Invitado del motín: una mina del anfitrión ha estallado. Solo se ve (sus criaturas ya las daña él) y, si te pilla,
+## te hace lo tuyo.
+func explosion_seen(pos: Vector3, b: Dictionary, fwd: Vector3) -> void:
+	var r := float(b.get("radius", 3.0))
+	var cone := deg_to_rad(float(b.get("cone", 0.0)))
+	if not GS.dead and player:
+		var to := player.global_position - pos
+		to.y = 0.0
+		var dd := to.length()
+		var in_cone := cone <= 0.0 or dd < 0.3 or fwd.dot(to / maxf(dd, 0.001)) >= cos(cone / 2.0)
+		if dd <= r and in_cone and absf(player.global_position.y - pos.y) < 2.0 \
+				and shot_wall(pos + Vector3(0, 0.5, 0), player.global_position + Vector3(0, 1.0, 0)) == Vector3.INF:
+			var core := float(b.get("core", 1.5))
+			var f := 1.0 if dd <= core else lerpf(1.0, float(b.get("edge", 0.4)), clampf((dd - core) / maxf(r - core, 0.1), 0.0, 1.0))
+			hurt_player(float(b.get("damage", 90.0)) * f * float(DB.bal("mine_self_mult", 0.5)), "¡Te ha alcanzado la explosión!")
+	_explosion_fx(pos, r, cone, fwd)
 
 
 func _explosion_fx(pos: Vector3, r: float, cone: float, fwd: Vector3) -> void:
@@ -2169,9 +2195,9 @@ static func _round_sphere(r: float) -> SphereMesh:
 	return sm
 
 
-## Cargas con detonador puestas en esta zona.
+## Tus cargas con detonador puestas en esta zona.
 func remote_charges() -> Array:
-	return get_tree().get_nodes_in_group("mine").filter(func(m): return is_instance_valid(m) and m.is_remote())
+	return get_tree().get_nodes_in_group("mine").filter(func(m): return is_instance_valid(m) and m.is_remote() and m.mine_mine())
 
 
 ## Botón DETONAR: hace saltar todas las cargas a la vez (con un pitido antes).
@@ -2180,6 +2206,17 @@ func detonate() -> int:
 	if list.is_empty():
 		return 0
 	SFX.play("clic", -2.0)
+	if prison != null and prison.follower:   # las tuyas son copias: las detona el anfitrión
+		Coop.send_req(Coop.host_uid, {"t": "det", "own": Coop.uid})
+		return list.size()
+	for m in list:
+		m.explode()
+	return list.size()
+
+
+## Anfitrión del motín: detona las cargas de un invitado.
+func detonate_for(uid: String) -> int:
+	var list := get_tree().get_nodes_in_group("mine").filter(func(m): return is_instance_valid(m) and not m.replica and m.is_remote() and m.placed_by == uid)
 	for m in list:
 		m.explode()
 	return list.size()

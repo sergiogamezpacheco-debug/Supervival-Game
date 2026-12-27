@@ -51,6 +51,10 @@ var barricades: Array = []   # verja del perímetro y huecos de los edificios qu
 var fence: Array = []        # los paneles de la verja (también están en barricades)
 var _fence_rect := Rect2()
 var _work := {}              # tapiando: {i, t, len, op}
+var _trap_seq := 0         # anfitrión: números de las trampas y minas (para los invitados)
+var _booms: Array = []     # anfitrión: explosiones recientes [id, x, z, objeto, fx, fz, segundos]
+var _boom_seq := 0
+var _seen_booms := {}      # invitado: explosiones ya mostradas
 var _pending := {}           # invitado: barricada -> {op, t, n} hecha aquí y aún sin confirmar por el anfitrión
 var _work_tick := 0.0
 
@@ -94,6 +98,7 @@ func _ready() -> void:
 	GS.downed = false
 	if not GS.went_down.is_connected(_on_down):
 		GS.went_down.connect(_on_down)
+	_clear_bags.call_deferred()
 	_build_generator()
 	_build_barricades.call_deferred()
 	_build_ui()
@@ -631,7 +636,7 @@ func barricade_action(i: int) -> void:
 		b.set_built(false)   # quitar los tablones para pasar
 		SFX.play("golpe", -4.0)
 		if follower:
-			Coop.send_req(Coop.host_uid, {"t": "barr", "i": i, "op": "abrir"})
+			Coop.send_req(Coop.host_uid, {"t": "barr", "b": i, "op": "abrir"})
 			_pending[i] = {"op": "abrir", "t": 0.0, "n": 0}
 		return
 	var op := "reforzar" if b.built else "atrancar"
@@ -702,7 +707,7 @@ func _update_work(delta: float) -> void:
 	SFX.play("golpe")
 	GS.message.emit({"puerta": "Puerta tapiada", "ventana": "Ventana tapiada", "verja": "Boquete tapiado"}.get(b.style, "Tapiado") if op != "reforzar" else "Reforzado")
 	if follower:
-		Coop.send_req(Coop.host_uid, {"t": "barr", "i": i, "op": op})
+		Coop.send_req(Coop.host_uid, {"t": "barr", "b": i, "op": op})
 		_pending[i] = {"op": op, "t": 0.0, "n": 0}
 
 
@@ -718,7 +723,7 @@ func _update_pending(delta: float) -> void:
 			if int(pd["n"]) > 4:   # el anfitrión no lo acepta: manda lo suyo
 				_pending.erase(i)
 			else:
-				Coop.send_req(Coop.host_uid, {"t": "barr", "i": i, "op": str(pd["op"]), "k": int(pd["n"])})
+				Coop.send_req(Coop.host_uid, {"t": "barr", "b": i, "op": str(pd["op"]), "k": int(pd["n"])})
 
 
 ## ¿El estado del anfitrión (vida, entera) ya recoge lo que hizo aquí el invitado?
@@ -972,15 +977,98 @@ func net() -> Dictionary:
 		d["fx"] = fx
 	if drop_pos != Vector3.INF:
 		d["dp"] = [snappedf(drop_pos.x, 0.1), snappedf(drop_pos.z, 0.1)]
+	var tr: Array = []   # trampas y minas puestas (las ven todos)
+	for t in get_tree().get_nodes_in_group("trap"):
+		if t.replica:
+			continue
+		if t.net_id == 0:
+			_trap_seq += 1
+			t.net_id = _trap_seq
+		tr.append([t.net_id, snappedf(t.global_position.x, 0.05), snappedf(t.global_position.z, 0.05), snappedf(t.rotation.y, 0.05),
+			t.item, 1 if t.armed > 0.0 else 0, t.placed_by])
+	d["tr"] = tr
+	var now := Time.get_ticks_msec() / 1000.0
+	_booms = _booms.filter(func(b): return now - float(b[6]) < 1.5)
+	if not _booms.is_empty():
+		d["bx"] = _booms.map(func(b): return b.slice(0, 6))
 	if phase == "end":
 		d["r"] = result
 	return d
+
+
+## El penal empieza limpio: fuera bolsas de muertos que hubieran quedado guardadas de otra vez (las de los jugadores no).
+func _clear_bags() -> void:
+	for b in get_tree().get_nodes_in_group("bag"):
+		if not b.get("is_player_bag"):
+			b.queue_free()
+
+
+## Anfitrión: una mina ha estallado (para que los invitados vean la explosión y les dañe si les pilla).
+func note_boom(pos: Vector3, item: String, fwd: Vector3) -> void:
+	_boom_seq += 1
+	_booms.append([_boom_seq, snappedf(pos.x, 0.05), snappedf(pos.z, 0.05), item, snappedf(fwd.x, 0.01), snappedf(fwd.z, 0.01), Time.get_ticks_msec() / 1000.0])
+
+
+## Anfitrión: un invitado pone una trampa o mina.
+func trap_remote(q: Dictionary) -> void:
+	var item := str(q.get("it", ""))
+	if str(DB.item(item).get("type", "")) != "trap":
+		return
+	var t: Node3D = w.spawn_trap(Vector3(float(q.get("x", 0)), w.player.floor_y if w.player else 0.0, float(q.get("z", 0))), int(q.get("u", 4)), float(q.get("r", 0)), item)
+	t.placed_by = str(q.get("own", ""))
+	var md: Dictionary = DB.item(item).get("mine", {})
+	if not md.is_empty():
+		t.armed = float(md.get("arm", 2.0))
+
+
+## Anfitrión: un invitado ha recogido o desarmado una (él ya se la ha quedado).
+func untrap_remote(id: int) -> void:
+	for t in get_tree().get_nodes_in_group("trap"):
+		if t.net_id == id and not t.replica:
+			t._gone = true
+			t.remove_from_group("interactable")
+			t.remove_from_group("trap")
+			t.remove_from_group("mine")
+			t.queue_free()
+
+
+## Invitado: copia las trampas y minas del anfitrión, y enseña sus explosiones.
+func _apply_traps(d: Dictionary) -> void:
+	var have := {}
+	for t in get_tree().get_nodes_in_group("trap"):
+		if t.replica:
+			have[t.net_id] = t
+		elif t.net_id == 0 and not t._gone:   # las tuyas de antes de entrar no valen aquí
+			t.queue_free()
+	var keep := {}
+	for e in d.get("tr", []):
+		var id := int(e[0])
+		keep[id] = true
+		var t: Node3D = have.get(id)
+		if t == null:
+			t = w.spawn_trap(Vector3(float(e[1]), w.player.floor_y if w.player else 0.0, float(e[2])), 1, float(e[3]), str(e[4]))
+			t.replica = true
+			t.net_id = id
+		t.armed = 1.0 if int(e[5]) == 1 else 0.0
+		t.placed_by = str(e[6]) if (e as Array).size() > 6 else ""
+	for id in have:
+		if not keep.has(id) and is_instance_valid(have[id]):
+			have[id].queue_free()
+	for b in d.get("bx", []):
+		var bid := int(b[0])
+		if _seen_booms.has(bid):
+			continue
+		_seen_booms[bid] = true
+		var md: Dictionary = DB.item(str(b[3])).get("mine", {})
+		w.explosion_seen(Vector3(float(b[1]), w.player.floor_y if w.player else 0.0, float(b[2])), md, Vector3(float(b[4]), 0, float(b[5])))
 
 
 ## Invitado: copia el estado del anfitrión.
 func net_apply(d: Dictionary) -> void:
 	if not follower or _ended:
 		return
+	if d.has("tr"):
+		_apply_traps(d)
 	var ph := str(d.get("ph", phase))
 	var nw := int(d.get("w", wave))
 	if nw > wave and nw >= 0:   # empieza una oleada nueva

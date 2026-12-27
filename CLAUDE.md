@@ -413,6 +413,10 @@
   (radio/cono, `shot_wall` para no atravesar paredes, a ti `mine_self_mult`, ruido, cadena, `_explosion_fx`), `detonate/remote_charges` y
   `hud.detonate_button`. Colocar trampas = modo construir `"trap"` (`world.place_trap` → sombra, `trap_spot/_update_trap_place/_confirm_trap`,
   giro de 45°). Sonido `explosion` (generar.py). Test `SOLO=test_minas`.
+- Motín en grupo: avisos `barr` con la barricada en `"b"` (¡`send_req` pisa `"i"` con el id de la petición!). Trampas compartidas:
+  el invitado pide `trap`/`untrap`/`det` (`PrisonEvent.trap_remote/untrap_remote`, `world.detonate_for`); el anfitrión manda `tr`
+  (id, x, z, giro, objeto, armándose, `placed_by`) y `bx` (explosiones, `note_boom`); el invitado monta copias (`trap.replica`,
+  `_apply_traps`) y ve/sufre la explosión con `world.explosion_seen`. `_clear_bags` al entrar en el penal.
 - Gritona: `creature._scream` suena `chillido` (voz de mujer, generar.py) y avisa una sola vez cada `SHRIEK_EVERY` s para todas
   (`static var _last_shriek`); las demás llaman igual en silencio. Test `SOLO=test_gritona`.
 - Mapa: la capa de chinchetas (`hud._map_pins`) va con `MOUSE_FILTER_IGNORE` salvo con el botón «Marcas» (`hud.pin_button`,
