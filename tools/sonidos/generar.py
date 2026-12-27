@@ -221,3 +221,25 @@ def _explosion():
     echo = np.zeros_like(s); d = int(SR * 0.42); echo[d:] = s[:-d] * 0.3
     return lp(s + echo, 0.5) * np.minimum(x / 0.004, 1.0)
 save('explosion', _explosion(), 0.9)
+
+# Chillido de la gritona (voz de mujer): tono alto que sube y se quiebra, vibrato nervioso, formantes de «iii-aaa»,
+# aspereza y aire. Azar propio.
+def _chillido():
+    r2 = np.random.default_rng(1313)
+    x = t(1.7)
+    curve = np.interp(x, [0, 0.12, 0.5, 1.1, 1.7], [520, 980, 1120, 900, 640])
+    jitter = lp(r2.uniform(-1, 1, len(x)), 0.002) * 60
+    f = curve + 28 * np.sin(2 * np.pi * 7.5 * x) + jitter
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    src = sum((0.75 ** k) * np.sin(k * ph) for k in range(1, 12))
+    src += 0.35 * lp(r2.uniform(-1, 1, len(x)), 0.5) * (0.4 + 0.6 * np.abs(np.sin(ph * 0.5)))   # voz rota
+    out = np.zeros_like(src)
+    vowel = np.clip(x / 1.2, 0, 1)   # de «i» a «a»
+    for f1, f2, g in ((300, 850, 1.0), (2600, 1250, 0.8), (3400, 2900, 0.5)):
+        fc = f1 + (f2 - f1) * vowel
+        out += g * src * (0.5 + 0.5 * np.sin(2 * np.pi * np.cumsum(fc) / SR) ** 2)
+    env = np.minimum(x / 0.05, 1.0) * np.clip((1.7 - x) / 0.5, 0, 1)
+    s = np.tanh(1.8 * out * env)
+    echo = np.zeros_like(s); d = int(SR * 0.21); echo[d:] = s[:-d] * 0.25
+    return lp(s + echo, 0.65)
+save('chillido', _chillido(), 0.8)

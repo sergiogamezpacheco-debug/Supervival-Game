@@ -1006,13 +1006,22 @@ func _special_ai(delta: float, to_player: Vector3, dist: float) -> bool:
 	return false
 
 
+## Una vez cada SHRIEK_EVERY s para todas las gritonas juntas (en el motín hay varias: sonaba sin parar).
+static var _last_shriek := -1000.0
+const SHRIEK_EVERY := 14.0
+
+
 func _scream() -> void:
-	SFX.play("grito")
+	# el aviso: un chillido de mujer (y el texto), una sola vez aunque griten varias; las demás llaman igual en silencio
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _last_shriek >= SHRIEK_EVERY:
+		_last_shriek = now
+		SFX.play("chillido", 0.0, 0.06)
+		GS.message.emit("¡Una gritona está llamando a los infectados!")
 	var r := stat("scream_radius", 22.0)
 	for c in get_tree().get_nodes_in_group("enemy"):
 		if c != self and c.has_method("call_to") and c.global_position.distance_to(global_position) <= r:
 			c.call_to(12.0)
-	GS.message.emit("¡Una gritona está llamando a los infectados!")
 
 
 func _stomp_land(dist: float) -> void:

@@ -413,5 +413,7 @@
   (radio/cono, `shot_wall` para no atravesar paredes, a ti `mine_self_mult`, ruido, cadena, `_explosion_fx`), `detonate/remote_charges` y
   `hud.detonate_button`. Colocar trampas = modo construir `"trap"` (`world.place_trap` → sombra, `trap_spot/_update_trap_place/_confirm_trap`,
   giro de 45°). Sonido `explosion` (generar.py). Test `SOLO=test_minas`.
+- Gritona: `creature._scream` suena `chillido` (voz de mujer, generar.py) y avisa una sola vez cada `SHRIEK_EVERY` s para todas
+  (`static var _last_shriek`); las demás llaman igual en silencio. Test `SOLO=test_gritona`.
 - Mapa: la capa de chinchetas (`hud._map_pins`) va con `MOUSE_FILTER_IGNORE` salvo con el botón «Marcas» (`hud.pin_button`,
   `set_pin_mode`, icono `ui/chincheta.svg`); si no, se comía los toques de las zonas. Chinchetas rojas en `_draw_pins`.

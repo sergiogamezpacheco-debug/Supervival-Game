@@ -2,6 +2,14 @@
  "_doc": "Novedades que ve el jugador (ventana BETA > NOVEDADES). La primera es la más nueva; se abre sola una vez cuando cambia su 'id'. Añadir una entrada con cada tanda de cambios (hay test).",
  "list": [
   {
+   "id": "2026-12-27-gritona",
+   "title": "La gritona chilla (y no sin parar)",
+   "items": [
+    "El aviso de la gritona es ahora un chillido de mujer.",
+    "Suena una sola vez aunque haya varias gritonas llamando a la vez (como en el motín); las demás siguen llamando a los infectados, pero sin repetir el aviso hasta pasados unos segundos."
+   ]
+  },
+  {
    "id": "2026-12-27-motin-ajustes",
    "title": "Motín: sin bolsas, minas más fuertes y tapiar en grupo",
    "items": [
