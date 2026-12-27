@@ -39,7 +39,11 @@ Tests: `SOLO=test_eventos`, `SOLO=test_mercado`.
 - Zona `penal` (`"no_travel"`, no sale en el mapa): `Prison.build` (muro con concertina, torres, cancela arrancada, alcantarilla,
   focos) + casas `armeria_penal`, `modulo_celdas` x2, `despacho_alcaide`, `almacen_penal`; banco de armas nivel 3 (sin planos en el
   penal) y `reserva_penal` (cajón común: el del anfitrión, los invitados cogen/dejan por req). Cada motín empieza de cero
-  (`maps_state.penal` y `route_loot` `penal|…` se borran al ir).
+  para todos (`world._reset_penal`: `maps_state.penal` y `route_loot` `penal|…` se borran al ir, también por `go_floor` al ir junto
+  al anfitrión; las trampas del penal no se guardan ni se cargan). Un invitado que llega antes que el anfitrión pasa a seguirle
+  cuando este aparece (`_become_follower`: fuera sus infectados y trampas sueltas).
+- Nivel (`"levels"` en prison.json: Fácil, Normal, Difícil, Pesadilla con `count`, `hp`, `dmg`, `reward`): lo elige el anfitrión en
+  la preparación con el botón NIVEL bajo ¡LISTOS! (`set_level`, da la vuelta); va a la sala en `pe.lv`.
 - Preparación (`prep`, 180 s máx., ¡LISTOS!): estanterías con armas prestadas (`"loan"` en el contenedor → `stack.loan`;
   `PrisonEvent.strip_loans()` al salir), armero blindado con `"needs": "tarjeta_alcaide"` (en el escritorio del despacho), material
   de obra. Construir en el patio (`base.town = "penal"`, solo `build` de prison.json, sin nivel; casillas tapadas por edificios en
@@ -53,7 +57,8 @@ Tests: `SOLO=test_eventos`, `SOLO=test_mercado`.
 - Pabellón central (`pabellon_penal`, 22 x 12, dos plantas): `"side_doors"` (puertas laterales), `"upper"` con `"windows"`
   (troneras con antepecho: `RouteBuilder._window_wall`), `"rooms"`/`"links"` = mapa de habitaciones (`NavRooms`,
   `world.nav_goal`: las criaturas van por puertas y escalera con `creature._nav_detour`; `creature._floor_y` = `world.floor_y_for`
-  para subir escaleras), `"low_windows"` (ventanas bajas rotas: la `Barricade` "ventana" sin tapiar choca hasta 1 m = antepecho; se saltan: `_update_windows` → `player.vault` (clip `ClimbUp_1m`, empujando contra ella) y `creature.vault` si a quien persigue está al otro lado), `"barricades"`
+  para subir escaleras; el forjado es un choque solo para balas y vista, capa `RouteBuilder.SHOT_LAYER`; las trampas se ponen arriba
+  y solo las pisan los de esa planta), `"low_windows"` (ventanas bajas rotas: la `Barricade` "ventana" sin tapiar choca hasta 1 m = antepecho; se saltan: `_update_windows` → `player.vault` (clip `ClimbUp_1m`, empujando contra ella) y `creature.vault` si a quien persigue está al otro lado), `"barricades"`
   [x, z, giro, ancho, planta, tipo] → `PrisonEvent.Barricade` (grupo "structure": los rompedores la golpean). Escalera ancha
   (1,6 m) que sube del fondo (z 5,5) al pasillo (z 2) y sale por un hueco de la pared de arriba (`"stairs_open"` = tramo abierto
   para entrar de lado; la escalera vale en los dos sentidos). Los demás edificios tapian su puerta (se crea sola).
@@ -63,7 +68,7 @@ Tests: `SOLO=test_eventos`, `SOLO=test_mercado`.
   derechos y tiran la verja (`creature._break_wall` usa la anchura del panel). Vida en `hp` (prison.json).
 - Tapiar (`barricade_action` → `_work`/`_update_work`): puerta 5 s, ventana 3 s, boquete 5 s, reforzar 1,5 s (`work`), con
   martillazos (`player.gesture` de `HAMMER_CLIPS` cada `HAMMER_EVERY` s; moverse lo corta) y tablones que van apareciendo; coste en `work_cost` (madera, se paga al terminar). Las puertas y
-  ventanas llenas se pueden destapiar («Quitar tablones»). El invitado guarda lo que tapió en `_pending` (no deja que el estado viejo del anfitrión lo deshaga y reenvía el req cada 2,5 s, hasta 4 veces). En el penal los muertos no sueltan bolsas (`world._on_creature_killed`) y al entrar se quitan las viejas (`_clear_bags`). Trampas y minas en grupo: las pone el anfitrión (req `trap`), las manda en `pe.tr` y sus explosiones en `pe.bx`; el invitado ve copias (`replica`) y detona las suyas con req `det`. Estado al invitado en `pe.bc` (vida × 2 + 1 si está entera); obras
+  ventanas llenas se pueden destapiar («Quitar tablones»). El invitado guarda lo que tapió en `_pending` (no deja que el estado viejo del anfitrión lo deshaga y reenvía el req cada 2,5 s, hasta 4 veces). En el penal los muertos no sueltan bolsas (`world._on_creature_killed`) y al entrar se quitan las viejas (`_clear_bags`). Trampas y minas en grupo: las pone el anfitrión (req `trap` con la altura `y`), las manda en `pe.tr` (altura en el índice 7) y sus explosiones en `pe.bx` (altura al final); el invitado ve copias (`replica`) y detona las suyas con req `det`. Estado al invitado en `pe.bc` (vida × 2 + 1 si está entera); obras
   por req `barr`.
 - Taller del patio (`taller_motin`, `"all": true` en stations.json): `DB.recipes_for` le da las recetas de todos los bancos (salvo
   comerciantes, granja y `"skip"`) y `station.is_workshop()` las hace al momento. Sirena antiaérea (`sirena`) al empezar cada oleada.

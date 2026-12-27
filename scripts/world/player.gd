@@ -53,6 +53,10 @@ var draw_t := 0.0                  # arco: segundos tensando (dispara al llegar 
 var _aim := 0.0                    # cuánto apunta (arma a distancia con enemigo a tiro)
 var _aim_hold := 0.0               # tras disparar sigue apuntando un rato (no baja el arma de golpe)
 const AIM_HOLD := 1.1
+var net_shots := 0                 # contadores para que los de la sala vean tus gestos (Coop.my_state → Companion)
+var net_swing := 0
+var net_gesture := 0
+var net_scene := 0
 const AIM_READY := 0.8             # el primer disparo sale cuando el arma ya está arriba
 var _no_ammo_msg := 0.0
 
@@ -330,6 +334,7 @@ func _fire(has_enemy: bool) -> void:
 	var r: String = (w.shoot(target) if has_enemy else w.shoot(null, facing())) if w else "no"
 	if r == "":
 		_shot_t = 0.0
+		net_shots += 1
 		_aim_hold = AIM_HOLD
 		_action_cd = float(GS.hand_data().get("rate", 0.5))
 		GS.event("acción: disparo")
@@ -386,6 +391,7 @@ func play_scene(clip: String, seconds: float) -> void:
 	scene_clip = clip
 	scene_len = seconds
 	scene_t = seconds
+	net_scene += 1
 	_vel = Vector3.ZERO
 
 
@@ -394,6 +400,7 @@ func gesture(clip: String, seconds: float) -> void:
 	gesture_clip = clip
 	gesture_len = seconds
 	gesture_t = seconds
+	net_gesture += 1
 
 
 ## Bocadillo con lo que dice el personaje (encima de la cabeza).
@@ -580,6 +587,7 @@ func _face(dir: Vector3) -> void:
 func _swing(kind := "") -> void:
 	_swing_t = 0.0
 	_swing_kind = kind
+	net_swing += 1
 	if kind == "":   # combo: cada golpe distinto (puños sin arma; con arma, los tres tajos de la librería 2)
 		_combo += 1
 		var armed: bool = GS.hand is Dictionary and str(GS.hand.get("id", "")) != ""
@@ -651,3 +659,23 @@ func hurt_flash() -> void:
 	SFX.play("dano")
 	_hit_t = HIT_LEN   # sacudida (antes se aplastaba el cuerpo)
 	_hit_clip = "Hit_Head" if randf() < 0.35 else "Hit_Chest"
+
+
+## Lo que ven los de la sala de lo que haces (apuntar, disparar, golpes, gestos, escenas, agacharte, recargar).
+func net_anim() -> Dictionary:
+	var d := {}
+	if _aim > 0.05 and GS.hand_ranged():
+		d["am"] = snappedf(_aim, 0.1)
+	if net_shots > 0:
+		d["sh"] = net_shots
+	if _swing_t >= 0.0:
+		d["sw"] = [net_swing, _swing_kind, _swing_clip]
+	if gesture_t > 0.0:
+		d["ge"] = [net_gesture, gesture_clip, snappedf(gesture_len, 0.05), snappedf(gesture_len - gesture_t, 0.05)]
+	if scene_t > 0.0:
+		d["sc"] = [net_scene, scene_clip, snappedf(scene_len, 0.05), snappedf(scene_len - scene_t, 0.05)]
+	if crouching:
+		d["cr"] = 1
+	if reload_t > 0.0:
+		d["rl"] = snappedf(1.0 - reload_t / maxf(_reload_len, 0.01), 0.05)
+	return d

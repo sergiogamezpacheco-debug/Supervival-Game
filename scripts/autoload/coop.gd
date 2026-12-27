@@ -256,6 +256,10 @@ func my_state() -> Dictionary:
 		"lk": GS.look, "of": GS.outfit, "tt": GS.title_name(), "fr": GS.frame_id if GS.frame_ok(GS.frame_id) else "madera", "k": _stamp, "w": Time.get_unix_time_from_system()}
 	if say_msg != "" and Time.get_unix_time_from_system() - say_t < 8.0:
 		st["s"] = {"m": say_msg, "t": say_t}
+	if w and w.player and w.player.has_method("net_anim"):
+		var an: Dictionary = w.player.net_anim()
+		if not an.is_empty():
+			st["an"] = an
 	if w and w.player:
 		st["v"] = [snappedf(w.player.velocity.x, 0.1), snappedf(w.player.velocity.z, 0.1)]
 	var now := Time.get_unix_time_from_system()

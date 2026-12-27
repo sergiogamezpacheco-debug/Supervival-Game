@@ -145,7 +145,7 @@ func check_creatures() -> int:
 		if node == null or not node.visible or float(node.get("hp")) <= 0.0 or _cd.has(node.get_instance_id()):
 			continue
 		var d := Vector2(node.global_position.x - global_position.x, node.global_position.z - global_position.z).length()
-		if d > r:
+		if d > r or absf(node.global_position.y - global_position.y) > 1.2:   # otra planta
 			continue
 		_cd[node.get_instance_id()] = float(DB.bal("trap_cooldown", 1.2))
 		node.take_damage(damage(), false, false, "picar")

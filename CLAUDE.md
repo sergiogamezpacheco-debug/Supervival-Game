@@ -419,5 +419,11 @@
   `_apply_traps`) y ve/sufre la explosión con `world.explosion_seen`. `_clear_bags` al entrar en el penal.
 - Gritona: `creature._scream` suena `chillido` (voz de mujer, generar.py) y avisa una sola vez cada `SHRIEK_EVERY` s para todas
   (`static var _last_shriek`); las demás llaman igual en silencio. Test `SOLO=test_gritona`.
+- Segunda planta: el forjado de las casas con `"upper"` es un `StaticBody3D` "Forjado" en la capa `RouteBuilder.SHOT_LAYER` (1 << 9):
+  `shot_wall` y `creature.has_line_to` lo miran, nadie choca con él. En `shot_wall` lo bajo y pegado a ti (caja ≤1,2 m con el borde por
+  debajo del arma: antepecho de ventana, sacos) no para la bala (`_low_shape`): se dispara por las ventanas, también desde arriba.
+  `trap_spot` usa `floor_y_for` (trampas arriba). Motín: nivel (`levels`, `PrisonEvent.set_level`, `pe.lv`), `world._reset_penal`,
+  `_become_follower`. Gestos a la sala: `player.net_anim()` → `"an"` en `Coop.my_state` → `Companion._apply_anim/_animate_actions`
+  (apuntar, disparo, golpe/talar/recoger, gesto, escena, agachado). Test `SOLO=test_penal_plantas`.
 - Mapa: la capa de chinchetas (`hud._map_pins`) va con `MOUSE_FILTER_IGNORE` salvo con el botón «Marcas» (`hud.pin_button`,
   `set_pin_mode`, icono `ui/chincheta.svg`); si no, se comía los toques de las zonas. Chinchetas rojas en `_draw_pins`.

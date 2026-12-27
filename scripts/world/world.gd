@@ -1610,6 +1610,8 @@ func find_target() -> Node3D:
 				continue
 			var d := Vector2(node.global_position.x - player.global_position.x,
 				node.global_position.z - player.global_position.z).length()
+			if not GS.hand_ranged() and absf(node.global_position.y - player.global_position.y) > 1.6:
+				continue   # cuerpo a cuerpo: no a lo que está en otra planta
 			if d <= rng and d < best_enemy_d:
 				# con arma de fuego o arco, no se apunta a lo que está detrás de una pared
 				if GS.hand_ranged() and shot_wall(player.global_position + Vector3(0, 1.35, 0), node.global_position + Vector3(0, 1.0, 0)) != Vector3.INF:
@@ -1800,27 +1802,43 @@ func ignite_at(pos: Vector3, b: Dictionary) -> Node3D:
 
 
 ## ¿Hay una pared, un tablón o un mueble entre el arma y el blanco? Devuelve dónde da la bala (o Vector3.INF si pasa).
-## Lo que está pegado al que dispara (el antepecho de una tronera, menos de 1 m) no cuenta, y la verja entera tampoco
+## Lo bajo y pegado al que dispara (el antepecho de una ventana o tronera, a menos de 1,3 m y por debajo del arma) no
+## cuenta, y la verja entera tampoco
 ## (es tela metálica: la bala pasa).
 func shot_wall(from: Vector3, to: Vector3) -> Vector3:
 	var space := get_world_3d().direct_space_state
 	var ex: Array[RID] = [player.get_rid()]
 	var a := from
 	for k in 4:
-		var q := PhysicsRayQueryParameters3D.create(a, to, 1)
+		var q := PhysicsRayQueryParameters3D.create(a, to, 1 | RouteBuilder.SHOT_LAYER)
 		q.exclude = ex
 		var hit := space.intersect_ray(q)
 		if hit.is_empty():
 			return Vector3.INF
 		var col: Object = hit["collider"]
 		var pos: Vector3 = hit["position"]
+		# lo bajo y pegado a ti (antepecho de una ventana o tronera, sacos) no para la bala; una pared a tu lado sí
+		var low_near: bool = Vector2(pos.x - from.x, pos.z - from.z).length() < 1.3 and _low_shape(hit, from.y)
 		var see_through: bool = not (col is StaticBody3D) or (col as Node).is_in_group("creature") \
-			or ((col as Node).is_in_group("prison_fence") and col.get("intact") == true) \
-			or Vector2(pos.x - from.x, pos.z - from.z).length() < 1.0
+			or ((col as Node).is_in_group("prison_fence") and col.get("intact") == true) or low_near
 		if not see_through:
 			return pos
 		ex.append((col as CollisionObject3D).get_rid())
 	return Vector3.INF
+
+
+## ¿Lo que ha tocado el tiro es algo bajo (antepecho, sacos: caja de 1,2 m como mucho y con el borde de arriba por
+## debajo del arma)? Las paredes enteras y el forjado, no.
+func _low_shape(hit: Dictionary, gun_y: float) -> bool:
+	var col := hit.get("collider") as CollisionObject3D
+	if col == null or col.name == "Forjado":
+		return false
+	var owner_id := col.shape_find_owner(int(hit.get("shape", 0)))
+	var cs := col.shape_owner_get_owner(owner_id) as CollisionShape3D
+	if cs == null or not (cs.shape is BoxShape3D):
+		return false
+	var sz: Vector3 = (cs.shape as BoxShape3D).size * cs.global_basis.get_scale()
+	return sz.y <= 1.2 and cs.global_position.y + sz.y / 2.0 < gun_y - 0.15
 
 
 ## Primera criatura a lo largo de un tiro sin objetivo (a menos de 0,8 m de la línea).
@@ -1958,7 +1976,8 @@ var _trap_slot := -1
 ## Dónde quedaría la trampa o mina que estás colocando y si se puede: [pos, giro, motivo ("" = sí)].
 func trap_spot() -> Array:
 	var pos: Vector3 = player.global_position + player.facing() * 1.6
-	pos.y = base.floor_height(pos) if base else player.floor_y
+	# suelo del sitio: cimientos del refugio o la planta de una casa (arriba se queda arriba)
+	pos.y = maxf(base.floor_height(pos) if base else 0.0, floor_y_for(Vector3(pos.x, player.global_position.y, pos.z)))
 	var rot: float = player._visual.rotation.y + build_rot * PI / 4.0
 	var d := DB.item(build_id)
 	var md: Dictionary = d.get("mine", {})
@@ -1974,6 +1993,8 @@ func trap_spot() -> Array:
 		var n := get_tree().get_nodes_in_group("mine").filter(func(m): return m.is_remote() and m.mine_mine()).size()
 		if n >= int(md.get("max", 3)):
 			why = "Ya tienes %d cargas puestas" % n
+	if why == "" and absf(pos.y - player.floor_y) > 0.6:
+		why = "Ahí no llegas"   # al otro lado de la barandilla, del hueco de la escalera o desde arriba a la calle
 	if why == "":   # no dentro de una pared ni de un mueble
 		var q := PhysicsShapeQueryParameters3D.new()
 		var sp := SphereShape3D.new()
@@ -2028,7 +2049,7 @@ func _confirm_trap() -> bool:
 	var d := DB.item(build_id)
 	var uses := int(s.get("dur", int(d.get("durability", 4))))
 	if prison != null and prison.follower:   # motín en grupo: la pone el anfitrión (así la ven todos y hiere a sus criaturas)
-		Coop.send_req(Coop.host_uid, {"t": "trap", "x": spot[0].x, "z": spot[0].z, "r": spot[1], "it": build_id, "u": uses, "own": Coop.uid})
+		Coop.send_req(Coop.host_uid, {"t": "trap", "x": spot[0].x, "y": spot[0].y, "z": spot[0].z, "r": spot[1], "it": build_id, "u": uses, "own": Coop.uid})
 	else:
 		var t := spawn_trap(spot[0], uses, spot[1], build_id)
 		t.placed_by = Coop.uid if Coop.room != "" else ""
@@ -2835,11 +2856,8 @@ func travel_now(id: String) -> String:
 	GS.route_from = ""
 	GS.visit_base = new_visit if id == "refugio" else ""   # (después de guardar: si no, tu refugio no se guardaría)
 	GS.visit_pos = null
-	if id == "penal":   # cada motín empieza de cero: estanterías llenas y sin defensas
-		GS.maps_state.erase("penal")
-		for k in GS.route_loot.keys():
-			if str(k).begins_with("penal|"):
-				GS.route_loot.erase(k)
+	if id == "penal":
+		_reset_penal()
 	var dest: Dictionary = GS.maps_state.get(id, {})
 	if GS.visit_base == "":
 		dest.erase("player")   # al llegar apareces en la entrada de la zona
@@ -2853,6 +2871,14 @@ func travel_now(id: String) -> String:
 
 ## Escaleras del búnker y su escotilla: cambia de planta y apareces en `at`.
 ## at = Vector3.INF: donde se quedó la última vez. visit: uid del refugio de la sala al que vas ("" = el tuyo; null = no cambia).
+## Cada motín empieza de cero para todos: estanterías llenas, sin trampas, sin bolsas y sin defensas.
+func _reset_penal() -> void:
+	GS.maps_state.erase("penal")
+	for k in GS.route_loot.keys():
+		if str(k).begins_with("penal|"):
+			GS.route_loot.erase(k)
+
+
 func go_floor(id: String, at: Vector3, visit = null) -> void:
 	if not DB.maps.has(id):
 		return
@@ -2865,6 +2891,8 @@ func go_floor(id: String, at: Vector3, visit = null) -> void:
 		GS.visit_base = str(visit)
 	if id != "refugio":
 		GS.visit_base = ""
+	if id == "penal" and map_id != "penal":   # también al ir junto al anfitrión: el penal empieza limpio para todos
+		_reset_penal()
 	var dest: Dictionary = GS.maps_state.get(id, {})
 	if id == "refugio" and GS.visit_base != "":   # refugio de un amigo: tu refugio guardado no se toca
 		GS.visit_pos = null if at == Vector3.INF else [at.x, at.z]
@@ -3797,7 +3825,8 @@ func world_dict() -> Dictionary:
 		"player": [player.global_position.x, player.global_position.z],
 		"bags": bags,
 		"base": base.to_list() if base else [],
-		"traps": get_tree().get_nodes_in_group("trap").filter(func(t): return not t.is_queued_for_deletion()).map(func(t): return t.to_dict()),
+		# el penal empieza limpio cada motín: sus trampas no se guardan (las copias de un invitado tampoco)
+		"traps": [] if map_id == "penal" else get_tree().get_nodes_in_group("trap").filter(func(t): return not t.is_queued_for_deletion() and not t.replica).map(func(t): return t.to_dict()),
 	}
 
 
@@ -3824,7 +3853,7 @@ func _load_world(w: Dictionary) -> void:
 			for q in Coop.pending_builds:
 				base.place_remote(str(q["id"]), Vector2i(int(q["c"][0]), int(q["c"][1])), int(q.get("side", 0)), int(q.get("rot", 0)))
 			Coop.pending_builds.clear()
-	for t in w.get("traps", []):
+	for t in ([] if map_id == "penal" else w.get("traps", [])):
 		var tp: Array = t.get("pos", [0, 0])
 		var tpos := Vector3(float(tp[0]), 0, float(tp[1]))
 		tpos.y = base.floor_height(tpos) if base else 0.0

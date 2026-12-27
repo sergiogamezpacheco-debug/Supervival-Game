@@ -25,6 +25,7 @@ var preso: Node3D = null
 var stats := {"downs": 0, "kills": 0}
 var result: Dictionary = {}
 var players := 1
+var level := 1   # dificultad elegida por el anfitrión (índice de "levels" en prison.json; 1 = Normal)
 var down_t := 0.0            # caído: lo que queda para quedar fuera
 var out := false             # fuera de combate hasta el siguiente descanso
 var revive_target: Node3D = null
@@ -38,6 +39,7 @@ var _ui: CanvasLayer
 var _banner: Label
 var _sub: Label
 var _ready_btn: Button
+var _level_btn: Button
 var _down_box: ColorRect
 var _down_lbl: Label
 var _rng := RandomNumberGenerator.new()
@@ -118,6 +120,26 @@ func _ready() -> void:
 	GS.trace("motín en el penal: %d jugadores%s" % [players, " (invitado)" if follower else ""])
 
 
+## Invitado que llegó antes que el anfitrión (o mientras cargaba): deja su motín y copia el del anfitrión;
+## fuera sus infectados y sus trampas sueltas, que nadie más veía.
+func _become_follower() -> void:
+	follower = true
+	for c in enemies:
+		if is_instance_valid(c):
+			c.queue_free()
+	enemies.clear()
+	queue.clear()
+	bosses.clear()
+	for tp in get_tree().get_nodes_in_group("trap"):
+		if not tp.replica:
+			tp._gone = true
+			tp.remove_from_group("trap")
+			tp.remove_from_group("mine")
+			tp.remove_from_group("interactable")
+			tp.queue_free()
+	GS.trace("motín: el anfitrión ya está; pasas a seguir su partida")
+
+
 func _exit_tree() -> void:
 	GS.downable = false
 	GS.downed = false
@@ -173,6 +195,27 @@ func build_open() -> String:
 
 
 ## Botón ¡LISTOS!: el anfitrión empieza ya.
+## Datos del nivel elegido (cuántos salen, su vida, su daño y el premio).
+func level_cfg() -> Dictionary:
+	var lv: Array = cfg().get("levels", [])
+	return lv[clampi(level, 0, lv.size() - 1)] if not lv.is_empty() else {}
+
+
+## Anfitrión, durante la preparación: cambia el nivel (da la vuelta).
+func set_level(i: int) -> void:
+	var n := (cfg().get("levels", []) as Array).size()
+	if n == 0 or phase != "prep" or follower:
+		return
+	level = posmod(i, n)
+	if _level_btn:
+		_level_btn.text = level_text()
+	GS.message.emit("Nivel del motín: %s" % str(level_cfg().get("name", "")))
+
+
+func level_text() -> String:
+	return "NIVEL: %s  ▸" % str(level_cfg().get("name", "")).to_upper()
+
+
 func ready_now() -> void:
 	if phase == "prep" and not follower:
 		t = 0.0
@@ -189,6 +232,9 @@ func _process(delta: float) -> void:
 	if follower and not _pending.is_empty():
 		_update_pending(delta)
 	_refresh_ui()
+	if not follower and Coop.is_guest() and Coop.players.has(Coop.host_uid) \
+			and str(Coop.players[Coop.host_uid].get("z", "")) == str(cfg().get("zone", "penal")):
+		_become_follower()
 	if follower:
 		if not Coop.players.has(Coop.host_uid) and phase != "end":   # el anfitrión se ha ido: se acaba para ti
 			_finish(false)
@@ -220,7 +266,7 @@ func _start_wave(i: int) -> void:
 	_wave_t = 0.0
 	_spawn_t = 1.0
 	var wv: Dictionary = waves[i]
-	var mult := float(cfg().get("players_mult", {}).get(str(players), 1.0))
+	var mult := float(cfg().get("players_mult", {}).get(str(players), 1.0)) * float(level_cfg().get("count", 1.0))
 	queue.clear()
 	for sp in wv.get("spawn", []):
 		var n := maxi(1, roundi(float(sp[1]) * mult))
@@ -291,6 +337,12 @@ func _spawn(kind: String, boss: bool) -> Node3D:
 	c.breaker = true
 	c.home = Vector3(0, 0, 4)
 	enemies.append(c)
+	var lc := level_cfg()
+	if float(lc.get("hp", 1.0)) != 1.0 or float(lc.get("dmg", 1.0)) != 1.0:   # nivel del motín
+		c.data = (c.data as Dictionary).duplicate(true)
+		c.data["health"] = float(c.data.get("health", 70)) * float(lc.get("hp", 1.0))
+		c.data["attack_damage"] = float(c.data.get("attack_damage", 10)) * float(lc.get("dmg", 1.0))
+		c.hp = float(c.data["health"])
 	if boss:
 		_make_boss(c)
 	return c
@@ -419,8 +471,9 @@ func _pay_wave(i: int) -> void:
 	if _no_rewards():
 		return
 	var rw: Dictionary = cfg().get("rewards", {})
-	GS.add_xp(int(rw.get("xp_wave", 60)))
-	GS.add_item(str(cfg().get("coin", "ficha_penal")), int(rw.get("coins_wave", 2)))
+	var rm := float(level_cfg().get("reward", 1.0))
+	GS.add_xp(roundi(float(rw.get("xp_wave", 60)) * rm))
+	GS.add_item(str(cfg().get("coin", "ficha_penal")), maxi(1, roundi(float(rw.get("coins_wave", 2)) * rm)))
 	var best := int(GS.stats.get("penal_wave", 0))
 	GS.stats["penal_wave"] = maxi(best, i + 1)
 
@@ -896,7 +949,7 @@ func _finish(won: bool) -> void:
 func _rewards() -> void:
 	var rw: Dictionary = cfg().get("rewards", {})
 	if not _no_rewards():
-		var coins := int(rw.get("coins_boss", 5)) * int(result["bosses_killed"])
+		var coins := roundi(float(rw.get("coins_boss", 5)) * int(result["bosses_killed"]) * float(level_cfg().get("reward", 1.0)))
 		if coins > 0:
 			GS.add_item(str(cfg().get("coin", "ficha_penal")), coins)
 		var chest := ""
@@ -927,7 +980,7 @@ func _report() -> void:
 	var waves: Array = cfg().get("waves", [])
 	var lines: Array = []
 	lines.append("¡HABÉIS AGUANTADO EL MOTÍN!" if bool(result["won"]) else "El penal ha caído.")
-	lines.append("Oleada alcanzada: %d de %d" % [int(result["wave"]), waves.size()])
+	lines.append("Oleada alcanzada: %d de %d · nivel %s" % [int(result["wave"]), waves.size(), str(level_cfg().get("name", ""))])
 	if not (result["bosses"] as Array).is_empty():
 		lines.append("Jefes: " + ", ".join(result["bosses"]))
 	lines.append("Veces en el suelo: %d" % int(result["downs"]))
@@ -965,7 +1018,7 @@ static func strip_loans() -> int:
 
 ## Lo que manda el anfitrión en su estado.
 func net() -> Dictionary:
-	var d := {"ph": phase, "w": wave, "t": int(ceil(t)), "g": gen_on, "bk": "|".join(boss_names),
+	var d := {"ph": phase, "w": wave, "t": int(ceil(t)), "g": gen_on, "bk": "|".join(boss_names), "lv": level,
 		"bc": barricades.map(func(b): return (int(ceil(b.hp)) if b.built else 0) * 2 + (1 if b.intact else 0))}
 	if preso and is_instance_valid(preso):
 		d["ps"] = [snappedf(preso.global_position.x, 0.05), snappedf(preso.global_position.z, 0.05), 1 if preso.mode != "wait" else 0]
@@ -985,12 +1038,12 @@ func net() -> Dictionary:
 			_trap_seq += 1
 			t.net_id = _trap_seq
 		tr.append([t.net_id, snappedf(t.global_position.x, 0.05), snappedf(t.global_position.z, 0.05), snappedf(t.rotation.y, 0.05),
-			t.item, 1 if t.armed > 0.0 else 0, t.placed_by])
+			t.item, 1 if t.armed > 0.0 else 0, t.placed_by, snappedf(t.global_position.y, 0.05)])
 	d["tr"] = tr
 	var now := Time.get_ticks_msec() / 1000.0
 	_booms = _booms.filter(func(b): return now - float(b[6]) < 1.5)
 	if not _booms.is_empty():
-		d["bx"] = _booms.map(func(b): return b.slice(0, 6))
+		d["bx"] = _booms.map(func(b): return b.slice(0, 6) + [b[7]])
 	if phase == "end":
 		d["r"] = result
 	return d
@@ -1001,12 +1054,19 @@ func _clear_bags() -> void:
 	for b in get_tree().get_nodes_in_group("bag"):
 		if not b.get("is_player_bag"):
 			b.queue_free()
+	for tp in get_tree().get_nodes_in_group("trap"):   # ni trampas de otra vez
+		if not tp.replica and tp.net_id == 0:
+			tp.remove_from_group("trap")
+			tp.remove_from_group("mine")
+			tp.remove_from_group("interactable")
+			tp.queue_free()
 
 
 ## Anfitrión: una mina ha estallado (para que los invitados vean la explosión y les dañe si les pilla).
 func note_boom(pos: Vector3, item: String, fwd: Vector3) -> void:
 	_boom_seq += 1
-	_booms.append([_boom_seq, snappedf(pos.x, 0.05), snappedf(pos.z, 0.05), item, snappedf(fwd.x, 0.01), snappedf(fwd.z, 0.01), Time.get_ticks_msec() / 1000.0])
+	_booms.append([_boom_seq, snappedf(pos.x, 0.05), snappedf(pos.z, 0.05), item, snappedf(fwd.x, 0.01), snappedf(fwd.z, 0.01), Time.get_ticks_msec() / 1000.0,
+		snappedf(pos.y, 0.05)])
 
 
 ## Anfitrión: un invitado pone una trampa o mina.
@@ -1014,7 +1074,7 @@ func trap_remote(q: Dictionary) -> void:
 	var item := str(q.get("it", ""))
 	if str(DB.item(item).get("type", "")) != "trap":
 		return
-	var t: Node3D = w.spawn_trap(Vector3(float(q.get("x", 0)), w.player.floor_y if w.player else 0.0, float(q.get("z", 0))), int(q.get("u", 4)), float(q.get("r", 0)), item)
+	var t: Node3D = w.spawn_trap(Vector3(float(q.get("x", 0)), float(q.get("y", 0.0)), float(q.get("z", 0))), int(q.get("u", 4)), float(q.get("r", 0)), item)
 	t.placed_by = str(q.get("own", ""))
 	var md: Dictionary = DB.item(item).get("mine", {})
 	if not md.is_empty():
@@ -1046,7 +1106,7 @@ func _apply_traps(d: Dictionary) -> void:
 		keep[id] = true
 		var t: Node3D = have.get(id)
 		if t == null:
-			t = w.spawn_trap(Vector3(float(e[1]), w.player.floor_y if w.player else 0.0, float(e[2])), 1, float(e[3]), str(e[4]))
+			t = w.spawn_trap(Vector3(float(e[1]), float(e[7]) if (e as Array).size() > 7 else 0.0, float(e[2])), 1, float(e[3]), str(e[4]))
 			t.replica = true
 			t.net_id = id
 		t.armed = 1.0 if int(e[5]) == 1 else 0.0
@@ -1060,7 +1120,7 @@ func _apply_traps(d: Dictionary) -> void:
 			continue
 		_seen_booms[bid] = true
 		var md: Dictionary = DB.item(str(b[3])).get("mine", {})
-		w.explosion_seen(Vector3(float(b[1]), w.player.floor_y if w.player else 0.0, float(b[2])), md, Vector3(float(b[4]), 0, float(b[5])))
+		w.explosion_seen(Vector3(float(b[1]), float(b[6]) if (b as Array).size() > 6 else 0.0, float(b[2])), md, Vector3(float(b[4]), 0, float(b[5])))
 
 
 ## Invitado: copia el estado del anfitrión.
@@ -1069,6 +1129,7 @@ func net_apply(d: Dictionary) -> void:
 		return
 	if d.has("tr"):
 		_apply_traps(d)
+	level = int(d.get("lv", level))
 	var ph := str(d.get("ph", phase))
 	var nw := int(d.get("w", wave))
 	if nw > wave and nw >= 0:   # empieza una oleada nueva
@@ -1235,6 +1296,28 @@ func _build_ui() -> void:
 		_ready_btn.add_theme_stylebox_override(st, sb)
 	_ready_btn.pressed.connect(ready_now)
 	_ui.add_child(_ready_btn)
+	# nivel del motín (solo el anfitrión, en la preparación): debajo de ¡LISTOS!, se toca para cambiarlo
+	_level_btn = Button.new()
+	_level_btn.anchor_left = 1.0
+	_level_btn.anchor_right = 1.0
+	_level_btn.offset_right = _ready_btn.offset_right
+	_level_btn.offset_left = _ready_btn.offset_left
+	_level_btn.offset_top = 68
+	_level_btn.offset_bottom = 104
+	_level_btn.add_theme_font_size_override("font_size", 15)
+	_level_btn.add_to_group("joy_block")
+	_level_btn.focus_mode = Control.FOCUS_NONE
+	var sb2 := StyleBoxFlat.new()
+	sb2.bg_color = Color(0.1, 0.08, 0.06, 0.85)
+	sb2.border_color = Color("f3d27a")
+	sb2.set_border_width_all(2)
+	sb2.set_corner_radius_all(10)
+	for st in ["normal", "hover", "pressed", "focus"]:
+		_level_btn.add_theme_stylebox_override(st, sb2)
+	_level_btn.add_theme_color_override("font_color", Color("f3d27a"))
+	_level_btn.text = level_text()
+	_level_btn.pressed.connect(func(): set_level(level + 1))
+	_ui.add_child(_level_btn)
 	_down_box = ColorRect.new()
 	_down_box.color = Color(0.5, 0.0, 0.0, 0.28)
 	_down_box.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1272,6 +1355,8 @@ func _refresh_ui() -> void:
 	var sub := ""
 	if phase == "prep":
 		sub = "Armería al norte · almacén al oeste · tarjeta en el despacho del alcaide (este)"
+		if follower:
+			sub += "\nNivel: %s (lo elige el anfitrión)" % str(level_cfg().get("name", ""))
 	elif phase == "wave" and not follower:
 		sub = "Quedan %d" % (_alive().size() + queue.size())
 	if not gen_on and phase in ["wave", "break"]:
@@ -1283,6 +1368,8 @@ func _refresh_ui() -> void:
 	_sub.text = sub
 	var hid: bool = w.hud != null and w.hud.any_panel_open()
 	_ready_btn.visible = phase == "prep" and not follower and not hid   # con la mochila u otra ventana abierta no tapa su botón de salir
+	_level_btn.visible = _ready_btn.visible
+	_level_btn.text = level_text()
 	_banner.get_parent().visible = not hid
 	_down_box.visible = GS.downed
 	if GS.downed:

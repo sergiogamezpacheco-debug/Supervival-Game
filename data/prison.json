@@ -376,7 +376,13 @@
   "pared",
   "puerta"
  ],
- "rewards": {
+ "levels": [
+    {"name": "Fácil", "count": 0.7, "hp": 0.8, "dmg": 0.75, "reward": 0.6},
+    {"name": "Normal", "count": 1.0, "hp": 1.0, "dmg": 1.0, "reward": 1.0},
+    {"name": "Difícil", "count": 1.3, "hp": 1.3, "dmg": 1.2, "reward": 1.5},
+    {"name": "Pesadilla", "count": 1.7, "hp": 1.6, "dmg": 1.4, "reward": 2.2}
+  ],
+  "rewards": {
   "xp_wave": 60,
   "coins_wave": 2,
   "coins_boss": 5,

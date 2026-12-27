@@ -846,6 +846,15 @@ static func _upper_floor(c: Node3D, body: StaticBody3D, w: float, d: float, up: 
 	_box(planta, Vector3(w, 0.2, d - (zhi + hd)), Vector3(0, -0.1, (zhi + hd) / 2.0), slab)
 	_box(planta, Vector3(hw - sx1, 0.2, zhi + hd), Vector3((sx1 + hw) / 2.0, -0.1, (zhi - hd) / 2.0), slab)
 	_box(planta, Vector3(sx1 + hw, 0.2, zlo + hd), Vector3((sx1 - hw) / 2.0, -0.1, (zlo - hd) / 2.0), slab)
+	# el forjado para las balas y la vista (capa SHOT_LAYER: nadie choca con él al andar)
+	var forjado := StaticBody3D.new()
+	forjado.name = "Forjado"
+	forjado.collision_layer = SHOT_LAYER
+	forjado.collision_mask = 0
+	planta.add_child(forjado)
+	_coll(forjado, Vector3(w, 0.2, d - (zhi + hd)), Vector3(0, -0.1, (zhi + hd) / 2.0))
+	_coll(forjado, Vector3(hw - sx1, 0.2, zhi + hd), Vector3((sx1 + hw) / 2.0, -0.1, (zhi - hd) / 2.0))
+	_coll(forjado, Vector3(sx1 + hw, 0.2, zlo + hd), Vector3((sx1 - hw) / 2.0, -0.1, (zlo - hd) / 2.0))
 	var fi := 0
 	for f in up.get("floor", []):
 		fi += 1
@@ -1158,6 +1167,7 @@ static func prop(c: Node3D, kind: String, pos: Vector3, rot: float) -> void:
 ## Un tramo de pared de a a b (en planta) con huecos [desde, hasta] medidos sobre el eje del tramo.
 ## Abajo (hasta WALL_LOW) va en la casa; lo de arriba en "alto"; la colisión, entera.
 const WALL_PAD := 0.2
+const SHOT_LAYER := 1 << 9   # solo para balas y vista (el forjado de las casas de dos plantas)
 
 
 static func _wall(c: Node3D, alto: Node3D, body: StaticBody3D, a: Vector2, b: Vector2, gaps: Array, col: Color, lintel: bool) -> void:

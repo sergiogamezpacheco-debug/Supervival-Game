@@ -835,7 +835,7 @@ func _ranged_ai(delta: float, to_t: Vector3, dist: float) -> bool:
 func has_line_to(t: Node3D) -> bool:
 	var from := global_position + Vector3(0, 1.45, 0)
 	var to := t.global_position + Vector3(0, 1.1, 0)
-	var q := PhysicsRayQueryParameters3D.create(from, to, 1)
+	var q := PhysicsRayQueryParameters3D.create(from, to, 1 | RouteBuilder.SHOT_LAYER)
 	q.exclude = [get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	if hit.is_empty():

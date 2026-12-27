@@ -2,6 +2,17 @@
  "_doc": "Novedades que ve el jugador (ventana BETA > NOVEDADES). La primera es la más nueva; se abre sola una vez cuando cambia su 'id'. Añadir una entrada con cada tanda de cambios (hay test).",
  "list": [
   {
+   "id": "2026-12-27-motin-niveles",
+   "title": "Motín: niveles, segunda planta y compañeros que se mueven",
+   "items": [
+    "El anfitrión elige el nivel del motín en la preparación (Fácil, Normal, Difícil o Pesadilla): más infectados, más vida y más daño, y también más premio.",
+    "El penal empieza limpio para todos al cargar: ya no se quedan trampas de otra partida que solo veía uno.",
+    "Desde la segunda planta las balas ya no atraviesan el suelo ni las paredes, y se puede disparar por las ventanas, también desde arriba.",
+    "Se pueden poner trampas y minas dentro de los edificios y en el piso de arriba (solo las pisan los de esa planta).",
+    "Ves lo que hacen tus compañeros de sala: apuntar, disparar, golpear, talar, martillazos, abrir, agacharse y saltar ventanas."
+   ]
+  },
+  {
    "id": "2026-12-27-motin-grupo",
    "title": "Motín en grupo: tapiado, trampas y bolsas",
    "items": [

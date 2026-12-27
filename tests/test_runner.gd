@@ -87,6 +87,7 @@ func _ready() -> void:
 	await test_penal()
 	await test_minas()
 	await test_gritona()
+	await test_penal_plantas()
 	print("== Mejoras: inventario, cofre, mapa, objetivos y música")
 	await test_mejoras()
 	print("== Habilidades, recicladora y accesorios a la vista")
@@ -8358,5 +8359,103 @@ func test_gritona() -> void:
 	check(SFX.played.count("chillido") == 2, "pasado un rato vuelve a sonar")
 	a.queue_free()
 	b.queue_free()
+	w.queue_free()
+	await _frames(3)
+
+
+func test_penal_plantas() -> void:
+	print("-- penal: segunda planta, ventanas, trampas arriba, nivel, empezar limpio y gestos de los compañeros")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GS.save_path))
+	GS.new_game()
+	GS.dev_prison_solo = true
+	var w := await _reload_zone(null, "penal")
+	var pr: PrisonEvent = w.prison
+	for c in get_tree().get_nodes_in_group("creature"):
+		c.process_mode = Node.PROCESS_MODE_DISABLED
+	# arriba del pabellón (giro 180°, centro 0,-6): el forjado para las balas hacia la planta de abajo
+	var up := Vector3(-5, 2.8, -2)
+	check(absf(w.floor_y_for(up) - 2.8) < 0.01, "el pabellón tiene piso de arriba a 2,8 m")
+	check(w.shot_wall(up + Vector3(0, 1.35, 0), Vector3(-5, 1.0, -3)) != Vector3.INF, "desde arriba no se dispara a la planta de abajo a través del suelo")
+	check(w.shot_wall(Vector3(-5, 1.35, -3), up + Vector3(0, 1.0, 0)) != Vector3.INF, "ni desde abajo hacia arriba")
+	# por la ventana de arriba (fachada que da a z = 0, hueco x -3,6..-5,2) a la calle
+	var win := Vector3(-4.4, 2.8, -1.0)
+	check(w.shot_wall(win + Vector3(0, 1.35, 0.55), Vector3(-4.4, 1.0, 3.0)) == Vector3.INF, "desde arriba se dispara por la ventana a la calle de abajo")
+	check(w.shot_wall(Vector3(-7.0, 4.15, -0.45), Vector3(-7.0, 1.0, 3.0)) != Vector3.INF, "por la pared de al lado, no")
+	# trampas arriba: se quedan en el piso de arriba
+	w.player.global_position = Vector3(-5, 2.8, -2.5)
+	w.player.floor_y = 2.8
+	w.player.reset_physics_interpolation()
+	GS.add_item("trampa_pinchos", 1)
+	var slot := -1
+	for i in GS.slots.size():
+		if GS.slots[i] != null and str(GS.slots[i]["id"]) == "trampa_pinchos":
+			slot = i
+	w.place_trap(slot)
+	w.player._visual.rotation.y = PI / 2.0   # mira hacia -x: dentro del cuarto de arriba
+	var spot: Array = w.trap_spot()
+	check(absf(float(spot[0].y) - 2.8) < 0.05, "la sombra de la trampa va en el piso de arriba (%.2f)" % float(spot[0].y))
+	check(str(spot[2]) == "", "arriba se pueden poner trampas (%s)" % str(spot[2]))
+	check(w._confirm_trap(), "trampa puesta arriba")
+	var tr: Node3D = null
+	for t in get_tree().get_nodes_in_group("trap"):
+		tr = t
+	check(tr != null and absf(tr.global_position.y - 2.8) < 0.05, "la trampa está arriba")
+	var z: Node3D = w._spawn_event_zombie("infectado", Vector3(tr.global_position.x, 0, tr.global_position.z), "prison")
+	z.process_mode = Node.PROCESS_MODE_DISABLED
+	var hp0: float = z.hp
+	tr.check_creatures()
+	check(z.hp == hp0, "un infectado de la planta de abajo no la pisa")
+	z.queue_free()
+	var net: Dictionary = pr.net()
+	check((net["tr"] as Array).size() == 1 and absf(float(net["tr"][0][7]) - 2.8) < 0.05, "a los demás les llega a qué altura está")
+	check((w.world_dict()["traps"] as Array).is_empty(), "las trampas del penal no se guardan: cada motín empieza limpio")
+	# nivel del motín
+	check((DB.prison.get("levels", []) as Array).size() == 4 and pr.level == 1, "cuatro niveles; empieza en Normal")
+	await get_tree().process_frame
+	check(pr._level_btn != null and pr._level_btn.text.contains("NORMAL"), "botón de nivel (%s)" % pr._level_btn.text)
+	pr._start_wave(0)
+	var n_normal := pr.queue.size()
+	pr.queue.clear()
+	pr.phase = "prep"
+	pr.set_level(2)
+	check(pr.level == 2 and int(pr.net()["lv"]) == 2, "el anfitrión pone Difícil y se manda a la sala")
+	pr._start_wave(0)
+	check(pr.queue.size() > n_normal, "en Difícil salen más (%d > %d)" % [pr.queue.size(), n_normal])
+	pr.queue.clear()
+	var e: Node3D = pr._spawn("infectado", false)
+	check(e != null and absf(e.hp - float(DB.creatures["infectado"]["health"]) * 1.3) < 0.5, "y con más vida (%.0f)" % (e.hp if e else 0.0))
+	e.queue_free()
+	pr.phase = "prep"
+	pr.set_level(4)
+	check(pr.level == 0, "da la vuelta: vuelve a Fácil")
+	pr.level = 1
+	# un invitado que llegó antes que el anfitrión: al llegar este, deja su motín y sus trampas sueltas
+	var loose: Node3D = w.spawn_trap(Vector3(3, 0, 8), 4, 0.0)
+	pr._become_follower()
+	await _frames(2)
+	check(pr.follower and not is_instance_valid(loose) or (loose and loose.is_queued_for_deletion()), "sus trampas sueltas se quitan al seguir al anfitrión")
+	pr.follower = false
+	# gestos de los compañeros de sala
+	var an: Dictionary = w.player.net_anim()
+	w.player._swing("")
+	var an2: Dictionary = w.player.net_anim()
+	check(not an.has("sw") and an2.has("sw"), "tu golpe se manda a la sala")
+	w.player.gesture("Interact", 0.8)
+	check(w.player.net_anim().has("ge"), "y tus gestos (martillazos, abrir, comer)")
+	var cp := Companion.new()
+	w.add_child(cp)
+	var st := {"n": "Amiga", "p": [2, 6, 0, 0], "lk": {}, "of": {}}
+	cp.setup("amiga", st)
+	st["an"] = {"sw": [3, "", "Sword_Regular_A"], "am": 1.0, "sh": 2, "ge": [5, "Interact", 0.8, 0.1], "cr": 1}
+	cp.apply(st)
+	check(cp._swing >= 0.0 and cp._swing_clip == "Sword_Regular_A", "el compañero da el golpe que da su jugador")
+	check(cp._aim_to == 1.0 and not cp._gest.is_empty() and cp._crouch_to == 1.0, "apunta, hace el gesto y se agacha")
+	st["an"] = {"am": 1.0, "sh": 3}
+	cp.apply(st)
+	check(cp._shot_t == 0.0, "y se le ve el retroceso de cada disparo")
+	cp._process(0.1)
+	check(cp._aim > 0.0, "sube el arma")
+	cp.queue_free()
+	GS.dev_prison_solo = false
 	w.queue_free()
 	await _frames(3)

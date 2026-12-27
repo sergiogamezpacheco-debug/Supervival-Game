@@ -22,6 +22,19 @@ var hp := 100.0
 var downed := false         # motín del penal: está en el suelo (se le levanta tocándolo)
 var _vel := Vector3.ZERO    # velocidad que manda: se adelanta un poco entre mensajes (menos retraso)
 var _since := 0.0
+# gestos que manda (player.net_anim): apuntar, disparo, golpe, gesto de cintura arriba, escena, agachado, recarga
+var _aim := 0.0
+var _aim_to := 0.0
+var _shot_t := -1.0
+var _shots := -1
+var _swing_kind := ""
+var _swing_clip := "Sword_Attack"
+var _swing_seq := -1
+var _gest := {}             # {seq, clip, len, t}
+var _scene := {}
+var _crouch := 0.0
+var _crouch_to := 0.0
+var _reload := -1.0
 
 
 func setup(p_uid: String, st: Dictionary) -> void:
@@ -119,8 +132,7 @@ func apply(st: Dictionary) -> void:
 	_since = 0.0
 	hp = float(st.get("hp", 100))
 	downed = int(st.get("dn", 0)) == 1
-	if int(st.get("a", 0)) == 1 and _swing < 0.0:
-		_swing = 0.0
+	_apply_anim(st)
 	var tt := str(st.get("tt", ""))
 	_name.text = "%s · nv %d" % [str(st.get("n", "Amigo")), int(st.get("lv", 1))] + ("\n«%s»" % tt if tt != "" else "")
 	_name.outline_modulate = GS.frame_color(str(st.get("fr", "madera"))).darkened(0.35)
@@ -131,6 +143,46 @@ func apply(st: Dictionary) -> void:
 			c.queue_free()
 		if h != "" and DB.items.has(h):
 			model.hand.add_child(Builder.tool_mesh(h))
+
+
+func _apply_anim(st: Dictionary) -> void:
+	var an: Dictionary = st.get("an", {}) if st.get("an") is Dictionary else {}
+	_aim_to = float(an.get("am", 0.0))
+	_crouch_to = 1.0 if int(an.get("cr", 0)) == 1 else 0.0
+	_reload = float(an.get("rl", -1.0))
+	var sh := int(an.get("sh", 0))
+	if _shots >= 0 and sh > _shots:
+		_shot_t = 0.0
+	_shots = sh
+	if an.has("sw"):
+		var sw: Array = an["sw"]
+		if int(sw[0]) != _swing_seq:
+			_swing_seq = int(sw[0])
+			_swing_kind = str(sw[1])
+			_swing_clip = str(sw[2]) if sw.size() > 2 else "Sword_Attack"
+			_swing = 0.0
+	elif int(st.get("a", 0)) == 1 and _swing < 0.0 and not st.has("an"):   # versiones de antes
+		_swing_kind = ""
+		_swing = 0.0
+	for key in ["ge", "sc"]:
+		if an.has(key):
+			var g: Array = an[key]
+			var cur: Dictionary = _gest if key == "ge" else _scene
+			if int(cur.get("seq", -1)) != int(g[0]):
+				var nd := {"seq": int(g[0]), "clip": str(g[1]), "len": float(g[2]), "t": float(g[3]) if g.size() > 3 else 0.0}
+				if key == "ge":
+					_gest = nd
+				else:
+					_scene = nd
+
+
+## Cuánto dura el golpe según lo que sea (como en player._update).
+func _swing_len() -> float:
+	if _swing_kind == "":
+		return 0.45
+	if _swing_kind == "pick_ground":
+		return 0.9
+	return 0.6 if _swing_kind.begins_with("pick_") else 0.55
 
 
 func show_say(msg: String) -> void:
@@ -154,16 +206,50 @@ func _process(delta: float) -> void:
 	_walk = move_toward(_walk, moving, delta * 5.0)
 	_walk_ph += delta * maxf(_speed, 1.0) / 1.3 * PI * (1.0 if _walk > 0.05 else 0.0)
 	model.animate_walk(_walk_ph, _walk, 1.0 if _speed > 3.2 else 0.0)
-	model.animate_idle(_t, 1.0 - _walk)
+	_crouch = move_toward(_crouch, _crouch_to, delta * 6.0)
+	model.animate_crouch(_crouch)
+	model.animate_idle(_t, (1.0 - _walk) * (1.0 - _crouch))
 	if downed:   # en el suelo (motín del penal)
 		model.pose("Death01", CharacterModel.clip_length("Death01") * 0.9, 1.0, [], false)
-	if _swing >= 0.0:
-		_swing += delta / 0.5
-		if _swing >= 1.0:
-			_swing = -1.0
-		else:
-			model.animate_swing(_swing)
+	_animate_actions(delta)
 	if _bubble_t > 0.0:
 		_bubble_t -= delta
 		if _bubble_t <= 0.0:
 			_bubble.visible = false
+
+
+## Lo que hace con las manos: escena (quieto), gesto de cintura arriba, apuntar y disparar, golpe, talar o recoger.
+func _animate_actions(delta: float) -> void:
+	if not _scene.is_empty():
+		_scene["t"] = float(_scene["t"]) + delta
+		var el := float(_scene["t"])
+		var left := float(_scene["len"]) - el
+		if left <= 0.0:
+			_scene = {}
+		elif str(_scene["clip"]) != "escuchar":
+			model.pose(str(_scene["clip"]), el, minf(minf(el / 0.35, left / 0.4), 1.0), [], false)
+	if not _gest.is_empty():
+		_gest["t"] = float(_gest["t"]) + delta
+		var gel := float(_gest["t"])
+		var gl := float(_gest["len"]) - gel
+		if gl <= 0.0:
+			_gest = {}
+		else:
+			model.pose(str(_gest["clip"]), gel, maxf(minf(minf(gel / 0.25, gl / 0.3), 1.0), 0.0), CharacterModel.UPPER, false)
+	_aim = move_toward(_aim, _aim_to, delta * 7.0)
+	if _shot_t >= 0.0:
+		_shot_t += delta / 0.25
+		if _shot_t >= 1.0:
+			_shot_t = -1.0
+	if _aim > 0.01:
+		model.animate_aim(_aim, _shot_t, _reload)
+	if _swing >= 0.0:
+		_swing += delta / _swing_len()
+		if _swing >= 1.0:
+			_swing = -1.0
+		elif _swing_kind.begins_with("pick_"):
+			model.animate_pickup(_swing, _swing_kind.trim_prefix("pick_"))
+		elif _swing_kind != "":
+			model.animate_chop(_swing, _swing_kind)
+		else:
+			model.animate_swing(_swing, _swing_clip)
