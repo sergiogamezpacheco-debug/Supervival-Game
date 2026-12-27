@@ -2060,7 +2060,8 @@ func explosion(pos: Vector3, b: Dictionary, fwd := Vector3.FORWARD, src: Node3D 
 		var wall := shot_wall(center, p + Vector3(0, 1.0, 0)) if is_inside_tree() else Vector3.INF
 		if wall != Vector3.INF and wall.distance_to(center) < dd - 0.3:
 			return 0.0
-		return lerpf(1.0, float(b.get("edge", 0.4)), clampf(dd / r, 0.0, 1.0))
+		var core := float(b.get("core", 1.5))   # a menos de esto, todo el daño; luego baja hasta "edge" en el borde
+		return 1.0 if dd <= core else lerpf(1.0, float(b.get("edge", 0.4)), clampf((dd - core) / maxf(r - core, 0.1), 0.0, 1.0))
 	for c in get_tree().get_nodes_in_group("creature"):
 		var node := c as Node3D
 		if node == null or not node.visible or float(node.get("hp")) <= 0.0:
@@ -2887,7 +2888,7 @@ func _on_creature_killed(c: Node3D) -> void:
 		return
 	var loot: Array = c.roll_loot(rng)
 	loot.append_array(horde_drops(c))
-	if not loot.is_empty():
+	if not loot.is_empty() and map_id != "penal":   # en el motín no sueltan bolsas (se amontonaban)
 		spawn_bag(c.global_position, loot, false)
 	GS.stat_add("kills")   # logros: cazador y jefes
 	if c.get("puppet") == true:   # criatura del anfitrión: cada uno se lleva su botín y su experiencia; lo demás lo lleva él

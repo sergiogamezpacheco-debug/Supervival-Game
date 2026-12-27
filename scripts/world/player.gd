@@ -84,12 +84,9 @@ func _physics_process(delta: float) -> void:
 		_visual.animate_walk(0.0, 0.0)
 		_visual.pose("Death01", minf(_dead_t, 1.4) / 1.4 * CharacterModel.clip_length("Death01") * 0.97, 1.0, [], false)
 		return
-	if GS.downed:   # motín del penal: en el suelo, arrastrándose despacio
+	if GS.downed:   # motín del penal: tumbado en el suelo y quieto hasta que te levanten (no hay gesto de gatear)
 		_dead_t += delta
-		var dd := move_input
-		velocity = Vector3(dd.x, 0, dd.y) * 0.9
-		if dd.length() > 0.1:
-			_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(-dd.x, -dd.y), minf(delta * 4.0, 1.0))
+		velocity = Vector3.ZERO
 		_visual.animate_walk(0.0, 0.0)
 		_visual.pose("Death01", minf(_dead_t, 1.0) / 1.0 * CharacterModel.clip_length("Death01") * 0.9, 1.0, [], false)
 		move_and_slide()

@@ -705,24 +705,24 @@
     "name": "Mina casera",
     "type": "trap",
     "stack": 5,
-    "desc": "Lata con clavos y pólvora. Salta al pisarla: 90 de daño en 3 m y deja aturdidos a los de alrededor. Un solo uso. Tarda 2 s en armarse. No rompe paredes.",
-    "mine": {"damage": 90, "radius": 3.0, "stun": 1.0, "trigger": 0.8, "arm": 2.0, "edge": 0.4},
+    "desc": "Lata con clavos y pólvora. Salta al pisarla: 150 de daño (todo hasta 1,5 m, menos hacia los 3 m) y deja aturdidos a los de alrededor. Un solo uso. Tarda 2 s en armarse. No rompe paredes.",
+    "mine": {"damage": 150, "radius": 3.0, "core": 1.5, "stun": 1.5, "trigger": 1.0, "arm": 2.0, "edge": 0.45},
     "weight": 0.6
   },
   "mina_metralla": {
     "name": "Mina de metralla",
     "type": "trap",
     "stack": 5,
-    "desc": "Se coloca orientada: al pisarla dispara metralla en un cono de 6 m hacia delante (60 de daño). Ideal delante de una puerta o un boquete.",
-    "mine": {"damage": 60, "radius": 6.0, "cone": 90, "trigger": 0.9, "arm": 2.0, "edge": 0.5},
+    "desc": "Se coloca orientada: al pisarla dispara metralla en un cono de 6 m hacia delante (110 de daño). Ideal delante de una puerta o un boquete.",
+    "mine": {"damage": 110, "radius": 6.0, "core": 3.0, "cone": 90, "trigger": 1.0, "arm": 2.0, "edge": 0.6},
     "weight": 1.0
   },
   "carga_detonador": {
     "name": "Carga con detonador",
     "type": "trap",
     "stack": 3,
-    "desc": "No salta al pisarla: estalla cuando tocas DETONAR (140 de daño en 4 m). Puedes tener 3 puestas a la vez. Para emboscadas y jefes.",
-    "mine": {"damage": 140, "radius": 4.0, "remote": true, "max": 3, "arm": 1.0, "edge": 0.35},
+    "desc": "No salta al pisarla: estalla cuando tocas DETONAR (240 de daño en 4 m). Puedes tener 3 puestas a la vez. Para emboscadas y jefes.",
+    "mine": {"damage": 240, "radius": 4.0, "core": 2.0, "remote": true, "max": 3, "arm": 1.0, "edge": 0.45},
     "weight": 1.2
   },
   "sal": {

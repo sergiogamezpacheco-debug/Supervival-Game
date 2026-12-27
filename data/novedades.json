@@ -2,6 +2,16 @@
  "_doc": "Novedades que ve el jugador (ventana BETA > NOVEDADES). La primera es la más nueva; se abre sola una vez cuando cambia su 'id'. Añadir una entrada con cada tanda de cambios (hay test).",
  "list": [
   {
+   "id": "2026-12-27-motin-ajustes",
+   "title": "Motín: sin bolsas, minas más fuertes y tapiar en grupo",
+   "items": [
+    "En el motín los enemigos ya no sueltan bolsas al morir (se amontonaban).",
+    "Las minas pegan más: la casera hace 150 (todo el daño hasta 1,5 m), la de metralla 110 y la carga con detonador 240. Un infectado común que pisa una mina casera muere.",
+    "Los demás jugadores de la sala ya pueden tapiar: lo tapiado se queda aunque el anfitrión tarde en enterarse, y si el aviso se pierde se vuelve a mandar.",
+    "Al caer noqueado te quedas tumbado y quieto hasta que te levanten (ya no te desplazas tumbado)."
+   ]
+  },
+  {
    "id": "2026-12-26-minas",
    "title": "Minas y colocar trampas donde quieras",
    "items": [

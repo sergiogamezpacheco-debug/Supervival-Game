@@ -5933,11 +5933,29 @@ func test_penal() -> void:
 	w.player.global_position = pr.preso.global_position + Vector3(1, 0, 0)
 	pr._update_preso()
 	check(pr.preso.mode == "follow", "al llegar a él se une a la defensa")
+	# en el motín los infectados no sueltan bolsas (se amontonaban)
+	var bags0: int = w.get_children().filter(func(n): return n.get_script() == w.BagScript).size()
+	var lz: Node3D = w.CreatureScript.new()
+	lz.setup("infectado")
+	lz.data = lz.data.duplicate()
+	lz.data["loot"] = {"tela": [2, 2]}
+	w.add_child(lz)
+	lz.global_position = Vector3(0, 0, 12)
+	w._on_creature_killed(lz)
+	check(w.get_children().filter(func(n): return n.get_script() == w.BagScript).size() == bags0, "en el motín no sueltan bolsas al morir")
+	if is_instance_valid(lz):
+		lz.queue_free()
 	# caído y levantarse
 	GS.health = 10.0
 	GS.damage(50.0)
 	check(GS.downed and not GS.dead and pr.down_t > 0.0, "con 0 de vida quedas en el suelo, no mueres")
 	check(not w.player.action_held, "en el suelo no se ataca")
+	var dpos: Vector3 = w.player.global_position
+	w.player.move_input = Vector2(1, 0)
+	for k in 6:
+		w.player._physics_process(0.05)
+	w.player.move_input = Vector2.ZERO
+	check(w.player.global_position.distance_to(dpos) < 0.05, "tumbado no se desplaza")
 	Coop.handle_req({"t": "revive", "name": "Lucía"})
 	check(not GS.downed and GS.health >= 35.0, "un compañero te levanta")
 	# al caer todos se acaba
@@ -5978,6 +5996,23 @@ func test_penal() -> void:
 	pr.net_apply({"ph": "wave", "w": 2, "t": 90, "g": false, "bk": "El Alcaide"})
 	check(not pr.gen_on and pr.boss_names == ["El Alcaide"], "y el generador y los jefes del anfitrión")
 	check(pr.net().has("ph") and pr.net().has("g"), "el anfitrión manda su estado")
+	# invitado tapiando: el estado viejo del anfitrión no lo deshace, y si no llega se vuelve a pedir
+	var gb = pr.barricades.filter(func(b): return b.style == "puerta" and not b.built)[0]
+	var gi: int = pr.barricades.find(gb)
+	GS.add_item("madera", 10)
+	w.player.move_input = Vector2.ZERO
+	gb.interact(w.player)
+	for k in 22:
+		pr._update_work(0.25)
+	check(gb.built and pr._pending.has(gi), "el invitado tapia y queda pendiente de confirmar")
+	var old_bc: Array = pr.barricades.map(func(b): return 0)
+	pr.net_apply({"ph": "wave", "w": 2, "t": 80, "g": true, "bk": "El Alcaide", "bc": old_bc})
+	check(gb.built, "el estado viejo del anfitrión no la destapia")
+	pr._update_pending(2.6)
+	check(pr._pending.has(gi) and int(pr._pending[gi]["n"]) == 1, "si no llega la confirmación, se vuelve a pedir")
+	old_bc[gi] = 400 * 2
+	pr.net_apply({"ph": "wave", "w": 2, "t": 80, "g": true, "bk": "El Alcaide", "bc": old_bc})
+	check(gb.built and not pr._pending.has(gi), "al confirmarlo el anfitrión, queda hecho")
 	# aviso al entrar alguien en la sala
 	Coop._join_notice("Lucía")
 	check(w.hud._join_box != null and w.hud._join_box.visible and "LUCÍA" in (w.hud._join_box.get_child(0).get_child(0) as Label).text, "aviso cuando entra alguien en la sala")
@@ -8156,7 +8191,7 @@ func test_minas() -> void:
 	check(not w._build_ok and str(w.trap_spot()[2]).begins_with("Muy cerca"), "no se ponen pegadas")
 	w.exit_build()
 	# salta al pisarla, daña en el radio y no atraviesa paredes ni las rompe
-	var near_z: Node3D = mk.call(m.global_position + Vector3(0.5, 0, 0))
+	var near_z: Node3D = mk.call(m.global_position + Vector3(0.95, 0, 0))   # justo al borde de donde salta
 	var far_z: Node3D = mk.call(m.global_position + Vector3(0, 0, 2.2))
 	var hid_z: Node3D = mk.call(m.global_position + Vector3(-2.4, 0, 0))
 	var wall := StaticBody3D.new()
@@ -8184,6 +8219,7 @@ func test_minas() -> void:
 	check(is_equal_approx(hid_z.hp, hp0), "no daña a lo que hay detrás de una pared")
 	check(near_z.slow_t > 0.5, "aturde a los de alrededor")
 	check(GS.health == ph, "lejos de ella no te hace nada")
+	check(near_z.hp <= 0.0, "un infectado común que la pisa muere")
 	for c in [near_z, far_z, hid_z]:
 		c.queue_free()
 	wall.queue_free()
@@ -8193,7 +8229,7 @@ func test_minas() -> void:
 	await _frames(1)
 	GS.health = 100.0
 	self_m.explode()
-	check(GS.health < 100.0 and GS.health > 100.0 - 90.0 * 0.5 - 0.1, "a ti te hace la mitad (%.0f)" % GS.health)
+	check(is_equal_approx(GS.health, 100.0 - float(DB.item("mina_casera")["mine"]["damage"]) * 0.5), "a ti te hace la mitad (%.0f)" % GS.health)
 	GS.health = 100.0
 	# metralla: solo hacia delante
 	var mm: Node3D = w.spawn_trap(Vector3(22, 0, 15), 1, 0.0, "mina_metralla")

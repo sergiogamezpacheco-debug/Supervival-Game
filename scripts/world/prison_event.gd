@@ -5,7 +5,7 @@ extends Node
 ## de suministros) → … → won / lost → end (cofre, economato e informe). Lo lleva el anfitrión (o el que juega solo
 ## con DESARROLLO «Probar el Penal»): oleadas, jefes al azar con rasgos, generador, preso. Los invitados siguen su
 ## estado (net/net_apply: va en el estado del anfitrión, "pe") y ven sus criaturas (copias de Coop).
-## Caído: con 0 de vida no mueres (GS.downable): te arrastras down_time s; un compañero te levanta (Companion
+## Caído: con 0 de vida no mueres (GS.downable): te quedas tumbado y quieto down_time s; un compañero te levanta (Companion
 ## «Levantar», req "revive"); si se acaba el tiempo quedas fuera hasta el siguiente descanso. Si caen todos, se acaba.
 
 const GATE := Rect2(-5.0, 19.0, 10.0, 8.0)   # valla eléctrica de la entrada (x, z, ancho, largo)
@@ -51,6 +51,7 @@ var barricades: Array = []   # verja del perímetro y huecos de los edificios qu
 var fence: Array = []        # los paneles de la verja (también están en barricades)
 var _fence_rect := Rect2()
 var _work := {}              # tapiando: {i, t, len, op}
+var _pending := {}           # invitado: barricada -> {op, t, n} hecha aquí y aún sin confirmar por el anfitrión
 var _work_tick := 0.0
 
 
@@ -180,6 +181,8 @@ func _process(delta: float) -> void:
 	_update_revive(delta)
 	_update_work(delta)
 	_update_windows(delta)
+	if follower and not _pending.is_empty():
+		_update_pending(delta)
 	_refresh_ui()
 	if follower:
 		if not Coop.players.has(Coop.host_uid) and phase != "end":   # el anfitrión se ha ido: se acaba para ti
@@ -629,6 +632,7 @@ func barricade_action(i: int) -> void:
 		SFX.play("golpe", -4.0)
 		if follower:
 			Coop.send_req(Coop.host_uid, {"t": "barr", "i": i, "op": "abrir"})
+			_pending[i] = {"op": "abrir", "t": 0.0, "n": 0}
 		return
 	var op := "reforzar" if b.built else "atrancar"
 	var cost: Dictionary = cfg().get("work_cost", {}).get("reforzar" if b.built else b.style, {"madera": 4})
@@ -699,6 +703,32 @@ func _update_work(delta: float) -> void:
 	GS.message.emit({"puerta": "Puerta tapiada", "ventana": "Ventana tapiada", "verja": "Boquete tapiado"}.get(b.style, "Tapiado") if op != "reforzar" else "Reforzado")
 	if follower:
 		Coop.send_req(Coop.host_uid, {"t": "barr", "i": i, "op": op})
+		_pending[i] = {"op": op, "t": 0.0, "n": 0}
+
+
+## Invitado: lo que ha tapiado y el anfitrión aún no ha confirmado. Mientras tanto se queda como está aquí (si no, el
+## estado viejo del anfitrión lo deshacía al momento y parecía que se cancelaba); si no llega, se vuelve a pedir.
+func _update_pending(delta: float) -> void:
+	for i in _pending.keys():
+		var pd: Dictionary = _pending[i]
+		pd["t"] = float(pd["t"]) + delta
+		if float(pd["t"]) >= 2.5:
+			pd["t"] = 0.0
+			pd["n"] = int(pd["n"]) + 1
+			if int(pd["n"]) > 4:   # el anfitrión no lo acepta: manda lo suyo
+				_pending.erase(i)
+			else:
+				Coop.send_req(Coop.host_uid, {"t": "barr", "i": i, "op": str(pd["op"]), "k": int(pd["n"])})
+
+
+## ¿El estado del anfitrión (vida, entera) ya recoge lo que hizo aquí el invitado?
+func _pending_done(i: int, hpv: float) -> bool:
+	var op := str(_pending[i]["op"])
+	if op == "abrir":
+		return hpv <= 0.0
+	if op == "reforzar":
+		return hpv >= barricades[i].hp_max() - 1.0
+	return hpv > 0.0
 
 
 var _win_t := 0.0
@@ -993,6 +1023,10 @@ func net_apply(d: Dictionary) -> void:
 		var b: Barricade = barricades[i]
 		var hpv := float(int(bc[i]) >> 1)
 		var whole := int(bc[i]) & 1 == 1
+		if _pending.has(i):
+			if not _pending_done(i, hpv):
+				continue   # aún no le ha llegado al anfitrión: se queda como lo dejaste
+			_pending.erase(i)
 		if (hpv > 0.0) != b.built or whole != b.intact:
 			b.intact = whole
 			b.set_built(hpv > 0.0)

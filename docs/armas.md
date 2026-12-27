@@ -114,10 +114,10 @@ delante, giro de 45° en 45°, Colocar) y tardan `arm` s en armarse (piloto verd
 
 | Mina | Banco | Salta | Daño | Alcance |
 |---|---|---|---|---|
-| Mina casera | Banco de trabajo (nivel 20) | Al pisarla (`trigger` 0,8 m) | 90, aturde 1 s | 3 m alrededor |
-| Mina de metralla | Banco de armas (nivel 22) | Al pisarla | 60 | Cono de 90° y 6 m hacia la flecha |
-| Carga con detonador | Banco de electrónica (nivel 25) | Botón DETONAR (máx. 3 puestas) | 140 | 4 m alrededor |
+| Mina casera | Banco de trabajo (nivel 20) | Al pisarla (`trigger` 1 m) | 150 (todo hasta `core` 1,5 m), aturde 1,5 s | 3 m alrededor |
+| Mina de metralla | Banco de armas (nivel 22) | Al pisarla | 110 (todo hasta 3 m) | Cono de 90° y 6 m hacia la flecha |
+| Carga con detonador | Banco de electrónica (nivel 25) | Botón DETONAR (máx. 3 puestas) | 240 (todo hasta 2 m) | 4 m alrededor |
 
-`world.explosion(pos, mine, fwd)`: el daño baja hacia el borde (`edge`), no pasa paredes (`shot_wall`) ni daña estructuras,
+`world.explosion(pos, mine, fwd)`: todo el daño hasta `core` m y luego baja hacia el borde (`edge`), no pasa paredes (`shot_wall`) ni daña estructuras,
 a ti te hace `mine_self_mult` (0,5), los infectados agresivos a `mine_noise` m van al sitio, y las minas que pille saltan en
 cadena. Fogonazo, bola de fuego, humo, marca negra 25 s, sacudida y sonido `explosion`. También salen en el taller del patio.
