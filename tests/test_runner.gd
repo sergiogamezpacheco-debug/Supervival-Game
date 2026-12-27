@@ -1240,7 +1240,7 @@ func test_armas() -> void:
 	check(GS.mag() == 5 and GS.count("bala_9mm") == 0, "al recargar pasan las balas de la mochila al cargador (%d)" % GS.mag())
 	# Encasquillarse: solo con el arma muy gastada
 	GS.hand["dur"] = 1
-	DB.balance["jam_max"] = 1.0
+	DB.balance["jam_max"] = 1.5   # seguro (con 1,0 quedaba un 1 % de que no se encasquillara)
 	check(GS.jam_chance() > 0.9 and w.shoot(z) == "jam" and GS.mag() == 5, "un arma de fuego muy gastada se encasquilla (no gasta la bala)")
 	DB.balance["jam_max"] = 0.15
 	GS.hand["dur"] = 300
