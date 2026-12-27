@@ -307,6 +307,7 @@ func _floor_y() -> float:
 
 
 ## Dentro de un edificio con habitaciones (pabellón del penal) va por puertas y escalera hasta ti.
+var _nav_commit := 0.0
 func _nav_detour(speed: float, delta: float) -> bool:
 	var w := _world()
 	if w == null or (w.get("_nav") as Array).is_empty():
@@ -315,9 +316,22 @@ func _nav_detour(speed: float, delta: float) -> bool:
 	if tgt == null:
 		return false
 	_nav_t -= delta
+	_nav_commit -= delta
 	if _nav_t <= 0.0:
 		_nav_t = 0.3
-		_nav_wp = w.nav_goal(global_position, tgt.global_position)
+		var wp: Vector3 = w.nav_goal(global_position, tgt.global_position)
+		if global_position.y < 0.5:   # por fuera: rodea los edificios que corten el paso y entra por la puerta
+			var aim: Vector3 = wp if wp != Vector3.INF else tgt.global_position
+			var o: Vector3 = w.outdoor_goal(global_position, aim)
+			if o != Vector3.INF:
+				wp = o
+		# se queda con el punto elegido un rato (con dos caminos casi iguales iba y venía entre los dos)
+		var keep := _nav_commit > 0.0 and _nav_wp != Vector3.INF and wp != Vector3.INF \
+			and Vector2(_nav_wp.x - global_position.x, _nav_wp.z - global_position.z).length() > 0.9
+		if not keep:
+			if wp != Vector3.INF and (_nav_wp == Vector3.INF or wp.distance_to(_nav_wp) > 0.5):
+				_nav_commit = 1.6
+			_nav_wp = wp
 	if _nav_wp == Vector3.INF:
 		return absf(tgt.global_position.y - global_position.y) > 1.4   # no te alcanza (arriba y él abajo): espera
 	var d := _nav_wp - global_position

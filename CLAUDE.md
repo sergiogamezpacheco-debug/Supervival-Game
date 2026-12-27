@@ -425,5 +425,8 @@
   `trap_spot` usa `floor_y_for` (trampas arriba). Motín: nivel (`levels`, `PrisonEvent.set_level`, `pe.lv`), `world._reset_penal`,
   `_become_follower`. Gestos a la sala: `player.net_anim()` → `"an"` en `Coop.my_state` → `Companion._apply_anim/_animate_actions`
   (apuntar, disparo, golpe/talar/recoger, gesto, escena, agachado). Test `SOLO=test_penal_plantas`.
+- Motín: oleada de inicio (`start_wave`, `set_start_wave`, `pe.sw`). Caminos: `NavRooms.next_point` (Dijkstra, ventanas caras, pasa el
+  umbral) + `world.outdoor_goal` (esquinas de las casas, puertas) + `creature._nav_commit`; atascos con `tools/atascos.tscn` (docs/eventos.md).
+  Recargas con ruidos por arma: `"reload_sfx"` → `player.RELOAD_SEQ` (sonidos `rc_*`, docs/armas.md).
 - Mapa: la capa de chinchetas (`hud._map_pins`) va con `MOUSE_FILTER_IGNORE` salvo con el botón «Marcas» (`hud.pin_button`,
   `set_pin_mode`, icono `ui/chincheta.svg`); si no, se comía los toques de las zonas. Chinchetas rojas en `_draw_pins`.

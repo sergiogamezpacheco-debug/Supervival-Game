@@ -53,6 +53,16 @@ var draw_t := 0.0                  # arco: segundos tensando (dispara al llegar 
 var _aim := 0.0                    # cuánto apunta (arma a distancia con enemigo a tiro)
 var _aim_hold := 0.0               # tras disparar sigue apuntando un rato (no baja el arma de golpe)
 const AIM_HOLD := 1.1
+# Ruidos de la recarga por tipo de arma ("reload_sfx" en items.json): [parte de la recarga 0..1, sonido]
+const RELOAD_SEQ := {
+	"cargador": [[0.0, "rc_fuera"], [0.5, "rc_dentro"], [0.8, "rc_corredera"]],
+	"revolver": [[0.0, "rc_abre"], [0.28, "rc_bala"], [0.38, "rc_bala"], [0.48, "rc_bala"], [0.58, "rc_bala"], [0.84, "rc_cierra"]],
+	"bomba": [[0.0, "rc_cartucho"], [0.24, "rc_cartucho"], [0.4, "rc_cartucho"], [0.56, "rc_cartucho"], [0.8, "rc_bomba"]],
+	"basculante": [[0.0, "rc_abre"], [0.35, "rc_cartucho"], [0.55, "rc_cartucho"], [0.82, "rc_cierra"]],
+	"cerrojo": [[0.0, "rc_cerrojo_abre"], [0.3, "rc_bala"], [0.42, "rc_bala"], [0.54, "rc_bala"], [0.66, "rc_bala"], [0.82, "rc_cerrojo_cierra"]],
+	"ballesta": [[0.0, "rc_ballesta"], [0.82, "rc_bala"]],
+}
+var _reload_sfx: Array = []        # lo que queda por sonar de la recarga en curso
 var net_shots := 0                 # contadores para que los de la sala vean tus gestos (Coop.my_state → Companion)
 var net_swing := 0
 var net_gesture := 0
@@ -270,6 +280,7 @@ func _update_ranged(delta: float, acting: bool) -> void:
 	var aiming := false
 	if reload_t > 0.0:
 		reload_t = maxf(reload_t - delta, 0.0)
+		_reload_sounds()
 		if reload_t <= 0.0:
 			var w := get_tree().get_first_node_in_group("world")
 			if w and str(GS.hand_data().get("eject", "")) == "reload":
@@ -291,7 +302,7 @@ func _update_ranged(delta: float, acting: bool) -> void:
 			elif bow_len > 0.0 and (has_enemy or target == null):
 				# arco: se tensa mientras mantienes pulsado (a tope se queda tenso) y la flecha sale al soltar
 				if draw_t <= 0.0:
-					SFX.play("recargar", -10.0)
+					SFX.play("tensar", -8.0)
 				drawing = true
 				draw_t = minf(draw_t + delta, bow_len)
 				if has_enemy:
@@ -454,8 +465,17 @@ func start_reload() -> String:
 		GS.reload_hand()
 		return ""
 	reload_t = _reload_len
-	SFX.play("recargar", -4.0)
+	_reload_sfx = (RELOAD_SEQ.get(str(GS.hand_data().get("reload_sfx", "cargador")), RELOAD_SEQ["cargador"]) as Array).duplicate()
+	_reload_sounds()
 	return ""
+
+
+## Suelta los ruidos de la recarga cuando les toca (con recargas más rápidas por habilidad, van más juntos).
+func _reload_sounds() -> void:
+	var p := 1.0 - reload_t / maxf(_reload_len, 0.01)
+	while not _reload_sfx.is_empty() and (p >= float(_reload_sfx[0][0]) or reload_t <= 0.0):
+		SFX.play(str(_reload_sfx[0][1]), -3.0)
+		_reload_sfx.pop_front()
 
 
 ## 0..1 de la recarga en curso (-1 si no recarga).

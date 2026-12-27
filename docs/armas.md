@@ -107,6 +107,11 @@ mochila) y lo llena con la especial; cuando se acaba vuelve sola a la normal.
 - **Cartucho incendiario** (escopetas): daño ×0,8 y el suelo arde donde da (`"burn"`: radio 1,4 m, 4 s, 8/s).
 - **Bala perforante** (fusil y rifle): daño ×1,3 y atraviesa al primero para dar al de detrás (×0,6).
 
+## Recarga
+Ruidos por tipo de arma (`"reload_sfx"` en items.json: cargador, revolver, bomba, basculante, cerrojo, ballesta) → `player.RELOAD_SEQ`
+([parte de la recarga, sonido]): suenan a lo largo de la recarga (`_reload_sounds`), más juntos si la habilidad la acorta. Sonidos `rc_*`
+y `tensar` (arco) al final de `tools/sonidos/generar.py` (metal que choca, roce y muelles; usa scipy).
+
 ## Minas
 
 Objetos `type: trap` con `"mine"` en items.json. Se colocan como en el refugio (modo construir `"trap"`: sombra 1,6 m

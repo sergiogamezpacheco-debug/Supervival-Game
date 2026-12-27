@@ -25,6 +25,7 @@ var preso: Node3D = null
 var stats := {"downs": 0, "kills": 0}
 var result: Dictionary = {}
 var players := 1
+var start_wave := 0   # oleada por la que se empieza (0 = la 1), la elige el anfitrión en la preparación
 var level := 1   # dificultad elegida por el anfitrión (índice de "levels" en prison.json; 1 = Normal)
 var down_t := 0.0            # caído: lo que queda para quedar fuera
 var out := false             # fuera de combate hasta el siguiente descanso
@@ -40,6 +41,7 @@ var _banner: Label
 var _sub: Label
 var _ready_btn: Button
 var _level_btn: Button
+var _wave_btn: Button
 var _down_box: ColorRect
 var _down_lbl: Label
 var _rng := RandomNumberGenerator.new()
@@ -212,6 +214,21 @@ func set_level(i: int) -> void:
 	GS.message.emit("Nivel del motín: %s" % str(level_cfg().get("name", "")))
 
 
+## Anfitrión, durante la preparación: oleada por la que se empieza (da la vuelta).
+func set_start_wave(i: int) -> void:
+	var n := (cfg().get("waves", []) as Array).size()
+	if n == 0 or phase != "prep" or follower:
+		return
+	start_wave = posmod(i, n)
+	if _wave_btn:
+		_wave_btn.text = wave_text()
+	GS.message.emit("El motín empieza en la oleada %d" % (start_wave + 1))
+
+
+func wave_text() -> String:
+	return "OLEADA: %d  ▸" % (start_wave + 1)
+
+
 func level_text() -> String:
 	return "NIVEL: %s  ▸" % str(level_cfg().get("name", "")).to_upper()
 
@@ -243,7 +260,7 @@ func _process(delta: float) -> void:
 		"prep":
 			t -= delta
 			if t <= 0.0:
-				_start_wave(0)
+				_start_wave(start_wave)
 		"wave":
 			_update_wave(delta)
 		"break":
@@ -299,6 +316,10 @@ func _update_wave(delta: float) -> void:
 	_wave_t += delta
 	_spawn_t -= delta
 	var alive := _alive()
+	if int(_wave_t * 2.0) != int((_wave_t - delta) * 2.0):   # en el motín siempre saben dónde estáis (si no, se quedaban quietos buscando)
+		for c in alive:
+			c.aware = true
+			c._called = maxf(float(c._called), 30.0)
 	if _spawn_t <= 0.0 and not queue.is_empty():
 		_spawn_t = float(cfg().get("trickle", 2.5))
 		var room := int(cfg().get("cap", 34)) - alive.size()
@@ -387,7 +408,7 @@ func _show_boss(nm: String, aff: String) -> void:
 
 func _update_bosses(delta: float) -> void:
 	for b in bosses:
-		var c: Node3D = b["node"]
+		var c = b["node"]
 		if not is_instance_valid(c) or float(c.hp) <= 0.0:
 			if not bool(b.get("dead", false)):
 				b["dead"] = true
@@ -830,7 +851,9 @@ func _update_windows(delta: float) -> void:
 			if tgt == null or not is_instance_valid(tgt) or not c.get("aware"):
 				continue
 			var tz: float = b.to_local(tgt.global_position).z
-			if signf(tz) != signf(lp.z):
+			var wp: Vector3 = c.get("_nav_wp") if c.get("_nav_wp") != null else Vector3.INF
+			var to_win: bool = wp != Vector3.INF and Vector2(wp.x - b.global_position.x, wp.z - b.global_position.z).length() < 1.6
+			if signf(tz) != signf(lp.z) or to_win:   # al otro lado está quien persigue, o su camino pasa por la ventana
 				c.vault(b.to_global(Vector3(clampf(lp.x, -0.3, 0.3), 0, -signf(lp.z) * 1.2)))
 
 
@@ -1018,7 +1041,7 @@ static func strip_loans() -> int:
 
 ## Lo que manda el anfitrión en su estado.
 func net() -> Dictionary:
-	var d := {"ph": phase, "w": wave, "t": int(ceil(t)), "g": gen_on, "bk": "|".join(boss_names), "lv": level,
+	var d := {"ph": phase, "w": wave, "t": int(ceil(t)), "g": gen_on, "bk": "|".join(boss_names), "lv": level, "sw": start_wave,
 		"bc": barricades.map(func(b): return (int(ceil(b.hp)) if b.built else 0) * 2 + (1 if b.intact else 0))}
 	if preso and is_instance_valid(preso):
 		d["ps"] = [snappedf(preso.global_position.x, 0.05), snappedf(preso.global_position.z, 0.05), 1 if preso.mode != "wait" else 0]
@@ -1130,6 +1153,7 @@ func net_apply(d: Dictionary) -> void:
 	if d.has("tr"):
 		_apply_traps(d)
 	level = int(d.get("lv", level))
+	start_wave = int(d.get("sw", start_wave))
 	var ph := str(d.get("ph", phase))
 	var nw := int(d.get("w", wave))
 	if nw > wave and nw >= 0:   # empieza una oleada nueva
@@ -1296,28 +1320,11 @@ func _build_ui() -> void:
 		_ready_btn.add_theme_stylebox_override(st, sb)
 	_ready_btn.pressed.connect(ready_now)
 	_ui.add_child(_ready_btn)
-	# nivel del motín (solo el anfitrión, en la preparación): debajo de ¡LISTOS!, se toca para cambiarlo
-	_level_btn = Button.new()
-	_level_btn.anchor_left = 1.0
-	_level_btn.anchor_right = 1.0
-	_level_btn.offset_right = _ready_btn.offset_right
-	_level_btn.offset_left = _ready_btn.offset_left
-	_level_btn.offset_top = 68
-	_level_btn.offset_bottom = 104
-	_level_btn.add_theme_font_size_override("font_size", 15)
-	_level_btn.add_to_group("joy_block")
-	_level_btn.focus_mode = Control.FOCUS_NONE
-	var sb2 := StyleBoxFlat.new()
-	sb2.bg_color = Color(0.1, 0.08, 0.06, 0.85)
-	sb2.border_color = Color("f3d27a")
-	sb2.set_border_width_all(2)
-	sb2.set_corner_radius_all(10)
-	for st in ["normal", "hover", "pressed", "focus"]:
-		_level_btn.add_theme_stylebox_override(st, sb2)
-	_level_btn.add_theme_color_override("font_color", Color("f3d27a"))
-	_level_btn.text = level_text()
+	# nivel y oleada de inicio (solo el anfitrión, en la preparación): debajo de ¡LISTOS!, se tocan para cambiarlos
+	_level_btn = _option_btn(68, level_text())
 	_level_btn.pressed.connect(func(): set_level(level + 1))
-	_ui.add_child(_level_btn)
+	_wave_btn = _option_btn(110, wave_text())
+	_wave_btn.pressed.connect(func(): set_start_wave(start_wave + 1))
 	_down_box = ColorRect.new()
 	_down_box.color = Color(0.5, 0.0, 0.0, 0.28)
 	_down_box.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1350,13 +1357,37 @@ func status_text() -> String:
 	return ""
 
 
+func _option_btn(top: float, text: String) -> Button:
+	var b := Button.new()
+	b.anchor_left = 1.0
+	b.anchor_right = 1.0
+	b.offset_right = _ready_btn.offset_right
+	b.offset_left = _ready_btn.offset_left
+	b.offset_top = top
+	b.offset_bottom = top + 36
+	b.add_theme_font_size_override("font_size", 15)
+	b.add_to_group("joy_block")
+	b.focus_mode = Control.FOCUS_NONE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.1, 0.08, 0.06, 0.85)
+	sb.border_color = Color("f3d27a")
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(10)
+	for st in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(st, sb)
+	b.add_theme_color_override("font_color", Color("f3d27a"))
+	b.text = text
+	_ui.add_child(b)
+	return b
+
+
 func _refresh_ui() -> void:
 	_banner.text = status_text()
 	var sub := ""
 	if phase == "prep":
 		sub = "Armería al norte · almacén al oeste · tarjeta en el despacho del alcaide (este)"
 		if follower:
-			sub += "\nNivel: %s (lo elige el anfitrión)" % str(level_cfg().get("name", ""))
+			sub += "\nNivel: %s · empieza en la oleada %d (lo elige el anfitrión)" % [str(level_cfg().get("name", "")), start_wave + 1]
 	elif phase == "wave" and not follower:
 		sub = "Quedan %d" % (_alive().size() + queue.size())
 	if not gen_on and phase in ["wave", "break"]:
@@ -1369,7 +1400,9 @@ func _refresh_ui() -> void:
 	var hid: bool = w.hud != null and w.hud.any_panel_open()
 	_ready_btn.visible = phase == "prep" and not follower and not hid   # con la mochila u otra ventana abierta no tapa su botón de salir
 	_level_btn.visible = _ready_btn.visible
+	_wave_btn.visible = _ready_btn.visible
 	_level_btn.text = level_text()
+	_wave_btn.text = wave_text()
 	_banner.get_parent().visible = not hid
 	_down_box.visible = GS.downed
 	if GS.downed:

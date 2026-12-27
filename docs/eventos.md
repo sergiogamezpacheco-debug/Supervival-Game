@@ -43,7 +43,14 @@ Tests: `SOLO=test_eventos`, `SOLO=test_mercado`.
   al anfitrión; las trampas del penal no se guardan ni se cargan). Un invitado que llega antes que el anfitrión pasa a seguirle
   cuando este aparece (`_become_follower`: fuera sus infectados y trampas sueltas).
 - Nivel (`"levels"` en prison.json: Fácil, Normal, Difícil, Pesadilla con `count`, `hp`, `dmg`, `reward`): lo elige el anfitrión en
-  la preparación con el botón NIVEL bajo ¡LISTOS! (`set_level`, da la vuelta); va a la sala en `pe.lv`.
+  la preparación con el botón NIVEL bajo ¡LISTOS! (`set_level`, da la vuelta); va a la sala en `pe.lv`. Debajo, OLEADA (`set_start_wave`,
+  `start_wave`, `pe.sw`): se empieza en esa oleada al acabar la preparación (las de antes no dan premio; el cofre va por la alcanzada).
+- Caminos de los infectados: dentro del pabellón `NavRooms.next_point` (Dijkstra por los huecos, las ventanas cuentan 6 m más, desde fuera
+  la distancia rodeando el edificio con `outside_dist`; ya en el hueco, el punto pasa 1,3 m al otro lado según la pared). Por fuera
+  `world.outdoor_goal` (grafo de visibilidad con las esquinas de cada casa a 1,2 m, `_obst_graph`; a las casas sin habitaciones, por su
+  puerta). `creature._nav_detour` se queda con el punto 1,6 s (`_nav_commit`) para no ir y venir. En las oleadas siempre saben dónde
+  estáis (`_called` cada medio segundo). Medir atascos: `godot --headless --fixed-fps 60 res://tools/atascos.tscn -- [s]`
+  (`SITIO=<sitio>`, `SEGUIR=1` sigue a uno).
 - Preparación (`prep`, 180 s máx., ¡LISTOS!): estanterías con armas prestadas (`"loan"` en el contenedor → `stack.loan`;
   `PrisonEvent.strip_loans()` al salir), armero blindado con `"needs": "tarjeta_alcaide"` (en el escritorio del despacho), material
   de obra. Construir en el patio (`base.town = "penal"`, solo `build` de prison.json, sin nivel; casillas tapadas por edificios en

@@ -8429,12 +8429,64 @@ func test_penal_plantas() -> void:
 	pr.set_level(4)
 	check(pr.level == 0, "da la vuelta: vuelve a Fácil")
 	pr.level = 1
+	# oleada de inicio
+	check(pr.start_wave == 0 and pr._wave_btn != null and pr._wave_btn.text.contains("OLEADA: 1"), "botón de oleada de inicio (%s)" % pr._wave_btn.text)
+	pr.set_start_wave(4)
+	check(pr.start_wave == 4 and int(pr.net()["sw"]) == 4 and pr._wave_btn.text.contains("5"), "el anfitrión elige empezar en la oleada 5")
+	pr.set_start_wave(pr.start_wave + 100)
+	check(pr.start_wave >= 0 and pr.start_wave < (DB.prison["waves"] as Array).size(), "da la vuelta")
+	pr.set_start_wave(4)
+	pr.t = 0.01
+	pr._process(0.05)
+	check(pr.phase == "wave" and pr.wave == 4, "al acabar la preparación empieza en la 5 (%s, %d)" % [pr.phase, pr.wave])
+	for c in pr.enemies:
+		if is_instance_valid(c):
+			c.queue_free()
+	pr.enemies.clear()
+	pr.queue.clear()
+	pr.phase = "prep"
+	pr.t = 100.0
+	pr.start_wave = 0
+	# los infectados no se quedan atascados: rodean edificios, cruzan puertas y no van y vienen
+	var front: Vector3 = w.nav_goal(Vector3(6, 0, 0.5), Vector3(-5, 2.8, -2))
+	var og: Vector3 = w.outdoor_goal(Vector3(6, 0, 0.5), Vector3(11, 0, -2.1))
+	check(og != Vector3.INF and og.z > 0.5, "por fuera rodea el pabellón por su esquina en vez de ir contra la pared (%s)" % str(og))
+	check(w.outdoor_goal(Vector3(0, 0, 8), Vector3(5, 0, 10)) == Vector3.INF, "con el camino libre va derecho")
+	var ad: Vector3 = w.outdoor_goal(Vector3(3, 0, -16), Vector3(0, 0, -25))
+	check(ad != Vector3.INF and absf(ad.x) < 1.2 and ad.z > -20.5, "a una casa sin habitaciones (armería) se entra por su puerta (%s)" % str(ad))
+	var pab: Node3D = null
+	for hh in w._nav:
+		pab = hh
+	var door_pt: Vector3 = pab.to_global(Vector3(-11.0, 0.0, -3.9))
+	var thr: Vector3 = NavRooms.next_point(pab, door_pt + (door_pt - pab.global_position).normalized() * 0.2, Vector3(-5, 0, -3))
+	check(thr != Vector3.INF and Vector2(thr.x - door_pt.x, thr.z - door_pt.z).length() > 1.0, "en el umbral de una puerta el siguiente punto pasa al otro lado (%s)" % str(thr))
+	var enf: Vector3 = pab.to_global(Vector3(6.0, 0.0, 4.0))
+	var via: Vector3 = NavRooms.next_point(pab, enf, pab.to_global(Vector3(6.0, 0.0, -4.0)))
+	check(via != Vector3.INF and not NavRooms.is_window(NavRooms.layout_of(pab), [0, 0, pab.to_local(via).x, pab.to_local(via).z]), "dentro prefiere las puertas a saltar por la ventana (%s)" % str(pab.to_local(via)))
+	check(front != Vector3.INF, "desde la fachada hay camino al piso de arriba")
 	# un invitado que llegó antes que el anfitrión: al llegar este, deja su motín y sus trampas sueltas
 	var loose: Node3D = w.spawn_trap(Vector3(3, 0, 8), 4, 0.0)
 	pr._become_follower()
 	await _frames(2)
 	check(pr.follower and not is_instance_valid(loose) or (loose and loose.is_queued_for_deletion()), "sus trampas sueltas se quitan al seguir al anfitrión")
 	pr.follower = false
+	# recarga con ruidos de verdad, según el arma
+	for wid in ["pistola", "revolver", "escopeta", "escopeta_recortada", "rifle_cerrojo", "ballesta", "subfusil", "fusil_asalto"]:
+		var kind := str(DB.item(wid).get("reload_sfx", ""))
+		check(w.player.RELOAD_SEQ.has(kind), "%s tiene su recarga (%s)" % [wid, kind])
+		for st2 in w.player.RELOAD_SEQ.get(kind, []):
+			check(FileAccess.file_exists("res://assets/audio/%s.wav" % str(st2[1])), "sonido %s" % str(st2[1]))
+	var old_hand = GS.hand
+	GS.hand = GS.make_item("pistola")
+	GS.hand["mag"] = 0
+	GS.add_item("bala_9mm", 30)
+	SFX.played.clear()
+	check(w.player.start_reload() == "", "recarga la pistola")
+	check(SFX.played.has("rc_fuera") and not SFX.played.has("rc_dentro"), "primero suelta el cargador")
+	for k in 120:
+		w.player._physics_process(1.0 / 60.0)
+	check(SFX.played.has("rc_dentro") and SFX.played.has("rc_corredera"), "luego lo mete y monta la corredera (%s)" % str(SFX.played))
+	GS.hand = old_hand
 	# gestos de los compañeros de sala
 	var an: Dictionary = w.player.net_anim()
 	w.player._swing("")

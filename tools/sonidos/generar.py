@@ -243,3 +243,78 @@ def _chillido():
     echo = np.zeros_like(s); d = int(SR * 0.21); echo[d:] = s[:-d] * 0.25
     return lp(s + echo, 0.65)
 save('chillido', _chillido(), 0.8)
+
+# Recargas de verdad, por piezas (player.RELOAD_SEQ las suelta a lo largo de la recarga): metal que choca (modos
+# inarmónicos que se apagan rápido + golpe de ruido), roce de piezas (ruido filtrado con aspereza) y muelles.
+# Azar propio. Usa scipy.signal para los filtros.
+def _recargas():
+    from scipy import signal
+    r2 = np.random.default_rng(4242)
+    def bp(x, lo, hi):
+        b, a = signal.butter(2, [lo / (SR / 2), min(hi, SR / 2 - 50) / (SR / 2)], 'band'); return signal.lfilter(b, a, x)
+    def lowp(x, f):
+        b, a = signal.butter(2, f / (SR / 2)); return signal.lfilter(b, a, x)
+    def at(buf, s, pos):
+        i = int(pos * SR); n = min(len(s), len(buf) - i); buf[i:i + n] += s[:n]
+    def modes(freqs, decay, dur=0.12, gain=1.0):
+        x = t(dur); out = np.zeros_like(x)
+        for k, f in enumerate(freqs):
+            f2 = f * r2.uniform(0.97, 1.03)
+            out += (0.8 ** k) * np.sin(2 * np.pi * f2 * x + r2.uniform(0, 6.28)) * np.exp(-x * decay * r2.uniform(0.8, 1.3))
+        return out * gain * np.minimum(x / 0.0005, 1)
+    def burst(dur, lo, hi, decay, gain=1.0):
+        x = t(dur); return bp(r2.uniform(-1, 1, len(x)), lo, hi) * np.exp(-x * decay) * gain
+    def click(g=0.6, hi=1.0):   # pestillo, botón
+        s = modes([3100 * hi, 4900 * hi, 7300 * hi], 160, 0.05, g)
+        bu = burst(0.01, 2500, 9000, 500, g * 1.2); s[:len(bu)] += bu
+        return s
+    def clack(g=1.0, low=1.0):  # pieza de metal que encaja con fuerza
+        s = modes([1150 * low, 2650 * low, 3900 * low, 5600 * low, 7400 * low], 55, 0.22, g)
+        s += 0.9 * g * np.sin(2 * np.pi * 120 * low * t(0.22)) * np.exp(-t(0.22) * 38)
+        bu = burst(0.02, 800, 8000, 260, g * 1.6); s[:len(bu)] += bu
+        return s
+    def slide(dur, lo=1500, hi=6500, g=0.35):   # roce metal con metal
+        x = t(dur); n = r2.uniform(-1, 1, len(x))
+        grain = 0.55 + 0.45 * np.abs(lowp(r2.uniform(-1, 1, len(x)), 450)) * 4
+        e = np.sin(np.pi * np.clip(x / dur, 0, 1)) ** 0.7
+        return bp(n, lo, hi) * np.clip(grain, 0, 1.6) * e * g
+    def spring(g=0.18):
+        x = t(0.16); return np.sin(2 * np.pi * 5200 * x * (1 + 0.02 * np.sin(2 * np.pi * 31 * x))) * np.exp(-x * 26) * g
+    def finish(buf, room=0.06):
+        echo = np.zeros_like(buf); d = int(SR * room); echo[d:] = buf[:-d] * 0.12
+        return np.tanh(1.4 * (buf + echo))
+    sounds = {}
+    b = np.zeros(int(SR * 0.32)); at(b, click(0.7), 0.0); at(b, slide(0.12, 1200, 5000, 0.3), 0.02); at(b, modes([900, 2100, 3300], 45, 0.15, 0.5), 0.14)
+    sounds['rc_fuera'] = b                      # suelta el cargador y sale
+    b = np.zeros(int(SR * 0.36)); at(b, slide(0.08, 1400, 6000, 0.35), 0.0); at(b, clack(1.0), 0.08); at(b, click(0.5, 1.1), 0.11)
+    sounds['rc_dentro'] = b                     # cargador dentro, encaja
+    b = np.zeros(int(SR * 0.46)); at(b, click(0.5, 0.9), 0.0); at(b, slide(0.09, 1800, 7000, 0.4), 0.01); at(b, click(0.55, 1.2), 0.1)
+    at(b, slide(0.04, 2000, 7000, 0.3), 0.15); at(b, clack(1.1, 1.15), 0.18); at(b, spring(), 0.18)
+    sounds['rc_corredera'] = b                  # tira de la corredera / maneta y la suelta
+    b = np.zeros(int(SR * 0.2)); at(b, slide(0.04, 900, 4000, 0.3), 0.0); at(b, modes([700, 1500, 2400, 3600], 70, 0.12, 0.8), 0.04); at(b, click(0.35, 0.8), 0.05)
+    sounds['rc_cartucho'] = b                   # cartucho de escopeta que entra
+    b = np.zeros(int(SR * 0.16)); at(b, slide(0.025, 2000, 7000, 0.25), 0.0); at(b, modes([2400, 4100, 6200], 110, 0.08, 0.6), 0.025)
+    sounds['rc_bala'] = b                       # bala suelta (tambor, cerrojo)
+    b = np.zeros(int(SR * 0.44)); at(b, slide(0.08, 900, 5000, 0.45), 0.0); at(b, clack(0.9, 0.8), 0.08); at(b, slide(0.07, 900, 5000, 0.45), 0.2); at(b, clack(1.2, 0.75), 0.27)
+    sounds['rc_bomba'] = b                      # corredera de la escopeta atrás y adelante
+    b = np.zeros(int(SR * 0.4)); at(b, click(0.7, 0.85), 0.0); at(b, clack(0.8, 0.7), 0.05)
+    for k in range(5): at(b, click(0.15, 1.3), 0.14 + k * 0.035)   # el tambor gira suelto
+    sounds['rc_abre'] = b                       # abre el tambor o la báscula
+    b = np.zeros(int(SR * 0.34)); at(b, clack(1.2, 0.72), 0.0); at(b, click(0.6, 1.0), 0.03); at(b, spring(0.12), 0.0)
+    sounds['rc_cierra'] = b                     # lo cierra de golpe
+    b = np.zeros(int(SR * 0.36)); at(b, click(0.6, 0.8), 0.0); at(b, slide(0.12, 1500, 6000, 0.45), 0.04); at(b, clack(0.7, 1.0), 0.16)
+    sounds['rc_cerrojo_abre'] = b               # levanta el cerrojo y lo lleva atrás
+    b = np.zeros(int(SR * 0.36)); at(b, slide(0.1, 1500, 6000, 0.45), 0.0); at(b, clack(0.9, 1.05), 0.1); at(b, click(0.7, 0.85), 0.2)
+    sounds['rc_cerrojo_cierra'] = b             # adelante y abajo
+    b = np.zeros(int(SR * 0.95))
+    for k in range(14): at(b, click(0.22 + 0.02 * (k % 3), 0.7 + 0.02 * k), 0.02 + k * 0.05)   # manivela con trinquete
+    x = t(0.25); at(b, (np.sin(2 * np.pi * 180 * x) * 0.8 + bp(r2.uniform(-1, 1, len(x)), 300, 2500)) * np.exp(-x * 30), 0.74); at(b, clack(0.7, 0.9), 0.75)
+    sounds['rc_ballesta'] = b                   # tensa la ballesta y la cuerda engancha
+    b = np.zeros(int(SR * 0.32)); at(b, slide(0.06, 1400, 6000, 0.3), 0.0); at(b, clack(0.9), 0.06); at(b, click(0.5, 1.1), 0.09)
+    sounds['recargar'] = b                      # pieza que se monta (accesorios)
+    x = t(0.7); creak = sum(np.sin(2 * np.pi * f * x * (1 + 0.05 * x)) * (0.6 ** k) for k, f in enumerate((210, 430, 650)))
+    creak *= 0.5 + 0.5 * (lowp(r2.uniform(-1, 1, len(x)), 40) * 6).clip(-1, 1)
+    sounds['tensar'] = lowp(creak, 2500) * np.minimum(x / 0.25, 1) * np.clip((0.7 - x) / 0.1, 0, 1) * 0.6   # cuerda del arco
+    for k, v in sounds.items():
+        save(k, finish(v), 0.85)
+_recargas()

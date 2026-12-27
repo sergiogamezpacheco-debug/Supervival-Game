@@ -412,6 +412,180 @@ func nav_goal(from: Vector3, to: Vector3) -> Vector3:
 	return Vector3.INF
 
 
+## ---- Rodear edificios por fuera (zonas con habitaciones, p. ej. el penal) ----
+## Las criaturas no tienen navegación: por fuera, si un edificio corta la línea hasta su objetivo, van por sus
+## esquinas (grafo de visibilidad con las esquinas de cada casa a 1,2 m) y a las casas sin habitaciones se entra por
+## su puerta. Las esquinas que se ven entre sí se calculan una vez por zona (`_obst_graph`).
+var _obst: Array = []         # [casa, mitad (Vector2), puerta local (Vector2) o INF si tiene habitaciones]
+var _obst_nodes: Array = []   # esquinas en el mundo (Vector2)
+var _obst_vis: Array = []     # _obst_vis[i] = índices de esquinas visibles desde la i
+var _obst_for: Array = []
+
+
+func _obst_graph() -> void:
+	if _obst_for == _houses:
+		return
+	_obst_for = _houses.duplicate()
+	_obst.clear()
+	_obst_nodes.clear()
+	for hh in _houses:
+		if not is_instance_valid(hh) or not hh.has_meta("half"):
+			continue
+		var half: Vector2 = hh.get_meta("half")
+		var lay: Dictionary = NavRooms.layout_of(hh)
+		var door := Vector2.INF
+		if lay.get("rooms", []).is_empty():
+			var dr: Array = lay.get("door", [-0.6, 0.6])
+			door = Vector2((float(dr[0]) + float(dr[1])) / 2.0, -half.y)
+		_obst.append([hh, half, door])
+		for sx in [-1.0, 1.0]:
+			for sz in [-1.0, 1.0]:
+				var gp: Vector3 = hh.to_global(Vector3(sx * (half.x + 1.2), 0, sz * (half.y + 1.2)))
+				var p2 := Vector2(gp.x, gp.z)
+				if _inside_obst(p2, 0.3) == -1:
+					_obst_nodes.append(p2)
+	_obst_vis.clear()
+	for i in _obst_nodes.size():
+		var vis := []
+		for j in _obst_nodes.size():
+			if i != j and _seg_clear(_obst_nodes[i], _obst_nodes[j], -1, -1):
+				vis.append(j)
+		_obst_vis.append(vis)
+
+
+## Índice del edificio que contiene el punto (con margen), o -1.
+func _inside_obst(p: Vector2, pad: float) -> int:
+	for k in _obst.size():
+		var hh: Node3D = _obst[k][0]
+		if not is_instance_valid(hh):
+			continue
+		var lp := hh.to_local(Vector3(p.x, 0, p.y))
+		var half: Vector2 = _obst[k][1]
+		if absf(lp.x) < half.x + pad and absf(lp.z) < half.y + pad:
+			return k
+	return -1
+
+
+## ¿El tramo a-b no atraviesa ningún edificio (salvo `skip_a`/`skip_b`)? Casas algo encogidas: rozar la pared no cuenta.
+func _seg_clear(a: Vector2, b: Vector2, skip_a: int, skip_b: int) -> bool:
+	for k in _obst.size():
+		if k == skip_a or k == skip_b:
+			continue
+		var hh: Node3D = _obst[k][0]
+		if not is_instance_valid(hh):
+			continue
+		var la := hh.to_local(Vector3(a.x, 0, a.y))
+		var lb := hh.to_local(Vector3(b.x, 0, b.y))
+		# con el grosor del que anda (+0,4 m); si un extremo ya está pegado a la pared, solo cuenta meterse dentro
+		var h0: Vector2 = _obst[k][1]
+		var pad := 0.4
+		for lp in [la, lb]:
+			if absf(lp.x) < h0.x + 0.4 and absf(lp.z) < h0.y + 0.4:
+				pad = -0.05
+		var half: Vector2 = h0 + Vector2(pad, pad)
+		# Liang-Barsky contra el rectángulo de la casa
+		var t0 := 0.0
+		var t1 := 1.0
+		var dx := lb.x - la.x
+		var dz := lb.z - la.z
+		var ok := true
+		for e in [[-dx, la.x + half.x], [dx, half.x - la.x], [-dz, la.z + half.y], [dz, half.y - la.z]]:
+			var pp: float = e[0]
+			var qq: float = e[1]
+			if absf(pp) < 0.00001:
+				if qq < 0.0:
+					ok = false
+					break
+			else:
+				var r := qq / pp
+				if pp < 0.0:
+					t0 = maxf(t0, r)
+				else:
+					t1 = minf(t1, r)
+				if t0 > t1:
+					ok = false
+					break
+		if ok:
+			return false
+	return true
+
+
+## Siguiente punto por fuera para ir de `from` a `to` (Vector3.INF = se puede ir derecho).
+func outdoor_goal(from: Vector3, to: Vector3) -> Vector3:
+	_obst_graph()
+	if _obst.is_empty():
+		return Vector3.INF
+	var a := Vector2(from.x, from.z)
+	var b := Vector2(to.x, to.z)
+	var ka := _inside_obst(a, -0.3)
+	var kb := _inside_obst(b, -0.3)
+	# casas sin habitaciones: por su puerta (dentro, a la puerta y fuera; fuera, a la puerta y dentro)
+	if ka != -1 and ka != kb and _obst[ka][2] != Vector2.INF:
+		var hh: Node3D = _obst[ka][0]
+		var dp: Vector2 = _obst[ka][2]
+		var inn: Vector3 = hh.to_global(Vector3(dp.x, 0, dp.y + 0.6))
+		if a.distance_to(Vector2(inn.x, inn.z)) > 0.6:
+			return inn
+		return hh.to_global(Vector3(dp.x, 0, dp.y - 1.3))
+	if kb != -1 and ka != kb and _obst[kb][2] != Vector2.INF:
+		var hh2: Node3D = _obst[kb][0]
+		var dp2: Vector2 = _obst[kb][2]
+		var outp: Vector3 = hh2.to_global(Vector3(dp2.x, 0, dp2.y - 1.0))
+		if a.distance_to(Vector2(outp.x, outp.z)) < 0.7:
+			return hh2.to_global(Vector3(dp2.x, 0, dp2.y + 1.0))
+		b = Vector2(outp.x, outp.z)
+		kb = -1
+	if ka != -1:
+		return Vector3.INF   # dentro de un edificio con habitaciones: eso lo lleva NavRooms
+	if _seg_clear(a, b, -1, kb):
+		return Vector3(b.x, 0, b.y) if b != Vector2(to.x, to.z) else Vector3.INF
+	# A* por las esquinas
+	var n := _obst_nodes.size()
+	var g := {}
+	var came := {}
+	var open := []
+	for i in n:
+		if _seg_clear(a, _obst_nodes[i], -1, -1):
+			g[i] = a.distance_to(_obst_nodes[i])
+			came[i] = -1
+			open.append(i)
+	var closed := {}
+	var best := -1
+	var best_f := INF
+	while not open.is_empty():
+		var cur := -1
+		var cf := INF
+		for i in open:
+			var f: float = float(g[i]) + (_obst_nodes[i] as Vector2).distance_to(b)
+			if f < cf:
+				cf = f
+				cur = i
+		open.erase(cur)
+		closed[cur] = true
+		if _seg_clear(_obst_nodes[cur], b, -1, kb):
+			var tot: float = float(g[cur]) + (_obst_nodes[cur] as Vector2).distance_to(b)
+			if tot < best_f:
+				best_f = tot
+				best = cur
+			if cf >= best_f:
+				break
+		for j in _obst_vis[cur]:
+			if closed.has(j):
+				continue
+			var nd: float = float(g[cur]) + (_obst_nodes[cur] as Vector2).distance_to(_obst_nodes[j])
+			if nd < float(g.get(j, INF)):
+				g[j] = nd
+				came[j] = cur
+				if not open.has(j):
+					open.append(j)
+	if best == -1:
+		return Vector3.INF
+	while int(came[best]) != -1:
+		best = int(came[best])
+	var wp: Vector2 = _obst_nodes[best]
+	return Vector3(wp.x, 0, wp.y)
+
+
 ## Invitado en el penal: monta las defensas del anfitrión.
 func load_shared_base(list: Array) -> void:
 	if base == null:

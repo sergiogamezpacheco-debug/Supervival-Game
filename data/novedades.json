@@ -2,6 +2,15 @@
  "_doc": "Novedades que ve el jugador (ventana BETA > NOVEDADES). La primera es la más nueva; se abre sola una vez cuando cambia su 'id'. Añadir una entrada con cada tanda de cambios (hay test).",
  "list": [
   {
+   "id": "2026-12-27-motin-oleadas",
+   "title": "Motín: empezar en otra oleada, infectados sin atascos y recargas de verdad",
+   "items": [
+    "El anfitrión elige en la preparación en qué oleada empieza el motín (botón OLEADA, debajo del nivel).",
+    "Los infectados ya no se quedan atascados: rodean los edificios, entran por las puertas, cruzan los umbrales y suben bien la escalera.",
+    "Cada arma suena a lo suyo al recargar: cargador fuera y dentro y corredera, tambor del revólver, cartuchos y corredera de la escopeta, cerrojo del rifle y manivela de la ballesta. El arco cruje al tensarlo."
+   ]
+  },
+  {
    "id": "2026-12-27-motin-niveles",
    "title": "Motín: niveles, segunda planta y compañeros que se mueven",
    "items": [
