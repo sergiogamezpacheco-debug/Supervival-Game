@@ -83,7 +83,7 @@ func open(animate := true) -> void:
 	_open_t = 0.0 if animate else 1.0
 	_apply()
 	if animate:
-		SFX.play("clic", -2.0)
+		SFX.play_at("verja", global_position)
 
 
 func close(animate := true) -> void:
@@ -94,7 +94,7 @@ func close(animate := true) -> void:
 	_open_t = 0.0 if animate else 1.0
 	_apply()
 	if animate:
-		SFX.play("clic", -2.0)
+		SFX.play_at("verja", global_position, -2.0)
 
 
 func _process(delta: float) -> void:

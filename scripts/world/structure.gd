@@ -100,7 +100,7 @@ func take_hit(dmg: float, _from: Node3D = null) -> void:
 		tw.tween_property(_visual, "position", Vector3.ZERO, 0.12)
 	if hp <= 0.0:
 		hp = 0.0
-		SFX.play("reventar", -4.0)
+		SFX.play_at("reventar", global_position, -2.0)
 		broken.emit(self)
 		var b := get_parent()
 		if b and b.has_method("destroy"):
@@ -108,7 +108,7 @@ func take_hit(dmg: float, _from: Node3D = null) -> void:
 		else:
 			queue_free()
 	else:
-		SFX.play("golpe", -10.0, 0.15)
+		SFX.play_at("golpe", global_position, -8.0, 0.15)
 
 
 ## Reparada del todo (Construir → Reparar).
@@ -226,7 +226,7 @@ func interact(_by: Node3D) -> void:
 		return
 	is_open = not is_open
 	_apply_door(true)
-	SFX.play("puerta")
+	SFX.play_at("puerta_madera" if is_open else "puerta_cerrar", global_position)
 
 
 var _door_tw: Tween

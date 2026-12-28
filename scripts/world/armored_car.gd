@@ -122,7 +122,7 @@ func _ram() -> bool:
 		if _ram_cd <= 0.0:
 			_ram_cd = float(data.get("ram_cd", 2.4))
 			_ram_back = float(data.get("ram_back", 0.9))
-			SFX.play("reventar", -2.0, 0.1)
+			SFX.play_at("reventar", global_position, -2.0, 0.1)
 			col.take_hit(float(data.get("ram_damage", 250)), self)
 			var tw := create_tween()
 			tw.tween_property(_visual, "rotation:x", -0.06, 0.08)

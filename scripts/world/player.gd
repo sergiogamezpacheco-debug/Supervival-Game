@@ -55,12 +55,14 @@ var _aim_hold := 0.0               # tras disparar sigue apuntando un rato (no b
 const AIM_HOLD := 1.1
 # Ruidos de la recarga por tipo de arma ("reload_sfx" en items.json): [parte de la recarga 0..1, sonido]
 const RELOAD_SEQ := {
-	"cargador": [[0.0, "rc_fuera"], [0.5, "rc_dentro"], [0.8, "rc_corredera"]],
-	"revolver": [[0.0, "rc_abre"], [0.28, "rc_bala"], [0.38, "rc_bala"], [0.48, "rc_bala"], [0.58, "rc_bala"], [0.84, "rc_cierra"]],
-	"bomba": [[0.0, "rc_cartucho"], [0.24, "rc_cartucho"], [0.4, "rc_cartucho"], [0.56, "rc_cartucho"], [0.8, "rc_bomba"]],
-	"basculante": [[0.0, "rc_abre"], [0.35, "rc_cartucho"], [0.55, "rc_cartucho"], [0.82, "rc_cierra"]],
-	"cerrojo": [[0.0, "rc_cerrojo_abre"], [0.3, "rc_bala"], [0.42, "rc_bala"], [0.54, "rc_bala"], [0.66, "rc_bala"], [0.82, "rc_cerrojo_cierra"]],
-	"ballesta": [[0.0, "rc_ballesta"], [0.82, "rc_bala"]],
+	"pistola": [[0.0, "rc_pist_fuera"], [0.5, "rc_pist_dentro"], [0.8, "rc_pist_corredera"]],
+	"subfusil": [[0.0, "rc_pist_fuera"], [0.48, "rc_fus_dentro"], [0.78, "rc_sub_cerrojo"]],
+	"fusil": [[0.0, "rc_fus_fuera"], [0.5, "rc_fus_dentro"], [0.78, "rc_fus_maneta"]],
+	"revolver": [[0.0, "rc_rev_abre"], [0.3, "rc_rev_bala"], [0.4, "rc_rev_bala"], [0.5, "rc_rev_bala"], [0.6, "rc_rev_bala"], [0.84, "rc_rev_cierra"]],
+	"bomba": [[0.0, "rc_esc_cartucho"], [0.18, "rc_esc_cartucho"], [0.36, "rc_esc_cartucho"], [0.54, "rc_esc_cartucho"], [0.78, "rc_esc_bomba"]],
+	"basculante": [[0.0, "rc_bas_abre"], [0.42, "rc_bas_cartucho"], [0.6, "rc_bas_cartucho"], [0.84, "rc_bas_cierra"]],
+	"cerrojo": [[0.0, "rc_cer_abre"], [0.28, "rc_cer_bala"], [0.4, "rc_cer_bala"], [0.52, "rc_cer_bala"], [0.64, "rc_cer_bala"], [0.82, "rc_cer_cierra"]],
+	"ballesta": [[0.0, "rc_bal_tensa"], [0.82, "rc_bal_virote"]],
 }
 var _reload_sfx: Array = []        # lo que queda por sonar de la recarga en curso
 var net_shots := 0                 # contadores para que los de la sala vean tus gestos (Coop.my_state → Companion)
@@ -166,7 +168,7 @@ func _physics_process(delta: float) -> void:
 	_walk_amount = move_toward(_walk_amount, clampf(hspeed / 2.0, 0.0, 1.0) if moving else 0.0, delta * 5.0)
 	_run_amount = move_toward(_run_amount, 1.0 if running and moving else 0.0, delta * 4.0)
 	if moving and floori(_walk_phase / PI) != floori(_step_phase / PI) and not crouching and not riding:
-		SFX.play("paso", -14.0 if not running else -9.0, 0.15)
+		SFX.play("paso", -8.0 if not running else -9.0, 0.15)
 	_step_phase = _walk_phase
 	if moving:
 		# zancada de ~1,3 m andando y ~1,8 m corriendo por medio ciclo
@@ -465,7 +467,7 @@ func start_reload() -> String:
 		GS.reload_hand()
 		return ""
 	reload_t = _reload_len
-	_reload_sfx = (RELOAD_SEQ.get(str(GS.hand_data().get("reload_sfx", "cargador")), RELOAD_SEQ["cargador"]) as Array).duplicate()
+	_reload_sfx = (RELOAD_SEQ.get(str(GS.hand_data().get("reload_sfx", "pistola")), RELOAD_SEQ["pistola"]) as Array).duplicate()
 	_reload_sounds()
 	return ""
 
@@ -629,6 +631,11 @@ func _grip(w: float) -> void:
 ## arma equipada o el puño.
 func action_info() -> Dictionary:
 	var t := target
+	if GS.hand != null:   # con arma: lo que se recoge va a la mano (abajo); se ve la herramienta que se usará
+		var w := get_tree().get_first_node_in_group("world")
+		var ht = w.get("hand_target") if w else null
+		if ht != null and is_instance_valid(ht) and ht.is_in_group("resource") and (t == null or not is_instance_valid(t) or not t.is_in_group("creature")):
+			t = ht
 	if t != null and is_instance_valid(t) and t.is_in_group("resource"):
 		var need := str(t.data.get("tool", ""))
 		if need != "":

@@ -35,7 +35,7 @@ func take_hit(dmg: float, _from: Node3D = null) -> void:
 	if hp <= 0.0:
 		hp = 0.0
 		_dead = true
-		SFX.play("reventar", -6.0)
+		SFX.play_at("reventar", global_position, -6.0)
 		if head:
 			var tw := create_tween()
 			tw.tween_property(head, "rotation:x", -0.5, 0.3)
@@ -112,7 +112,7 @@ func _fire(t: Node3D) -> void:
 	var from := muzzle()
 	var to := t.global_position + Vector3(0, 1.1, 0)
 	var d := from.distance_to(to)
-	SFX.play("disparo_escopeta", -8.0, 0.1)
+	SFX.play_at("disparo_escopeta", global_position, -8.0, 0.1)
 	if head:
 		var tw := create_tween()
 		var recoil: Node3D = head.get_node_or_null("Canon")

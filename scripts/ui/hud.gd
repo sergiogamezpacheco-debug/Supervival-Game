@@ -28,7 +28,7 @@ var _open_seen := ""   # ventana abierta (para el registro del vigilante)
 var joystick: Control
 var detonate_button: Control   # botón DETONAR (cargas con detonador puestas en la zona)
 var reload_chip: Control   # botón de recargar (arma a distancia): el cargador en el borde
-var grab_button: Control   # botón de la mano: con un arma equipada, coger o abrir lo que tienes cerca
+var grab_button: Control   # con un arma equipada: botón del ARMA, encima del grande (que pasa a ser la mano, fijo)
 var action_button: Control
 var _bars: Dictionary = {}
 var level_badge: Button
@@ -622,13 +622,11 @@ func _build_controls() -> void:
 	grab_button.anchor_right = 1.0
 	grab_button.anchor_top = 1.0
 	grab_button.anchor_bottom = 1.0
-	grab_button.offset_left = -206
-	grab_button.offset_right = -96
-	grab_button.offset_top = -340
-	grab_button.offset_bottom = -230
-	grab_button.base_color = Color(0.45, 0.5, 0.4)
-	grab_button.set_text("Coger")
-	grab_button.set_icon(DB.ui_icon("mano"))
+	grab_button.offset_left = -330   # encima y a la izquierda del grande: sin pisar la columna de botones ni el de recargar
+	grab_button.offset_right = -180
+	grab_button.offset_top = -420
+	grab_button.offset_bottom = -270
+	grab_button.set_text("Atacar")
 	grab_button.visible = false
 	_root.add_child(grab_button)
 
@@ -791,13 +789,30 @@ func _big_button(icon_name: String, tip: String) -> Button:
 
 ## Botón de acción: icono de lo que se va a usar y borde con su estado.
 ## info viene de player.action_info(); "missing": falta la herramienta (se ve en gris).
+## ¿El objetivo del jugador es algo que no se ataca? (con arma en la mano no debería pasar: va a la mano)
+func player_target_is_thing() -> bool:
+	var p := get_tree().get_first_node_in_group("player")
+	var t = p.get("target") if p else null
+	return t != null and is_instance_valid(t) and not t.is_in_group("creature")
+
+
+## Botón que ataca o dispara: el de encima con un arma en la mano; si no, el grande.
+func weapon_button() -> Control:
+	return grab_button if GS.hand != null and grab_button != null else action_button
+
+
 func set_action(label: String, info: Dictionary = {}) -> void:
-	action_button.set_text(label if label != "" else "Acción")
-	action_button.set_enabled(label != "" and not bool(info.get("missing", false)))
+	var btn: Control = weapon_button()
+	if btn != action_button:   # el arma, encima: siempre se puede pulsar (sin objetivo golpea o dispara al frente)
+		if label == "" or (player_target_is_thing()):
+			label = "Disparar" if GS.hand_ranged() else ("Lanzar" if GS.hand_throws() else "Atacar")
+		info = {"icon": str(GS.hand["id"]), "item": GS.hand, "ui": false}
+	btn.set_text(label if label != "" else "Acción")
+	btn.set_enabled(label != "" and not bool(info.get("missing", false)))
 	if info.is_empty():
 		return
 	action_icon = str(info["icon"])
-	action_button.set_icon(DB.ui_icon(action_icon) if info["ui"] else (DB.stack_icon(info["item"]) if info.get("item") is Dictionary else DB.item_icon(action_icon)))
+	btn.set_icon(DB.ui_icon(action_icon) if info["ui"] else (DB.stack_icon(info["item"]) if info.get("item") is Dictionary else DB.item_icon(action_icon)))
 	var it = info["item"]
 	var ring := -1.0
 	if it != null and it.has("dur"):
@@ -809,8 +824,8 @@ func set_action(label: String, info: Dictionary = {}) -> void:
 		var p := get_tree().get_first_node_in_group("player")
 		var prog: float = p.reload_progress() if p else -1.0
 		ring = prog if prog >= 0.0 else (float(GS.mag()) / maxf(float(GS.mag_size()), 1.0))
-	action_button.set_ring(ring)
-	action_button.set_badge(badge)
+	btn.set_ring(ring)
+	btn.set_badge(badge)
 	_refresh_reload_chip()
 
 
@@ -835,20 +850,41 @@ func _refresh_reload_chip() -> void:
 	reload_chip.set_ring(prog if prog >= 0.0 else (float(GS.mag()) / maxf(float(GS.mag_size()), 1.0)))
 
 
-## Botón de la mano: solo con un arma equipada y algo que coger o abrir al alcance.
+## Con un arma en la mano: el botón grande es la mano (fijo: coge o abre lo que tienes cerca, en gris si no hay
+## nada) y el del arma va encima. Sin arma, el de encima no sale.
 func refresh_grab(w: Node3D) -> void:
 	if grab_button == null:
 		return
-	var t: Node3D = w.hand_target if w else null
-	var show: bool = GS.hand != null and t != null and is_instance_valid(t) and t != w.player.target and not any_panel_open()
+	var armed := GS.hand != null
+	var show: bool = armed and not any_panel_open()
 	grab_button.visible = show
+	if not show and grab_button.held:
+		grab_button._set_held(false)
+	if not armed:
+		return
 	if show and tutorial:
 		tutorial.tip("sistema:mano_armado")
-	if show:
-		grab_button.set_text(t.action_label() if t.has_method("action_label") else "Coger")
-		grab_button.set_icon(DB.ui_icon(t.action_icon() if t.has_method("action_icon") else "mano"))
-	elif grab_button.held:
-		grab_button._set_held(false)
+	var t: Node3D = w.hand_target if w else null
+	var ok: bool = t != null and is_instance_valid(t)
+	action_button.set_text(t.action_label() if ok and t.has_method("action_label") else "Mano")
+	var ring := -1.0
+	var missing := false
+	hand_icon = "mano"
+	if ok and t.is_in_group("resource"):   # árbol, roca…: la herramienta que se usará (en gris si no la llevas)
+		var info: Dictionary = w.player.action_info()
+		hand_icon = str(info["icon"])
+		missing = bool(info.get("missing", false))
+		var it = info.get("item")
+		if it is Dictionary and it.has("dur"):
+			ring = float(it["dur"]) / maxf(float(DB.item(str(it["id"])).get("durability", 1)), 1.0)
+		action_button.set_icon(DB.ui_icon(hand_icon) if info["ui"] else DB.item_icon(hand_icon))
+	else:
+		if ok and t.has_method("action_icon"):
+			hand_icon = str(t.action_icon())
+		action_button.set_icon(DB.ui_icon(hand_icon))
+	action_button.set_enabled(ok and not missing)
+	action_button.set_ring(ring)
+	action_button.set_badge("")
 
 
 ## Tocar el arma: recarga el cargador (si cabe y hay munición).
@@ -883,7 +919,16 @@ func _toggle(panel: Control) -> void:
 		_refresh_inventory()
 
 
+var hand_icon := ""   # con arma: lo que enseña el botón de la mano
+var _open_sfx := ""   # lo que sonó al abrir el cofre que hay abierto (al cerrarlo suena su cierre)
+
+
 func close_panels() -> void:
+	if _chest_panel and _chest_panel.visible and _open_sfx != "":
+		var cs := SFX.close_sound(_open_sfx)
+		if cs != "":
+			SFX.play(cs, -3.0)
+	_open_sfx = ""
 	for p in [_inv_panel, _craft_panel, _build_panel, _station_panel, _chest_panel, _map_panel, _gym_panel, _settings_panel, _levels_panel, _dialog_panel, _mission_panel, _horse_panel, _skills_panel, _ach_panel, _beta_panel, _coop_panel, _events_panel, _report_panel, _away_panel]:
 		if p:
 			p.visible = false
@@ -1480,6 +1525,8 @@ func open_station(s: Node3D) -> void:
 	elif s.is_chest():
 		_chest_panel.visible = true
 		_refresh_chest()
+		_open_sfx = SFX.open_sound(str(s.get("id")) if s.get("id") != null else "", s.get("data") if s.get("data") is Dictionary else {})
+		SFX.play(_open_sfx)
 	else:
 		_station_panel.open(s)
 
@@ -1689,7 +1736,7 @@ func _slot_button(s: Variant, px := 64) -> Button:
 	b.add_theme_font_size_override("font_size", 15)
 	b.clip_text = true
 	if s != null:
-		var tex := DB.item_icon(str(s["id"]))
+		var tex := DB.stack_icon(s)   # con los accesorios montados, si los lleva
 		if tex:
 			b.icon = tex
 			b.expand_icon = true

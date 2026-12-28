@@ -61,7 +61,7 @@ func interact(_by: Node) -> void:
 		var why := GS.take_horse(coat, GS.current_map)
 		if why != "":
 			GS.message.emit(why)
-			SFX.play("error", -6.0)
+			SFX.play_at("error", global_position, -6.0)
 			return
 		# fuera del establo: el caballo ya no lleva el giro de la cuadra (si no, al montarlo el jinete
 		# quedaba mirando a la cola)
@@ -74,7 +74,7 @@ func interact(_by: Node) -> void:
 		var w := get_tree().get_first_node_in_group("world")
 		if w and "horse_node" in w:
 			w.horse_node = self   # ahora es el tuyo: sin esto no se podía montar hasta cambiar de zona
-		SFX.play("recoger")
+		SFX.play_at("recoger", global_position)
 		return
 	get_tree().call_group("hud", "open_horse")
 

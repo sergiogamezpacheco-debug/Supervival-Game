@@ -253,7 +253,7 @@ func _on_death() -> void:
 		h.duration = stat("burst_time", 5.0)
 		get_parent().add_child(h)
 		h.global_position = global_position
-		SFX.play("reventar")
+		SFX.play_at("reventar", global_position)
 
 
 ## Llamada de una gritona: viene a por ti aunque esté lejos.
@@ -485,7 +485,7 @@ func _physics_process(delta: float) -> void:
 			if w and w.has_method("boss_seen"):
 				w.boss_seen.call_deferred(self)
 		if behavior() == "aggressive" and not data.has("human"):
-			SFX.play("grunido", -8.0, 0.2)
+			SFX.play_at("grunido", global_position, -8.0, 0.2)
 			_alert_others()
 	if aware:
 		if sees or hears or provoked > 0.0 or _called > 0.0:
@@ -690,7 +690,7 @@ func _try_climb(move: Vector3) -> void:
 			_climb_mask = collision_mask
 			collision_mask = 0
 			_face(dir)
-			SFX.play("grunido", -6.0, 0.3)
+			SFX.play_at("grunido", global_position, -6.0, 0.3)
 			var w := get_tree().get_first_node_in_group("world")
 			if w and w.get("hud") and w.hud.tutorial:
 				w.hud.tutorial.tip("sistema:trepador")
@@ -868,7 +868,7 @@ func fire_at(t: Node3D, muzzle := Vector3(0, 1.45, 0)) -> void:
 		acc *= 0.75
 	var dmg := stat_shoot("damage", 8.0)
 	_shot_t = 0.0
-	SFX.play(str(data.get("shoot", {}).get("sound", "disparo")), -6.0 if t == _player else -12.0, 0.1)
+	SFX.play_at(str(data.get("shoot", {}).get("sound", "disparo")), global_position, -4.0 if t == _player else -8.0, 0.1)
 	if randf() < acc:
 		if t == _player:
 			if GS.invulnerable <= 0.0 and not GS.dead:
@@ -984,7 +984,7 @@ func _special_ai(delta: float, to_player: Vector3, dist: float) -> bool:
 			_special_cd = stat("pounce_cd", 5.0)
 			_pounce_hit = false
 			_face(to_player)
-			SFX.play("grunido", -2.0, 0.25)
+			SFX.play_at("grunido", global_position, -2.0, 0.25)
 			return true
 		return false
 	# --- Coloso: pisotón cerca y rocas a distancia
@@ -1030,7 +1030,7 @@ func _scream() -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	if now - _last_shriek >= SHRIEK_EVERY:
 		_last_shriek = now
-		SFX.play("chillido", 0.0, 0.06)
+		SFX.play_at("chillido", global_position, 0.0, 0.06)
 		GS.message.emit("¡Una gritona está llamando a los infectados!")
 	var r := stat("scream_radius", 22.0)
 	for c in get_tree().get_nodes_in_group("enemy"):
@@ -1039,7 +1039,7 @@ func _scream() -> void:
 
 
 func _stomp_land(dist: float) -> void:
-	SFX.play("pisoton")
+	SFX.play_at("pisoton", global_position)
 	if _player and _player.get("shake") != null:
 		_player.shake = 0.5
 	if dist <= stat("stomp_radius", 4.0) and GS.invulnerable <= 0.0:
@@ -1055,7 +1055,7 @@ func _stomp_land(dist: float) -> void:
 func _throw_rock() -> void:
 	if _player == null:
 		return
-	SFX.play("lanzar")
+	SFX.play_at("lanzar", global_position)
 	var h := HazardScript.new()
 	h.mode = "rock"
 	h.damage = stat("throw_damage", 18)

@@ -2,6 +2,18 @@
  "_doc": "Novedades que ve el jugador (ventana BETA > NOVEDADES). La primera es la más nueva; se abre sola una vez cuando cambia su 'id'. Añadir una entrada con cada tanda de cambios (hay test).",
  "list": [
   {
+   "id": "2026-12-28-sonidos",
+   "title": "Megarrevisión del sonido y botón de la mano fijo",
+   "items": [
+    "Con un arma en la mano, el botón grande es ahora la mano (fijo) y el del arma va encima: disparar junto a un cofre ya no lo abre.",
+    "Recargas nuevas y distintas para cada arma: pistola, subfusil, fusil, revólver, escopeta, recortada, rifle de cerrojo y ballesta.",
+    "Nuevo sonido al tocar la pantalla («gota»); los de antes siguen en Ajustes > Audio, con dos más (tecla y cristal).",
+    "Suenan al abrir y cerrar los cofres, las taquillas, los cajones, las cajas, las bolsas, las puertas, los portones y las escotillas.",
+    "Todos los sonidos igualados de volumen; lo que pasa lejos se oye más bajo; menos ruido amontonado cuando hay muchos infectados y sin distorsión en las explosiones.",
+    "El icono del arma enseña los accesorios montados (mira, silenciador, cargador ampliado)."
+   ]
+  },
+  {
    "id": "2026-12-27-motin-oleadas",
    "title": "Motín: empezar en otra oleada, infectados sin atascos y recargas de verdad",
    "items": [

@@ -392,7 +392,7 @@ func _shoot(target: Node3D) -> void:
 		if target.get("hp") != null and float(target.hp) <= 0.0 and not target.has_meta("abatido"):
 			target.set_meta("abatido", true)
 			kills += 1
-	SFX.play("disparo_fusil" if is_firearm() else "arco", -10.0 if is_firearm() else -8.0)
+	SFX.play_at("disparo_fusil" if is_firearm() else "arco", global_position, -6.0 if is_firearm() else -4.0)
 
 
 ## Villamuralla: sus vigías llevan fusiles (el «flechazo» es el tiro).

@@ -37,6 +37,7 @@ func action_label() -> String:
 
 
 func interact(_by: Node3D) -> void:
+	SFX.play("abrir_bolsa", -4.0)
 	var remaining: Array = []
 	var got := 0
 	for it in items:

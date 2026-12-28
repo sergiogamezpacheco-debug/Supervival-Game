@@ -228,7 +228,7 @@ func _fill(grid: GridContainer, arr: Array, cb: Callable) -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		var it = arr[i]
 		if it != null:
-			b.icon = DB.item_icon(str(it["id"]))
+			b.icon = DB.stack_icon(it)
 			b.expand_icon = true
 			b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			b.add_theme_constant_override("icon_max_width", 50)

@@ -114,7 +114,7 @@ func interact(_by: Node3D) -> void:
 	var dmg := GS.hand_damage()
 	GS.wear_hand()
 	Coop.hit(uid, dmg)
-	SFX.play("golpe")
+	SFX.play_at("golpe", global_position)
 
 
 ## Nuevo estado recibido de la sala.

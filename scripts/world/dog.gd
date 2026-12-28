@@ -95,7 +95,7 @@ func _adopt() -> void:
 			break
 	if GS.count("venda") <= 0 or meat == "":
 		GS.message.emit("Está herido y hambriento: necesitas una venda y algo de carne")
-		SFX.play("gemido", -6.0)
+		SFX.play_at("gemido", global_position, -6.0)
 		return
 	GS.remove_item("venda", 1)
 	GS.remove_item(meat, 1)
@@ -108,7 +108,7 @@ func _adopt() -> void:
 	model.queue_free()
 	model = DogModel.new(model.coat, true)
 	add_child(model)
-	SFX.play("ladrido", -4.0)
+	SFX.play_at("ladrido", global_position, -4.0)
 	GS.message.emit("Le vendas la pata y le das de comer. %s se viene contigo" % display_name())
 	GS.add_xp(int(DB.xp_value("dog_adopted", 60)))
 
@@ -123,7 +123,7 @@ func heal() -> bool:
 	GS.dog["down"] = false
 	mode = "stay" if GS.dog.get("stay", false) else "follow"
 	add_to_group("ally")
-	SFX.play("ladrido", -6.0)
+	SFX.play_at("ladrido", global_position, -6.0)
 	GS.message.emit("%s vuelve a ponerse en pie" % display_name())
 	return true
 
@@ -134,7 +134,7 @@ func feed() -> bool:
 		if GS.count(m) > 0:
 			GS.remove_item(m, 1)
 			GS.dog["health"] = minf(float(GS.dog.get("health", 100.0)) + float(DB.bal("dog_food_heal", 40.0)), 100.0)
-			SFX.play("comer", -6.0)
+			SFX.play_at("comer", global_position, -6.0)
 			GS.message.emit("%s se lo come con ganas" % display_name())
 			return true
 	GS.message.emit("No llevas carne para %s" % display_name())
@@ -154,7 +154,7 @@ func take_hit(dmg: float, _from: Node3D = null) -> void:
 		mode = "down"
 		remove_from_group("ally")
 		_target = null
-		SFX.play("gemido", -2.0)
+		SFX.play_at("gemido", global_position, -2.0)
 		GS.message.emit("¡%s está herido! Cúralo con una venda" % display_name())
 
 
@@ -164,7 +164,7 @@ func track(spot: Vector3) -> void:
 	mode = "track"
 	_dig_t = 0.0
 	_stuck = 0.0
-	SFX.play("ladrido", -8.0)
+	SFX.play_at("ladrido", global_position, -8.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -182,7 +182,7 @@ func _physics_process(delta: float) -> void:
 			GS.message.emit("Se oye un gemido junto al camino: hay un perro herido")
 		if _whine <= 0.0 and dp < 18.0:
 			_whine = 6.0
-			SFX.play("gemido", -10.0)
+			SFX.play_at("gemido", global_position, -10.0)
 		return
 	_bite_cd -= delta
 	_bark_t -= delta
@@ -292,7 +292,7 @@ func _look_around() -> void:
 
 func _bark(at: Node3D) -> void:
 	_bark_t = 0.8
-	SFX.play("ladrido", -6.0, 0.1)
+	SFX.play_at("ladrido", global_position, -6.0, 0.1)
 	if _bark_msg <= 0.0:
 		_bark_msg = 20.0
 		GS.message.emit("¡%s ladra! Algo se acerca" % display_name())

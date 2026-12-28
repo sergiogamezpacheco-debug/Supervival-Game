@@ -107,6 +107,13 @@ func stack_icon(it: Variant) -> Texture2D:
 	var key := "mods:%s:%s" % [id, ",".join(keys)]
 	if _icons.has(key):
 		return _icons[key]
+	# icono renderizado del arma con sus accesorios montados (tools/item_render.tscn, «pistola__cargador+mira»)
+	var slots_: Array = mods.keys()
+	slots_.sort()
+	var png := "res://assets/icons/items/mods/%s__%s.png" % [id, "+".join(slots_)]
+	if ResourceLoader.exists(png):
+		_icons[key] = load(png)
+		return _icons[key]
 	var base := item_icon(id)
 	if base == null:
 		return null

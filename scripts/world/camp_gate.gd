@@ -79,6 +79,8 @@ func open(animate := true) -> void:
 	_shape.disabled = true
 	_open_t = 0.0 if animate else 1.0
 	_apply()
+	if animate:
+		SFX.play_at("verja", global_position)
 
 
 func _process(delta: float) -> void:

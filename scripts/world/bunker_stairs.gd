@@ -66,6 +66,8 @@ func interact(_by: Node3D) -> void:
 		SFX.play("error")
 		return
 	var w := get_tree().get_first_node_in_group("world")
+	if hatch:
+		SFX.play("escotilla")
 	if w and w.has_method("go_floor"):
 		w.go_floor(dest, at)
 

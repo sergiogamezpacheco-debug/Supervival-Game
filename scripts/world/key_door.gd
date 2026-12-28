@@ -87,7 +87,8 @@ func interact(_by: Node3D) -> void:
 		if first:
 			GS.message.emit("El búnker queda abierto 24 horas; después se cerrará y se repondrá")
 	GS.cleared[key] = GS.now()
-	SFX.play("clic")
+	SFX.play("cerradura")
+	get_tree().create_timer(0.3).timeout.connect(func(): SFX.play("abrir_metal", -2.0))
 	GS.message.emit("La %s abre la puerta" % DB.item_name(card).to_lower())
 	_set_open(true)
 

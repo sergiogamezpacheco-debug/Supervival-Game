@@ -88,6 +88,7 @@ func _ready() -> void:
 	await test_minas()
 	await test_gritona()
 	await test_penal_plantas()
+	await test_sonidos()
 	print("== Mejoras: inventario, cofre, mapa, objetivos y música")
 	await test_mejoras()
 	print("== Habilidades, recicladora y accesorios a la vista")
@@ -1038,8 +1039,8 @@ func test_apuntar() -> void:
 	GS.hand = GS.make_item("pistola")
 	GS.hand["mag"] = 6
 	await _pframes(2)
-	check(w.hud.reload_chip.visible and w.hud.action_button.badge == w.hud.ammo_text() and w.hud.action_icon == "pistola",
-		"con el cargador a medias sale el botón de recargar; el de acción enseña el arma con sus balas")
+	check(w.hud.reload_chip.visible and w.hud.grab_button.badge == w.hud.ammo_text() and w.hud.action_icon == "pistola",
+		"con el cargador a medias sale el botón de recargar; el del arma (encima) enseña el arma con sus balas")
 	w.hud.reload_pressed()
 	check(p.reload_t > 0.0, "el botón de recargar recarga el cargador")
 	p.reload_t = 0.01
@@ -1051,17 +1052,25 @@ func test_apuntar() -> void:
 	var box: Node3D = load("res://scripts/world/container.gd").new()
 	box.setup("caja_herramientas", RandomNumberGenerator.new())
 	w.add_child(box)
-	box.global_position = p.global_position + Vector3(2.6, 0, 0)   # fuera del alcance «con arma», dentro del normal
+	box.global_position = p.global_position + Vector3(1.0, 0, 0)   # pegada: antes el botón grande la abría en vez de disparar
 	for c in get_tree().get_nodes_in_group("creature"):
 		c.process_mode = Node.PROCESS_MODE_DISABLED
 	await _pframes(3)
-	check(w.hand_target == box and w.hud.grab_button.visible, "con la pistola, junto a una caja sale el botón de la mano")
+	check(w.hand_target == box and w.hud.grab_button.visible and w.hud.action_button.text == box.action_label(),
+		"con la pistola: abajo la mano (fija) con «%s», encima el arma" % w.hud.action_button.text)
+	check(p.target != box, "el arma no apunta a la caja")
 	p._action_cd = 0.0
-	w.hud.grab_button._set_held(true)
+	w.hud.grab_button._set_held(true)   # el del arma: dispara aunque la caja esté pegada
 	await _pframes(3)
 	w.hud.grab_button._set_held(false)
 	await _frames(2)
-	check(w.hud.any_panel_open(), "y con él se abre la caja sin soltar la pistola")
+	check(not w.hud.any_panel_open(), "disparar junto a una caja no la abre")
+	p._action_cd = 0.0
+	w.hud.action_button._set_held(true)   # la mano
+	await _pframes(3)
+	w.hud.action_button._set_held(false)
+	await _frames(2)
+	check(w.hud.any_panel_open(), "y con la mano se abre la caja sin soltar la pistola")
 	w.hud.close_panels()
 	box.queue_free()
 	var said := []
@@ -3762,7 +3771,7 @@ func test_action_hud(world: Node3D, player: Node3D, tree: Node3D) -> void:
 	GS.add_item("lanza", 1)
 	GS.equip_slot(1)
 	await _pframes(3)
-	check(hud.action_icon == "hacha_piedra" and is_equal_approx(hud.action_button.ring, 1.0), "junto al pino con hacha en el inventario: icono del hacha, borde al 100 %")
+	check(hud.hand_icon == "hacha_piedra" and is_equal_approx(hud.action_button.ring, 1.0), "junto al pino con hacha en el inventario (y la lanza en la mano): la mano enseña el hacha, borde al 100 %")
 	var hits0: int = tree.hits_left
 	var lance0 := int(GS.hand["dur"])
 	var wood0 := GS.count("madera")
@@ -3773,14 +3782,13 @@ func test_action_hud(world: Node3D, player: Node3D, tree: Node3D) -> void:
 	check(hud.action_button.ring < 0.5 and hud.action_button.ring_color(hud.action_button.ring) == Color("f2c230"), "por debajo del 50 % el borde es amarillo")
 	check(hud.action_button.ring_color(0.2) == Color("e0463c") and hud.action_button.ring_color(0.8) == Color("6fd24a"), "rojo por debajo del 25 % y verde por encima del 50 %")
 	check(player._hand_item == "hacha_piedra", "el superviviente saca el hacha para talar")
-	player.target = tree
 	player._action_cd = 0.0
 	player._swing_t = -1.0
 	var arm0: Quaternion = player._visual.j["arm_r"].quaternion
-	player.action_held = true
-	await _frames(2)
+	hud.action_button._set_held(true)   # con la lanza en la mano, se tala con el botón de la mano
+	await _pframes(3)
+	hud.action_button._set_held(false)
 	await _pframes(1)
-	player.action_held = false
 	check(player._swing_kind == "axe", "con hacha: gesto de talar")
 	player._swing_t = 0.5
 	await _pframes(1)
@@ -3803,7 +3811,7 @@ func test_action_hud(world: Node3D, player: Node3D, tree: Node3D) -> void:
 	player.global_position = Vector3(0.5, 0, 9.5)
 	await _pframes(3)
 	if world.find_target() == null:
-		check(hud.action_icon == "lanza" and hud.action_button.ring > 0.9, "lejos de todo: icono del arma equipada con su borde")
+		check(hud.action_icon == "lanza" and hud.grab_button.ring > 0.9, "lejos de todo: icono del arma equipada con su borde (botón de encima)")
 		check(player._hand_item == "lanza", "y lleva la lanza en la mano")
 	GS.unequip()
 	await _pframes(3)
@@ -3869,7 +3877,7 @@ func test_dodge_audio() -> void:
 	check(SFX.played.has("talar"), "talar suena")
 	hud.settings_btn.pressed.emit()
 	await _frames(2)
-	check(SFX.played.has("clic_madera") and hud._settings_panel.visible, "los botones hacen clic y se abren los ajustes")
+	check(SFX.played.has("toque_gota") and hud._settings_panel.visible, "los botones hacen clic y se abren los ajustes")
 	# Ajustes
 	hud.settings_controls["music"].value = 0.0
 	hud.settings_controls["sfx"].value = 0.5
@@ -8482,10 +8490,10 @@ func test_penal_plantas() -> void:
 	GS.add_item("bala_9mm", 30)
 	SFX.played.clear()
 	check(w.player.start_reload() == "", "recarga la pistola")
-	check(SFX.played.has("rc_fuera") and not SFX.played.has("rc_dentro"), "primero suelta el cargador")
+	check(SFX.played.has("rc_pist_fuera") and not SFX.played.has("rc_pist_dentro"), "primero suelta el cargador")
 	for k in 120:
 		w.player._physics_process(1.0 / 60.0)
-	check(SFX.played.has("rc_dentro") and SFX.played.has("rc_corredera"), "luego lo mete y monta la corredera (%s)" % str(SFX.played))
+	check(SFX.played.has("rc_pist_dentro") and SFX.played.has("rc_pist_corredera"), "luego lo mete y monta la corredera (%s)" % str(SFX.played))
 	GS.hand = old_hand
 	# gestos de los compañeros de sala
 	var an: Dictionary = w.player.net_anim()
@@ -8511,3 +8519,78 @@ func test_penal_plantas() -> void:
 	GS.dev_prison_solo = false
 	w.queue_free()
 	await _frames(3)
+
+
+func test_sonidos() -> void:
+	print("-- sonidos: que existan, recargas por arma, toques, abrir y cerrar, distancia y límites; icono con accesorios")
+	var exists := func(id: String) -> bool: return FileAccess.file_exists("res://assets/audio/%s.wav" % id) or FileAccess.file_exists("res://assets/audio/%s.ogg" % id)
+	# todo lo que se pide con nombre fijo en el código existe
+	var missing := []
+	var re := RegEx.create_from_string("SFX\\.play(?:_at)?\\(\\s*\"([a-z_0-9]+)\"")
+	var dirs := ["res://scripts/world", "res://scripts/ui", "res://scripts/autoload"]
+	for dpath in dirs:
+		for f in DirAccess.get_files_at(dpath):
+			if not f.ends_with(".gd"):
+				continue
+			for m in re.search_all(FileAccess.get_file_as_string(dpath + "/" + f)):
+				var id := m.get_string(1)
+				if id != "clic" and not exists.call(id) and not id in missing:
+					missing.append(id)
+	check(missing.is_empty(), "no falta ningún sonido %s" % str(missing))
+	# recargas: cada tipo con sus propios sonidos, sin repetir los de otro
+	var used := {}
+	var player_script = load("res://scripts/world/player.gd")
+	for kind in player_script.RELOAD_SEQ:
+		for st in player_script.RELOAD_SEQ[kind]:
+			check(exists.call(str(st[1])), "recarga %s: %s" % [kind, str(st[1])])
+		var first := str(player_script.RELOAD_SEQ[kind][0][1])
+		check(not used.has(first) or kind == "subfusil", "la recarga %s empieza distinta (%s)" % [kind, first])
+		used[first] = true
+	# toques: el nuevo por defecto y todos existen
+	check(str(SFX.DEFAULTS["tap_sound"]) == "gota", "toque nuevo por defecto")
+	for k in SFX.TAP_SOUNDS:
+		check(exists.call(str(SFX.TAP_SOUNDS[k])), "toque «%s»" % k)
+	# abrir y cerrar: cada contenedor suena a lo suyo, y todo existe
+	for cid in DB.containers:
+		var o := SFX.open_sound(str(cid), DB.containers[cid])
+		check(exists.call(o), "%s suena al abrir (%s)" % [cid, o])
+	check(SFX.open_sound("taquilla") == "abrir_metal" and SFX.open_sound("cadaver") == "abrir_bolsa" and SFX.open_sound("mesilla") == "abrir_cajon",
+		"taquilla = metal, cadáver = bolsa, mesilla = cajón")
+	check(SFX.close_sound("abrir_cofre") == "cerrar_cofre", "el cofre se cierra con su golpe")
+	for id in ["puerta_madera", "puerta_cerrar", "verja", "escotilla", "cerradura", "cerrar_metal"]:
+		check(exists.call(id), "sonido %s" % id)
+	# ganancias: solo de sonidos que existen
+	var g = JSON.parse_string(FileAccess.get_file_as_string("res://data/ganancias_sonido.json"))
+	check(g is Dictionary and not (g as Dictionary).is_empty(), "ajuste de volumen por sonido")
+	for k in g:
+		check(exists.call(str(k)), "ganancia de %s (existe)" % k)
+	# distancia: lo lejano no suena; lo cercano sí
+	SFX.listener = Vector3.ZERO
+	SFX.played.clear()
+	SFX.play_at("grunido", Vector3(80, 0, 0))
+	check(not SFX.played.has("grunido"), "un gruñido a 80 m no se oye")
+	SFX.play_at("grunido", Vector3(3, 0, 0))
+	check(SFX.played.has("grunido"), "a 3 m sí")
+	SFX.listener = Vector3.INF
+	# límite del mismo sonido a la vez
+	var playing := 0
+	SFX._last.clear()
+	for i in 8:
+		SFX._last.erase("golpe")
+		SFX.play("golpe")
+	for q in SFX._pool:
+		if q.playing and q.stream == SFX._stream("golpe"):
+			playing += 1
+	check(playing <= SFX.SAME_MAX, "como mucho %d golpes a la vez (%d)" % [SFX.SAME_MAX, playing])
+	check(SFX._pool.size() == SFX.VOICES, "%d voces" % SFX.VOICES)
+	# icono del arma con accesorios: el renderizado con ellos montados
+	var gun := GS.make_item("pistola")
+	gun["mods"] = {"mira": "mira", "silenciador": "silenciador"}
+	var tex := DB.stack_icon(gun)
+	check(tex != null and tex.resource_path.ends_with("pistola__mira+silenciador.png"), "icono de la pistola con mira y silenciador (%s)" % (tex.resource_path if tex else "nada"))
+	gun["mods"] = {"cargador": "cargador_ampliado"}
+	var tex2 := DB.stack_icon(gun)
+	check(tex2 != null and tex2 != tex and tex2.resource_path.ends_with("pistola__cargador.png"), "y cambia al cambiar los accesorios")
+	for wid in ["pistola", "subfusil", "fusil_asalto"]:
+		for combo in ["cargador", "mira", "silenciador", "cargador+mira", "cargador+silenciador", "mira+silenciador", "cargador+mira+silenciador"]:
+			check(ResourceLoader.exists("res://assets/icons/items/mods/%s__%s.png" % [wid, combo]), "icono %s con %s" % [wid, combo])

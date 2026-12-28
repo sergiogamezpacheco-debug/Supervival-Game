@@ -428,5 +428,15 @@
 - Motín: oleada de inicio (`start_wave`, `set_start_wave`, `pe.sw`). Caminos: `NavRooms.next_point` (Dijkstra, ventanas caras, pasa el
   umbral) + `world.outdoor_goal` (esquinas de las casas, puertas) + `creature._nav_commit`; atascos con `tools/atascos.tscn` (docs/eventos.md).
   Recargas con ruidos por arma: `"reload_sfx"` → `player.RELOAD_SEQ` (sonidos `rc_*`, docs/armas.md).
+- Sonido (megarevisión, `docs/sonido.md`): `python3 tools/sonidos/auditar.py [--ganancias]` (usos, faltan/sobran, volumen, silencios,
+  parecidos; escribe `data/ganancias_sonido.json`, que `SFX` suma a cada sonido). `tools/sonidos/sonidos2.py` = recargas por arma
+  (`rc_pist_*`, `rc_fus_*`, `rc_sub_*`, `rc_rev_*`, `rc_esc_*`, `rc_bas_*`, `rc_cer_*`, `rc_bal_*`), toques `toque_*` (por defecto «gota»,
+  `tap_v` migra) y abrir/cerrar (`SFX.open_sound/close_sound`, `"open_sfx"` en containers.json manda; `hud.open_station`/`close_panels`),
+  puertas `puerta_madera/puerta_cerrar`, `verja`, `escotilla`, `cerradura`. `SFX.play_at(id, pos)` baja con la distancia a `SFX.listener`
+  (lo pone world); 16 voces, `SAME_MAX`/`SAME_GAP`, limitador en el bus Efectos.
+- Con arma en la mano: el botón grande es la MANO (fijo, `hud.refresh_grab`; en gris si no hay nada) y el del arma va encima
+  (`hud.grab_button` = `hud.weapon_button()`); `world.find_target` con arma no pone cofres ni recursos como objetivo (van a `hand_target`).
+  Iconos de armas con accesorios renderizados: `assets/icons/items/mods/<arma>__<huecos ordenados con +>.png` (`item_render.tscn` con
+  «pistola__cargador+mira», luego `recortar.py --pintar`); `DB.stack_icon` los prefiere.
 - Mapa: la capa de chinchetas (`hud._map_pins`) va con `MOUSE_FILTER_IGNORE` salvo con el botón «Marcas» (`hud.pin_button`,
   `set_pin_mode`, icono `ui/chincheta.svg`); si no, se comía los toques de las zonas. Chinchetas rojas en `_draw_pins`.

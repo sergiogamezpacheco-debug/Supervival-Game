@@ -78,7 +78,13 @@ func _ready() -> void:
 		await get_tree().process_frame
 		var size := 0.0
 		_front = false
-		if _wear_model(id) != "":
+		if "__" in id:   # arma con accesorios: «pistola__cargador+mira» (claves de hueco, en orden)
+			var parts: PackedStringArray = id.split("__")
+			var mods := {}
+			for k in parts[1].split("+"):
+				mods[k] = k
+			size = _weapon(parts[0], mods)
+		elif _wear_model(id) != "":
 			size = await _garment(id)
 		elif WeaponModels.has(id):
 			size = _weapon(id)
@@ -1137,8 +1143,10 @@ func _madera_pino() -> float:
 # ---------------------------------------------------------------- armas y munición
 
 ## Armas del banco de armas: el mismo modelo que se ve en la mano (WeaponModels), tumbado.
-func _weapon(id: String) -> float:
+func _weapon(id: String, mods := {}) -> float:
 	var m := WeaponModels.build(id)
+	if not mods.is_empty():   # con los accesorios montados (y encuadrados: que no se salgan del icono)
+		WeaponModels.add_mods(m, id, mods)
 	var aabb := AABB()
 	var first := true
 	for c in m.get_children():

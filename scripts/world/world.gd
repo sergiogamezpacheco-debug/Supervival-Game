@@ -1521,9 +1521,15 @@ func _process(delta: float) -> void:
 			_respawn_player()
 	else:
 		player.move_input = hud.joystick.value
-		player.action_held = hud.action_button.held and not hud.any_panel_open() and not GS.downed
-		player.grab_held = hud.grab_button != null and hud.grab_button.held and hud.grab_button.visible and not hud.any_panel_open() and not GS.downed
-		hud.action_button.set_charge(player.draw_progress())   # arco tensándose: línea roja en el borde
+		SFX.listener = player.global_position
+		# con un arma en la mano: abajo la mano (fija) y encima el arma; sin arma, el botón grande lo hace todo
+		var wpn_btn: Control = hud.weapon_button()
+		var free: bool = not hud.any_panel_open() and not GS.downed
+		player.action_held = wpn_btn.held and wpn_btn.visible and free
+		player.grab_held = GS.hand != null and hud.action_button.held and free
+		wpn_btn.set_charge(player.draw_progress())   # arco tensándose: línea roja en el borde
+		if wpn_btn != hud.action_button:
+			hud.action_button.set_charge(-1.0)
 		player.position.x = clampf(player.position.x, -_half, _half)
 		player.position.z = clampf(player.position.z, -_half, _half)
 		if not route.is_empty():
@@ -1750,12 +1756,13 @@ func find_target() -> Node3D:
 			extra = 0.8
 		if node.is_in_group("enemy"):
 			extra += weapon_reach
-		elif GS.hand != null:
-			if d <= reach + extra and d < hand_d and not node.is_in_group("creature"):
-				hand_d = d   # el botón de la mano llega igual que sin arma
+		elif GS.hand != null and not node.is_in_group("creature"):
+			# con un arma en la mano lo que se coge o se abre va al botón de la mano (abajo, fijo); el del arma
+			# (encima) solo ataca o dispara: así disparar junto a un cofre no lo abre
+			if d <= reach + extra and d < hand_d:
+				hand_d = d
 				hand_target = node
-			# con un arma en la mano el botón enseña el arma; la mano solo sale pegado a lo que se abre o se recoge
-			extra -= reach - float(DB.bal("interact_range_armed", 1.4))
+			continue
 		if d > reach + extra:
 			continue
 		if node.is_in_group("enemy"):
@@ -2318,7 +2325,7 @@ func explosion_seen(pos: Vector3, b: Dictionary, fwd: Vector3) -> void:
 
 
 func _explosion_fx(pos: Vector3, r: float, cone: float, fwd: Vector3) -> void:
-	SFX.play("explosion", 2.0, 0.08)
+	SFX.play_at("explosion", pos, 4.0, 0.08)
 	if player:
 		var dd := player.global_position.distance_to(pos)
 		player.shake = maxf(player.shake, clampf(0.6 - dd / 40.0, 0.0, 0.6))

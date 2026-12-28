@@ -66,7 +66,7 @@ func ignite() -> void:
 		_bottle.queue_free()
 		_bottle = null
 	if not quiet:
-		SFX.play("romper")
+		SFX.play_at("romper", global_position)
 	var pool := Builder.part(Builder.cyl(radius, radius, 0.02), Color(0.95, 0.42, 0.08, 0.55), Vector3(0, 0.03, 0), 1.2)
 	pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(pool)

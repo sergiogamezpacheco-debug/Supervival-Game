@@ -18,7 +18,7 @@ const PANEL_BG := Color(0.1, 0.09, 0.07, 0.8)
 
 const QUALITY := ["auto", "bajo", "medio", "alto"]
 const VIBRATION := ["no", "en silencio", "siempre"]
-const TAP := ["madera", "suave", "clásico", "ninguno"]
+const TAP := ["gota", "tecla", "cristal", "madera", "suave", "clásico", "ninguno"]
 const SCENES := ["todas", "solo jefes", "ninguna"]
 const RENDERERS := ["opengl", "vulkan"]
 const OVERRIDE := "user://override.cfg"   # project_settings_override: lo lee Godot al arrancar
